@@ -554,6 +554,15 @@ globalThis.HatriTranslation = (() => {
 
   return {
     setLanguage,
+    addRecipeIngredientTranslations(rows, hindiLine) {
+      const translated = hindiLine.split(/[,;]\s*|\s+और\s+/);
+      if (translated.length !== rows.length) return;
+      rows.forEach((source, index) => {
+        const hindi = translated[index].trim();
+        if (source && hindi && /\p{Script=Devanagari}/u.test(hindi) && !packaged.has(source))
+          packaged.set(source, hindi);
+      });
+    },
     source(node, attribute = "") {
       const entry = records.get(node)?.get(attribute);
       const value = read(node, attribute);

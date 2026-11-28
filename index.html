@@ -2806,10 +2806,9 @@ function rateRow(m){var sl=slug(m.n),my=kitchenRating(MY[sl]),r=my.rating,ph=my.
 function recipeList(tag,items){
   return "<"+tag+">"+items.map(function(item){return "<li>"+escapeHTML(item)+"</li>"}).join("")+"</"+tag+">";
 }
-// Match measured recipe lines to the pantry's canonical ingredient IDs, including
-// optional ingredients and pantry staples omitted from a dish's suggestion score.
-// A line mentioning several ingredients is available only if all are selected.
-function recipeIngredientIds(line){
+// Match measured ingredient names to the pantry's canonical IDs, including
+// optional ingredients and staples omitted from a dish's suggestion score.
+function recipeIngredientIds(line,preferredIds){
   function clean(value){
     return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()
       .split(" ").map(function(word){
@@ -2821,8 +2820,10 @@ function recipeIngredientIds(line){
         return word;
       }).join(" ");
   }
+  var preferred={};(preferredIds||[]).forEach(function(id){preferred[id.replace(/\?$/,"")]=true});
   var text=" "+clean(line)+" ",aliases={
     gchilli:["green chilli","green chillies","green chili","green chilies"],
+    freshredchilli:["red chilli","red chillies","red chili","red chilies","fresh red chilli"],
     bigchilli:["large green chilli","large green chillies","large green chili","bhavnagri chilli"],
     rawbanana:["raw plantain","raw plantains","green plantain","green plantains","raw banana","green banana"],
     singhara:["water chestnut flour","water chestnut atta","singhara flour","singhada flour"],
@@ -2849,13 +2850,50 @@ function recipeIngredientIds(line){
       if(start!==-1&&query.length>=3)candidates.push({id:id,start:start,end:start+query.length+2,size:query.length});
     });
   });
-  candidates.sort(function(a,b){return b.size-a.size||a.start-b.start});
+  candidates.sort(function(a,b){return b.size-a.size||Number(!!preferred[b.id])-Number(!!preferred[a.id])||a.start-b.start});
   var matched=[],idsSeen={},ranges=[];
   candidates.forEach(function(item){
     if(idsSeen[item.id]||ranges.some(function(range){return item.start<range.end&&item.end>range.start}))return;
     matched.push(item.id);idsSeen[item.id]=1;ranges.push({start:item.start,end:item.end});
   });
   return matched;
+}
+// Catalogs sometimes store a shopping list as one sentence ("tofu, mushrooms
+// and lime juice"). Split that sentence for display, but keep descriptive
+// commas such as "cabbage, sliced" attached to their ingredient.
+function splitRecipeIngredientLine(line,preferredIds){
+  var pieces=String(line).split(/(,\s*|;\s*|\s+and\s+|\s+&\s+|\s+plus\s+)/i),rows=[];
+  for(var i=0;i<pieces.length;i+=2){
+    var part=pieces[i].trim().replace(/^plus\s+/i,"");
+    if(!part)continue;
+    var ids=recipeIngredientIds(part,preferredIds),isIngredient=ids.length>0||
+      /^(?:\d|[¼½¾⅓⅔⅛⅜⅝⅞]|optional\s+\S|a pinch\b|pinch\s+\S|some\s+\S)/i.test(part);
+    var separator=pieces[i-1]||"",previous=rows.length?recipeIngredientIds(rows[rows.length-1],preferredIds):[];
+    if(/\bplus\b/i.test(separator)){
+      // Extra oil for frying is the same ingredient; extra flour is not.
+      isIngredient=ids.some(function(id){return previous.indexOf(id)<0})||
+        /^(?:\d+[¼½¾⅓⅔]?|[¼½¾⅓⅔])\s*(?:\w+\s+){0,3}(?:water|flour|juice)\b/i.test(part);
+    }else if(ids.length&&ids.every(function(id){return previous.indexOf(id)>=0})){
+      isIngredient=false;
+    }
+    if(rows.length&&!isIngredient){
+      rows[rows.length-1]+=separator+part;
+    }else rows.push(part);
+  }
+  return rows;
+}
+function recipeIngredientRows(lines,preferredIds){
+  return lines.flatMap(function(line){
+    var rows=splitRecipeIngredientLine(line,preferredIds);
+    if(rows.length>1&&typeof HatriTranslation!=="undefined"&&
+        typeof HATRI_HINDI_CATALOG!=="undefined"){
+      // Preserve the offline Hindi dictionary when turning a translated
+      // sentence into separate ingredient rows. Don't invent translations.
+      var hindi=HATRI_HINDI_CATALOG.amounts?.[line];
+      if(hindi)HatriTranslation.addRecipeIngredientTranslations(rows,hindi);
+    }
+    return rows;
+  });
 }
 function recipeIngredientAvailable(id){
   if(id==="oil")return ["oil","fryingoil","vegetableoil","sunfloweroil","canolaoil","oliveoil","mustardoil","coconutoil","sesameoil"].some(function(key){return !!have[key]});
@@ -2865,17 +2903,17 @@ function recipeExtraIngredientId(line){
   // Keep an unmatched ingredient shop-able and give it a readable, stable name
   // after reload without requiring an unrelated pantry tile or catalog change.
   var name=String(line).replace(/^(?:about|around|approx\.?|roughly)?\s*[\d¼½¾⅓⅔⅛⅜⅝⅞.,/–-]+\s*(?:(?:small|medium|large|heaped|level)\s+)?(?:cups?|tablespoons?|tbsp|teaspoons?|tsp|grams?|g|kg|ml|litres?|liters?|slices?|pieces?|cloves?|pinches?)?\s*/i,"")
-    .replace(/,.*$/,"").replace(/\s+optional\s*$/i,"").trim().slice(0,100);
+    .replace(/,.*$/,"").replace(/^(?:optional\s+)/i,"").replace(/\s+optional\s*$/i,"").trim().slice(0,100);
   return "recipeextra:"+encodeURIComponent(name||String(line).slice(0,100));
 }
-function recipeIngredientList(lines,recipeName){
+function recipeIngredientList(lines,recipeName,preferredIds){
   function cartIcon(added){
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/>'+
       '<path d="M2 3h2l2.4 11.4a2 2 0 0 0 2 1.6h11a2 2 0 0 0 2-1.6L23 7H5"/>'+
       (added?'<path d="m10 10 2.1 2.1L17 7.5"/>':'<path d="M11 10h6m-3-3v6"/>')+'</svg>';
   }
-  return "<ul class='recipe-ingredient-list'>"+lines.map(function(line){
-    var ids=recipeIngredientIds(line),available=ids.length>0&&ids.every(recipeIngredientAvailable);
+  return "<ul class='recipe-ingredient-list'>"+recipeIngredientRows(lines,preferredIds).map(function(line){
+    var ids=recipeIngredientIds(line,preferredIds),available=ids.length>0&&ids.every(recipeIngredientAvailable);
     var missing=ids.length?ids.filter(function(id){return !recipeIngredientAvailable(id)}):[recipeExtraIngredientId(line)];
     var added=missing.length>0&&missing.every(function(id){return cartQuantity(id)>0});
     var itemName=missing.map(function(id){return nmx(id)||id}).join(" and ");
@@ -2911,8 +2949,8 @@ function recipePanel(m,expanded){
     credit+='<p class="note">'+reel.creator+' · <a href="'+reel.written+'" target="_blank" rel="noopener">'+("Written recipe")+"</a></p>";
   }
   var ingredients=measured?"<p>Serves "+measured.serves+"</p>"+
-    "<div data-localized lang='en'>"+recipeIngredientList(measured.amounts.en,name)+"</div>":
-    recipeIngredientList(m.ing.map(function(id){return nmx(id.replace(/\?$/,""))||id.replace(/\?$/,'')}),name);
+    "<div data-localized lang='en'>"+recipeIngredientList(measured.amounts.en,name,m.ing)+"</div>":
+    recipeIngredientList(m.ing.map(function(id){return nmx(id.replace(/\?$/,""))||id.replace(/\?$/,'')}),name,m.ing);
   var ingredientTitle="Ingredients",methodTitle="Method";
   var fasting=isV(m)?"<p class='note'>"+("Use sendha namak and ingredients permitted by your household’s fasting practice.")+"</p>":"";
   var safety=recipeSafety(m);
