@@ -1214,6 +1214,50 @@ test('recipe tray has live pantry markers and no Google photo, reference or dupl
   } finally { await context.close(); }
 });
 
+test('selected tomato covers three tomatoes and unavailable recipe carts toggle orange plus and green check', async () => {
+  const {page,context} = await open();
+  try {
+    await page.evaluate(() => {
+      have={rawbanana:1,singhara:1,tomato:1,ghee:1,gchilli:1};cart={};
+      showDishDetails(document.body,MEALS.find(recipe=>recipe[0]==='Kele Ka Kofta'));
+    });
+    const tray=page.locator('#dtray[open]');
+    const rows=tray.locator('.recipe-ingredient-list li');
+    assert.equal(await rows.count(),7);
+    for(const index of [0,1,2,3,6]){
+      assert.equal(await rows.nth(index).locator('.recipe-ingredient-mark').getAttribute('aria-label'),'Available in pantry',
+        'a selected pantry item must cover any measured amount, including three tomatoes');
+    }
+    const water=rows.nth(5).locator('.recipe-ingredient-mark.shop-item');
+    assert.equal(await water.getAttribute('aria-pressed'),'false');
+    assert.ok(await water.locator('path[d="M11 10h6m-3-3v6"]').count(),
+      'orange cart must show a plus sign inside the basket');
+    await water.click();
+    assert.equal(await water.getAttribute('aria-pressed'),'true');
+    assert.match(await water.getAttribute('class'),/in-cart/);
+    assert.ok(await water.locator('path[d="m10 10 2.1 2.1L17 7.5"]').count(),
+      'green cart must show a check inside the basket');
+    assert.equal(await page.locator('#cart [data-cart-item="recipeextra:water"]').count(),1,
+      'an untracked measured ingredient is added with a readable shopping-list identity');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>window.MFREADY===true);
+    await page.evaluate(()=>showDishDetails(document.body,MEALS.find(recipe=>recipe[0]==='Kele Ka Kofta')));
+    const persisted=page.locator('#dtray[open] .recipe-ingredient-list li').nth(5).locator('.shop-item');
+    assert.equal(await persisted.getAttribute('aria-pressed'),'true','cart state survives a reload');
+    await persisted.click();
+    assert.equal(await persisted.getAttribute('aria-pressed'),'false','green cart toggles back to orange plus');
+    assert.equal(await page.locator('#cart [data-cart-item="recipeextra:water"]').count(),0);
+    await page.evaluate(()=>{delete have.tomato;renderResults()});
+    const tomato=page.locator('#dtray[open] .recipe-ingredient-list li').nth(2).locator('.shop-item');
+    assert.equal(await tomato.getAttribute('aria-pressed'),'false');
+    await tomato.click();
+    assert.equal(await tomato.getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('#cart [data-cart-item="tomato"]').count(),1);
+    await page.evaluate(()=>{have.tomato=1;delete cart.tomato;all()});
+    assert.equal(await page.locator('#dtray[open] .recipe-ingredient-list li').nth(2).locator('.recipe-ingredient-mark').getAttribute('aria-label'),'Available in pantry');
+  } finally {await context.close()}
+});
+
 test('community video code loads once when opening Reels', async () => {
   const context = await browser.newContext({ serviceWorkers: 'block' });
   try {
