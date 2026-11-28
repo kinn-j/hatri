@@ -211,10 +211,11 @@ body[data-v="recipes"]:not(.searching) .hero{display:block}
 .steps{margin-top:8px;font-size:13.5px}.steps summary{cursor:pointer;color:var(--accent);font-weight:600}.steps ol,.steps ul{margin:6px 0 0;padding-left:20px}.steps li{margin:4px 0}.steps .recipe-section{margin:12px 0 4px}
 .steps .recipe-ingredient-list{list-style:none;padding-left:0;margin-top:8px}
 .recipe-ingredient-list li{display:flex;align-items:flex-start;gap:9px;line-height:1.5}
-.recipe-ingredient-mark{width:19px;height:21px;display:inline-flex;align-items:center;justify-content:center;flex:none;margin-top:0;color:#eb791c}
+.recipe-ingredient-mark{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;flex:none;margin-top:0;color:#eb791c}
 .recipe-ingredient-mark.available{color:#27984a;font-size:20px;font-weight:800}
-.recipe-ingredient-mark svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.recipe-ingredient-mark svg{width:27px;height:27px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .recipe-ingredient-mark.shop-item{appearance:none;border:0;background:none;padding:0;cursor:pointer}
+.recipe-ingredient-mark.shop-item.in-cart{color:#27984a}
 .recipe-ingredient-mark.shop-item:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
 .hstl{border:1px dashed var(--green);border-radius:12px;padding:10px;margin-bottom:12px}
 main#planner{grid-template-columns:1fr;max-width:900px}
@@ -1564,6 +1565,16 @@ document.addEventListener("click",function(e){
       all();
     }
   }
+  else if(t.dataset.recipeOi){
+    var ids=decodeURIComponent(t.dataset.recipeOi).split("|").filter(Boolean);
+    if(!ids.length)return;
+    var wasFocused=document.activeElement===t,groupArea=wasFocused&&t.closest("#dtray,#mealTray,#results");
+    if(ids.every(function(id){return cartQuantity(id)>0}))ids.forEach(function(id){delete cart[id]});
+    else ids.forEach(function(id){addCartIngredient(id,null)});
+    all();
+    var nextButton=groupArea&&groupArea.querySelector(".shop-item[data-recipe-oi='"+CSS.escape(t.dataset.recipeOi)+"']");
+    if(nextButton)nextButton.focus({preventScroll:true});
+  }
   else if(t.dataset.oi){
     var id=t.dataset.oi,focused=document.activeElement===t&&t.classList.contains("shop-item");
     var area=focused&&t.closest("#dtray,#mealTray,#results"),tile=focused&&t.closest("details.tile[data-recipe]");
@@ -2774,7 +2785,15 @@ function rtype(n){var t=n.toLowerCase();
  if(/pakora|pakode|vada|tikki|puri|bhature|tipore|samosa|kachori|bonda|cutlet|kabab|crispy corn|paneer 65|manchurian|mathri|pattice|bhatura|bread roll|nuggets|cheese balls|bhajiya|namak pare/.test(t))return"fry";if(/chaat/.test(t))return"chaat";if(/poha|upma|sabudana khichdi/.test(t))return"tiffin";
  if(/paratha|thepla|chilla|roti|thalipeeth|dosa|bhakar|omelette|naan|sandwich|uttapam|bhakri|kulcha|appam|pesarattu|cheela/.test(t))return"flat";if(/rice|pulao|khichdi|khichuri|bhaat|bath|biryani|daliya/.test(t))return"rice";
  if(/dal|sambar|rasam|rajma|chana|chole|lobia|usal|misal|dalna/.test(t))return"dal";return"curry"}
-function nmx(i){return NAME[i]}
+function nmx(i){
+  if(NAME[i])return NAME[i];
+  if(i==="oil")return "Cooking oil";
+  if(i==="salt")return "Salt";
+  if(typeof i==="string"&&i.startsWith("recipeextra:")){
+    try{return decodeURIComponent(i.slice("recipeextra:".length))}catch(e){return "Other ingredient"}
+  }
+  return NAME[i];
+}
 function kitchenRating(value){
   if(!value||typeof value!=="object")return {rating:0,photos:[]};
   return {rating:Number.isInteger(value.rating)&&value.rating>=1&&value.rating<=5?value.rating:0,
@@ -2790,9 +2809,22 @@ function recipeList(tag,items){
 // optional ingredients and pantry staples omitted from a dish's suggestion score.
 // A line mentioning several ingredients is available only if all are selected.
 function recipeIngredientIds(line){
-  function clean(value){return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()}
+  function clean(value){
+    return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()
+      .split(" ").map(function(word){
+        if(word==="tomatoes")return "tomato";
+        if(word==="potatoes")return "potato";
+        if(/chillies|chilies/.test(word))return "chilli";
+        if(word.endsWith("ies")&&word.length>4)return word.slice(0,-3)+"y";
+        if(word.endsWith("s")&&!/(?:ss|us|is|ous)$/.test(word)&&word.length>3)return word.slice(0,-1);
+        return word;
+      }).join(" ");
+  }
   var text=" "+clean(line)+" ",aliases={
     gchilli:["green chilli","green chillies","green chili","green chilies"],
+    bigchilli:["large green chilli","large green chillies","large green chili","bhavnagri chilli"],
+    rawbanana:["raw plantain","raw plantains","green plantain","green plantains","raw banana","green banana"],
+    singhara:["water chestnut flour","water chestnut atta","singhara flour","singhada flour"],
     dryredchilli:["dried red chilli","dried red chillies","dry red chilli","dry red chillies"],
     cumin:["cumin powder","ground cumin","jeera powder"],
     cuminseeds:["cumin seeds","whole cumin","jeera seeds"],
@@ -2804,6 +2836,7 @@ function recipeIngredientIds(line){
     toor:["toor dal","arhar dal","pigeon pea dal"],
     atta:["wheat flour","whole wheat flour"],suji:["semolina","rava"],
     curd:["yogurt","yoghurt","dahi"],besan:["gram flour","chickpea flour"],
+    maida:["all purpose flour","plain flour","refined wheat flour"],
     oil:["oil","neutral oil","cooking oil"],salt:["salt","table salt"]
   };
   var ids=Object.keys(NAME).concat(["oil","salt"]),candidates=[];
@@ -2827,19 +2860,29 @@ function recipeIngredientAvailable(id){
   if(id==="oil")return ["oil","fryingoil","vegetableoil","sunfloweroil","canolaoil","oliveoil","mustardoil","coconutoil","sesameoil"].some(function(key){return !!have[key]});
   return !!have[id];
 }
+function recipeExtraIngredientId(line){
+  // Keep an unmatched ingredient shop-able and give it a readable, stable name
+  // after reload without requiring an unrelated pantry tile or catalog change.
+  var name=String(line).replace(/^(?:about|around|approx\.?|roughly)?\s*[\d¼½¾⅓⅔⅛⅜⅝⅞.,/–-]+\s*(?:(?:small|medium|large|heaped|level)\s+)?(?:cups?|tablespoons?|tbsp|teaspoons?|tsp|grams?|g|kg|ml|litres?|liters?|slices?|pieces?|cloves?|pinches?)?\s*/i,"")
+    .replace(/,.*$/,"").replace(/\s+optional\s*$/i,"").trim().slice(0,100);
+  return "recipeextra:"+encodeURIComponent(name||String(line).slice(0,100));
+}
 function recipeIngredientList(lines){
-  var cartIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/><path d="M2 3h2l2.4 11.4a2 2 0 0 0 2 1.6h11a2 2 0 0 0 2-1.6L23 7H5"/></svg>';
+  function cartIcon(added){
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/>'+
+      '<path d="M2 3h2l2.4 11.4a2 2 0 0 0 2 1.6h11a2 2 0 0 0 2-1.6L23 7H5"/>'+
+      (added?'<path d="m10 10 2.1 2.1L17 7.5"/>':'<path d="M11 10h6m-3-3v6"/>')+'</svg>';
+  }
   return "<ul class='recipe-ingredient-list'>"+lines.map(function(line){
     var ids=recipeIngredientIds(line),available=ids.length>0&&ids.every(recipeIngredientAvailable);
-    var missing=ids.filter(function(id){return !recipeIngredientAvailable(id)});
-    // Preserve one-tap shopping from the old bottom chips when the line names
-    // a single selectable ingredient. Untracked staples remain indicators.
-    var single=missing.length===1&&NAME[missing[0]]?missing[0]:null;
+    var missing=ids.length?ids.filter(function(id){return !recipeIngredientAvailable(id)}):[recipeExtraIngredientId(line)];
+    var added=missing.length>0&&missing.every(function(id){return cartQuantity(id)>0});
+    var itemName=missing.map(function(id){return nmx(id)||id}).join(" and ");
+    var target=missing.length===1?" data-oi='"+escapeHTML(missing[0])+"'":" data-recipe-oi='"+escapeHTML(encodeURIComponent(missing.join("|")))+"'";
     var marker=available?"<span class='recipe-ingredient-mark available' role='img' aria-label='Available in pantry'>✓</span>":
-      single?"<button type='button' class='recipe-ingredient-mark shop-item' data-oi='"+escapeHTML(single)+
-        "' aria-pressed='"+!!cart[single]+"' aria-label='Not in pantry — "+(cart[single]?"remove ":"add ")+escapeHTML(NAME[single])+
-        " "+(cart[single]?"from":"to")+" shopping list' title='"+(cart[single]?"Remove from":"Add to")+" shopping list'>"+cartIcon+"</button>":
-        "<span class='recipe-ingredient-mark' role='img' aria-label='Not in pantry'>"+cartIcon+"</span>";
+      "<button type='button' class='recipe-ingredient-mark shop-item"+(added?" in-cart":"")+"'"+target+
+      " aria-pressed='"+added+"' aria-label='Not in pantry — "+(added?"remove ":"add ")+escapeHTML(itemName)+
+      " "+(added?"from":"to")+" shopping list' title='"+(added?"Remove from":"Add to")+" shopping list'>"+cartIcon(added)+"</button>";
     return "<li>"+marker+escapeHTML(line)+"</li>";
   }).join("")+"</ul>";
 }

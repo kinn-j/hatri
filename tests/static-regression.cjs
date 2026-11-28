@@ -35,21 +35,41 @@ test('startup loader is self-contained, accessible and released after first rend
   assert.ok(appReady > src.indexOf('MFREADY=true;syncT();'),
     'do not dismiss before the recipe catalog and Suggestions are initialized');
   assert.match(src, /requestAnimationFrame\(function\(\)\{\s*loader\.hidden=true/);
-  assert.match(sw, /hatri-v77-atomic-offline-shell/);
+  assert.match(sw, /hatri-v78-atomic-offline-shell/);
 });
 
 test('recipe detail ingredients reflect the real pantry without extra links or repeated chips', () => {
+  const cart={};
+  const names={cabbage:'Cabbage',carrot:'Carrot',mustardseeds:'Mustard seeds',turmeric:'Turmeric',gchilli:'Green chilli',
+    almonds:'Almonds',cashews:'Cashews',rice:'Rice',riceflour:'Rice flour',tomato:'Tomato',
+    rawbanana:'Raw banana',singhara:'Singhara flour',ghee:'Ghee'};
   const c = fn('function recipeIngredientIds(', 'function recipeSafety(', {
-    NAME:{cabbage:'Cabbage',carrot:'Carrot',mustardseeds:'Mustard seeds',turmeric:'Turmeric',gchilli:'Green chilli',
-      almonds:'Almonds',cashews:'Cashews',rice:'Rice',riceflour:'Rice flour'},
-    have:{cabbage:1,mustardseeds:1,turmeric:1,almonds:1,riceflour:1},
-    escapeHTML:s=>s,cart:{}
+    NAME:names,
+    have:{cabbage:1,mustardseeds:1,turmeric:1,almonds:1,riceflour:1,tomato:1,rawbanana:1,singhara:1,ghee:1},
+    escapeHTML:s=>s,cart,cartQuantity:id=>cart[id]||0,
+    nmx:id=>names[id]||({oil:'Cooking oil',salt:'Salt'})[id]||
+      (id.startsWith('recipeextra:')?decodeURIComponent(id.slice('recipeextra:'.length)):undefined)
   });
   const rows=c.recipeIngredientList(['350 g cabbage, sliced','½ carrot, optional','1 tbsp oil',
     '½ tsp mustard seeds','¼ tsp turmeric','½ tsp salt','1 green chilli, optional']);
   assert.equal((rows.match(/class='recipe-ingredient-mark available'/g)||[]).length,3);
   assert.equal((rows.match(/aria-label='Not in pantry/g)||[]).length,4);
   assert.match(rows,/data-oi='carrot'/,'missing tracked items retain one-tap shopping');
+  assert.match(rows,/m-3-3v6/,'missing carts contain a plus sign');
+  assert.deepEqual(Array.from(c.recipeIngredientIds('3 tomatoes')),['tomato']);
+  assert.deepEqual(Array.from(c.recipeIngredientIds('2 raw plantains')),['rawbanana']);
+  assert.deepEqual(Array.from(c.recipeIngredientIds('2 tbsp water chestnut flour')),['singhara']);
+  const kofta=c.recipeIngredientList(['2 raw plantains','2 tbsp water chestnut flour','3 tomatoes','2 tbsp ghee']);
+  assert.equal((kofta.match(/aria-label='Available in pantry'/g)||[]).length,4,
+    'any measured amount uses the same pantry ownership boolean');
+  const water=c.recipeIngredientList(['½ cup water']);
+  assert.match(water,/data-oi='recipeextra:water'/,'unmapped lines are still shoppable');
+  assert.match(water,/m-3-3v6/,'unknown ingredient starts as an orange plus cart');
+  cart['recipeextra:water']=1;
+  assert.match(c.recipeIngredientList(['½ cup water']),/recipe-ingredient-mark shop-item in-cart/);
+  assert.match(c.recipeIngredientList(['½ cup water']),/m10 10 2\.1 2\.1L17 7\.5/,
+    'a shopping-list item shows a green cart with a check');
+  delete cart['recipeextra:water'];
   assert.deepEqual(Array.from(c.recipeIngredientIds('1 cup mixed almonds and cashews')).sort(),['almonds','cashews']);
   assert.match(c.recipeIngredientList(['1 cup mixed almonds and cashews']),/Not in pantry/,
     'a mixed ingredient line requires every ingredient to be available');
@@ -57,6 +77,9 @@ test('recipe detail ingredients reflect the real pantry without extra links or r
     'rice flour must not be mistaken for whole rice');
   c.have.cashews=1;
   assert.match(c.recipeIngredientList(['1 cup mixed almonds and cashews']),/Available in pantry/);
+  delete c.have.almonds;delete c.have.cashews;
+  assert.match(c.recipeIngredientList(['1 cup mixed almonds and cashews']),/data-recipe-oi='/,
+    'a combined missing ingredient line has a button for the complete shopping action');
   const detail=src.slice(src.indexOf('function renderDishDetails(){'),src.indexOf('function showDishDetails('));
   assert.doesNotMatch(detail,/Made with|dt-description/);
   const cards=src.slice(src.indexOf('function card(m,expanded){'),src.indexOf('var DISH_BATCH='));
