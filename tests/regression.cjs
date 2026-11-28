@@ -617,7 +617,9 @@ test('live pantry labels and elapsed soak time agree with recipe suggestions', a
   try {
     await page.locator('#rq').fill('Paan Kulfi');
     await page.locator('#results summary[data-open-dish]').first().click();
-    assert.match(await page.locator('#dtray .shop-item').allTextContents().then(labels=>labels.join(' ')),/Paan leaves.*Gulkand/);
+    assert.match(await page.locator('#dtray .recipe-ingredient-list li').allTextContents().then(labels=>labels.join(' ')),/paan leaves.*gulkand/i);
+    assert.equal(await page.locator('#dtray .recipe-ingredient-list .shop-item').count(),4,
+      'individual missing pantry ingredients can be added through their orange cart icons');
     await page.locator('#dish-detail-close').click();
     await page.locator('#rq').fill('Moong Dal Chilla');
     assert.match(await page.locator('#results [data-recipe="Moong%20Dal%20Chilla"] .tm').first().textContent(),/142 min/);
@@ -1082,7 +1084,7 @@ test('dish photo and text open the same full recipe on mobile and desktop', asyn
       await modal.waitFor({state: 'hidden'});
       await summary.locator('.tx b').click();
       assert.equal(await details(), fromPhoto);
-      const ingredient = modal.locator('.shop-item').first();
+      const ingredient = modal.locator('.recipe-ingredient-list .shop-item').first();
       await ingredient.click();
       assert.equal(await ingredient.getAttribute('aria-pressed'), 'true');
       assert.equal(await modal.isVisible(), true);
@@ -1199,8 +1201,8 @@ test('recipe tray has live pantry markers and no Google photo, reference or dupl
     const rows = tray.locator('.recipe-ingredient-list li');
     assert.equal(await rows.count(),7);
     for (const [index,available] of [[0,true],[1,false],[2,false],[3,true],[4,true],[5,false],[6,false]]) {
-      assert.equal(await rows.nth(index).locator('.recipe-ingredient-mark').getAttribute('aria-label'),
-        available?'Available in pantry':'Not in pantry');
+      assert.match(await rows.nth(index).locator('.recipe-ingredient-mark').getAttribute('aria-label'),
+        available?/^Available in pantry$/:/^Not in pantry/);
     }
     assert.equal(await tray.locator('.recipe-ingredient-mark:not(.available) svg').count(),4);
     assert.equal(await tray.locator('.dt-description, .meal > .chips, .meal > .bar').count(),0);

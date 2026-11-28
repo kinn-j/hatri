@@ -44,7 +44,7 @@ The order of dishes does not change a saved meal's identity. Independent prefere
 
 ## Recipe detail presentation
 
-Recipe pop-ups must not display a generated "Made with" description, Google Images photo-search links, or external chef/recipe-reference credits. In the measured Ingredients list, use a green check for an ingredient available in the selected pantry and an orange shopping-cart icon for an unavailable item; if a line combines several tracked ingredients, mark it available only when all are selected. Keep measurements and Hindi translations intact, and refresh indicators when the pantry changes. Do not duplicate the ingredient-chip list below the recipe in the pop-up; retain the pantry and shopping chips on ordinary suggestion cards.
+Recipe pop-ups must not display a generated "Made with" description, Google Images photo-search links, or external chef/recipe-reference credits. In the measured Ingredients list, use a green check for an ingredient available in the selected pantry and an orange shopping-cart icon for an unavailable item; if a line combines several tracked ingredients, mark it available only when all are selected. Keep the orange cart tappable to add/remove a single mapped missing ingredient from the shopping list, without treating cart contents as pantry ownership. Keep measurements and Hindi translations intact, and refresh indicators when the pantry changes. Do not duplicate the ingredient-chip list below the recipe in the pop-up; retain the pantry and shopping chips on ordinary suggestion cards.
 
 ## Bottom navigation
 

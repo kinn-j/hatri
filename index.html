@@ -214,6 +214,8 @@ body[data-v="recipes"]:not(.searching) .hero{display:block}
 .recipe-ingredient-mark{width:19px;height:21px;display:inline-flex;align-items:center;justify-content:center;flex:none;margin-top:0;color:#eb791c}
 .recipe-ingredient-mark.available{color:#27984a;font-size:20px;font-weight:800}
 .recipe-ingredient-mark svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.recipe-ingredient-mark.shop-item{appearance:none;border:0;background:none;padding:0;cursor:pointer}
+.recipe-ingredient-mark.shop-item:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
 .hstl{border:1px dashed var(--green);border-radius:12px;padding:10px;margin-bottom:12px}
 main#planner{grid-template-columns:1fr;max-width:900px}
 @media(min-width:860px){main#planner{grid-template-columns:1fr}main#planner .left{position:static}}
@@ -2829,8 +2831,16 @@ function recipeIngredientList(lines){
   var cartIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/><path d="M2 3h2l2.4 11.4a2 2 0 0 0 2 1.6h11a2 2 0 0 0 2-1.6L23 7H5"/></svg>';
   return "<ul class='recipe-ingredient-list'>"+lines.map(function(line){
     var ids=recipeIngredientIds(line),available=ids.length>0&&ids.every(recipeIngredientAvailable);
-    return "<li><span class='recipe-ingredient-mark"+(available?" available":"")+"' role='img' aria-label='"+
-      (available?"Available in pantry":"Not in pantry")+"'>"+(available?"✓":cartIcon)+"</span>"+escapeHTML(line)+"</li>";
+    var missing=ids.filter(function(id){return !recipeIngredientAvailable(id)});
+    // Preserve one-tap shopping from the old bottom chips when the line names
+    // a single selectable ingredient. Untracked staples remain indicators.
+    var single=missing.length===1&&NAME[missing[0]]?missing[0]:null;
+    var marker=available?"<span class='recipe-ingredient-mark available' role='img' aria-label='Available in pantry'>✓</span>":
+      single?"<button type='button' class='recipe-ingredient-mark shop-item' data-oi='"+escapeHTML(single)+
+        "' aria-pressed='"+!!cart[single]+"' aria-label='Not in pantry — "+(cart[single]?"remove ":"add ")+escapeHTML(NAME[single])+
+        " "+(cart[single]?"from":"to")+" shopping list' title='"+(cart[single]?"Remove from":"Add to")+" shopping list'>"+cartIcon+"</button>":
+        "<span class='recipe-ingredient-mark' role='img' aria-label='Not in pantry'>"+cartIcon+"</span>";
+    return "<li>"+marker+escapeHTML(line)+"</li>";
   }).join("")+"</ul>";
 }
 function recipeSafety(m){

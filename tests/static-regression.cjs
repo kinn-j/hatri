@@ -43,12 +43,13 @@ test('recipe detail ingredients reflect the real pantry without extra links or r
     NAME:{cabbage:'Cabbage',carrot:'Carrot',mustardseeds:'Mustard seeds',turmeric:'Turmeric',gchilli:'Green chilli',
       almonds:'Almonds',cashews:'Cashews',rice:'Rice',riceflour:'Rice flour'},
     have:{cabbage:1,mustardseeds:1,turmeric:1,almonds:1,riceflour:1},
-    escapeHTML:s=>s
+    escapeHTML:s=>s,cart:{}
   });
   const rows=c.recipeIngredientList(['350 g cabbage, sliced','½ carrot, optional','1 tbsp oil',
     '½ tsp mustard seeds','¼ tsp turmeric','½ tsp salt','1 green chilli, optional']);
   assert.equal((rows.match(/class='recipe-ingredient-mark available'/g)||[]).length,3);
-  assert.equal((rows.match(/aria-label='Not in pantry'/g)||[]).length,4);
+  assert.equal((rows.match(/aria-label='Not in pantry/g)||[]).length,4);
+  assert.match(rows,/data-oi='carrot'/,'missing tracked items retain one-tap shopping');
   assert.deepEqual(Array.from(c.recipeIngredientIds('1 cup mixed almonds and cashews')).sort(),['almonds','cashews']);
   assert.match(c.recipeIngredientList(['1 cup mixed almonds and cashews']),/Not in pantry/,
     'a mixed ingredient line requires every ingredient to be available');
