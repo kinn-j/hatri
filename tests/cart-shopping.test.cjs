@@ -133,6 +133,40 @@ test('adding one ingredient from a recipe also records that dish in the cart', (
   assert.match(elements.cart.innerHTML, /Dishes in your cart/);
 });
 
+test('ingredient cart buttons in a detached recipe tray keep their dish name', () => {
+  const { context, elements, click } = setup();
+  click({ oi: 'potato', cartRecipe: encodeURIComponent('Tomato Potato Bhaji') });
+  assert.equal(context.cart.potato, 1);
+  assert.equal(context.cartMeals[0].name, 'Tomato Potato Bhaji');
+  const group = elements.cart.innerHTML.split('</article>')[0];
+  assert.match(group, /Tomato Potato Bhaji/);
+  assert.match(group, /data-cart-item='potato'/);
+  assert.doesNotMatch(elements.cart.innerHTML, /Other shopping items/);
+  click({ oi: 'potato', cartRecipe: encodeURIComponent('Tomato Potato Bhaji') });
+  assert.equal(context.cart.potato, undefined);
+  assert.match(elements.cart.innerHTML, /data-cart-add-listed='potato'/);
+});
+
+test('combined measured ingredients and uncatalogued items stay under their source dish', () => {
+  const { context, elements, click } = setup();
+  const dish = encodeURIComponent('Vegetable Stir Fry');
+  click({ recipeOi: encodeURIComponent('carrot|peas'), cartRecipe: dish });
+  click({ oi: 'recipeextra:water', cartRecipe: dish });
+  assert.deepEqual(Array.from(context.cartMeals[0].extras), ['recipeextra:water']);
+  assert.equal(context.cart.carrot, 1);
+  assert.equal(context.cart.peas, 1);
+  const group = elements.cart.innerHTML.split('</article>')[0];
+  assert.match(group, /Vegetable Stir Fry/);
+  assert.match(group, /data-cart-item='carrot'/);
+  assert.match(group, /data-cart-item='peas'/);
+  assert.match(group, /data-cart-item='recipeextra:water'/);
+  assert.match(elements.cart.innerHTML, /Other shopping items/, 'unrelated saved tomatoes remain separate');
+  const loose=elements.cart.innerHTML.split("<section class='cart-loose'>")[1].split('</section>')[0];
+  assert.doesNotMatch(loose, /recipeextra:water|carrot|peas/);
+  click({ cartRemoveDish: '0' });
+  assert.deepEqual(Object.keys(context.cart), ['tomato']);
+});
+
 test('removing a dish preserves manually added items and unrelated quantities', () => {
   const { context, elements, click } = setup();
   click({ cartAddDish: '0' });

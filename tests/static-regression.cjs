@@ -35,7 +35,7 @@ test('startup loader is self-contained, accessible and released after first rend
   assert.ok(appReady > src.indexOf('MFREADY=true;syncT();'),
     'do not dismiss before the recipe catalog and Suggestions are initialized');
   assert.match(src, /requestAnimationFrame\(function\(\)\{\s*loader\.hidden=true/);
-  assert.match(sw, /hatri-v78-atomic-offline-shell/);
+  assert.match(sw, /hatri-v79-atomic-offline-shell/);
 });
 
 test('recipe detail ingredients reflect the real pantry without extra links or repeated chips', () => {
@@ -62,8 +62,9 @@ test('recipe detail ingredients reflect the real pantry without extra links or r
   const kofta=c.recipeIngredientList(['2 raw plantains','2 tbsp water chestnut flour','3 tomatoes','2 tbsp ghee']);
   assert.equal((kofta.match(/aria-label='Available in pantry'/g)||[]).length,4,
     'any measured amount uses the same pantry ownership boolean');
-  const water=c.recipeIngredientList(['½ cup water']);
+  const water=c.recipeIngredientList(['½ cup water'], 'Kele Ka Kofta');
   assert.match(water,/data-oi='recipeextra:water'/,'unmapped lines are still shoppable');
+  assert.match(water,/data-cart-recipe='Kele%20Ka%20Kofta'/,'recipe cart buttons carry their dish identity');
   assert.match(water,/m-3-3v6/,'unknown ingredient starts as an orange plus cart');
   cart['recipeextra:water']=1;
   assert.match(c.recipeIngredientList(['½ cup water']),/recipe-ingredient-mark shop-item in-cart/);
