@@ -1214,6 +1214,35 @@ test('recipe tray has live pantry markers and no Google photo, reference or dupl
   } finally { await context.close(); }
 });
 
+test('grouped Tom Kha Tofu ingredients display as ten independently tracked rows in both languages', async () => {
+  const {page,context}=await open();
+  try {
+    await page.evaluate(() => {
+      have={coconutmilk:1,tofu:1};cart={};
+      showDishDetails(document.body,MEALS.find(recipe=>recipe[0]==='Tom Kha Tofu'));
+    });
+    const tray=page.locator('#dtray[open]');
+    const rows=tray.locator('.recipe-ingredient-list li');
+    assert.equal(await rows.count(),10,'two grouped source sentences become ten ingredient rows');
+    assert.match(await rows.nth(0).innerText(),/400 ml coconut milk/);
+    assert.match(await rows.nth(1).innerText(),/400 ml vegetable stock/);
+    assert.match(await rows.nth(9).innerText(),/optional red chilli/);
+    for(const index of [0,5])
+      assert.equal(await rows.nth(index).locator('.recipe-ingredient-mark').getAttribute('aria-label'),'Available in pantry');
+    for(const index of [1,2,3,4,6,7,8,9])
+      assert.match(await rows.nth(index).locator('.recipe-ingredient-mark').getAttribute('aria-label'),/^Not in pantry/);
+    const stock=rows.nth(1).locator('button.shop-item');
+    await stock.click();
+    assert.equal(await stock.getAttribute('aria-pressed'),'true','only vegetable stock is marked in the cart');
+    assert.equal(await rows.nth(2).locator('button.shop-item').getAttribute('aria-pressed'),'false');
+    assert.equal(await page.locator('#cart .cart-group').filter({hasText:'Tom Kha Tofu'})
+      .locator('[data-cart-item="vegstock"]').count(),1);
+    await tray.locator('[data-recipe-language="hi"]').click();
+    assert.equal(await rows.count(),10,'the Hindi view keeps one row per ingredient');
+    await page.waitForFunction(() => /नारियल/.test(document.querySelector('#dtray .recipe-ingredient-list li')?.textContent||''));
+  } finally { await context.close(); }
+});
+
 test('selected tomato covers three tomatoes and unavailable recipe carts toggle orange plus and green check', async () => {
   const {page,context} = await open();
   try {
