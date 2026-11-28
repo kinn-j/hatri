@@ -35,14 +35,17 @@ test('startup loader is self-contained, accessible and released after first rend
   assert.ok(appReady > src.indexOf('MFREADY=true;syncT();'),
     'do not dismiss before the recipe catalog and Suggestions are initialized');
   assert.match(src, /requestAnimationFrame\(function\(\)\{\s*loader\.hidden=true/);
-  assert.match(sw, /hatri-v79-atomic-offline-shell/);
+  assert.match(sw, /hatri-v80-atomic-offline-shell/);
 });
 
 test('recipe detail ingredients reflect the real pantry without extra links or repeated chips', () => {
   const cart={};
   const names={cabbage:'Cabbage',carrot:'Carrot',mustardseeds:'Mustard seeds',turmeric:'Turmeric',gchilli:'Green chilli',
     almonds:'Almonds',cashews:'Cashews',rice:'Rice',riceflour:'Rice flour',tomato:'Tomato',
-    rawbanana:'Raw banana',singhara:'Singhara flour',ghee:'Ghee'};
+    rawbanana:'Raw banana',singhara:'Singhara flour',ghee:'Ghee',coconutmilk:'Coconut milk',
+    vegstock:'Vegetable stock',galangal:'Galangal',lemongrass:'Lemongrass',
+    makrutleaves:'Makrut lime leaves',tofu:'Tofu',mushroom:'Mushrooms',lime:'Lime',
+    sugar:'Sugar',freshredchilli:'Fresh red chilli'};
   const c = fn('function recipeIngredientIds(', 'function recipeSafety(', {
     NAME:names,
     have:{cabbage:1,mustardseeds:1,turmeric:1,almonds:1,riceflour:1,tomato:1,rawbanana:1,singhara:1,ghee:1},
@@ -72,15 +75,34 @@ test('recipe detail ingredients reflect the real pantry without extra links or r
     'a shopping-list item shows a green cart with a check');
   delete cart['recipeextra:water'];
   assert.deepEqual(Array.from(c.recipeIngredientIds('1 cup mixed almonds and cashews')).sort(),['almonds','cashews']);
-  assert.match(c.recipeIngredientList(['1 cup mixed almonds and cashews']),/Not in pantry/,
-    'a mixed ingredient line requires every ingredient to be available');
+  const mixed=c.recipeIngredientList(['1 cup mixed almonds and cashews']);
+  assert.equal((mixed.match(/<li>/g)||[]).length,2,'a shared-quantity line has one row per ingredient');
+  assert.match(mixed,/data-oi='cashews'/,'missing cashews have their own cart button');
+  assert.equal((mixed.match(/aria-label='Available in pantry'/g)||[]).length,1,
+    'almonds are independently available in the same measured line');
   assert.deepEqual(Array.from(c.recipeIngredientIds('1 cup rice flour')),['riceflour'],
     'rice flour must not be mistaken for whole rice');
   c.have.cashews=1;
-  assert.match(c.recipeIngredientList(['1 cup mixed almonds and cashews']),/Available in pantry/);
+  assert.equal((c.recipeIngredientList(['1 cup mixed almonds and cashews']).match(/aria-label='Available in pantry'/g)||[]).length,2);
   delete c.have.almonds;delete c.have.cashews;
-  assert.match(c.recipeIngredientList(['1 cup mixed almonds and cashews']),/data-recipe-oi='/,
-    'a combined missing ingredient line has a button for the complete shopping action');
+  assert.equal((c.recipeIngredientList(['1 cup mixed almonds and cashews']).match(/class='recipe-ingredient-mark shop-item/g)||[]).length,2,
+    'separate missing ingredients have independent cart actions');
+  const tomKha=['400 ml coconut milk, 400 ml vegetable stock, 6 slices galangal, 2 lemongrass stalks and 4 makrut lime leaves',
+    '200 g firm tofu, 200 g mushrooms, 2 tbsp lime juice, 1 tsp sugar and optional red chilli'];
+  assert.equal(c.recipeIngredientRows(tomKha).length,10,'Tom Kha Tofu shows all ten ingredients separately');
+  c.have.coconutmilk=1;c.have.tofu=1;
+  const soup=c.recipeIngredientList(tomKha,'Tom Kha Tofu');
+  assert.equal((soup.match(/<li>/g)||[]).length,10);
+  assert.equal((soup.match(/aria-label='Available in pantry'/g)||[]).length,2,
+    'only the two selected items receive green checks');
+  assert.match(soup,/data-oi='vegstock'/);
+  assert.match(soup,/data-oi='freshredchilli'/);
+  assert.match(soup,/data-cart-recipe='Tom%20Kha%20Tofu'/);
+  c.NAME.vegetablestock='Vegetable stock';
+  assert.deepEqual(Array.from(c.recipeIngredientIds('400 ml vegetable stock',['vegstock'])),['vegstock'],
+    'duplicate display names resolve to the recipe pantry ID');
+  assert.deepEqual(Array.from(c.splitRecipeIngredientLine('350 g cabbage, sliced')),['350 g cabbage, sliced'],
+    'a descriptive comma is not a second ingredient');
   const detail=src.slice(src.indexOf('function renderDishDetails(){'),src.indexOf('function showDishDetails('));
   assert.doesNotMatch(detail,/Made with|dt-description/);
   const cards=src.slice(src.indexOf('function card(m,expanded){'),src.indexOf('var DISH_BATCH='));
