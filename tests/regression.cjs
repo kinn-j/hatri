@@ -1239,8 +1239,16 @@ test('selected tomato covers three tomatoes and unavailable recipe carts toggle 
       'green cart must show a check inside the basket');
     assert.equal(await page.locator('#cart [data-cart-item="recipeextra:water"]').count(),1,
       'an untracked measured ingredient is added with a readable shopping-list identity');
+    const dishGroup=page.locator('#cart .cart-group').filter({hasText:'Kele Ka Kofta'});
+    assert.equal(await dishGroup.count(),1,'recipe cart action restores a named dish group');
+    assert.equal(await dishGroup.locator('[data-cart-item="recipeextra:water"]').count(),1,
+      'uncatalogued ingredients belong to the recipe, not Other shopping items');
+    assert.equal(await page.locator('#cart .cart-loose [data-cart-item="recipeextra:water"]').count(),0);
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.MFREADY===true);
+    assert.equal(await page.locator('#cart .cart-group').filter({hasText:'Kele Ka Kofta'})
+      .locator('[data-cart-item="recipeextra:water"]').count(),1,
+      'saved recipe-to-ingredient association survives reload');
     await page.evaluate(()=>showDishDetails(document.body,MEALS.find(recipe=>recipe[0]==='Kele Ka Kofta')));
     const persisted=page.locator('#dtray[open] .recipe-ingredient-list li').nth(5).locator('.shop-item');
     assert.equal(await persisted.getAttribute('aria-pressed'),'true','cart state survives a reload');
@@ -1253,6 +1261,9 @@ test('selected tomato covers three tomatoes and unavailable recipe carts toggle 
     await tomato.click();
     assert.equal(await tomato.getAttribute('aria-pressed'),'true');
     assert.equal(await page.locator('#cart [data-cart-item="tomato"]').count(),1);
+    assert.equal(await page.locator('#cart .cart-group').filter({hasText:'Kele Ka Kofta'})
+      .locator('[data-cart-item="tomato"]').count(),1,
+      'known pantry ingredients also remain grouped under the recipe name');
     await page.evaluate(()=>{have.tomato=1;delete cart.tomato;all()});
     assert.equal(await page.locator('#dtray[open] .recipe-ingredient-list li').nth(2).locator('.recipe-ingredient-mark').getAttribute('aria-label'),'Available in pantry');
   } finally {await context.close()}

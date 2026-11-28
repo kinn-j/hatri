@@ -1570,7 +1570,10 @@ document.addEventListener("click",function(e){
     if(!ids.length)return;
     var wasFocused=document.activeElement===t,groupArea=wasFocused&&t.closest("#dtray,#mealTray,#results");
     if(ids.every(function(id){return cartQuantity(id)>0}))ids.forEach(function(id){delete cart[id]});
-    else ids.forEach(function(id){addCartIngredient(id,null)});
+    else {
+      var group=cartGroupForIngredientButton(t,ids);
+      ids.forEach(function(id){addCartIngredient(id,group)});
+    }
     all();
     var nextButton=groupArea&&groupArea.querySelector(".shop-item[data-recipe-oi='"+CSS.escape(t.dataset.recipeOi)+"']");
     if(nextButton)nextButton.focus({preventScroll:true});
@@ -1579,9 +1582,7 @@ document.addEventListener("click",function(e){
     var id=t.dataset.oi,focused=document.activeElement===t&&t.classList.contains("shop-item");
     var area=focused&&t.closest("#dtray,#mealTray,#results"),tile=focused&&t.closest("details.tile[data-recipe]");
     if(cart[id])delete cart[id];else{
-      var recipeTile=t.closest("[data-recipe]"),recipeName=recipeTile&&decodeURIComponent(recipeTile.dataset.recipe);
-      var recipe=recipeName&&MEALS.find(function(m){return m[0]===recipeName});
-      var group=recipe&&requiredCartIngredients(recipe[5]).indexOf(id)>-1?trackCartDish(recipe[0],recipe[5]):null;
+      var group=cartGroupForIngredientButton(t,[id]);
       addCartIngredient(id,group);
     }
     all();
@@ -2867,7 +2868,7 @@ function recipeExtraIngredientId(line){
     .replace(/,.*$/,"").replace(/\s+optional\s*$/i,"").trim().slice(0,100);
   return "recipeextra:"+encodeURIComponent(name||String(line).slice(0,100));
 }
-function recipeIngredientList(lines){
+function recipeIngredientList(lines,recipeName){
   function cartIcon(added){
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/>'+
       '<path d="M2 3h2l2.4 11.4a2 2 0 0 0 2 1.6h11a2 2 0 0 0 2-1.6L23 7H5"/>'+
@@ -2879,6 +2880,7 @@ function recipeIngredientList(lines){
     var added=missing.length>0&&missing.every(function(id){return cartQuantity(id)>0});
     var itemName=missing.map(function(id){return nmx(id)||id}).join(" and ");
     var target=missing.length===1?" data-oi='"+escapeHTML(missing[0])+"'":" data-recipe-oi='"+escapeHTML(encodeURIComponent(missing.join("|")))+"'";
+    if(recipeName)target+=" data-cart-recipe='"+escapeHTML(encodeURIComponent(recipeName))+"'";
     var marker=available?"<span class='recipe-ingredient-mark available' role='img' aria-label='Available in pantry'>✓</span>":
       "<button type='button' class='recipe-ingredient-mark shop-item"+(added?" in-cart":"")+"'"+target+
       " aria-pressed='"+added+"' aria-label='Not in pantry — "+(added?"remove ":"add ")+escapeHTML(itemName)+
@@ -2909,8 +2911,8 @@ function recipePanel(m,expanded){
     credit+='<p class="note">'+reel.creator+' · <a href="'+reel.written+'" target="_blank" rel="noopener">'+("Written recipe")+"</a></p>";
   }
   var ingredients=measured?"<p>Serves "+measured.serves+"</p>"+
-    "<div data-localized lang='en'>"+recipeIngredientList(measured.amounts.en)+"</div>":
-    recipeIngredientList(m.ing.map(function(id){return nmx(id.replace(/\?$/,""))||id.replace(/\?$/,'')}));
+    "<div data-localized lang='en'>"+recipeIngredientList(measured.amounts.en,name)+"</div>":
+    recipeIngredientList(m.ing.map(function(id){return nmx(id.replace(/\?$/,""))||id.replace(/\?$/,'')}),name);
   var ingredientTitle="Ingredients",methodTitle="Method";
   var fasting=isV(m)?"<p class='note'>"+("Use sendha namak and ingredients permitted by your household’s fasting practice.")+"</p>":"";
   var safety=recipeSafety(m);
@@ -3616,6 +3618,25 @@ function trackCartDish(name,ingredients){
   if(!Array.isArray(group.added))group.added=[];
   return group;
 }
+function cartGroupForIngredientButton(button,ids){
+  // Recipe pop-ups live outside their original suggestion tile. Carry the
+  // stable dish identity on each ingredient action so purchases stay grouped.
+  var tile=button.closest("[data-recipe]");
+  var encoded=button.dataset.cartRecipe||(tile&&tile.dataset.recipe);
+  if(!encoded)return null;
+  var name=decodeURIComponent(encoded),recipe=MEALS.find(function(m){return m[0]===name});
+  if(!recipe)return null;
+  var group=trackCartDish(name,recipe[5]),required=requiredCartIngredients(recipe[5]);
+  ids.forEach(function(id){
+    if(required.indexOf(id)>=0)return;
+    // Measured recipes can include a shoppable item not in the pantry catalog.
+    // Keep its identity under the dish without changing the recipe's key.
+    if(!Array.isArray(group.extras))group.extras=[];
+    if(group.extras.indexOf(id)<0)group.extras.push(id);
+  });
+  return group;
+}
+function cartGroupIngredients(group){return requiredCartIngredients(group.ingredients.concat(group.extras||[]))}
 function addCartIngredient(id,group){
   if(have[id]||cartQuantity(id))return;
   cart[id]=1;
@@ -3626,7 +3647,7 @@ function removeCartDish(index){
   cartMeals.splice(index,1);
   (group.added||[]).forEach(function(id){
     // Shared ingredients remain in the cart until the last dish that needs them is removed.
-    var next=cartMeals.find(function(d){return d.ingredients.indexOf(id)>-1});
+    var next=cartMeals.find(function(d){return cartGroupIngredients(d).indexOf(id)>-1});
     if(next){if(!Array.isArray(next.added))next.added=[];if(next.added.indexOf(id)<0)next.added.push(id)}
     else if(cartQuantity(id)===1)delete cart[id];
   });
@@ -3744,7 +3765,7 @@ function renderCart(){
   var total=items.reduce(function(sum,item){return sum+item[1]},0);
   $("cartCount").textContent=total?"· "+total+" "+(total===1?("item"):("items")):"";
   $("cbadge").textContent=total||"";
-  var groups=cartMeals.map(function(group,index){return {group:group,index:index,needed:group.ingredients.filter(function(id){return !have[id]})}}).filter(function(g){return g.needed.length&&allowedCartDish(g.group)});
+  var groups=cartMeals.map(function(group,index){return {group:group,index:index,needed:cartGroupIngredients(group).filter(function(id){return !have[id]})}}).filter(function(g){return g.needed.length&&allowedCartDish(g.group)});
   var claimed=new Set(),uses={};
   groups.forEach(function(g){g.needed.forEach(function(id){claimed.add(id);uses[id]=(uses[id]||0)+1})});
   var cards=groups.map(function(g){
@@ -3953,7 +3974,7 @@ function applyState(o){
   have=HatriPreferences.values(o.have,flag);
   cart=HatriPreferences.values(o.cart,function(value){return flag(value)||(Number.isSafeInteger(value)&&value>0)});
   cartMeals=Array.isArray(o.cartMeals)?o.cartMeals.filter(function(d){return d&&typeof d.name==="string"&&d.name.length<=1024&&Array.isArray(d.ingredients)}).map(function(d){
-    return {name:d.name,ingredients:requiredCartIngredients(d.ingredients),added:requiredCartIngredients(Array.isArray(d.added)?d.added:[])};
+    return {name:d.name,ingredients:requiredCartIngredients(d.ingredients),added:requiredCartIngredients(Array.isArray(d.added)?d.added:[]),extras:requiredCartIngredients(Array.isArray(d.extras)?d.extras:[])};
   }):[];
   tableSelections=normalizeTableSelections(o.tableSelections);
   if(HatriPreferences.isMap(o.cuis))cuis=HatriPreferences.values(o.cuis,flag);
