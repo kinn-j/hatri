@@ -28,6 +28,7 @@ function setup() {
     emo: () => '🍲', recipeImage: () => '',
     escapeHTML: value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char])),
     requiredCartIngredients: ingredients => ingredients.filter(id => !id.endsWith('?')),
+    dishState: recipe => ({x: recipe[5].filter(id => !id.endsWith('?') && !ctx.have[id])}),
     renderHTML: (el, markup) => {el.innerHTML = markup;},
     renderResults: () => {}, save: () => {}, toast: () => {},
   });
