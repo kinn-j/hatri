@@ -39,6 +39,8 @@ function setup() {
     pslug: name => name,
     photoSrc: url => url,
     effP: recipe => recipe[2],
+    dishState: recipe => ({ x: recipe[5].filter(id => !id.endsWith('?') && !context.have[id]) }),
+    recipeIngredientAvailable: id => !!context.have[id],
     matchesFilters: () => true,
     renderHTML: (element, content) => { element.innerHTML = content; },
     save: () => {},
@@ -74,6 +76,15 @@ test('the cart groups chosen dishes by name and shows only required non-pantry i
   assert.doesNotMatch(section, /onion|ginger/);
   assert.match(section, /2 of 2 ingredients in cart/);
   assert.equal(elements.cartCount.textContent, '· 3 items');
+});
+
+test('adding a dish also groups measured ingredients omitted by the short catalog', () => {
+  const { context, click } = setup();
+  context.dishState = recipe => ({ x: ['tomato', 'recipeextra:water'] });
+  click({ cartAddDish: '0' });
+  assert.deepEqual([...context.cartMeals[0].extras], ['recipeextra:water']);
+  assert.equal(context.cart['recipeextra:water'], 1);
+  assert.ok(context.cartGroupIngredients(context.cartMeals[0]).includes('recipeextra:water'));
 });
 
 test('previously saved ingredient-only lists remain visible as other shopping items', () => {
