@@ -1,0 +1,64 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+function functionSource(name) {
+  const start = source.indexOf('function ' + name + '(');
+  assert.ok(start >= 0, `${name} exists`);
+  let depth = 0, opened = false;
+  for (let i = source.indexOf('{', start); i < source.length; i++) {
+    if (source[i] === '{') { depth++; opened = true; }
+    else if (source[i] === '}' && --depth === 0 && opened) return source.slice(start, i + 1);
+  }
+  throw new Error(`Could not extract ${name}`);
+}
+
+function setup() {
+  const recipe = ['Paneer Pulao', 1, 12, 20, 0,
+    ['paneer', 'ghee', 'cumin'], 'North Indian', 0, ['Daily'], ''];
+  const have = { paneer: 1, ghee: 1, cumin: 1 };
+  const context = vm.createContext({
+    have, HATRI_RECIPE_DETAILS: {},
+    MEASURED_RECIPES: { 'Paneer Pulao': { amounts: { en: [
+      '1 cup basmati', '150 g paneer', '½ cup peas', '1 small onion',
+      '1½ tbsp ghee', '½ tsp cumin', '1 bay leaf', 'salt to taste',
+      '1½ cups water', 'optional cashews',
+    ] } } },
+    recipeIngredientRows: lines => lines,
+    recipeIngredientIds: line => {
+      const words = ['basmati', 'paneer', 'peas', 'onion', 'ghee', 'cumin', 'bayleaf', 'salt', 'water', 'cashews'];
+      return words.filter(id => line.toLowerCase().replace(/\s/g, '').includes(id));
+    },
+    recipeExtraIngredientId: line => 'recipeextra:' + line,
+    effP: m => m[2], isVegetarianDish: () => true,
+  });
+  vm.runInContext('var recipeRequiredCache = new WeakMap();', context);
+  ['recipeIngredientAvailable', 'recipeRequiredIds', 'dishState'].forEach(name => {
+    vm.runInContext(functionSource(name), context);
+  });
+  return { context, recipe, have };
+}
+
+test('a catalog-ready recipe is planned when its measured ingredients are missing', () => {
+  const { context, recipe } = setup();
+  const state = context.dishState(recipe);
+  assert.equal(state.x.includes('basmati'), true);
+  assert.equal(state.x.includes('peas'), true);
+  assert.equal(state.x.includes('water'), true);
+  assert.equal(state.x.includes('cashews'), false, 'optional garnish does not block readiness');
+});
+
+test('readiness follows pantry updates, not items added to the shopping cart', () => {
+  const { context, recipe, have } = setup();
+  const missing = [...context.dishState(recipe).x];
+  const cart = Object.fromEntries(missing.map(id => [id, 1]));
+  assert.ok(Object.keys(cart).length);
+  assert.ok(context.dishState(recipe).x.length, 'shopping cart does not count as pantry');
+  missing.forEach(id => { have[id] = 1; });
+  assert.equal(context.dishState(recipe).x.length, 0);
+  delete have.peas;
+  assert.deepEqual([...context.dishState(recipe).x], ['peas']);
+});
