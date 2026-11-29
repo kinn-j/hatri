@@ -63,6 +63,7 @@ const sources = [
   ['street-food-recipes.js', 'STREET_FOOD_RECIPES'],
   ['north-chaat-recipes.js', 'NORTH_CHAAT_CATALOG'],
   ['no-cook-recipes.js', 'NO_COOK_RECIPES'],
+  ['indian-flatbreads.js', 'INDIAN_FLATBREAD_RECIPES'],
   ['rajasthani-recipes.js', 'RAJASTHANI_RECIPES'],
   ['seasonal-recipes.js', 'SEASONAL_RECIPES'],
   ['international-recipes.js', 'INTERNATIONAL_RECIPES'],

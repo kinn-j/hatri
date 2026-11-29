@@ -836,6 +836,7 @@ body[data-v="table"] [data-vs="table"]{display:block}
 <script src="./street-food-recipes.js"></script>
 <script src="./north-chaat-recipes.js"></script>
 <script src="./no-cook-recipes.js"></script>
+<script src="./indian-flatbreads.js"></script>
 <script src="./rajasthani-recipes.js"></script>
 <script src="./seasonal-recipes.js"></script>
 <script src="./winter-recipes.js"></script>
@@ -845,6 +846,7 @@ body[data-v="table"] [data-vs="table"]{display:block}
 <script src="./hindi-catalog.js"></script>
 <script src="./north-chaat-hindi.js"></script>
 <script src="./no-cook-hindi.js"></script>
+<script src="./indian-flatbreads-hindi.js"></script>
 <script src="./translation.js"></script>
 <script src="./preferences.js"></script>
 <script>
@@ -4356,7 +4358,8 @@ if(typeof INSTAGRAM_RECIPES!=="undefined"){
   }
   var northChaat=typeof NORTH_CHAAT_CATALOG==="undefined"?[]:NORTH_CHAAT_CATALOG;
   var regionalNoCook=typeof NO_COOK_RECIPES==="undefined"?[]:NO_COOK_RECIPES;
-  quick.concat(street,rajasthani,seasonal,international,winter,desi,additional,northChaat,regionalNoCook).forEach(function(recipe){
+  var regionalFlatbreads=typeof INDIAN_FLATBREAD_RECIPES==="undefined"?[]:INDIAN_FLATBREAD_RECIPES;
+  quick.concat(street,rajasthani,seasonal,international,winter,desi,additional,northChaat,regionalNoCook,regionalFlatbreads).forEach(function(recipe){
     var name=recipe.name,c=recipe.course;
     var occasions=recipe.occasion?["Festive",recipe.occasion]:["Daily"];
     if(winter.includes(recipe))occasions.push("Winter");

@@ -35,7 +35,7 @@ test('startup loader is self-contained, accessible and released after first rend
   assert.ok(appReady > src.indexOf('MFREADY=true;syncT();'),
     'do not dismiss before the recipe catalog and Suggestions are initialized');
   assert.match(src, /requestAnimationFrame\(function\(\)\{\s*loader\.hidden=true/);
-  assert.match(sw, /hatri-v80-atomic-offline-shell/);
+  assert.match(sw, /hatri-v81-atomic-offline-shell/);
 });
 
 test('recipe detail ingredients reflect the real pantry without extra links or repeated chips', () => {
