@@ -35,7 +35,17 @@ test('startup loader is self-contained, accessible and released after first rend
   assert.ok(appReady > src.indexOf('MFREADY=true;syncT();'),
     'do not dismiss before the recipe catalog and Suggestions are initialized');
   assert.match(src, /requestAnimationFrame\(function\(\)\{\s*loader\.hidden=true/);
-  assert.match(sw, /hatri-v84-atomic-offline-shell/);
+  assert.match(sw, /hatri-v85-typography-staples-shell/);
+});
+
+test('typography uses Jakarta headings, DM Sans body and Hindi-compatible Hind', () => {
+  assert.match(src, /family=DM\+Sans/);
+  assert.match(src, /family=Hind/);
+  assert.match(src, /family=Plus\+Jakarta\+Sans/);
+  assert.match(src, /--font-body:"DM Sans"/);
+  assert.match(src, /--font-display:"Plus Jakarta Sans"/);
+  assert.match(src, /:root:lang\(hi\)\{--font-body:"Hind"/);
+  assert.match(src, /body\{[^}]*font:15px\/1\.45 var\(--font-body\)/);
 });
 
 test('recipe detail ingredients reflect the real pantry without extra links or repeated chips', () => {
