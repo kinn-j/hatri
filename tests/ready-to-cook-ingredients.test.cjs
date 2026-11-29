@@ -21,7 +21,7 @@ function setup() {
     ['paneer', 'ghee', 'cumin'], 'North Indian', 0, ['Daily'], ''];
   const have = { paneer: 1, ghee: 1, cumin: 1 };
   const context = vm.createContext({
-    have, HATRI_RECIPE_DETAILS: {},
+    have, isDefaultStaple: id => id === 'salt' || id === 'water', HATRI_RECIPE_DETAILS: {},
     MEASURED_RECIPES: { 'Paneer Pulao': { amounts: { en: [
       '1 cup basmati', '150 g paneer', '½ cup peas', '1 small onion',
       '1½ tbsp ghee', '½ tsp cumin', '1 bay leaf', 'salt to taste',
@@ -47,7 +47,8 @@ test('a catalog-ready recipe is planned when its measured ingredients are missin
   const state = context.dishState(recipe);
   assert.equal(state.x.includes('basmati'), true);
   assert.equal(state.x.includes('peas'), true);
-  assert.equal(state.x.includes('water'), true);
+  assert.equal(state.x.includes('water'), false, 'water never blocks readiness');
+  assert.equal(state.x.includes('salt'), false, 'salt never blocks readiness');
   assert.equal(state.x.includes('cashews'), false, 'optional garnish does not block readiness');
 });
 
@@ -61,6 +62,17 @@ test('readiness follows pantry updates, not items added to the shopping cart', (
   assert.equal(context.dishState(recipe).x.length, 0);
   delete have.peas;
   assert.deepEqual([...context.dishState(recipe).x], ['peas']);
+});
+
+test('salt and water are available when an existing pantry does not contain them', () => {
+  const {context, recipe, have} = setup();
+  have.basmati = have.peas = have.onion = have.bayleaf = 1;
+  assert.equal(context.dishState(recipe).x.length, 0);
+  delete have.salt;
+  delete have.water;
+  assert.equal(context.recipeIngredientAvailable('salt'), true);
+  assert.equal(context.recipeIngredientAvailable('water'), true);
+  assert.equal(context.dishState(recipe).x.length, 0);
 });
 
 test('measured ingredient matching caches its vocabulary across recipes', () => {
