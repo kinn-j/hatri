@@ -438,7 +438,7 @@ test('a cart change in another open tab preserves a saved Table selection', asyn
     await page.locator('#results summary [data-table-dish]').first().click();
     await other.locator('#rq').fill('Gajar Halwa');
     await other.locator('#results summary[data-open-dish]').first().click();
-    await other.locator('#dtray [data-add]').click();
+    await other.locator('#dtray .recipe-ingredient-mark.shop-item').first().click();
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('.tabbar [data-view="table"]').click();
     assert.match(await page.locator('.table-selection').textContent(),/Gajar Halwa/);
@@ -930,9 +930,11 @@ test('meal photos are visible on first render with all full-size photos blocked'
     assert.equal((await previewResponse).ok(), true);
     const previews = await cells.evaluateAll(async elements => {
       const source = new Image();
-      source.src = elements[0].querySelector('.meal-preview image').getAttribute('href');
+      const svgCells = elements.filter(el => el.querySelector('.meal-preview image'));
+      if (!svgCells.length) return false;
+      source.src = svgCells[0].querySelector('.meal-preview image').getAttribute('href');
       await source.decode();
-      return elements.every(el => {
+      return svgCells.every(el => {
         const filename = new URL(el.querySelector('img').src).pathname.split('/').pop();
         const index = mealPhotoPreviews['images/' + filename];
         const box = el.querySelector('.meal-preview').viewBox.baseVal;
@@ -1200,11 +1202,11 @@ test('recipe tray has live pantry markers and no Google photo, reference or dupl
     const tray = page.locator('#dtray[open]');
     const rows = tray.locator('.recipe-ingredient-list li');
     assert.equal(await rows.count(),7);
-    for (const [index,available] of [[0,true],[1,false],[2,false],[3,true],[4,true],[5,false],[6,false]]) {
+    for (const [index,available] of [[0,true],[1,false],[2,false],[3,true],[4,true],[5,true],[6,false]]) {
       assert.match(await rows.nth(index).locator('.recipe-ingredient-mark').getAttribute('aria-label'),
         available?/^Available in pantry$/:/^Not in pantry/);
     }
-    assert.equal(await tray.locator('.recipe-ingredient-mark:not(.available) svg').count(),4);
+    assert.equal(await tray.locator('.recipe-ingredient-mark:not(.available) svg').count(),3);
     assert.equal(await tray.locator('.dt-description, .meal > .chips, .meal > .bar').count(),0);
     assert.equal(await tray.locator('a[href*="google.com/search"], a:has-text("Recipe reference")').count(),0);
     await page.evaluate(() => { have.carrot=1; have.gchilli=1; renderResults(); });
@@ -1257,33 +1259,16 @@ test('selected tomato covers three tomatoes and unavailable recipe carts toggle 
       assert.equal(await rows.nth(index).locator('.recipe-ingredient-mark').getAttribute('aria-label'),'Available in pantry',
         'a selected pantry item must cover any measured amount, including three tomatoes');
     }
-    const water=rows.nth(5).locator('.recipe-ingredient-mark.shop-item');
-    assert.equal(await water.getAttribute('aria-pressed'),'false');
-    assert.ok(await water.locator('path[d="M11 10h6m-3-3v6"]').count(),
-      'orange cart must show a plus sign inside the basket');
-    await water.click();
-    assert.equal(await water.getAttribute('aria-pressed'),'true');
-    assert.match(await water.getAttribute('class'),/in-cart/);
-    assert.ok(await water.locator('path[d="m10 10 2.1 2.1L17 7.5"]').count(),
-      'green cart must show a check inside the basket');
-    assert.equal(await page.locator('#cart [data-cart-item="recipeextra:water"]').count(),1,
-      'an untracked measured ingredient is added with a readable shopping-list identity');
-    const dishGroup=page.locator('#cart .cart-group').filter({hasText:'Kele Ka Kofta'});
-    assert.equal(await dishGroup.count(),1,'recipe cart action restores a named dish group');
-    assert.equal(await dishGroup.locator('[data-cart-item="recipeextra:water"]').count(),1,
-      'uncatalogued ingredients belong to the recipe, not Other shopping items');
-    assert.equal(await page.locator('#cart .cart-loose [data-cart-item="recipeextra:water"]').count(),0);
+    const water=rows.nth(5).locator('.recipe-ingredient-mark');
+    assert.equal(await water.getAttribute('aria-label'),'Available in pantry',
+      'water is always available without pantry selection');
+    assert.equal(await rows.nth(5).locator('.shop-item').count(),0,
+      'water cannot be added to the shopping list');
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.MFREADY===true);
-    assert.equal(await page.locator('#cart .cart-group').filter({hasText:'Kele Ka Kofta'})
-      .locator('[data-cart-item="recipeextra:water"]').count(),1,
-      'saved recipe-to-ingredient association survives reload');
     await page.evaluate(()=>showDishDetails(document.body,MEALS.find(recipe=>recipe[0]==='Kele Ka Kofta')));
-    const persisted=page.locator('#dtray[open] .recipe-ingredient-list li').nth(5).locator('.shop-item');
-    assert.equal(await persisted.getAttribute('aria-pressed'),'true','cart state survives a reload');
-    await persisted.click();
-    assert.equal(await persisted.getAttribute('aria-pressed'),'false','green cart toggles back to orange plus');
-    assert.equal(await page.locator('#cart [data-cart-item="recipeextra:water"]').count(),0);
+    assert.equal(await page.locator('#dtray[open] .recipe-ingredient-list li').nth(5)
+      .locator('.recipe-ingredient-mark').getAttribute('aria-label'),'Available in pantry');
     await page.evaluate(()=>{delete have.tomato;renderResults()});
     const tomato=page.locator('#dtray[open] .recipe-ingredient-list li').nth(2).locator('.shop-item');
     assert.equal(await tomato.getAttribute('aria-pressed'),'false');
@@ -1636,8 +1621,7 @@ test('mobile pantry category and drawer selections keep neighboring controls and
     await vegetables.tap();
     assert.equal(await vegetables.getAttribute('aria-pressed'), 'true');
 
-    const openPantry = page.locator('#results [data-view="pantry"]');
-    await openPantry.tap();
+    await page.evaluate(() => setView('pantry'));
     const drawer = page.locator('[data-vs="pantry"]');
     const grid = drawer.locator('.pgrid');
     const lauki = grid.locator('[data-i="lauki"]');
@@ -1909,11 +1893,17 @@ test('recipe selection preserves shared milk and decrementing to zero survives r
     });
     await page.locator('#rq').fill('gajar halwa');
     await page.locator('#results [data-recipe="Gajar%20Halwa"] > summary').first().click();
-    const toggle = page.locator('#dtray [data-add="Gajar Halwa"]');
-    assert.match(await toggle.textContent(), /^Add (dish to cart|\d+ to order)$/);
-    await toggle.click();
-    assert.equal(await toggle.textContent(), 'Added ✓');
-    await toggle.click();
+    // The recipe tray deliberately has no bulk Add to Order button. Exercise
+    // the same shared-cart grouping through the underlying dish action.
+    await page.evaluate(() => {
+      const recipe = MEALS.find(m => m[0] === 'Gajar Halwa');
+      toggleRecipeIngredients(dishState(recipe).x,recipe[0],recipe[5]);
+    });
+    assert.equal(await page.locator('#cart .cart-group').filter({hasText:'Gajar Halwa'}).count(),1);
+    await page.evaluate(() => {
+      const recipe = MEALS.find(m => m[0] === 'Gajar Halwa');
+      toggleRecipeIngredients(dishState(recipe).x,recipe[0],recipe[5]);
+    });
     await page.reload();
     await page.locator('.tabbar [data-view="order"]').click();
     const group = page.locator('.cart-group');

@@ -38,6 +38,12 @@ Hostel recipes must also belong to the same ordinary dish-type categories as all
 
 On the Cook tab, show a Back to top button as soon as the user enters the **second screen of Suggestions** (one viewport height below the Suggestions heading). Hide it during the first screen and outside the results. Activating it returns to the top of Cook.
 
+## Default cooking staples
+
+Plain water and salt must be visible as pantry ingredients and always selected by default, including for older saved accounts and cleared pantries. They never block Ready to Cook and never need shopping-cart additions. Specialty waters (rose water, coconut water, broth) and specialty salts (black salt) are separate ingredients with normal availability checks.
+
+In the expanded recipe tray, do not show an AI-generated image label or a separate Add to Order button. Keep Add to Table and the ingredient-level shopping controls so the recipe begins higher on the screen. The recipe tray close control remains available.
+
 ## My Table cooking shortlist
 
 Every individual recipe and four-/five-/six-dish meal suggestion must offer an **Add to Table** action independently of the shopping cart, including ready-to-cook items. A selected meal is saved as one complete, themed set with four, five or six distinct recipe identities. A user may also add an individual recipe, even if the same recipe is part of a selected meal. Repeatedly choosing the same item toggles its selection rather than creating duplicates. The Table page must show all saved selections together, allow opening recipes and removing individual entries, and never change cart ingredients or pantry selections. Save the shortlist locally and through existing signed-in state synchronization; clear it on account switch or sign-out with the other user-specific data.

@@ -175,6 +175,8 @@ var INGREDIENT_IMAGES = {
   "tuttifrutti": "images/webp/512/pantry/dried-apricots.webp",
   "roastedcuminpowder": "images/webp/512/spices/ground-cumin.webp",
   "blacksalt": "images/webp/512/pantry/salt.webp",
+  "salt": "images/webp/512/pantry/salt.webp",
+  "water": "images/webp/512/pantry/water.webp",
   "baelfruitpulp": "images/webp/512/produce/melon.webp",
   "nannarisyrup": "images/webp/512/pantry/maple-syrup.webp",
   "sabjaseeds": "images/webp/512/nuts/chia-seed.webp",

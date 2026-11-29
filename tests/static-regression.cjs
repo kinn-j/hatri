@@ -55,8 +55,8 @@ test('recipe detail ingredients reflect the real pantry without extra links or r
   });
   const rows=c.recipeIngredientList(['350 g cabbage, sliced','½ carrot, optional','1 tbsp oil',
     '½ tsp mustard seeds','¼ tsp turmeric','½ tsp salt','1 green chilli, optional']);
-  assert.equal((rows.match(/class='recipe-ingredient-mark available'/g)||[]).length,3);
-  assert.equal((rows.match(/aria-label='Not in pantry/g)||[]).length,4);
+  assert.equal((rows.match(/class='recipe-ingredient-mark available'/g)||[]).length,4);
+  assert.equal((rows.match(/aria-label='Not in pantry/g)||[]).length,3);
   assert.match(rows,/data-oi='carrot'/,'missing tracked items retain one-tap shopping');
   assert.match(rows,/m-3-3v6/,'missing carts contain a plus sign');
   assert.deepEqual(Array.from(c.recipeIngredientIds('3 tomatoes')),['tomato']);
@@ -66,13 +66,11 @@ test('recipe detail ingredients reflect the real pantry without extra links or r
   assert.equal((kofta.match(/aria-label='Available in pantry'/g)||[]).length,4,
     'any measured amount uses the same pantry ownership boolean');
   const water=c.recipeIngredientList(['½ cup water'], 'Kele Ka Kofta');
-  assert.match(water,/data-oi='recipeextra:water'/,'unmapped lines are still shoppable');
-  assert.match(water,/data-cart-recipe='Kele%20Ka%20Kofta'/,'recipe cart buttons carry their dish identity');
-  assert.match(water,/m-3-3v6/,'unknown ingredient starts as an orange plus cart');
+  assert.match(water,/aria-label='Available in pantry'/,'plain water is an automatic pantry staple');
+  assert.doesNotMatch(water,/shop-item/,'water never requires a shopping-cart action');
   cart['recipeextra:water']=1;
-  assert.match(c.recipeIngredientList(['½ cup water']),/recipe-ingredient-mark shop-item in-cart/);
-  assert.match(c.recipeIngredientList(['½ cup water']),/m10 10 2\.1 2\.1L17 7\.5/,
-    'a shopping-list item shows a green cart with a check');
+  assert.doesNotMatch(c.recipeIngredientList(['½ cup water']),/shop-item/,
+    'even an obsolete cart entry cannot change water availability');
   delete cart['recipeextra:water'];
   assert.deepEqual(Array.from(c.recipeIngredientIds('1 cup mixed almonds and cashews')).sort(),['almonds','cashews']);
   const mixed=c.recipeIngredientList(['1 cup mixed almonds and cashews']);
