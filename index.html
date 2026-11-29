@@ -1394,7 +1394,7 @@ function card(m,expanded){
     (im?recipeImage(im):"")+"<span class='recipe-photo-fallback'>"+emo(m.n)+"</span></span>";
   var opener=expanded?"":"<button type='button' class='dish-opener meal-dish-opener' data-open-dish='"+MEALS.indexOf(m.recipe)+"' aria-haspopup='dialog' aria-controls='dtray'>"+thumbnail+"<b>"+escapeHTML(dn(m.n))+"</b></button>";
   return "<div class='meal' data-recipe='"+encodeURIComponent(m.n)+"'><div class='mh'><div>"+opener+"<div class='meta'><span class='dot "+(m.v?"veg":"nv")+"'></span>"+diet+m.cu+" · Prep "+m.p+" min · "+(m.c?"Cook "+m.c+" min":"No cooking")+" · Ready in ~"+ready+" min"+(m.s&&!isLong(m)&&!m.ov?" incl. soak":"")+(m.ov?" · soak while you chop":"")+(m.f?" · 🎉 "+m.f:"")+(ptag(m)?" · "+ptag(m):"")+(UPL?" · <button class='x' data-up='"+sl+"' style='font-size:12px;color:var(--accent)'>📷 "+(im?"change":"add")+" photo</button>":"")+"</div></div>"+
-   "<div class='table-recipe-actions'>"+(m.x.length?"<button class='btn sm"+(all?"":" primary")+"' data-add='"+escapeHTML(m.n)+"'>"+cartLabel+"</button>":"<span class='chip have'>Ready to cook</span>")+tableDishButton(m.recipe)+"</div></div>"+
+   "<div class='table-recipe-actions'>"+(expanded?"":(m.x.length?"<button class='btn sm"+(all?"":" primary")+"' data-add='"+escapeHTML(m.n)+"'>"+cartLabel+"</button>":"<span class='chip have'>Ready to cook</span>"))+tableDishButton(m.recipe)+"</div></div>"+
    (m.s?"<div class='soak'>💧 "+soakTxt(m)+"</div>":"")+(m.oc.indexOf("Vrat")>-1?"<div class='soak' style='border-color:#e8590c'>🙏 Vrat-friendly — use sendha namak; no onion or garlic</div>":"")+extra(m,expanded)+
    (expanded?"":"<div class='bar'><i style='width:"+pct+"%'></i></div><div class='chips'>"+
    m.h.map(function(i){return "<span class='chip have'>"+NAME[i]+"</span>"}).join("")+
@@ -2923,7 +2923,7 @@ function recipeIngredientRows(lines,preferredIds){
   });
 }
 function recipeIngredientAvailable(id){
-  if(isDefaultStaple(id))return true;
+  if(id==="salt"||id==="water")return true;
   if(id==="oil")return ["oil","fryingoil","vegetableoil","sunfloweroil","canolaoil","oliveoil","mustardoil","coconutoil","sesameoil"].some(function(key){return !!have[key]});
   return !!have[id];
 }
@@ -2988,7 +2988,7 @@ function recipePanel(m,expanded){
   var st=method?.en||[];
   if(st.length===1)st=st[0].split(/(?<=[.!?])\s+(?=[A-Z])/);
   var reel=RECIPE_REELS[name];
-  var credit=MEASURED_RECIPES[name]&&IMG[pslug(name)]?"<p class='note'>"+("AI-generated dish image")+"</p>":"";
+  var credit="";
   var watch="";
   if(reel){
     watch='<div class="row"><a class="btn sm" href="'+reel.reel+'" target="_blank" rel="noopener">'+("Watch on Instagram")+"</a></div>";

@@ -5,6 +5,14 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+
+test('expanded recipe keeps Add to Table without order button or AI image disclosure', () => {
+  const card = source.slice(source.indexOf('function card(m,expanded)'), source.indexOf('function dishPage('));
+  const panel = source.slice(source.indexOf('function recipePanel(m,expanded)'), source.indexOf('function recipeSafety(m)'));
+  assert.match(card, /expanded\?"":\(m\.x\.length\?/);
+  assert.match(card, /tableDishButton\(m\.recipe\)/);
+  assert.doesNotMatch(panel, /AI-generated dish image/);
+});
 function functionSource(name) {
   const start = source.indexOf('function ' + name + '(');
   assert.ok(start >= 0, `${name} exists`);
