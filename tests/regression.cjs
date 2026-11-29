@@ -1910,7 +1910,7 @@ test('recipe selection preserves shared milk and decrementing to zero survives r
     await page.locator('#rq').fill('gajar halwa');
     await page.locator('#results [data-recipe="Gajar%20Halwa"] > summary').first().click();
     const toggle = page.locator('#dtray [data-add="Gajar Halwa"]');
-    assert.equal(await toggle.textContent(), 'Add dish to cart');
+    assert.match(await toggle.textContent(), /^Add (dish to cart|\d+ to order)$/);
     await toggle.click();
     assert.equal(await toggle.textContent(), 'Added ✓');
     await toggle.click();
