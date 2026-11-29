@@ -62,3 +62,14 @@ test('readiness follows pantry updates, not items added to the shopping cart', (
   delete have.peas;
   assert.deepEqual([...context.dishState(recipe).x], ['peas']);
 });
+
+test('measured ingredient matching caches its vocabulary across recipes', () => {
+  const context = vm.createContext({ NAME: Object.fromEntries(
+    Array.from({ length: 1200 }, (_, i) => ['ingredient' + i, 'Test ingredient ' + i])
+  ) });
+  vm.runInContext(functionSource('recipeIngredientIds'), context);
+  assert.equal(context.recipeIngredientIds('1 cup test ingredient 25', []).includes('ingredient25'), true);
+  const cached = context.recipeIngredientIds.terms;
+  for (let i = 0; i < 200; i++) context.recipeIngredientIds('1 cup test ingredient 25', []);
+  assert.equal(context.recipeIngredientIds.terms, cached, 'reuses the same normalized terms');
+});
