@@ -2850,14 +2850,24 @@ function recipeIngredientIds(line,preferredIds){
     maida:["all purpose flour","plain flour","refined wheat flour"],
     oil:["oil","neutral oil","cooking oil"],salt:["salt","table salt"]
   };
+  // The vocabulary is static between pantry catalog changes. Normalizing the
+  // entire catalog for each measured line made browser startup prohibitively
+  // expensive when browsing a thousand recipes.
   var ids=Object.keys(NAME).concat(["oil","salt"]),candidates=[];
-  ids.forEach(function(id){
-    var label=(NAME[id]||id).replace(/\s*\([^)]*\)/g,"");
-    var words=(aliases[id]||[]).concat([label]);
-    words.forEach(function(word){
-      var query=clean(word),start=text.indexOf(" "+query+" ");
-      if(start!==-1&&query.length>=3)candidates.push({id:id,start:start,end:start+query.length+2,size:query.length});
+  if(!recipeIngredientIds.terms||recipeIngredientIds.termsCount!==ids.length){
+    recipeIngredientIds.terms=[];
+    ids.forEach(function(id){
+      var label=(NAME[id]||id).replace(/\s*\([^)]*\)/g,"");
+      (aliases[id]||[]).concat([label]).forEach(function(word){
+        var query=clean(word);
+        if(query.length>=3)recipeIngredientIds.terms.push({id:id,query:" "+query+" ",size:query.length});
+      });
     });
+    recipeIngredientIds.termsCount=ids.length;
+  }
+  recipeIngredientIds.terms.forEach(function(term){
+    var start=text.indexOf(term.query);
+    if(start!==-1)candidates.push({id:term.id,start:start,end:start+term.query.length,size:term.size});
   });
   candidates.sort(function(a,b){return b.size-a.size||Number(!!preferred[b.id])-Number(!!preferred[a.id])||a.start-b.start});
   var matched=[],idsSeen={},ranges=[];
