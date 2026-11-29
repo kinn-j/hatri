@@ -438,7 +438,7 @@ test('a cart change in another open tab preserves a saved Table selection', asyn
     await page.locator('#results summary [data-table-dish]').first().click();
     await other.locator('#rq').fill('Gajar Halwa');
     await other.locator('#results summary[data-open-dish]').first().click();
-    await other.locator('#dtray [data-add]').click();
+    await other.locator('#dtray .recipe-ingredient-mark.shop-item').first().click();
     await page.reload({waitUntil:'domcontentloaded'});
     await page.locator('.tabbar [data-view="table"]').click();
     assert.match(await page.locator('.table-selection').textContent(),/Gajar Halwa/);
@@ -1893,11 +1893,17 @@ test('recipe selection preserves shared milk and decrementing to zero survives r
     });
     await page.locator('#rq').fill('gajar halwa');
     await page.locator('#results [data-recipe="Gajar%20Halwa"] > summary').first().click();
-    const toggle = page.locator('#dtray [data-add="Gajar Halwa"]');
-    assert.match(await toggle.textContent(), /^Add (dish to cart|\d+ to order)$/);
-    await toggle.click();
-    assert.equal(await toggle.textContent(), 'Added ✓');
-    await toggle.click();
+    // The recipe tray deliberately has no bulk Add to Order button. Exercise
+    // the same shared-cart grouping through the underlying dish action.
+    await page.evaluate(() => {
+      const recipe = MEALS.find(m => m[0] === 'Gajar Halwa');
+      toggleRecipeIngredients(dishState(recipe).x,recipe[0],recipe[5]);
+    });
+    assert.equal(await page.locator('#cart .cart-group').filter({hasText:'Gajar Halwa'}).count(),1);
+    await page.evaluate(() => {
+      const recipe = MEALS.find(m => m[0] === 'Gajar Halwa');
+      toggleRecipeIngredients(dishState(recipe).x,recipe[0],recipe[5]);
+    });
     await page.reload();
     await page.locator('.tabbar [data-view="order"]').click();
     const group = page.locator('.cart-group');
