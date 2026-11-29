@@ -3001,7 +3001,7 @@ function recipePanel(m,expanded){
   return watch+(expanded?"<div class='recipe-controls'>"+switcher:"")+"<details class='steps' data-sl='"+sl+"'"+(expanded||openR[sl]?" open":"")+"><summary>📖 Recipe</summary>"+
     "<p class='recipe-section'><b>"+ingredientTitle+"</b></p>"+ingredients+fasting+
     "<p class='recipe-section'><b>"+methodTitle+"</b></p>"+steps+
-    (safety?"<p class='note'>"+safety+"</p>":"")+credit+rateRow(m)+"</details>"+(expanded?"</div>":"");
+    (safety?"<p class='note'>"+safety+"</p>":"")+credit+rateRow(m)+"</details>"+(expanded?"<section class='dish-comments' data-recipe-comments='"+escapeHTML(encodeURIComponent(name))+"' aria-label='Public comments for "+escapeHTML(name)+"'><h3>Comments</h3><p class='note'>Loading comments…</p></section></div>":"");
 }
 function renderKitchen(){var k=$("mykit");if(!k)return;
  if(!ME){k.textContent=asx?"Sign in to keep your ratings and photos.":"Sign in to keep your ratings.";return}
@@ -5360,6 +5360,7 @@ body.searching .sh,body.searching [data-shuffle]{display:none!important}
 </script>
 <script src="./hero-carousel.js"></script>
 <script type="module" id="authScript" src="./auth.js"></script>
+<script type="module" src="./recipe-comments.js"></script>
 <script>
 (function(){
   var authScript=$("authScript");

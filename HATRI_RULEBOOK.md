@@ -81,6 +81,10 @@ Every local script required to restore saved pantry, cart, Table and recipe stat
 
 ## Community recipe videos
 
+## Public recipe comments
+
+Every expanded dish recipe has its own scrollable public comments below the method. Visitors, including those not signed in, can read comment text, display names, profile photos and like counts. Only signed-in users can publish comments or like/unlike a comment, including their own. Each user may like each comment at most once. Use stable recipe names across languages and pantry changes. The database must enforce public read access and authenticated ownership for comments and likes. Never show email addresses or account IDs. Clearly tell contributors their comments and profile photos will be public.
+
 Community recipe videos are public once published. A signed-in user may upload an MP4, WebM, or MOV video up to 100 MB, with the binary stored in Firebase Storage and only its metadata stored in Firestore. Anonymous users may browse public videos but may not upload, edit, or delete posts. The feed shows one video per viewport, advances by vertical scroll, and loads at most 30 newest posts per initial query.
 
 Each new video must select an exact, existing Hatri recipe by its stable English catalog name and publish that `recipeName` in the public video metadata; editing a video can update this link. Display a photographic tile linked to that recipe on each reel, opening the existing complete recipe tray (image, ingredients, method, Hindi support and actions). Closing the tray restores the current reel's scroll position and playback. Older posts without a `recipeName` may link only by an exact existing catalog title; never guess an unrelated dish. If no exact match exists, identify the missing link and let the creator attach a recipe through Edit. Reels must retain the same four bottom destinations as other views, with a direct return to Suggestions; Kitchen remains reachable from Profile on Cook.
