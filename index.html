@@ -1570,7 +1570,9 @@ document.addEventListener("click",function(e){
     var dish=MEALS[Number(t.dataset.cartAddDish)];
     if(dish){
       var group=trackCartDish(dish[0],dish[5]);
-      group.ingredients.forEach(function(id){addCartIngredient(id,group)});
+      var missing=dishState(dish).x;
+      rememberCartExtras(group,missing);
+      missing.forEach(function(id){addCartIngredient(id,group)});
       all();
     }
   }
@@ -1602,7 +1604,7 @@ document.addEventListener("click",function(e){
     }
   }
   else if(t.dataset.add){var m=MEALS.filter(function(x){return x[0]===t.dataset.add})[0];
-    var miss=m[5].filter(function(i){return i.slice(-1)!=="?"&&!have[i]});
+    var miss=dishState(m).x;
     toggleRecipeIngredients(miss,m[0],m[5])}
   else if(t.id==="clear"){have={};cart={};cartMeals=[];all()}
   else if(t.id==="starter"){["onion","tomato","potato","gchilli","ginger","garlic","coriander","rice","atta","toor","curd"].forEach(function(i){have[i]=1});all()}
@@ -2850,14 +2852,24 @@ function recipeIngredientIds(line,preferredIds){
     maida:["all purpose flour","plain flour","refined wheat flour"],
     oil:["oil","neutral oil","cooking oil"],salt:["salt","table salt"]
   };
+  // The vocabulary is static between pantry catalog changes. Normalizing the
+  // entire catalog for each measured line made browser startup prohibitively
+  // expensive when browsing a thousand recipes.
   var ids=Object.keys(NAME).concat(["oil","salt"]),candidates=[];
-  ids.forEach(function(id){
-    var label=(NAME[id]||id).replace(/\s*\([^)]*\)/g,"");
-    var words=(aliases[id]||[]).concat([label]);
-    words.forEach(function(word){
-      var query=clean(word),start=text.indexOf(" "+query+" ");
-      if(start!==-1&&query.length>=3)candidates.push({id:id,start:start,end:start+query.length+2,size:query.length});
+  if(!recipeIngredientIds.terms||recipeIngredientIds.termsCount!==ids.length){
+    recipeIngredientIds.terms=[];
+    ids.forEach(function(id){
+      var label=(NAME[id]||id).replace(/\s*\([^)]*\)/g,"");
+      (aliases[id]||[]).concat([label]).forEach(function(word){
+        var query=clean(word);
+        if(query.length>=3)recipeIngredientIds.terms.push({id:id,query:" "+query+" ",size:query.length});
+      });
     });
+    recipeIngredientIds.termsCount=ids.length;
+  }
+  recipeIngredientIds.terms.forEach(function(term){
+    var start=text.indexOf(term.query);
+    if(start!==-1)candidates.push({id:term.id,start:start,end:start+term.query.length,size:term.size});
   });
   candidates.sort(function(a,b){return b.size-a.size||Number(!!preferred[b.id])-Number(!!preferred[a.id])||a.start-b.start});
   var matched=[],idsSeen={},ranges=[];
@@ -3658,7 +3670,7 @@ function renderTable(){
   var cards=tableSelections.map(function(item,index){
     var names=item.kind==="dish"?[item.name]:item.names;
     var dishes=names.map(function(name){return MEALS.find(function(recipe){return recipe[0]===name})});
-    var needed=new Set();dishes.forEach(function(recipe){if(recipe)requiredCartIngredients(recipe[5]).forEach(function(id){if(!have[id])needed.add(id)})});
+    var needed=new Set();dishes.forEach(function(recipe){if(recipe)dishState(recipe).x.forEach(function(id){needed.add(id)})});
     var title=item.kind==="dish"?item.name:(item.theme||"Meal")+" · "+item.names.length+"-dish meal";
     var photos=names.map(function(name,i){
       var recipe=dishes[i],photo=IMG[pslug(name)],recipeIndex=MEALS.indexOf(recipe);
@@ -3683,6 +3695,15 @@ function trackCartDish(name,ingredients){
   if(!Array.isArray(group.added))group.added=[];
   return group;
 }
+function rememberCartExtras(group,ids){
+  if(!group)return;
+  var required=requiredCartIngredients(group.ingredients);
+  ids.forEach(function(id){
+    if(required.indexOf(id)>=0)return;
+    if(!Array.isArray(group.extras))group.extras=[];
+    if(group.extras.indexOf(id)<0)group.extras.push(id);
+  });
+}
 function cartGroupForIngredientButton(button,ids){
   // Recipe pop-ups live outside their original suggestion tile. Carry the
   // stable dish identity on each ingredient action so purchases stay grouped.
@@ -3691,14 +3712,9 @@ function cartGroupForIngredientButton(button,ids){
   if(!encoded)return null;
   var name=decodeURIComponent(encoded),recipe=MEALS.find(function(m){return m[0]===name});
   if(!recipe)return null;
-  var group=trackCartDish(name,recipe[5]),required=requiredCartIngredients(recipe[5]);
-  ids.forEach(function(id){
-    if(required.indexOf(id)>=0)return;
-    // Measured recipes can include a shoppable item not in the pantry catalog.
-    // Keep its identity under the dish without changing the recipe's key.
-    if(!Array.isArray(group.extras))group.extras=[];
-    if(group.extras.indexOf(id)<0)group.extras.push(id);
-  });
+  var group=trackCartDish(name,recipe[5]);
+  // Measured ingredients absent from the short catalog belong to this dish.
+  rememberCartExtras(group,ids);
   return group;
 }
 function cartGroupIngredients(group){return requiredCartIngredients(group.ingredients.concat(group.extras||[]))}
@@ -3719,7 +3735,7 @@ function removeCartDish(index){
   all();
 }
 function toggleRecipeIngredients(ingredients,name,allIngredients){
-  var ids=requiredCartIngredients(ingredients).filter(function(id){return !have[id]});
+  var ids=requiredCartIngredients(ingredients).filter(function(id){return !recipeIngredientAvailable(id)});
   if(!ids.length)return;
   var existing=name?cartDishIndex(name,allIngredients||ingredients):-1;
   if((!name||existing>=0)&&ids.every(function(id){return cartQuantity(id)>0})){
@@ -3727,6 +3743,7 @@ function toggleRecipeIngredients(ingredients,name,allIngredients){
     ids.forEach(function(id){delete cart[id]});
   }else{
     var group=name?trackCartDish(name,allIngredients||ingredients):null;
+    rememberCartExtras(group,ids);
     ids.forEach(function(id){addCartIngredient(id,group)});
   }
   all();

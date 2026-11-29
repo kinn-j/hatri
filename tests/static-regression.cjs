@@ -35,7 +35,7 @@ test('startup loader is self-contained, accessible and released after first rend
   assert.ok(appReady > src.indexOf('MFREADY=true;syncT();'),
     'do not dismiss before the recipe catalog and Suggestions are initialized');
   assert.match(src, /requestAnimationFrame\(function\(\)\{\s*loader\.hidden=true/);
-  assert.match(sw, /hatri-v82-atomic-offline-shell/);
+  assert.match(sw, /hatri-v83-atomic-offline-shell/);
 });
 
 test('recipe detail ingredients reflect the real pantry without extra links or repeated chips', () => {
@@ -518,6 +518,7 @@ test('cart suggestions prefer recipes that need fewer extra ingredients and use 
 test('adding all recipe ingredients preserves existing and legacy cart quantities', () => {
   const c = fn('function requiredCartIngredients(', 'function changeCartQuantity(', {
     cart: { tomato: 3, rice: true }, have: {}, cartMeals: [], all: () => {},
+    recipeIngredientAvailable: () => false,
   });
   assert.equal(c.cartQuantity('rice'), 1);
   c.toggleRecipeIngredients(['tomato', 'onion']);
