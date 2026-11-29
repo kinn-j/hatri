@@ -1351,7 +1351,14 @@ function matchesFilters(m,wholeMeal){
 }
 function dishState(m){
   var h=[],x=[],oh=[],ox=[];
-  m[5].forEach(function(r){var o=r.endsWith("?"),i=o?r.slice(0,-1):r;(o?(have[i]?oh:ox):(have[i]?h:x)).push(i)});
+  m[5].forEach(function(r){var o=r.endsWith("?"),i=o?r.slice(0,-1):r;(o?(recipeIngredientAvailable(i)?oh:ox):(recipeIngredientAvailable(i)?h:x)).push(i)});
+  // The measured recipe is what cooks actually see. Its required ingredients
+  // must participate in readiness too, even if the short catalog omitted one.
+  recipeRequiredIds(m).forEach(function(i){
+    if(recipeIngredientAvailable(i)){
+      if(h.indexOf(i)<0)h.push(i);
+    }else if(x.indexOf(i)<0)x.push(i);
+  });
   return {recipe:m,n:m[0],v:isVegetarianDish(m),p:effP(m),c:m[3],s:m[4],h:h,x:x,oh:oh,ox:ox,tot:h.length+x.length,cu:m[6],ing:m[5],ov:!!(m[4]&&m[4][0]<=30),oc:m[8],f:m[9]};
 }
 function score(singleDishes){
@@ -2908,6 +2915,24 @@ function recipeExtraIngredientId(line){
     .replace(/,.*$/,"").replace(/^(?:optional\s+)/i,"").replace(/\s+optional\s*$/i,"").trim().slice(0,100);
   return "recipeextra:"+encodeURIComponent(name||String(line).slice(0,100));
 }
+var recipeRequiredCache=new WeakMap();
+function recipeRequiredIds(recipe){
+  if(recipeRequiredCache.has(recipe))return recipeRequiredCache.get(recipe);
+  var details=typeof HATRI_RECIPE_DETAILS==="undefined"?null:HATRI_RECIPE_DETAILS[recipe[0]];
+  var measured=details||MEASURED_RECIPES[recipe[0]];
+  var ids=[];
+  if(measured&&measured.amounts&&Array.isArray(measured.amounts.en)){
+    recipeIngredientRows(measured.amounts.en,recipe[5]).forEach(function(line){
+      if(/\boptional\b|\bif desired\b/i.test(line))return;
+      var matched=recipeIngredientIds(line,recipe[5]);
+      (matched.length?matched:[recipeExtraIngredientId(line)]).forEach(function(id){
+        if(ids.indexOf(id)<0)ids.push(id);
+      });
+    });
+  }
+  recipeRequiredCache.set(recipe,ids);
+  return ids;
+}
 function recipeIngredientList(lines,recipeName,preferredIds){
   function cartIcon(added){
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/>'+
@@ -3974,7 +3999,7 @@ function dishTilePhoto(m){var ok=!m.x.length,im=IMG[pslug(m.n)],g=CCOL[m.cu]||CC
  return "<div class='ti' style='background:linear-gradient(135deg,"+g[0]+","+g[1]+")'>"+(im?recipeImage(im):"")+"<span class='em recipe-photo-fallback' aria-hidden='true'>"+emo(m.n)+"</span>"+"<span class='st "+(ok?"ok":"wn")+"'>"+(ok?("✓ Ready"):("+"+m.x.length+" to buy"))+"</span><span class='vg "+(m.v?"v":"n")+"'></span><span class='tm'>⏱ "+dishElapsed(m.p,m.c,m.s)+" min</span></div>";}
 function tileHTML(m,lazy){var ok=!m.x.length;
   return '<details class="tile" data-recipe="'+encodeURIComponent(m.n)+'"'+(lazy?" data-lazy-card":"")+'>'+
-  "<summary data-open-dish='"+MEALS.indexOf(m.recipe)+"' aria-haspopup='dialog' aria-controls='dtray'>"+dishTilePhoto(m)+"<div class='tx'><b>"+dn(m.n)+"</b><small>"+(ok?"Everything is at home":"Need "+m.x.map(function(i){return NAME[i]}).join(", "))+"</small></div>"+tableDishButton(m.recipe)+"</summary>"+(lazy?"":card(m))+"</details>"}
+  "<summary data-open-dish='"+MEALS.indexOf(m.recipe)+"' aria-haspopup='dialog' aria-controls='dtray'>"+dishTilePhoto(m)+"<div class='tx'><b>"+dn(m.n)+"</b><small>"+(ok?"Everything is at home":"Need "+m.x.map(function(i){return nmx(i)||i}).join(", "))+"</small></div>"+tableDishButton(m.recipe)+"</summary>"+(lazy?"":card(m))+"</details>"}
 function fillOpenTile(tile){
   if(tile.querySelector(".meal"))return;
   var recipe=MEALS[Number(tile.firstElementChild.dataset.openDish)];
