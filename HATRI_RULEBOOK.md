@@ -8,7 +8,11 @@ The Vegetables & Fruits category has exactly four subcategory views, in this ord
 
 Reuse the same existing subcategory-pill layout for Atta, Rice & Dal (Rice & Poha; Dal & Pulses; Atta & Flours; Grains & Staples; Noodles & Batters), Oil, Ghee & Masala (Oil & Ghee; Ground Masala; Khada Masala; Kitchen Basics), and Dairy & Bread (Milk & Dairy; Paneer & Cheese; Bread & Flatbreads; Plant Proteins; Eggs). Eggs is shown only with Veg Mode off. Every ingredient in these categories belongs to exactly one relevant subcategory, with no omitted items. Changing main categories starts on the first subcategory. Select all and Clear all act only on the visible subcategory, preserving photo tiles and scroll position where possible. Other main categories retain their existing presentation.
 
+Within every existing category and subcategory, display commonly used Indian pantry ingredients first and specialty/imported ingredients afterward. Keep related products together; do not reorganize the category rail or subcategory pills when changing tile order. Every ingredient named by a measured recipe must resolve to a selectable pantry item, including synonyms and grammatical variants; distinguish genuinely different goods such as ordinary salt and rock salt.
+
 Prefer raw, purchasable ingredients over cooked preparation states. For example, boiled potato is potato and cooked bajra roti must be made from bajra flour with the cooking and drying/resting directions in its recipe. Do not silently equate dry beans to ready-to-eat beans in genuine no-cook recipes; use a clearly labeled shelf-stable ready-to-eat product where appropriate or require cooking and revise the timing/category. Whenever ingredient IDs change, update English and Hindi instructions, measured quantities, the recipe spreadsheet and regression coverage together.
+
+Preparation descriptions such as grated jaggery, chopped nuts and peeled vegetables modify a single base ingredient, not new pantry products. Keep cooking actions, portion uses such as "for gravy," and other method instructions out of independently shoppable ingredient rows.
 
 ## Whole meals
 

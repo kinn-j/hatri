@@ -35,7 +35,7 @@ test('startup loader is self-contained, accessible and released after first rend
   assert.ok(appReady > src.indexOf('MFREADY=true;syncT();'),
     'do not dismiss before the recipe catalog and Suggestions are initialized');
   assert.match(src, /requestAnimationFrame\(function\(\)\{\s*loader\.hidden=true/);
-  assert.match(sw, /hatri-v88-pantry-filter-toolbar/);
+  assert.match(sw, /hatri-v89-recipe-pantry-audit/);
 });
 
 test('typography uses Jakarta headings, DM Sans body and Hindi-compatible Hind', () => {
@@ -55,7 +55,9 @@ test('recipe detail ingredients reflect the real pantry without extra links or r
     rawbanana:'Raw banana',singhara:'Singhara flour',ghee:'Ghee',coconutmilk:'Coconut milk',
     vegstock:'Vegetable stock',galangal:'Galangal',lemongrass:'Lemongrass',
     makrutleaves:'Makrut lime leaves',tofu:'Tofu',mushroom:'Mushrooms',lime:'Lime',
-    sugar:'Sugar',freshredchilli:'Fresh red chilli'};
+    sugar:'Sugar',cinnamon:'Cinnamon',jaggery:'Jaggery',coconut:'Coconut',
+    gratedcoconut:'Grated coconut',peas:'Green peas',beans:'French beans',
+    methi:'Methi leaves',freshredchilli:'Fresh red chilli'};
   const c = fn('function recipeIngredientIds(', 'function recipeSafety(', {
     NAME:names,
     have:{cabbage:1,mustardseeds:1,turmeric:1,almonds:1,riceflour:1,tomato:1,rawbanana:1,singhara:1,ghee:1},
@@ -70,6 +72,23 @@ test('recipe detail ingredients reflect the real pantry without extra links or r
   assert.match(rows,/data-oi='carrot'/,'missing tracked items retain one-tap shopping');
   assert.match(rows,/m-3-3v6/,'missing carts contain a plus sign');
   assert.deepEqual(Array.from(c.recipeIngredientIds('3 tomatoes')),['tomato']);
+  assert.deepEqual(Array.from(c.recipeIngredientIds('1 tbsp grated jaggery')),['jaggery']);
+  c.have.jaggery=1;
+  assert.match(c.recipeIngredientList(['1 tbsp grated jaggery']),/aria-label='Available in pantry'/);
+  assert.deepEqual(Array.from(c.recipeIngredientIds('1 tsp ground cinnamon')),['cinnamon']);
+  assert.deepEqual(Array.from(c.recipeIngredientIds('1 tbsp powdered sugar')),['sugar']);
+  assert.deepEqual(Array.from(c.recipeIngredientIds('1 cup peas')),['peas']);
+  assert.deepEqual(Array.from(c.recipeIngredientIds('½ cup French beans')),['beans']);
+  assert.deepEqual(Array.from(c.recipeIngredientIds('2 tbsp chopped methi')),['methi']);
+  assert.deepEqual(Array.from(c.recipeIngredientIds('¼ cup freshly grated coconut')),['coconut']);
+  c.have.coconut=1;
+  assert.match(c.recipeIngredientList(['¼ cup freshly grated coconut']),/aria-label='Available in pantry'/);
+  assert.deepEqual(Array.from(c.splitRecipeIngredientLine('2 tbsp oil for kofta, 1 tbsp for gravy')),['2 tbsp oil for kofta, 1 tbsp for gravy']);
+  c.NAME.soysauce='Light soy sauce';c.NAME.chillisauce='Chilli sauce';
+  const manchurian=c.recipeIngredientRows(['1 tbsp each soy and chilli sauce']);
+  assert.equal(manchurian.length,2);
+  assert.deepEqual(Array.from(c.recipeIngredientIds(manchurian[0])),['soysauce']);
+  assert.deepEqual(Array.from(c.recipeIngredientIds(manchurian[1])),['chillisauce']);
   assert.deepEqual(Array.from(c.recipeIngredientIds('2 raw plantains')),['rawbanana']);
   assert.deepEqual(Array.from(c.recipeIngredientIds('2 tbsp water chestnut flour')),['singhara']);
   const kofta=c.recipeIngredientList(['2 raw plantains','2 tbsp water chestnut flour','3 tomatoes','2 tbsp ghee']);
@@ -485,6 +504,13 @@ test('every core pantry item maps to one relevant subcategory and similar produc
   produce.push(['pearlonion','Pearl onions'],['springonion','Spring onions']);
   ctx.pantrySortItems('Vegetables & Fruits',produce);
   assert.deepEqual(Array.from(produce.slice(0,3),item=>item[0]),['onion','pearlonion','springonion']);
+  const other=[['maplesyrup','Maple syrup'],['greenchutney','Green chutney'],['hoisinsauce','Hoisin sauce'],['soysauce','Soy sauce']];
+  ctx.pantrySortItems('Sauces & Spreads',other);
+  assert.deepEqual(Array.from(other,item=>item[0]),['greenchutney','soysauce','hoisinsauce','maplesyrup'],
+    'everyday Indian pantry condiments precede specialty sauces without changing categories');
+  const pantryMasala=[['oregano','Oregano'],['cinnamon','Cinnamon'],['cardamom','Cardamom']];
+  ctx.pantrySortItems('Oil, Ghee & Masala',pantryMasala);
+  assert.deepEqual(Array.from(pantryMasala,item=>item[0]),['cinnamon','cardamom','oregano']);
   assert.match(src, /CATS\.filter\(function\(c\)\{return nonveg\|\|!c\[3\]\}\)/,
     'the main pantry must also hide the meat group in vegetarian mode');
 });

@@ -347,3 +347,42 @@ var INGREDIENT_LOCAL_IMAGES = {
   "cookedfavabeans","egglessmayonnaise","feta","shortgrainrice",
   "misopaste","glassnoodles","ricepaper","couscous"
 ].forEach(function(id){INGREDIENT_LOCAL_IMAGES[id]="images/ingredients/hatri-"+id+".webp"});
+// Pantry-only recipe ingredients use recognizable ingredient photographs from
+// the existing atlas; culinary cuts/preparations never get separate photo IDs.
+Object.assign(INGREDIENT_IMAGES,{
+  oil:INGREDIENT_IMAGES.sunfloweroil||INGREDIENT_IMAGES.mustardoil,
+  rocksalt:INGREDIENT_IMAGES.salt,
+  biryanimasala:INGREDIENT_IMAGES.garammasala,
+  sambarpowder:INGREDIENT_IMAGES.corianderpowder,
+  tikkamasala:INGREDIENT_IMAGES.tandoorimasala,
+  godamasala:INGREDIENT_IMAGES.garammasala,
+  misalmasala:INGREDIENT_IMAGES.cholemasala,
+  oregano:INGREDIENT_IMAGES.italianherbs,
+  whitepepper:INGREDIENT_IMAGES.blackpepper,
+  mozzarella:INGREDIENT_IMAGES.cheese,
+  melonseeds:INGREDIENT_IMAGES.sesame,
+  agaragar:INGREDIENT_IMAGES.vermicelli,
+  lasagnasheets:INGREDIENT_IMAGES.pasta,
+  farsan:INGREDIENT_IMAGES.sev,
+  namakpare:INGREDIENT_IMAGES.papad,
+  pizzasauce:INGREDIENT_IMAGES.tomatosauce,
+  preparedrotis:INGREDIENT_IMAGES.bread,
+  cookedidlis:INGREDIENT_IMAGES.batter,
+  nutmeg:INGREDIENT_IMAGES.cardamom,
+  bisibelepowder:INGREDIENT_IMAGES.garammasala,
+  idlipodi:INGREDIENT_IMAGES.cholemasala,
+  rasampowder:INGREDIENT_IMAGES.corianderpowder,
+  panchphoron:INGREDIENT_IMAGES.wholespices,
+  dabelimasala:INGREDIENT_IMAGES.garammasala,
+  paprika:INGREDIENT_IMAGES.redchillipowder,
+  springrollwrappers:INGREDIENT_IMAGES.batter,
+  panchkutablend:INGREDIENT_IMAGES.sangri,
+  chillisauce:INGREDIENT_IMAGES.tomatosauce
+});
+Object.assign(INGREDIENT_LOCAL_IMAGES,{
+  namakpare:"images/namak-pare.webp",
+  pizzasauce:"images/pizza-sauce.webp",
+  preparedrotis:"images/roti.webp",
+  cookedidlis:"images/idli.webp",
+  springrollwrappers:"images/ingredients/hatri-ricepaper.webp"
+});
