@@ -10,10 +10,29 @@ globalThis.HatriTranslation = (() => {
       if (typeof hindi === 'string' && hindi.trim()) packaged.set(source, hindi);
     }
   }
+  for (const pairs of Object.values(typeof HATRI_REVIEWED_METHODS === 'undefined' ? {} : HATRI_REVIEWED_METHODS)) {
+    for (const [english, hindi] of pairs) packaged.set(english, hindi);
+  }
   // The unauthenticated Google endpoint sometimes serves a CAPTCHA/429 instead of
   // JSON. Keep essential navigation, filters and pantry labels usable without it.
   // English remains the canonical source; these are authored Hindi translations.
   const offline = new Map(Object.entries({
+    'Before you begin:':'शुरू करने से पहले:',
+    'While cooking:':'पकाते समय:',
+    'Keep raw meat, fish and eggs away from ready-to-eat ingredients; wash hands, utensils and boards after handling.':'कच्चे मांस, मछली और अंडों को तैयार खाने से अलग रखें। छूने के बाद हाथ, बर्तन और कटिंग बोर्ड धोएँ।',
+    'Read the complete method and measure all ingredients before starting. Wash and chop produce, and finish any required soaking first.':'पहले पूरी विधि पढ़ें और सामग्री नापें। सब्ज़ियाँ धोकर काटें और ज़रूरी भिगोने का काम पूरा करें।',
+    'Fry in small batches, turning each piece until evenly golden and cooked through; drain before serving.':'थोड़ी-थोड़ी मात्रा में तलें। टुकड़े पलटकर समान सुनहरे और अंदर तक पकने पर तेल निकालें।',
+    'Tip: Fry one small test piece first. If its outside browns before the centre cooks, lower the heat.':'सुझाव: पहले छोटा टुकड़ा तलकर देखें। अंदर पकने से पहले बाहर भूरा हो तो आँच घटाएँ।',
+    'Keep dough covered between portions. Cook on a properly heated surface and check for raw patches before serving.':'आटे को ढककर रखें। पर्याप्त गरम तवे पर पकाएँ और परोसने से पहले कच्चे हिस्से जाँचें।',
+    'Tip: Use only enough dry flour to stop sticking; excess flour burns on the pan.':'सुझाव: चिपकने से बचाने भर सूखा आटा लगाएँ; ज़्यादा आटा तवे पर जलता है।',
+    'Preheat as directed and check the middle of the dish for doneness before removing it.':'निर्देशानुसार ओवन गरम करें और निकालने से पहले बीच का हिस्सा पका है या नहीं जाँचें।',
+    'Tip: Oven temperatures vary, so check near the end of the stated baking time.':'सुझाव: ओवन का तापमान अलग हो सकता है; बताए बेकिंग समय के अंत में जाँचें।',
+    'After adding liquid, simmer gently and stir the bottom occasionally. Add water gradually if the sauce gets too thick.':'तरल डालने के बाद धीमी आँच पर पकाएँ और तली तक चलाएँ। चटनी गाढ़ी हो तो थोड़ा-थोड़ा पानी मिलाएँ।',
+    'Tip: Taste the finished gravy and adjust seasoning only a little at a time.':'सुझाव: तैयार ग्रेवी चखें और मसाला थोड़ा-थोड़ा ठीक करें।',
+    'Keep prepared ingredients chilled when appropriate and assemble just before serving if they should stay fresh or crisp.':'ज़रूरत पर तैयार सामग्री ठंडी रखें और ताज़गी या करारापन बनाए रखने के लिए परोसने से पहले मिलाएँ।',
+    'Tip: Taste dressing separately before mixing it through the whole dish.':'सुझाव: पूरी डिश में मिलाने से पहले ड्रेसिंग अलग चखें।',
+    'Use the stated cooking times as a guide, but check the texture and appearance described in each step.':'दिया गया समय ध्यान में रखें, पर हर चरण में बताई बनावट और रंग भी जाँचें।',
+    'Tip: Taste before serving and adjust seasoning gradually.':'सुझाव: परोसने से पहले चखें और मसाला धीरे-धीरे ठीक करें।',
     "Hatri":"हातरी", "Hindi":"हिंदी", "English":"अंग्रेज़ी", "Language":"भाषा",
     "Planner":"योजना", "My Kitchen":"मेरी रसोई", "Features":"सुविधाएँ", "Account":"खाता",
     "Profile":"प्रोफ़ाइल", "Settings":"सेटिंग्स", "Appearance":"दिखावट", "Day":"दिन", "Night":"रात",
