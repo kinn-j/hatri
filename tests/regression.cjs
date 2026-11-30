@@ -150,7 +150,7 @@ test('four-tab pill navigation excludes Kitchen and keeps it available through P
           views:Array.from(el.querySelectorAll('button'),b=>b.dataset.view),
           labels:Array.from(el.querySelectorAll('button'),b=>b.getAttribute('aria-label')),
           radius:parseFloat(getComputedStyle(el).borderTopLeftRadius),
-          gradient:getComputedStyle(el).backgroundImage,
+          surface:getComputedStyle(el).backgroundColor,
           iconDirections:Array.from(el.querySelectorAll('button'),b=>getComputedStyle(b).flexDirection),
           left:rect.left,right:rect.right,viewport:document.documentElement.clientWidth,
         };
@@ -158,7 +158,7 @@ test('four-tab pill navigation excludes Kitchen and keeps it available through P
       assert.deepEqual(nav.views,['recipes','reels','order','table']);
       assert.deepEqual(nav.labels,['Cook','Reels','Shopping list','Table']);
       assert.ok(nav.radius>=30,`${width}: floating pill corners`);
-      assert.match(nav.gradient,/linear-gradient/);
+      assert.notEqual(nav.surface,'rgba(0, 0, 0, 0)',`${width}: floating navigator has a solid dark surface`);
       assert.ok(nav.iconDirections.every(direction=>direction==='row'),`${width}: horizontal icon and label`);
       assert.ok(nav.left>=0&&nav.right<=nav.viewport+1,`${width}: navigator fits the viewport`);
       assert.equal(await page.locator('.tabbar [aria-current="page"]').getAttribute('data-view'),'recipes');
@@ -179,6 +179,9 @@ test('four-tab pill navigation excludes Kitchen and keeps it available through P
 test('app boots with bounded results and usable mobile layouts', async () => {
   for (const width of [320, 375, 390, 768, 1366]) {
     const {page, context} = await open({width, height: 844});
+    assert.equal(await page.locator('#homePantryExplorer').getAttribute('open'), null, `${width}: pantry details start collapsed`);
+    assert.equal(await page.locator('.home-pantry-card').isVisible(), true, `${width}: pantry summary remains visible`);
+    await page.locator('#homePantryExplorer > summary').click();
     const state = await page.evaluate(() => ({
       recipes: MEALS.length,
       cards: document.querySelectorAll('#results details.tile,#results details.mtile').length,
@@ -311,7 +314,7 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
     assert.ok(filtered.suggestions<audit.enabled,'the advanced filters really narrow suggestions');
     assert.equal(filtered.badge,audit.enabled,'the category counter is not reduced by advanced filters');
 
-    await page.locator('#slides [data-crs="all"]').click();
+    await page.locator('#slides button[data-crs="all"]:not(.sl)').click();
     const initial=await page.evaluate(()=>({total:score(true).length,rendered:document.querySelectorAll('#results details.tile').length}));
     assert.equal(initial.total,audit.enabled,'All dishes disregards time, region and occasion filters');
     assert.equal(initial.rendered,100,'progressively render the first batch to keep mobile fast');
@@ -365,7 +368,7 @@ test('the top Veg Mode switch categorizes every veg and non-veg dish without die
     const typed=await page.evaluate(()=>({selected:sel,correct:score(true).every(dish=>cats(dish.recipe).includes('Main'))}));
     assert.equal(typed.selected.meal,undefined,'dish category replaces the default Whole meal selection');
     assert.equal(typed.correct,true);
-    await page.locator('#slides [data-crs="all"]').click();
+    await page.locator('#slides .sl[data-crs="all"]').click();
     assert.equal(await page.evaluate(()=>score(true).length),catalog.veg,'all veg dishes are browseable');
 
     await page.locator('#nvBtn').click();
@@ -582,9 +585,8 @@ test('Hindi essentials work offline and survive reload; English restores cleanly
   try {
     await context.route(translationPattern, route => route.abort());
     await page.locator('#langBtn').click();
-    await page.waitForFunction(() => document.querySelector('h2')?.textContent.includes('सामग्री') ||
-      document.querySelector('#rq')?.getAttribute('placeholder')?.includes('छोले'));
-    assert.equal(await page.locator('#rq').getAttribute('placeholder'), '"छोले भटूरे" खोजें');
+    await page.waitForFunction(() => document.querySelector('#rq')?.getAttribute('placeholder')?.includes('व्यंजन'));
+    assert.equal(await page.locator('#rq').getAttribute('placeholder'), 'व्यंजन या सामग्री खोजें');
     assert.equal(await page.locator('#nvBtn').getAttribute('aria-label'), 'शाकाहारी मोड');
     assert.equal(await page.locator('#hostelBtn').getAttribute('aria-label'), 'हॉस्टल मोड');
     await page.locator('#rq').fill('गाजर');
@@ -594,7 +596,7 @@ test('Hindi essentials work offline and survive reload; English restores cleanly
     await page.waitForFunction(() => window.MFREADY === true && document.querySelector('#nvBtn')?.getAttribute('aria-label') === 'शाकाहारी मोड');
     await page.locator('#langBtn').click();
     assert.equal(await page.locator('#nvBtn').getAttribute('aria-label'), 'Veg mode');
-    assert.equal(await page.locator('#rq').getAttribute('placeholder'), 'Search "chole bhature"');
+    assert.equal(await page.locator('#rq').getAttribute('placeholder'), 'Search recipes or ingredients');
   } finally { await context.close(); }
 });
 
@@ -1501,6 +1503,7 @@ test('cancelling an in-flight Reel upload never invokes publication and Back ret
 
 test('ingredient photo failures preserve the fallback and selection badge', async () => {
   const {page, context} = await open();
+  await page.locator('#homePantryExplorer > summary').click();
   await page.waitForFunction(() => document.querySelector('.pantry-photo-image')?.hidden === true);
   const first = page.locator('#pantrySlides .pantry-photo').first();
   const check = first.locator('.pantry-check');
@@ -1519,6 +1522,7 @@ test('ingredient photo failures preserve the fallback and selection badge', asyn
 test('mobile pantry taps keep other ingredient photos and scroll position stable', async () => {
   const {page, context} = await open({width: 390, height: 844}, {isMobile: true, hasTouch: true});
   try {
+    await page.locator('#homePantryExplorer > summary').tap();
     const grid = page.locator('#pantrySlides .pantry-grid');
     const lauki = grid.locator('[data-i="lauki"]');
     const beans = grid.locator('[data-i="beans"]');
@@ -1641,6 +1645,7 @@ test('mobile dish cards and More filters time, region and occasion preserve sele
 test('mobile pantry category and drawer selections keep neighboring controls and photos mounted', async () => {
   const {page, context} = await open({width: 390, height: 844}, {isMobile: true, hasTouch: true});
   try {
+    await page.locator('#homePantryExplorer > summary').tap();
     const tabs = page.locator('#pantrySlides .pantry-tabs');
     const vegetables = tabs.locator('[data-pantry-cat="0"]');
     const vegetableTab = await vegetables.elementHandle();
@@ -1673,6 +1678,7 @@ test('mobile pantry category and drawer selections keep neighboring controls and
 test('existing pantry tabs group similar produce, grocery staples and dairy without revealing non-veg items', async () => {
   const {page, context} = await open({width:390,height:844}, {isMobile:true,hasTouch:true});
   try {
+    await page.locator('#homePantryExplorer > summary').tap();
     const picker=page.locator('#pantrySlides');
     const subtabs=picker.locator('.pantry-subtabs [data-pantry-sub]');
     const category=(name)=>picker.locator('.pantry-tabs button').filter({hasText:name});
