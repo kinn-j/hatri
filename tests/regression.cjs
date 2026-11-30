@@ -85,8 +85,13 @@ test('shuffle draws from the entire eligible catalog, not only the top ranked di
   try {
     const result = await page.evaluate(() => {
       const ordered = score(true);
-      const assertShuffle = shuffleDishes(ordered, () => 0);
-      // The deterministic draw at zero places the original last recipe first.
+      let remaining = ordered.length - 1;
+      // Select the preceding slot at every Fisher-Yates step, rotating the
+      // original last recipe to the very first position deterministically.
+      const assertShuffle = shuffleDishes(ordered, () => {
+        const i = remaining--;
+        return (i - 0.5) / (i + 1);
+      });
       const includesLastAtTop = assertShuffle[0]?.n === ordered[ordered.length - 1]?.n;
       const original = new Set(ordered.map(item => item.n));
       const unchanged = ordered.every(item => original.has(item.n));
