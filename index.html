@@ -853,6 +853,7 @@ body[data-v="table"] [data-vs="table"]{display:block}
 <script src="./ingredient-images.js"></script>
 <script src="./recipe-details.js"></script>
 <script src="./hindi-catalog.js"></script>
+<script src="./recipe-method-reviews.js"></script>
 <script src="./north-chaat-hindi.js"></script>
 <script src="./no-cook-hindi.js"></script>
 <script src="./indian-flatbreads-hindi.js"></script>
@@ -3018,10 +3019,38 @@ function recipeSafety(m){
   if(raw.includes("eggs"))return ("Cook eggs until whites and yolks are firm. For mixed egg dishes, check for 71°C (160°F) in the centre.");
   return "";
 }
+function recipeCookingGuide(m,st){
+  var method=st.join(' ').toLowerCase(),raw=(m.ing||[]).join(' ');
+  var intro=/chicken|fish|prawn|mutton|eggs/.test(raw)?
+    'Keep raw meat, fish and eggs away from ready-to-eat ingredients; wash hands, utensils and boards after handling.':
+    'Read the complete method and measure all ingredients before starting. Wash and chop produce, and finish any required soaking first.';
+  var guidance,tip;
+  if(/deep.fry|fry until (golden|crisp)/.test(method)){
+    guidance='Fry in small batches, turning each piece until evenly golden and cooked through; drain before serving.';
+    tip='Tip: Fry one small test piece first. If its outside browns before the centre cooks, lower the heat.';
+  }else if(/knead|dough|tawa|roll out/.test(method)){
+    guidance='Keep dough covered between portions. Cook on a properly heated surface and check for raw patches before serving.';
+    tip='Tip: Use only enough dry flour to stop sticking; excess flour burns on the pan.';
+  }else if(/bake|oven|preheat/.test(method)){
+    guidance='Preheat as directed and check the middle of the dish for doneness before removing it.';
+    tip='Tip: Oven temperatures vary, so check near the end of the stated baking time.';
+  }else if(/simmer|gravy|curry|dal/.test(method)){
+    guidance='After adding liquid, simmer gently and stir the bottom occasionally. Add water gradually if the sauce gets too thick.';
+    tip='Tip: Taste the finished gravy and adjust seasoning only a little at a time.';
+  }else if(/chill|refrigerat|assemble|serve immediately/.test(method)){
+    guidance='Keep prepared ingredients chilled when appropriate and assemble just before serving if they should stay fresh or crisp.';
+    tip='Tip: Taste dressing separately before mixing it through the whole dish.';
+  }else{
+    guidance='Use the stated cooking times as a guide, but check the texture and appearance described in each step.';
+    tip='Tip: Taste before serving and adjust seasoning gradually.';
+  }
+  return "<div class='recipe-guidance' data-localized lang='en'><p><b>Before you begin:</b> "+intro+"</p><p><b>While cooking:</b> "+guidance+"</p><p class='note'>"+tip+"</p></div>";
+}
 function recipePanel(m,expanded){
   var name=m.n,sl=slug(name),details=typeof HATRI_RECIPE_DETAILS==="undefined"?null:HATRI_RECIPE_DETAILS[name];
   var method=details?.steps||STEPS[name],measured=details||MEASURED_RECIPES[name];
-  var st=method?.en||[];
+  var reviewed=typeof HATRI_REVIEWED_METHODS==='undefined'?null:HATRI_REVIEWED_METHODS[name];
+  var st=reviewed?reviewed.map(function(pair){return pair[0]}):(method?.en||[]);
   if(st.length===1)st=st[0].split(/(?<=[.!?])\s+(?=[A-Z])/);
   var reel=RECIPE_REELS[name];
   var credit="";
@@ -3043,7 +3072,7 @@ function recipePanel(m,expanded){
   var switcher="<button type='button' class='btn sm recipe-language' translate='no' lang='"+otherLanguage+"' data-recipe-language='"+otherLanguage+"'>"+languageName(otherLanguage)+"</button>";
   return watch+(expanded?"<div class='recipe-controls'>"+switcher:"")+"<details class='steps' data-sl='"+sl+"'"+(expanded||openR[sl]?" open":"")+"><summary>📖 Recipe</summary>"+
     "<p class='recipe-section'><b>"+ingredientTitle+"</b></p>"+ingredients+fasting+
-    "<p class='recipe-section'><b>"+methodTitle+"</b></p>"+steps+
+    "<p class='recipe-section'><b>"+methodTitle+"</b></p>"+recipeCookingGuide(m,st)+steps+
     (safety?"<p class='note'>"+safety+"</p>":"")+credit+rateRow(m)+"</details>"+(expanded?"<section class='dish-comments' data-recipe-comments='"+escapeHTML(encodeURIComponent(name))+"' aria-label='Public comments for "+escapeHTML(name)+"'><h3>Comments</h3><p class='note'>Loading comments…</p></section></div>":"");
 }
 function renderKitchen(){var k=$("mykit");if(!k)return;
