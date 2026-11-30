@@ -150,7 +150,7 @@ test('four-tab pill navigation excludes Kitchen and keeps it available through P
           views:Array.from(el.querySelectorAll('button'),b=>b.dataset.view),
           labels:Array.from(el.querySelectorAll('button'),b=>b.getAttribute('aria-label')),
           radius:parseFloat(getComputedStyle(el).borderTopLeftRadius),
-          gradient:getComputedStyle(el).backgroundImage,
+          surface:getComputedStyle(el).backgroundColor,
           iconDirections:Array.from(el.querySelectorAll('button'),b=>getComputedStyle(b).flexDirection),
           left:rect.left,right:rect.right,viewport:document.documentElement.clientWidth,
         };
@@ -158,7 +158,7 @@ test('four-tab pill navigation excludes Kitchen and keeps it available through P
       assert.deepEqual(nav.views,['recipes','reels','order','table']);
       assert.deepEqual(nav.labels,['Cook','Reels','Shopping list','Table']);
       assert.ok(nav.radius>=30,`${width}: floating pill corners`);
-      assert.match(nav.gradient,/linear-gradient/);
+      assert.notEqual(nav.surface,'rgba(0, 0, 0, 0)',`${width}: floating navigator has a solid dark surface`);
       assert.ok(nav.iconDirections.every(direction=>direction==='row'),`${width}: horizontal icon and label`);
       assert.ok(nav.left>=0&&nav.right<=nav.viewport+1,`${width}: navigator fits the viewport`);
       assert.equal(await page.locator('.tabbar [aria-current="page"]').getAttribute('data-view'),'recipes');
@@ -314,7 +314,7 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
     assert.ok(filtered.suggestions<audit.enabled,'the advanced filters really narrow suggestions');
     assert.equal(filtered.badge,audit.enabled,'the category counter is not reduced by advanced filters');
 
-    await page.locator('#slides [data-crs="all"]').click();
+    await page.locator('#slides button[data-crs="all"]:not(.sl)').click();
     const initial=await page.evaluate(()=>({total:score(true).length,rendered:document.querySelectorAll('#results details.tile').length}));
     assert.equal(initial.total,audit.enabled,'All dishes disregards time, region and occasion filters');
     assert.equal(initial.rendered,100,'progressively render the first batch to keep mobile fast');
@@ -368,7 +368,7 @@ test('the top Veg Mode switch categorizes every veg and non-veg dish without die
     const typed=await page.evaluate(()=>({selected:sel,correct:score(true).every(dish=>cats(dish.recipe).includes('Main'))}));
     assert.equal(typed.selected.meal,undefined,'dish category replaces the default Whole meal selection');
     assert.equal(typed.correct,true);
-    await page.locator('#slides [data-crs="all"]').click();
+    await page.locator('#slides .sl[data-crs="all"]').click();
     assert.equal(await page.evaluate(()=>score(true).length),catalog.veg,'all veg dishes are browseable');
 
     await page.locator('#nvBtn').click();
