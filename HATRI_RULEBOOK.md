@@ -66,6 +66,10 @@ Recipe cards, filters, and the recipe catalog omit heaviness ratings. Ignore sav
 
 Keep **Time I have (prep + cook)** inside the **More filters** sheet, alongside Region and Occasion, not as a separate slider on the main Cook page. Keep all six existing time ranges and their multi-select semantics. Selections are draft-only until Apply; closing without applying discards edits, Reset filters restores unrestricted time/region/occasion, and the More filters badge includes Time when restricted. Preserve saved time filters and recipe matching across reloads.
 
+On the Cook homepage, show Filters as a small sliders-icon action beside Shuffle in the Suggestions heading, with the active filter-group count on that button. Do not reintroduce the full-width More filters banner. Show removable dish-type category chips directly below the Suggestions heading without resetting the horizontally scrolled category rail. Keep the existing Time, Region and Occasion bottom sheet and its Apply/Cancel semantics.
+
+Place the **Your pantry** summary card immediately below the image carousel, preserving its ingredient count, avatar photos and green Add items styling. The card itself expands and collapses the same inline ingredient selector previously accessed through **Choose ingredients on this page**: category tabs, subcategory tabs, photos, selection toggles and bulk actions must remain intact and update recipes immediately. Do not show a separate Choose ingredients row or send the Add items action to the older pantry drawer. Keep the selector accessible by keyboard and preserve saved pantry choices across refreshes.
+
 ## Adding recipes and ingredients
 
 Cooking methods must be expanded and reviewed per dish, with measured ingredients, practical preparation, doneness cues and accurate offline Hindi translations. Supplementary technique tips are helpful but do not count as an individual recipe review. Track remaining brief methods before claiming the catalog is fully rewritten.

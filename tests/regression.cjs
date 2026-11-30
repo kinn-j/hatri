@@ -204,6 +204,48 @@ test('app boots with bounded results and usable mobile layouts', async () => {
   }
 });
 
+test('pantry summary follows the carousel and expands the original ingredient selector in place', async () => {
+  for (const width of [320,390,768]) {
+    const {page,context}=await open({width,height:844});
+    try {
+      const pantry=page.locator('#homePantryExplorer');
+      const summary=pantry.locator(':scope > summary');
+      const positions=await page.evaluate(() => ({
+        hero:document.querySelector('.hero').getBoundingClientRect().bottom,
+        pantry:document.querySelector('#homePantryExplorer').getBoundingClientRect().top,
+        categories:document.querySelector('#slides').getBoundingClientRect().top,
+      }));
+      assert.ok(positions.hero<=positions.pantry&&positions.pantry<positions.categories,`${width}: pantry follows carousel before categories`);
+      assert.equal(await page.locator('.home-pantry-card').count(),1);
+      assert.equal(await page.locator('text=Choose ingredients on this page').count(),0);
+      assert.equal(await summary.locator('.pantry-add-label').isVisible(),true);
+      const count=Number(await page.locator('#homePantryCount').innerText());
+      const firstAvatar=page.locator('#homePantryAvatars img').first();
+      if(await firstAvatar.count()){
+        const fallback=await firstAvatar.evaluate(img=>{const parent=img.parentElement;img.dispatchEvent(new Event('error'));return {remaining:parent.querySelectorAll('img').length,text:parent.textContent.trim()}});
+        assert.equal(fallback.remaining,0,'failed ingredient avatar disappears instead of showing a broken image');
+        assert.ok(fallback.text.length>0,'a recognizable ingredient symbol remains');
+      }
+      await summary.click();
+      assert.notEqual(await pantry.getAttribute('open'),null);
+      assert.equal(await summary.locator('.pantry-done-label').isVisible(),true);
+      assert.equal(await page.locator('#pantrySlides .pantry-tabs').isVisible(),true);
+      const tomato=page.locator('#pantrySlides [data-i="tomato"]');
+      if(await tomato.getAttribute('aria-pressed')!=='true'){
+        await tomato.click();
+        assert.equal(Number(await page.locator('#homePantryCount').innerText()),count+1);
+      }
+      assert.equal(await page.locator('body').getAttribute('data-v'),'recipes','inline pantry edit does not navigate to the old drawer');
+      await summary.click();
+      assert.equal(await pantry.getAttribute('open'),null);
+      await page.reload({waitUntil:'domcontentloaded'});
+      await page.waitForFunction(()=>window.MFREADY===true);
+      await pantry.locator(':scope > summary').click();
+      assert.equal(await page.locator('#pantrySlides [data-i="tomato"]').getAttribute('aria-pressed'),'true','pantry edit survives reload');
+    } finally {await context.close()}
+  }
+});
+
 test('every live pantry ingredient has a photo source and generated specialty photos decode', async () => {
   const {page, context} = await open();
   try {
@@ -481,7 +523,7 @@ test('a cart change in another open tab preserves a saved Table selection', asyn
 test('a pantry and filter backup restores valid filters and rejects malformed maps', async () => {
   const {page,context}=await open();
   const region=async name=>{
-    await page.locator('#slides [data-mf-open]').click();
+    await page.locator('.suggestions-actions [data-mf-open]').click();
     await page.locator('[data-mf-option="r|'+name+'"]').click();
     await page.locator('[data-mf-apply]').click();
   };
@@ -656,7 +698,7 @@ test('live pantry labels and elapsed soak time agree with recipe suggestions', a
     await page.locator('#rq').fill('Moong Dal Chilla');
     assert.match(await page.locator('#results [data-recipe="Moong%20Dal%20Chilla"] .tm').first().textContent(),/142 min/);
     await page.locator('#rq').fill('');
-    await page.locator('#slides [data-mf-open]').click();
+    await page.locator('.suggestions-actions [data-mf-open]').click();
     await page.locator('#moreFiltersDialog [data-mf-option="t|t2"]').click();
     await page.locator('#moreFiltersDialog [data-mf-apply]').click();
     await page.locator('#rq').fill('Moong Dal Chilla');
@@ -1569,7 +1611,7 @@ test('mobile dish cards and More filters time, region and occasion preserve sele
     const dishes = slides.locator('.cr .sls');
     const main = slides.locator('[data-crs="Main"]');
     const bread = slides.locator('[data-crs="Bread"]');
-    const more = slides.locator('[data-mf-open]');
+    const more = page.locator('.suggestions-actions [data-mf-open]');
     assert.equal(await slides.locator('.slr.sm, [data-sf^="t|"]').count(), 0, 'time is no longer on the Cook page');
     await page.waitForFunction(() => document.querySelector('#slides [data-crs="Bread"]').classList.contains('cp'));
     const breadTile = await bread.elementHandle();
@@ -1589,7 +1631,7 @@ test('mobile dish cards and More filters time, region and occasion preserve sele
     assert.equal(await dishes.evaluate(strip => strip.scrollLeft), left);
     await bread.tap();
     assert.equal(await bread.getAttribute('aria-pressed'), 'true');
-    await slides.locator('[data-remove-category="Main"]').tap();
+    await page.locator('#suggestionChips [data-remove-category="Main"]').tap();
     assert.equal(await main.getAttribute('aria-pressed'), 'false');
 
     const trigger = await more.elementHandle();
@@ -1635,7 +1677,7 @@ test('mobile dish cards and More filters time, region and occasion preserve sele
     await more.tap();
     await dialog.locator('[data-mf-reset]').tap();
     await dialog.locator('[data-mf-apply]').tap();
-    assert.equal(await more.locator('.mf-count').count(), 0);
+    assert.equal(await more.locator('.mf-count').isVisible(), false);
     assert.equal(await page.evaluate(() => restr(TS,tIds())), false, 'reset removes the time restriction');
   } finally {
     await context.close();

@@ -617,11 +617,6 @@ body[data-v="table"] [data-vs="table"]{display:block}
       <button class="mode-switch" id="hostelBtn" type="button" role="switch" aria-label="Hostel mode" aria-checked="false" aria-controls="hostelSettings"><span class="mode-label">Hostel mode</span><span class="switch-track" aria-hidden="true"></span></button>
     </div>
   </div>
-  <div class="home-pantry-card" aria-label="Your pantry summary">
-    <div class="home-pantry-copy"><h2>Your pantry</h2><p><span id="homePantryCount">0</span> <span>ingredients selected</span></p></div>
-    <div class="home-pantry-avatars" id="homePantryAvatars" aria-hidden="true"></div>
-    <button type="button" class="home-pantry-add" data-view="pantry">+ <span>Add items</span></button>
-  </div>
 </section>
 <section class="hero" id="top" aria-label="Hatri highlights">
   <div class="hero-track">
@@ -648,6 +643,14 @@ body[data-v="table"] [data-vs="table"]{display:block}
     <button class="hero-motion" type="button" aria-label="Pause slides"><span aria-hidden="true">Ⅱ</span></button>
   </div>
 </section>
+<details class="home-pantry-explorer" id="homePantryExplorer">
+  <summary class="home-pantry-card">
+    <span class="home-pantry-copy"><strong>Your pantry</strong><small><span id="homePantryCount">0</span> <span>ingredients selected</span></small></span>
+    <span class="home-pantry-avatars" id="homePantryAvatars" aria-hidden="true"></span>
+    <span class="home-pantry-add"><span aria-hidden="true">+ </span><span class="pantry-add-label">Add items</span><span class="pantry-done-label">Done</span></span>
+  </summary>
+  <div id="pantrySlides"></div>
+</details>
 <div class="sect"><h2>Plan tonight’s meal</h2><p class="sub">Start with the pantry on the left, then set your occasion and time.</p></div>
 <main id="christmas-page" class="recipe-collection" hidden>
   <a class="btn sm" id="christmas-back" href="#top"><span class="en">← Back to home</span></a>
@@ -704,8 +707,11 @@ body[data-v="table"] [data-vs="table"]{display:block}
     </div>
     <div class="ttabs" id="ttabs"></div><div class="trow"><button class="pkb" data-view="pantry">🧺 <span class="en">Pantry</span> <b id="pkCount"></b></button><button data-view="plan">⚙️ <span class="en">Filters</span><b id="fcount"></b></button></div><div class="achips" id="achips"></div></div>
     <div id="slides"></div>
-    <details class="home-pantry-explorer" id="homePantryExplorer"><summary><span class="home-pantry-explorer-icon" aria-hidden="true">▦</span><span>Choose ingredients on this page</span><span class="home-pantry-explorer-chevron" aria-hidden="true">⌄</span></summary><div id="pantrySlides"></div></details>
-    <div class="row" style="justify-content:space-between;margin:8px 0 0"><h2 class="sh" id="suggestions-title" style="margin:0">Suggestions</h2><button class="btn sm" data-shuffle="1">🔀 Shuffle</button></div>
+    <div class="suggestions-heading"><h2 class="sh" id="suggestions-title">Suggestions</h2><div class="suggestions-actions">
+      <button type="button" class="mf-trigger" data-mf-open aria-haspopup="dialog" aria-controls="moreFiltersDialog" aria-label="Filters"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/><circle cx="8" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/></svg><span>Filters</span><span class="mf-count" id="moreFilterCount" hidden></span></button>
+      <button class="btn sm" data-shuffle="1"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 14 4 4-4 4M2 18h3c4 0 5-12 9-12h7m-3-4 4 4-4 4M2 6h3c1.5 0 2.5 1.4 3.4 3.3M13 14.8c.8 1.9 1.7 3.2 3 3.2h5"/></svg>Shuffle</button>
+    </div></div>
+    <div id="suggestionChips" aria-live="polite"></div>
     <button class="suggestions-up" id="suggestions-up" type="button" aria-label="Back to top" hidden>
       <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
     </button>
@@ -4592,8 +4598,10 @@ function renderSlides(counts){
   if(restr(TS,tIds()))summary.push("Time");
   if(restr(RS,rIds()))summary.push("Region");
   if(restr(OS,oIds()))summary.push("Occasion");
-  var more="<button type='button' class='mf-trigger' data-mf-open aria-haspopup='dialog' aria-controls='moreFiltersDialog'><span class='mf-trigger-icon' aria-hidden='true'>⚙️</span><span class='mf-trigger-copy'><strong>More filters</strong><small>"+(summary.length?summary.join(" · ")+" selected":"Time · Region · Occasion")+"</small></span>"+(summary.length?"<span class='mf-count' aria-label='"+summary.length+" active filter groups'>"+summary.length+"</span>":"")+"<span class='mf-chevron' aria-hidden='true'>›</span></button>";
-  renderHTML(el,slRow("cr","What you can cook",cat,"<button type='button' data-crs='all'>See all</button>",categorySelection())+more);
+  var count=$("moreFilterCount"),trigger=document.querySelector(".suggestions-actions [data-mf-open]");
+  if(count&&trigger){count.hidden=!summary.length;count.textContent=String(summary.length);count.setAttribute("aria-label",summary.length+" active filter groups");trigger.setAttribute("aria-label",summary.length?"Filters, "+summary.length+" active groups":"Filters")}
+  renderHTML($("suggestionChips"),CRS.some(function(option){return option[0]!=="all"&&!!sel[option[0]]})?categorySelection():"");
+  renderHTML(el,slRow("cr","What you can cook",cat,"<button type='button' data-crs='all'>See all</button>"));
 }
 /* Advanced filters keep the existing multi-select rules, but edit a draft until Apply. */
 var mfDraft=null,mfReturnFocus=null;
@@ -4713,6 +4721,7 @@ var _thC=tileHTML;tileHTML=function(m,lazy){var h=_thC(m,lazy),c=catsN(m.n);if(c
   var a=m[5].map(function(r){if(OPT[r]){ch=true;return r+"?"}return r}).filter(function(r){if(seen[r])return false;seen[r]=1;return true});
   if(ch){m[5]=a;GGCHANGED++}})})();
 var ICO={"onion": "🧅", "tomato": "🍅", "potato": "🥔", "capsicum": "🫑", "brinjal": "🍆", "okra": "🌱", "cabbage": "🥬", "carrot": "🥕", "cucumber": "🥒", "lauki": "🍈", "beans": "🫛", "mushroom": "🍄", "corn": "🌽", "arbi": "🍠", "cauliflower": "🥦", "peas": "🫛", "spinach": "🥬", "sarson": "🥬", "methi": "🌿", "mooli": "🥕", "beetroot": "🫜", "sweetpotato": "🍠", "suran": "🍠", "pumpkin": "🎃", "drumstick": "🌿", "rawbanana": "🍌", "karela": "🥒", "tinda": "🍏", "turai": "🥒", "coriander": "🌿", "mint": "🍃", "currylv": "🍃", "gchilli": "🌶️", "bigchilli": "🌶️", "ginger": "🫚", "garlic": "🧄", "lemon": "🍋", "coconut": "🥥", "rawmango": "🥭", "mango": "🥭", "banana": "🍌", "apple": "🍎", "amla": "🍏", "paneer": "🧀", "curd": "🥣", "butter": "🧈", "ghee": "🧈", "milk": "🥛", "eggs": "🥚", "chicken": "🍗", "fish": "🐟", "mutton": "🍖", "prawn": "🦐", "rice": "🍚", "atta": "🌾", "besan": "🌾", "suji": "🌾", "poha": "🍚", "bread": "🍞", "bajra": "🌾", "makki": "🌽", "batter": "🥞", "sev": "🍜", "kuttu": "🌾", "singhara": "🌰", "samak": "🍚", "makhana": "🍿", "vermicelli": "🍜", "dryfruit": "🥜", "toor": "🫘", "moong": "🫘", "chickpea": "🫘", "rajma": "🫘", "peanut": "🥜", "urad": "🫘", "jowar": "🌾", "pav": "🍞", "sabudana": "⚪", "chanadal": "🫘", "matki": "🫘", "jaggery": "🟤", "sesame": "⚪", "poppy": "⚪", "mustardoil": "🛢️", "lobia": "🫘", "tamarind": "🟤", "sangri": "🌿", "oats": "🥣", "maida": "🌾", "soya": "🫘", "pasta": "🍝", "mawa": "🥛", "sprouts": "🌱", "murmura": "🍿", "daliya": "🌾", "cheese": "🧀", "masoor": "🫘", "sattu": "🌾", "ragi": "🌾", "noodles": "🍜", "basil": "🌿", "cream": "🥛", "cocoa": "🍫", "yeast": "🧫", "chocolate": "🍫", "broccoli": "🥦", "millet": "🌾", "orange": "🍊", "pineapple": "🍍", "watermelon": "🍉", "pomegranate": "🔴", "mosambi": "🍊", "tulsi": "🌿", "coffee": "☕", "tealeaves": "🍵", "greentea": "🍵", "soda": "🥤", "tendercoconut": "🥥", "icecream": "🍨", "rosesyrup": "🌹", "sabja": "⚫", "honey": "🍯", "cashews": "🥜", "sugar": "🍬", "almonds": "🥜", "breadcrumbs": "🍞", "chaatmasala": "🧂", "driedwhitepeas": "🫛", "fermentedricebatter": "🥞", "riceflour": "🌾", "coconutmilk": "🥥", "enofruitsaltorbakingsoda": "🧂", "pizzabaseordough": "🍕", "bakingpowder": "🧁", "turmeric": "🟡", "waterorvegetablestock": "🍲", "kolhapurimasalaordriedredchillies": "🌶️", "mustardseedsormustardpaste": "🟡", "basmatirice": "🍚", "oliveoil": "🫒", "blackpepper": "⚫", "cuminseeds": "🟤", "kokum": "🟣", "tendercoconutmalai": "🥥", "bakingsoda": "🧂", "redfoodcolour": "🔴", "vanillaessence": "🍦", "creamcheese": "🧀", "lemonzest": "🍋", "icingsugar": "🍬", "orangejuice": "🍊", "orangezest": "🍊", "cardamom": "🌿", "walnuts": "🌰", "blueberries": "🫐", "chocolatechips": "🍫", "strawberries": "🍓", "peanutbutter": "🥜", "desiccatedcoconut": "🥥", "condensedmilk": "🥛", "darkchocolate": "🍫", "italianherbs": "🌿", "cornflour": "🌽", "cinnamon": "🟤", "pineapplerings": "🍍", "cherries": "🍒", "digestivebiscuits": "🍪", "tuttifrutti": "🍬", "roastedcuminpowder": "🟤", "blacksalt": "🧂", "baelfruitpulp": "🍈", "nannarisyrup": "🍯", "sabjaseeds": "⚫", "ice": "🧊", "badampisin": "🍯", "pistachios": "🥜", "saffron": "🌼", "kiwi": "🥝", "bluecuraaononalcoholicsyrup": "🔵", "lemonlimesoda": "🥤", "passionfruitpulp": "🍈", "lychee": "🍒", "peach": "🍑", "driedhibiscuspetals": "🌺", "dates": "🌴", "guavajuice": "🧃", "redchillipowder": "🌶️", "cranberryjuice": "🧃", "orangeslices": "🍊", "espressocoffee": "☕", "tonicwater": "🥤", "ricottacheese": "🧀", "sage": "🌿", "cannellonipastatubes": "🍝", "tomatopassata": "🍅", "celery": "🥬", "olives": "🫒", "vinegar": "🍶", "capers": "🫒", "raisins": "🍇", "arboriorice": "🍚", "vegetablestock": "🍲", "parmesanstylevegetariancheese": "🧀", "truffleoil": "🫒", "parsley": "🌿", "rosemary": "🌿", "cookedwhitebeans": "🫘", "polenta": "🌽", "thyme": "🌿", "berries": "🫐", "jumbopastashells": "🍝", "tomatosauce": "🍅", "chickenstock": "🍲", "mustardseeds": "🟡", "cumin": "🟤", "jeeravanmasala": "🧂", "garadu": "🍠", "cloves": "🟤", "ajwain": "🌿", "garammasala": "🧂", "gingergarlicpaste": "🧄", "rabri": "🥛", "fennel": "🌿", "asafoetida": "🧂", "rawpapayapaste": "🍈", "kewrawater": "💧", "wholespices": "🧂", "ashgourd": "🍈", "foodgradeslakedlime": "⚪", "rosewater": "🌹", "driedblackchickpeas": "🫘", "redchilli": "🌶️", "pointedgourd": "🥒", "picklemasala": "🧂", "mustardpaste": "🟡", "gratedcoconut": "🥥", "coconutoil": "🥥", "fenugreekseeds": "🟤", "dryredchilli": "🌶️", "blackchickpeas": "🫘", "corianderpowder": "🌿", "mixedvegetables": "🥗", "gonguraleaves": "🍃", "corianderseeds": "🌿", "kadalacurry": "🍛", "kabulichana": "🫘", "cholemasala": "🧂", "anardana": "🔴", "tandoorimasala": "🧂", "soyachaap": "🍢", "kasurimethi": "🌿", "collardgreens": "🥬", "lotusstem": "🪷", "fennelpowder": "🌿", "drygingerpowder": "🫚", "papad": "🫓", "buttermilk": "🥛"},ICFB=["🥬","🥬","🥬","🌿","🍎","🥛","🍗","🌾","🫘","🥫","🧂"];
+ICO.salt="🧂";ICO.water="💧";
 function icoOf(id){if(ICO[id])return ICO[id];for(var i=0;i<CATS.length;i++){if(CATS[i][1].some(function(x){return x[0]===id}))return ICFB[i]||"🍽️"}return "🍽️"}
 function ingredientPhotoUrl(id){
   if(typeof INGREDIENT_LOCAL_IMAGES!=="undefined"&&INGREDIENT_LOCAL_IMAGES[id])return INGREDIENT_LOCAL_IMAGES[id];
@@ -4921,8 +4930,9 @@ function renderHomePantry(){
   ids.sort(function(a,b){var pa=preferred.indexOf(a),pb=preferred.indexOf(b);return (pa<0?99:pa)-(pb<0?99:pb)||a.localeCompare(b)});
   avatars.innerHTML=ids.slice(0,4).map(function(id){
     var url=ingredientPhotoUrl(id),label=NAME[id]||id;
-    return '<span class="home-pantry-avatar" title="'+escapeHTML(label)+'">'+(url?'<img src="'+escapeHTML(url)+'" alt="" loading="lazy" decoding="async">':icoOf(id))+'</span>';
+    return '<span class="home-pantry-avatar" title="'+escapeHTML(label)+'"><span aria-hidden="true">'+icoOf(id)+'</span>'+(url?'<img src="'+escapeHTML(url)+'" alt="" loading="lazy" decoding="async">':'')+'</span>';
   }).join("");
+  avatars.querySelectorAll("img").forEach(function(img){img.addEventListener("error",function(){img.remove()},{once:true})});
 }
 var pantryTab=0,pantrySub=0;
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-pantry-bulk]");if(!b)return;var ids=Array.from(document.querySelectorAll("#pantrySlides .pantry-grid [data-i]"),function(tile){return tile.getAttribute("data-i")});if(!ids.length)return;var allItems=b.getAttribute("data-pantry-bulk")==="all";ids.forEach(function(id){if(allItems){have[id]=1;delete cart[id]}else if(!isDefaultStaple(id))delete have[id]});save();all();e.preventDefault();e.stopPropagation()},true);
@@ -5234,15 +5244,20 @@ main#planner{box-shadow:none!important}
 #pantrySlides .pantry-tabs .ft.on::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:4px;border-radius:8px 8px 0 0;background:var(--pantry-underline)}
 #pantrySlides .pantry-tabs .ft:focus-visible{outline:2px solid var(--pantry-underline);outline-offset:-2px}
 #pantrySlides .pantry-panel{padding-top:16px;padding-bottom:16px}
-/* Compact advanced-filter entry and bottom sheet. */
-#slides .mf-trigger{display:flex;align-items:center;gap:11px;width:100%;margin:10px 0 12px;padding:11px 13px;border:1px solid var(--pantry-divider);border-radius:17px;background:var(--page-paper);color:var(--text);font:inherit;text-align:left;cursor:pointer;box-shadow:0 2px 8px rgba(15,61,40,.04)}
-#slides .mf-trigger:focus-visible,.mf-dialog button:focus-visible,.mf-dialog input:focus-visible{outline:2px solid var(--pantry-underline);outline-offset:2px}
-.mf-trigger-icon{display:grid;place-items:center;flex:none;width:35px;height:35px;border-radius:12px;background:var(--pantry-selected);font-size:19px}
-.mf-trigger-copy{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}
-.mf-trigger-copy strong{font-size:14px;font-weight:700}
-.mf-trigger-copy small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Compact filter action shares the Suggestions toolbar with Shuffle. */
+.suggestions-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:12px}
+.suggestions-heading .sh{margin:0}
+.suggestions-actions{display:flex;align-items:center;gap:7px;margin-left:auto}
+.suggestions-actions .mf-trigger,.suggestions-actions [data-shuffle]{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:39px;padding:8px 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font:700 13px var(--font-body);cursor:pointer;box-shadow:none;white-space:nowrap}
+.suggestions-actions svg{flex:none}
+.suggestions-actions [data-shuffle]:hover,.suggestions-actions .mf-trigger:hover{background:var(--accent-bg)}
+.suggestions-actions .mf-trigger:focus-visible,.suggestions-actions [data-shuffle]:focus-visible,.mf-dialog button:focus-visible,.mf-dialog input:focus-visible{outline:2px solid var(--pantry-underline);outline-offset:2px}
 .mf-count{display:grid;place-items:center;flex:none;min-width:23px;height:23px;padding:0 6px;border-radius:999px;background:var(--pantry-underline);color:var(--page-paper);font-size:12px;font-weight:800}
-.mf-chevron{color:var(--muted);font-size:28px;line-height:1}
+.mf-count[hidden]{display:none}
+#suggestionChips .category-selection{display:flex;gap:7px;margin:10px 0 0;min-height:0}
+#suggestionChips .category-selection>b{display:none}
+#suggestionChips .category-pill{min-height:28px;padding:3px 9px;border-radius:999px;background:var(--accent-bg);color:var(--accent);font-size:12px}
+#suggestionChips .category-pill[data-selected-category="all"]{display:none}
 .mf-dialog{position:fixed;inset:auto 0 0;box-sizing:border-box;width:min(100%,620px);max-width:none;max-height:min(85dvh,740px);margin:0 auto;padding:0;border:1px solid var(--pantry-divider);border-bottom:0;border-radius:25px 25px 0 0;background:var(--page-paper);color:var(--text);box-shadow:0 -14px 48px rgba(0,0,0,.24);overflow:hidden}
 .mf-dialog[open]{display:flex;flex-direction:column;animation:mf-rise .22s ease-out}
 .mf-dialog::backdrop{background:rgba(10,30,20,.6)}
@@ -5470,16 +5485,15 @@ body[data-v="recipes"]:not(.collection-open) .home-intro{display:block}
 .mode-switch .switch-track::after{top:2px;left:2px;width:19px;height:19px;background:#fff;transition:transform .2s ease}
 .mode-switch[aria-checked="true"] .switch-track{background:#2b914e}
 .mode-switch[aria-checked="true"] .switch-track::after{transform:translateX(16px)}
-.home-pantry-card{display:flex;align-items:center;gap:12px;margin-top:20px;padding:18px 17px;border-radius:22px;background:linear-gradient(115deg,#edf5e9,#f3f8f1);color:#19372b}
+.home-pantry-card{display:flex;align-items:center;gap:12px;padding:18px 17px;border-radius:22px;background:linear-gradient(115deg,#edf5e9,#f3f8f1);color:#19372b}
 :root[data-theme="dark"] .home-pantry-card{background:#253e2d;color:var(--text)}
 .home-pantry-copy{flex:1 1 auto;min-width:0}
-.home-pantry-copy h2{margin:0;font:800 19px/1.2 var(--font-display);letter-spacing:-.025em}
-.home-pantry-copy p{margin:5px 0 0;color:var(--muted);font-size:13px;white-space:nowrap}
+.home-pantry-copy strong{display:block;margin:0;font:800 19px/1.2 var(--font-display);letter-spacing:-.025em}
+.home-pantry-copy small{display:block;margin:5px 0 0;color:var(--muted);font-size:13px;white-space:nowrap}
 .home-pantry-avatars{display:flex;flex:0 0 auto;align-items:center;margin-left:auto;padding-left:8px}
-.home-pantry-avatar{display:grid;place-items:center;width:35px;height:35px;margin-left:-8px;overflow:hidden;border:2px solid var(--surface);border-radius:50%;background:#fff3dd;font-size:19px}
-.home-pantry-avatar img{display:block;width:100%;height:100%;object-fit:cover}
-.home-pantry-add{flex:none;min-height:43px;padding:10px 14px;border:0;border-radius:13px;background:#246744;color:#fff;font:700 13px var(--font-body);cursor:pointer;white-space:nowrap}
-.home-pantry-add:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.home-pantry-avatar{position:relative;display:grid;place-items:center;width:35px;height:35px;margin-left:-8px;overflow:hidden;border:2px solid var(--surface);border-radius:50%;background:#fff3dd;font-size:19px}
+.home-pantry-avatar img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.home-pantry-add{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;min-height:43px;padding:10px 14px;border:0;border-radius:13px;background:#246744;color:#fff;font:700 13px var(--font-body);white-space:nowrap}
 .hero{width:min(calc(100% - 40px),972px);margin:16px auto 0!important;border-radius:23px;overflow:hidden}
 body[data-v="recipes"]:not(.searching):not(.collection-open) .hero{display:block}
 .hero-slide{min-height:116px!important;background-color:#f7f1d9!important;background-image:linear-gradient(90deg,#f9f3da 0%,#f9f3daef 42%,#f9f3da14 83%),var(--hero-image)!important;background-size:cover,auto 190%!important;background-position:center,right center!important;background-repeat:no-repeat!important}
@@ -5511,20 +5525,15 @@ main#planner [data-vs="recipes"],.topbar,#slides,#pantrySlides,#pantrySlides .sl
 #slides .slr.cr .sl.cp small{font-size:11px}
 #slides .slr.cr .sl.on{border:2px solid var(--accent);box-shadow:0 0 0 2px rgba(40,122,77,.13)}
 #slides .slr.cr .sl.on > u{background:var(--accent)}
-#slides .mf-trigger{min-height:49px;margin:7px 0 13px;padding:7px 12px;border:1px solid var(--line);border-radius:15px;background:var(--surface);box-shadow:none}
-#slides .mf-trigger-icon{width:32px;height:32px;border-radius:10px;background:var(--accent-bg);color:var(--accent)}
-#slides .mf-trigger-copy{flex-direction:row;align-items:center;justify-content:space-between;gap:8px}
-#slides .mf-trigger-copy strong{font-size:14px}
-#slides .mf-trigger-copy small{font-size:12px;text-align:right}
-#slides .mf-chevron{font-size:23px}
-.home-pantry-explorer{margin:8px 0 14px;border:1px solid var(--line);border-radius:17px;background:var(--surface)}
-.home-pantry-explorer>summary{display:flex;align-items:center;gap:10px;min-height:46px;padding:9px 14px;list-style:none;color:var(--text);font-size:14px;font-weight:700;cursor:pointer}
+.home-pantry-explorer{display:none;box-sizing:border-box;width:min(calc(100% - 40px),972px);margin:16px auto 10px;border:0;background:transparent}
+body[data-v="recipes"]:not(.searching):not(.collection-open):not(.sh-pantry,.sh-plan,.sh-order)>.home-pantry-explorer{display:block}
+.home-pantry-explorer>summary{list-style:none;cursor:pointer}
 .home-pantry-explorer>summary::-webkit-details-marker{display:none}
-.home-pantry-explorer-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--accent-bg);color:var(--accent);font-size:19px}
-.home-pantry-explorer-chevron{margin-left:auto;color:var(--muted);font-size:20px;transition:transform .15s}
-.home-pantry-explorer[open] .home-pantry-explorer-chevron{transform:rotate(180deg)}
-.home-pantry-explorer[open] #pantrySlides{padding:6px 8px 12px}
-.home-pantry-explorer[open] #pantrySlides .pantry-panel{background:var(--surface)!important}
+.home-pantry-explorer[open] #pantrySlides{padding:10px 0 14px}
+.home-pantry-explorer[open] #pantrySlides .pantry-tray{border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.home-pantry-explorer .pantry-done-label{display:none}
+.home-pantry-explorer[open] .pantry-done-label{display:inline}
+.home-pantry-explorer[open] .pantry-add-label{display:none}
 .home-pantry-explorer>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #results{margin-top:12px!important}
 #results .sec{gap:8px;align-items:center;flex-wrap:wrap;margin:21px 0 12px}
@@ -5581,9 +5590,10 @@ body.searching .home-pantry-card,body.searching .home-pantry-explorer{display:no
   .mode-switches{gap:9px}
   .mode-switch{padding:8px 11px;min-height:49px}
   .mode-switch .mode-label{font-size:13px}
-  .home-pantry-card{margin-top:16px;padding:15px 12px;gap:8px}
-  .home-pantry-copy h2{font-size:18px}
-  .home-pantry-copy p{font-size:12px}
+  .home-pantry-explorer{width:calc(100% - 34px);margin-top:14px}
+  .home-pantry-card{padding:15px 12px;gap:8px}
+  .home-pantry-copy strong{font-size:18px}
+  .home-pantry-copy small{font-size:12px}
   .home-pantry-avatar{width:28px;height:28px;font-size:15px;margin-left:-7px}
   .home-pantry-add{padding:9px 10px;font-size:12px}
   .hero{width:calc(100% - 34px);margin-top:14px!important}
@@ -5606,7 +5616,7 @@ body.searching .home-pantry-card,body.searching .home-pantry-explorer{display:no
   .mode-switch .mode-label{font-size:12px}
   .tabbar button{font-size:11px}
 }
-@media(prefers-reduced-motion:reduce){.mode-switch .switch-track::after,.home-pantry-explorer-chevron{transition:none}}
+@media(prefers-reduced-motion:reduce){.mode-switch .switch-track::after{transition:none}}
 </style>
 <script>
 (function(){

@@ -35,7 +35,7 @@ test('startup loader is self-contained, accessible and released after first rend
   assert.ok(appReady > src.indexOf('MFREADY=true;syncT();'),
     'do not dismiss before the recipe catalog and Suggestions are initialized');
   assert.match(src, /requestAnimationFrame\(function\(\)\{\s*loader\.hidden=true/);
-  assert.match(sw, /hatri-v87-calm-ui-shell/);
+  assert.match(sw, /hatri-v88-pantry-filter-toolbar/);
 });
 
 test('typography uses Jakarta headings, DM Sans body and Hindi-compatible Hind', () => {
@@ -156,6 +156,24 @@ test('time options live in More filters and share its draft, apply and reset flo
   assert.match(more, /mfDraft=\{t:Object\.assign\(\{\},TS\)/);
   assert.match(more, /mfCopy\(TS,mfDraft\.t\).*syncT\(\)/);
   assert.match(more, /\["t","r","o"\]\.forEach\(mfSelectAll\)/);
+});
+
+test('compact Suggestions filter and carousel-adjacent pantry reuse existing controls', () => {
+  const hero=src.indexOf('<section class="hero"'),pantry=src.indexOf('<details class="home-pantry-explorer" id="homePantryExplorer">');
+  const categories=src.indexOf('<div id="slides"></div>');
+  assert.ok(hero>=0&&pantry>hero&&categories>pantry,'pantry summary follows the hero and precedes recipe categories');
+  assert.match(src.slice(pantry,categories),/class="home-pantry-card"/);
+  assert.match(src.slice(pantry,categories),/id="pantrySlides"/);
+  assert.doesNotMatch(src,/Choose ingredients on this page/);
+  assert.doesNotMatch(src,/class="home-pantry-add"[^>]*data-view="pantry"/);
+  const toolbar=src.slice(categories,src.indexOf('id="suggestions-up"'));
+  assert.match(toolbar,/class="suggestions-actions"/);
+  assert.match(toolbar,/class="mf-trigger" data-mf-open/);
+  assert.match(toolbar,/data-shuffle="1"/);
+  const slides=src.slice(src.indexOf('function renderSlides(counts){'),src.indexOf('/* Advanced filters keep the existing'));
+  assert.doesNotMatch(slides,/⚙️|<button type='button' class='mf-trigger'/);
+  assert.match(slides,/renderHTML\(\$\("suggestionChips"\),/);
+  assert.match(src,/\.mf-count\[hidden\]\{display:none\}/);
 });
 
 test('whole-meal cards open a dialog rather than expanding inline and the dice is removed', () => {
