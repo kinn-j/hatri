@@ -1384,6 +1384,32 @@ function score(singleDishes){
   return MEALS.filter(function(m){return (sel.all?matchesModes(m):matchesFilters(m,wholeMeal))&&(allDishes||inSel(m))}).map(dishState)
     .sort(function(a,b){return a.x.length-b.x.length||(b.h.length/b.tot)-(a.h.length/a.tot)||fit(b)-fit(a)||hsh(a.n)-hsh(b.n)});
 }
+// Shuffle the complete eligible collection, before the visible page is sliced.
+// Fisher-Yates gives every eligible dish the same chance at every position.
+function shuffleDishes(items,random){
+  var result=items.slice(),rng=random||Math.random;
+  for(var i=result.length-1;i>0;i--){
+    var j=Math.floor(rng()*(i+1)),tmp=result[i];result[i]=result[j];result[j]=tmp;
+  }
+  return result;
+}
+var shuffleActive=false,lastShuffleFirst="",shufflePoolKey="",shuffleOrder=[];
+function shuffledSuggestions(items){
+  var key=items.map(function(item){return item.n}).join("\u0001");
+  if(key===shufflePoolKey&&shuffleOrder.length===items.length){
+    var byName=new Map(items.map(function(item){return [item.n,item]}));
+    return shuffleOrder.map(function(name){return byName.get(name)});
+  }
+  var shuffled=shuffleDishes(items);
+  // Avoid presenting the same first recipe on consecutive shuffles.
+  if(shuffled.length>1&&shuffled[0].n===lastShuffleFirst){
+    var swap=1+Math.floor(Math.random()*(shuffled.length-1));
+    var first=shuffled[0];shuffled[0]=shuffled[swap];shuffled[swap]=first;
+  }
+  if(shuffled.length)lastShuffleFirst=shuffled[0].n;
+  shufflePoolKey=key;shuffleOrder=shuffled.map(function(item){return item.n});
+  return shuffled;
+}
 function isLong(m){return m.s&&m.s[0]>=240}
 function dishElapsed(prep,cook,soak){return prep+cook+(soak&&soak[0]>30?soak[0]:0)}
 function soakTxt(m){var s=m.s,t=s[0];return "Soak "+s[1]+" for "+(t>=360?Math.round(t/60)+" h (overnight) — start the night before":t>=120?Math.round(t/60)+" h — start early in the day":t<=30?t+" min — start it first, then chop while it soaks":t+" min before cooking")}
@@ -1477,6 +1503,7 @@ function renderResults(){
   document.body.classList.toggle("searching",!!rq);
   if(rq){renderSearch(r,rq);return}
   var vrat=vratOnly(),dishes=score(true),meals=sel.meal?buildMeals():[];
+  if(shuffleActive)dishes=shuffledSuggestions(dishes);
   var title=vrat?("Vrat dishes"):("Browse recipes");
   if(sel.meal&&!(vrat&&crs==="meal")&&!vrat&&crs==="meal")title="Meal dishes";
   var html="",openTiles=new Set(Array.from(r.querySelectorAll("details.tile[open]"),function(tile){return tile.dataset.recipe}));
@@ -1501,7 +1528,7 @@ function renderResults(){
   var totalDishes=dishes.length,pageSize=dishPage("browse:"+JSON.stringify([sel,TS,OS,RS,nonveg,hostel,app]));
   var visibleDishes=dishes.slice(0,pageSize);
   if(visibleDishes.length)html+="<div class='sec'><h2>"+title+"</h2><small>"+totalDishes+" "+("dishes")+" · "+visibleDishes.length+" shown</small></div>"+
-    (sel.all?"<p class='sub'>All catalog dishes in your current Veg/Hostel Mode. Time, region and occasion filters are paused.</p>":"")+suggestionGroups(visibleDishes,false,openTiles)+dishPageFooter(visibleDishes.length,totalDishes);
+    (sel.all?"<p class='sub'>All catalog dishes in your current Veg/Hostel Mode. Time, region and occasion filters are paused.</p>":"")+(shuffleActive?"<div class='suggestion-block shuffled-dishes'><div class='sec'><h2>Shuffled recipes</h2><small>Random picks from all "+totalDishes+" eligible dishes · pantry availability shown on each card</small></div><div class='tgrid'>"+visibleDishes.map(function(dish){return tileHTML(dish,!openTiles.has(encodeURIComponent(dish.n)))}).join("")+"</div></div>":suggestionGroups(visibleDishes,false,openTiles))+dishPageFooter(visibleDishes.length,totalDishes);
   else if(!meals.length)html+="<p class='card empty'>"+(vrat?("No vrat dishes match these filters."):("No dishes match these filters."))+"</p>";
   renderHTML(r,html);observeMoreDishes();
 }
@@ -1540,7 +1567,7 @@ document.addEventListener("click",function(e){
   else if(t.dataset.i){if(!isDefaultStaple(t.dataset.i)){have[t.dataset.i]?delete have[t.dataset.i]:have[t.dataset.i]=1;delete cart[t.dataset.i]}all()}
   else if(t.dataset.rate){var pr=t.dataset.rate.split("|");saveMy(pr[0],{rating:+pr[1]}).catch(function(e){toast("Couldn’t save — "+((e&&e.code)||"please try again"))})}
   else if(t.dataset.cp){CPslug=t.dataset.cp;$("fileIn2").click()}
-  else if(t.dataset.shuffle){seedStr=String(Math.random());renderResults()}
+  else if(t.dataset.shuffle){shuffleActive=true;shufflePoolKey="";seedStr=String(Math.random());dishPageLimit=DISH_BATCH;renderResults()}
   else if(t.dataset.wp){wProt=!wProt;renderCuis();renderResults()}
   else if(t.dataset.cat){curCat=+t.dataset.cat;$("q").value="";renderIngs()}
   else if(t.dataset.view){setView(t.dataset.view)}
