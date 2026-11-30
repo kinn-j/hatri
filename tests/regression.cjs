@@ -80,6 +80,31 @@ async function mockGoogleTranslate(context, requests = []) {
   });
 }
 
+test('shuffle draws from the entire eligible catalog, not only the top ranked dishes', async () => {
+  const {page, context} = await open();
+  try {
+    const result = await page.evaluate(() => {
+      const ordered = score(true);
+      const assertShuffle = shuffleDishes(ordered, () => 0);
+      // The deterministic draw at zero places the original last recipe first.
+      const includesLastAtTop = assertShuffle[0]?.n === ordered[ordered.length - 1]?.n;
+      const original = new Set(ordered.map(item => item.n));
+      const unchanged = ordered.every(item => original.has(item.n));
+      return {count:ordered.length,includesLastAtTop,unchanged,shuffledCount:assertShuffle.length};
+    });
+    assert.ok(result.count > 100);
+    assert.equal(result.includesLastAtTop, true);
+    assert.equal(result.unchanged, true);
+    assert.equal(result.shuffledCount, result.count);
+
+    await page.locator('[data-shuffle]').click();
+    assert.equal(await page.locator('.shuffled-dishes .tile').count() > 0, true);
+    const before = await page.locator('.shuffled-dishes [data-recipe]').first().getAttribute('data-recipe');
+    await page.evaluate(() => renderResults());
+    assert.equal(await page.locator('.shuffled-dishes [data-recipe]').first().getAttribute('data-recipe'), before);
+  } finally { await context.close(); }
+});
+
 test('slow startup displays the centered message and moving spinner until app becomes interactive', async () => {
   const context = await browser.newContext({viewport:{width:390,height:844},reducedMotion:'no-preference',serviceWorkers:'block'});
   let releaseScript;
