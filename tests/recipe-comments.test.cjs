@@ -24,5 +24,5 @@ test('comments page and like counts are durable and available to anonymous viewe
 });
 test('new script participates in versioned offline shell',()=>{
   assert.match(read('sw.js'),/'\.\/recipe-comments\.js'/);
-  assert.match(read('sw.js'),/hatri-v86-recipe-detail-review-shell/);
+  assert.match(read('sw.js'),/hatri-v87-calm-ui-shell/);
 });
