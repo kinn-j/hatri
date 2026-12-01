@@ -436,11 +436,11 @@ img.recipe-photo:not([hidden])+.recipe-photo-fallback{display:none}
 #mealTray{width:min(calc(100% - 24px),760px);max-height:90dvh;padding:0;border:0;border-radius:22px;background:var(--surface);color:var(--text);box-shadow:0 24px 80px rgba(0,0,0,.4);overflow:hidden}
 #mealTray[open]{display:flex;flex-direction:column}
 #mealTray::backdrop{background:rgba(7,25,17,.68)}
-.meal-tray-header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line)}
+.meal-tray-header{position:relative;z-index:2;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
 .meal-tray-header h2{margin:0;font-size:18px;line-height:1.3;color:var(--text)}
 .meal-tray-close{display:grid;place-items:center;flex:none;width:30px;height:30px;border:1px solid var(--line);border-radius:50%;padding:0;background:var(--surface);color:var(--text);font:500 22px/1 var(--font-body);cursor:pointer}
 .meal-tray-close:focus-visible,.mtile>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.meal-tray-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 14px 20px}
+.meal-tray-scroll{position:relative;z-index:0;isolation:isolate;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 14px 20px}
 .meal-tray-scroll .mbody{border:0;padding:0}
 @media(max-width:600px){#mealTray{inset:auto 0 0;width:100%;max-width:none;max-height:87dvh;margin:0;border-radius:24px 24px 0 0}.meal-tray-scroll{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}}
 </style>

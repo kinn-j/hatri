@@ -986,6 +986,11 @@ test('whole meals show themed six-, five- and four-dish sets and clearly separat
       const dishes = tray.locator('.mbody details.tile');
       await dishes.first().waitFor();
       assert.equal(await dishes.count(), 6);
+      assert.equal(await tray.locator('#meal-tray-close').evaluate(button => {
+        const rect = button.getBoundingClientRect();
+        const target = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        return target === button || button.contains(target);
+      }), true, 'recipe bookmark buttons must not overlap the meal tray close button');
       await tray.locator('#meal-tray-close').click();
       assert.equal(await tray.isVisible(),false);
     } finally {

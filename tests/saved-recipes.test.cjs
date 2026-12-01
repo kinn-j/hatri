@@ -51,7 +51,7 @@ test('independent account saves/removals merge alongside kitchen data',()=>{
 });
 
 test('the offline shell is upgraded and existing four bottom tabs remain intact',()=>{
-  assert.match(read('sw.js'),/hatri-v95-saved-recipes/);
+  assert.match(read('sw.js'),/hatri-v96-saved-recipes-tray-fix/);
   const tabs=page.match(/<nav class="tabbar"[\s\S]*?<\/nav>/)?.[0]||'';
   assert.equal((tabs.match(/<button\b/g)||[]).length,4);
   assert.doesNotMatch(tabs,/data-view="saved"/);
