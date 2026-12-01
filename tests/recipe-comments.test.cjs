@@ -12,17 +12,78 @@ test('public reads and per-user authenticated writes are enforced',()=>{
   const rules=read('firestore.rules');
   assert.match(rules,/match \/recipeComments\/\{recipeId\}\/entries\/\{commentId\}/);
   assert.match(rules,/allow read: if true/);
+  assert.match(rules,/function isSignedInCook\(\)/);
+  assert.match(rules,/request\.auth\.token\.firebase\.sign_in_provider != 'anonymous'/);
+  assert.match(rules,/allow create: if isSignedInCook\(\) && validNewMessage\(\)/);
+  assert.match(rules,/allow delete: if isSignedInCook\(\) && resource\.data\.uid == request\.auth\.uid/);
   assert.match(rules,/request\.resource\.data\.uid == request\.auth\.uid/);
   assert.match(rules,/request\.auth\.uid == userId/);
 });
-test('comments page and like counts are durable and available to anonymous viewers',()=>{
+test('visitors may like without Google login, but cannot comment or use signed-in features',()=>{
+  const code=read('recipe-comments.js'),auth=read('auth.js');
+  const reels=read('recipe-reels.js'),functions=read('functions/index.cjs');
+  assert.match(code,/signInAnonymously\(auth\)/);
+  assert.match(code,/const uid=auth\.currentUser\?\.uid/);
+  assert.match(code,/viewer=user\?\.isAnonymous\?null:user/);
+  assert.match(auth,/const newUser = firebaseUser\?\.isAnonymous \? null : firebaseUser/);
+  assert.match(reels,/const cook = user\?\.isAnonymous \? null : user/);
+  assert.match(functions,/request\.auth\.token\?\.firebase\?\.sign_in_provider === 'anonymous'/);
+  assert.match(code,/Anyone can read and like/);
+  assert.match(code,/कोई भी पढ़ और लाइक कर सकता है/);
+});
+test('comments, replies and per-user likes are durable and available to anonymous viewers',()=>{
   const code=read('recipe-comments.js');
   assert.match(code,/getCountFromServer\(likes\)/);
-  assert.match(code,/doc\(likes,viewer\.uid\)/);
+  assert.match(code,/doc\(likes,user\.uid\)/);
   assert.match(code,/onSnapshot\(query\(entries/);
+  assert.match(code,/onSnapshot\(query\(replies/);
+  assert.match(code,/collection\(parent\.ref,'replies'\)/);
   assert.match(code,/state\.pageSize\+=30/);
+  assert.match(code,/thread\.pageSize\+=20/);
+  assert.match(code,/sort\.onchange=/);
+});
+test('owners can edit or soft-delete, other users can report privately',()=>{
+  const code=read('recipe-comments.js'),rules=read('firestore.rules');
+  assert.match(code,/viewer\?\.uid===data\.uid/);
+  assert.match(code,/updateDoc\(ref,\{text,editedAt:serverTimestamp\(\)\}\)/);
+  assert.match(code,/updateDoc\(ref,\{text:'',name:'',photo:'',deletedAt:serverTimestamp\(\)\}\)/);
+  assert.match(code,/state\.edits\.delete\(key\)/);
+  assert.match(code,/collection\(ref,'reports'\)/);
+  assert.match(code,/reportThanks/);
+  assert.match(rules,/function validMessageUpdate\(\)/);
+  assert.match(rules,/resource\.data\.uid == request\.auth\.uid/);
+  assert.match(rules,/affectedKeys\(\)\.hasOnly\(\['text','editedAt'\]\)/);
+  assert.match(rules,/request\.resource\.data\.deletedAt == request\.time/);
+  assert.match(rules,/match \/reports\/\{userId\}/);
+  assert.match(rules,/allow get: if request\.auth != null && request\.auth\.uid == userId/);
+  assert.match(rules,/request\.resource\.data\.reason in \['spam','harassment','inappropriate','other'\]/);
+});
+test('nested replies have read, write, edit, like and report rules',()=>{
+  const rules=read('firestore.rules');
+  assert.match(rules,/match \/replies\/\{replyId\} \{[\s\S]*?allow read: if true/);
+  assert.match(rules,/match \/replies\/\{replyId\} \{[\s\S]*?allow create: if isSignedInCook\(\) && validNewMessage\(\)/);
+  assert.match(rules,/match \/replies\/\{replyId\} \{[\s\S]*?allow update: if validMessageUpdate\(\)/);
+  assert.match(rules,/match \/replies\/\{replyId\} \{[\s\S]*?match \/likes\/\{userId\}/);
+  assert.match(rules,/match \/replies\/\{replyId\} \{[\s\S]*?match \/reports\/\{userId\}/);
+});
+test('comments use safe text, localized controls and explicit public-data notices',()=>{
+  const code=read('recipe-comments.js');
+  assert.match(code,/node\.textContent=content/);
+  assert.match(code,/document\.documentElement\.lang==='hi'/);
+  assert.match(code,/Your name, photo and message will be public/);
+  assert.match(code,/आपका नाम, फ़ोटो और संदेश/);
+  assert.match(code,/new MutationObserver\(\(\)=>\{for\(const state of active\.values\(\)\)state\.applyLocale\(\);/);
+  assert.match(code,/input\.maxLength=1000/);
+  assert.match(code,/photo\|\|''/);
 });
 test('new script participates in versioned offline shell',()=>{
   assert.match(read('sw.js'),/'\.\/recipe-comments\.js'/);
-  assert.match(read('sw.js'),/hatri-v93-correct-hindi-brand-name/);
+  assert.match(read('sw.js'),/hatri-v94-comment-conversations/);
+  const build=read('scripts/stage-site.cjs');
+  assert.match(build,/html\.matchAll\(\/<script\\b/);
+  const modules=[...read('index.html').matchAll(/<script\b[^>]*\bsrc="\.\/([a-z-]+\.js)"/g)]
+    .map(match=>match[1]);
+  assert.ok(modules.includes('recipe-comments.js'),'GitHub Pages stage includes type=module comments');
+  for(const symbol of ['addDoc','deleteDoc','updateDoc','getCountFromServer','signInAnonymously'])
+    assert.ok(build.includes(symbol),'production Firebase bundle exports '+symbol);
 });

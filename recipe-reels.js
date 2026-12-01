@@ -401,13 +401,14 @@ function stopUpload() {
   return true;
 }
 onAuthStateChanged(auth,user => {
-  if (signedInUser?.uid !== user?.uid) {
+  const cook = user?.isAnonymous ? null : user;
+  if (signedInUser?.uid !== cook?.uid) {
     stopUpload();
     if (manageDialog.open) manageDialog.close();
     for (const entry of cards.values()) refreshActions(entry,false);
   }
-  signedInUser = user;
-  if (!user && ownFeed) { ownFeed = false; mine.textContent = 'My videos'; }
+  signedInUser = cook;
+  if (!cook && ownFeed) { ownFeed = false; mine.textContent = 'My videos'; }
   if (document.body.dataset.v === 'reels') {
     if (wantedFeed) syncFeed();
     for (const entry of cards.values()) if (entry.visible) playVisible(entry);

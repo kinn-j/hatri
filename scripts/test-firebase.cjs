@@ -34,6 +34,10 @@ async function main() {
     200,{email:email+'@example.test',password:'Disposable-fixture-2026',returnSecureToken:true});
   const owner = await signup('cook-one'), guest = await signup('cook-two');
   const call = (name,data,token,status=200) => request('http://127.0.0.1:5001/'+project+'/us-central1/'+name,status,{data},token);
+  const anonymous = await request('http://'+authHost+'/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo',
+    200,{returnSecureToken:true});
+  // Guest identities are for comment likes, never backend recipe publishing.
+  await call('startReel',{},anonymous.idToken,401);
   const ref = db.collection('publicRecipeVideos').doc();
   const old = db.collection('publicRecipeVideos').doc();
   await old.set({status:'published',ownerUid:owner.localId,videoUrl:'https://example.test/video'});

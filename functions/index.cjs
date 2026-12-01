@@ -25,7 +25,9 @@ const incoming = id => bucket().file('incoming-reels/' + id);
 const outgoing = id => bucket().file('published-reels/' + id);
 
 function user(request) {
-  if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in to continue.');
+  if (!request.auth || request.auth.token?.firebase?.sign_in_provider === 'anonymous') {
+    throw new HttpsError('unauthenticated', 'Sign in to continue.');
+  }
   return request.auth.uid;
 }
 
