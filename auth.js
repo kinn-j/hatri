@@ -413,7 +413,10 @@ if (!isClaude && configured) {
       await setDoc(doc(database, 'users', uid, 'activityConsent', clientId), {enabled,updatedAt:serverTimestamp()});
     });
     await setPersistence(auth, browserLocalPersistence);
-    onAuthStateChanged(auth, async newUser => {
+    onAuthStateChanged(auth, async firebaseUser => {
+      // Anonymous accounts identify guest likes only. They must not turn a
+      // visitor into a signed-in cook or sync/replace their local kitchen.
+      const newUser = firebaseUser?.isAnonymous ? null : firebaseUser;
       activity.setUser(newUser?.uid ?? null);
       // Refreshing the same user must not overwrite in-progress local edits.
       if (newUser && loadedUid === newUser.uid && syncReady) {

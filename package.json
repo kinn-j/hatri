@@ -5,7 +5,7 @@
     "test": "node --test --test-timeout=300000 tests/*.cjs",
     "test:webkit": "node scripts/test-webkit.cjs",
     "build": "node scripts/stage-site.cjs",
-    "test:firebase": "node scripts/test-firebase.cjs"
+    "test:firebase": "node scripts/test-firebase.cjs && node scripts/test-comment-rules.cjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

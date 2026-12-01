@@ -1,6 +1,35 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isSignedInCook() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+    function validNewMessage() {
+      return request.resource.data.keys().hasOnly(['uid','name','photo','text','createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 100
+        && request.resource.data.photo is string && request.resource.data.photo.size() <= 2048
+        && request.resource.data.text is string && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.createdAt == request.time;
+    }
+    function validMessageUpdate() {
+      return isSignedInCook()
+        && resource.data.uid == request.auth.uid
+        && !('deletedAt' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','editedAt'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.editedAt == request.time;
+    }
+    function validReport(userId) {
+      return isSignedInCook() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['reason','createdAt'])
+        && request.resource.data.reason in ['spam','harassment','inappropriate','other']
+        && request.resource.data.createdAt == request.time;
+    }
     // A signed-in user can access only their own Hatri preferences.
     match /users/{userId}/preferences/{documentId} {
       allow read, delete: if request.auth != null
@@ -23,24 +52,46 @@ service cloud.firestore {
         && request.resource.data.enabled is bool
         && request.resource.data.updatedAt == request.time;
     }
-    // Anyone may read public comments; only authenticated owners may write.
+    // Public comments and replies; only owners may edit or delete their words.
     match /recipeComments/{recipeId}/entries/{commentId} {
       allow read: if true;
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['uid','name','photo','text','createdAt'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.name is string && request.resource.data.name.size() <= 100
-        && request.resource.data.photo is string && request.resource.data.photo.size() <= 2048
-        && request.resource.data.text is string && request.resource.data.text.size() > 0
-        && request.resource.data.text.size() <= 1000
-        && request.resource.data.createdAt == request.time;
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if isSignedInCook() && validNewMessage();
+      allow update: if validMessageUpdate();
+      allow delete: if isSignedInCook() && resource.data.uid == request.auth.uid;
       match /likes/{userId} {
-        allow read: if true;
+        allow read: if exists(/databases/$(database)/documents/recipeComments/$(recipeId)/entries/$(commentId));
         allow create: if request.auth != null && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/recipeComments/$(recipeId)/entries/$(commentId))
           && request.resource.data.keys().hasOnly(['createdAt'])
           && request.resource.data.createdAt == request.time;
         allow delete: if request.auth != null && request.auth.uid == userId;
+      }
+      match /reports/{userId} {
+        allow get: if request.auth != null && request.auth.uid == userId;
+        allow create: if validReport(userId)
+          && exists(/databases/$(database)/documents/recipeComments/$(recipeId)/entries/$(commentId));
+      }
+      match /replies/{replyId} {
+        allow read: if exists(/databases/$(database)/documents/recipeComments/$(recipeId)/entries/$(commentId));
+        allow create: if isSignedInCook() && validNewMessage()
+          && exists(/databases/$(database)/documents/recipeComments/$(recipeId)/entries/$(commentId));
+        allow update: if validMessageUpdate();
+        allow delete: if isSignedInCook() && resource.data.uid == request.auth.uid;
+        match /likes/{userId} {
+          allow read: if exists(/databases/$(database)/documents/recipeComments/$(recipeId)/entries/$(commentId))
+            && exists(/databases/$(database)/documents/recipeComments/$(recipeId)/entries/$(commentId)/replies/$(replyId));
+          allow create: if request.auth != null && request.auth.uid == userId
+            && exists(/databases/$(database)/documents/recipeComments/$(recipeId)/entries/$(commentId))
+            && exists(/databases/$(database)/documents/recipeComments/$(recipeId)/entries/$(commentId)/replies/$(replyId))
+            && request.resource.data.keys().hasOnly(['createdAt'])
+            && request.resource.data.createdAt == request.time;
+          allow delete: if request.auth != null && request.auth.uid == userId;
+        }
+        match /reports/{userId} {
+          allow get: if request.auth != null && request.auth.uid == userId;
+          allow create: if validReport(userId)
+            && exists(/databases/$(database)/documents/recipeComments/$(recipeId)/entries/$(commentId)/replies/$(replyId));
+        }
       }
     }
     // Only the trusted backend can publish, edit or remove a video.

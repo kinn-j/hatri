@@ -33,15 +33,15 @@ html = html.replace('<head>', '<head>\n<meta http-equiv="Content-Security-Policy
 write('index.html',html);
 
 const modules = ['activity.js','auth.js','hero-carousel.js','recipe-reels.js','preferences.js',
-  ...[...html.matchAll(/<script src="\.\/([a-z-]+\.js)"/g)].map(match => match[1])];
+  ...[...html.matchAll(/<script\b[^>]*\bsrc="\.\/([a-z-]+\.js)"/g)].map(match => match[1])];
 for (const name of new Set(modules)) {
   write(name,read(name).replace(/https:\/\/www\.gstatic\.com\/firebasejs\/13\.4\.0\/firebase-[a-z-]+\.js/g,'./firebase-sdk.js'));
 }
 buildSync({
   stdin:{contents:[
     "export {initializeApp,getApp} from 'firebase/app';",
-    "export {getAuth,browserLocalPersistence,setPersistence,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signOut,connectAuthEmulator} from 'firebase/auth';",
-    "export {getFirestore,doc,getDoc,setDoc,runTransaction,serverTimestamp,connectFirestoreEmulator,collection,limit,onSnapshot,orderBy,query,where} from 'firebase/firestore';",
+    "export {getAuth,browserLocalPersistence,setPersistence,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInAnonymously,signOut,connectAuthEmulator} from 'firebase/auth';",
+    "export {getFirestore,doc,getDoc,setDoc,addDoc,deleteDoc,updateDoc,getCountFromServer,runTransaction,serverTimestamp,connectFirestoreEmulator,collection,limit,onSnapshot,orderBy,query,where} from 'firebase/firestore';",
     "export {getFunctions,connectFunctionsEmulator,httpsCallable} from 'firebase/functions';",
     "export {initializeAppCheck,ReCaptchaEnterpriseProvider} from 'firebase/app-check';"
   ].join('\n'),resolveDir:root},
