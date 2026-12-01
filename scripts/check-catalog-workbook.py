@@ -1,6 +1,6 @@
 """Reconcile the committed Excel catalog with live recipe names and categories.
 
-Reads a JSON list of {"name": str, "categories": [str, ...]} from stdin.
+Reads a JSON list of {"name": str, "categories": [str, ...], "regions": [str, ...]} from stdin.
 Uses only Python's standard library, so GitHub Actions needs no Excel packages.
 """
 
@@ -48,6 +48,9 @@ def main():
     book = {r.get("A", ""): {HUMAN_TO_ID.get(x.strip(), x.strip()) for x in (r.get("B") or "").split(",") if x.strip()}
             for r in catalog}
     actual = {r["name"]: set(r["categories"]) for r in expected}
+    actual_regions = {r["name"]: set(r["regions"]) for r in expected if "regions" in r}
+    book_regions = {r.get("A", ""): {x.strip() for x in (r.get("J") or "").split(",") if x.strip()}
+                    for r in catalog}
     recipe_names = [r.get("A") for r in methods]
     catalog_names = [r.get("A") for r in catalog]
     issues = []
@@ -72,6 +75,11 @@ def main():
                   for name in actual.keys() & book.keys() if actual[name] != book[name]]
     if mismatches:
         issues.append(f"Category mismatches ({len(mismatches)}): {mismatches[:12]}")
+    region_mismatches = [(name, sorted(tags), sorted(book_regions[name]))
+                         for name, tags in actual_regions.items()
+                         if name in book_regions and tags != book_regions[name]]
+    if region_mismatches:
+        issues.append(f"Region tag mismatches ({len(region_mismatches)}): {region_mismatches[:12]}")
     if issues:
         sys.exit("\n".join(issues))
     print(f"Workbook and live catalog match: {len(actual)} unique dishes, all categorized.")

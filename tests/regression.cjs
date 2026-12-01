@@ -56,7 +56,10 @@ async function open(viewport = { width: 390, height: 844 }, device = {}, transla
   // the entire 20-minute CI job without producing another test result.
   page.setDefaultTimeout(15_000);
   await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.MFREADY === true && document.querySelector('#pantrySlides .pantry-grid'));
+  // The pinned v28 fixture predates the photographic pantry grid.
+  await page.waitForFunction(previous => window.MFREADY === true &&
+    (previous ? document.querySelector('#pantrySlides .sl') : document.querySelector('#pantrySlides .pantry-grid')),
+    servePreviousRelease);
   return { page, context };
 }
 
@@ -329,10 +332,10 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
   try {
     const audit = await page.evaluate(() => {
       const valid = new Set(Object.keys(CLX));
-      const catalog = MEALS.map(m => ({name:m[0],categories:cats(m)}));
+      const catalog = MEALS.map(m => ({name:m[0],categories:cats(m),regions:regionTags(m)}));
       return {
         catalog, count:categoryCounts().all, enabled:MEALS.filter(matchesModes).length,
-        invalid:catalog.filter(r => !r.categories.length || r.categories.some(c => !valid.has(c))),
+        invalid:catalog.filter(r => !r.categories.length || !r.regions.length || r.categories.some(c => !valid.has(c))),
       };
     });
     assert.ok(audit.catalog.length >= 1096);
@@ -383,6 +386,32 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
       assert.equal(await page.locator('#results details.tile').count(),searched.matching,'search has no result cap');
     }
   } finally { await context.close(); }
+});
+
+test('regional filter matches parent states and curd/coffee categories overlap', async () => {
+  const {page,context}=await open({width:390,height:844});
+  try {
+    const audit=await page.evaluate(() => {
+      const tags=name=>regionTags(MEALS.find(m=>m[0]===name));
+      const north=tags('Rajasthani Kadhi'),south=tags('Andhra Pappu Charu'),
+        central=tags('Indori Poha with Jeeravan'),east=tags('Kheer Mohan');
+      resetCategories('Curd');Object.keys(RS).forEach(key=>delete RS[key]);RS['North Indian']=1;
+      const northCurd=score(true).map(d=>d.n);
+      RS={'South Indian':1};const southCurd=score(true).map(d=>d.n);
+      resetCategories('Coffee');const southCoffee=score(true).map(d=>d.n);
+      return {north,south,central,east,northCurd,southCurd,southCoffee,
+        countCurd:categoryCounts().Curd,countCoffee:categoryCounts().Coffee};
+    });
+    assert.ok(audit.north.includes('North Indian'));
+    assert.ok(audit.south.includes('South Indian'));
+    assert.ok(audit.central.includes('Central Indian'));
+    assert.ok(audit.east.includes('East Indian'));
+    assert.ok(audit.northCurd.includes('Rajasthani Kadhi'));
+    assert.ok(audit.southCurd.includes('Mor Kuzhambu'));
+    assert.ok(!audit.southCurd.includes('Rajasthani Kadhi'));
+    assert.ok(audit.southCoffee.includes('South Indian Filter Coffee'));
+    assert.ok(audit.countCurd>=60&&audit.countCoffee>=15);
+  } finally {await context.close()}
 });
 
 test('the top Veg Mode switch categorizes every veg and non-veg dish without diet carousel tiles', async () => {
@@ -2029,7 +2058,7 @@ test('cart recomputes exact alternatives under vegetarian and Christmas filters'
   } finally { await context.close(); }
 });
 
-test('v28 installed cart upgrades and can finish a saved dish offline', async () => {
+test('v28 installed cart upgrades and can finish a saved dish offline', {timeout:45_000}, async () => {
   servePreviousRelease = true;
   let context;
   try {
@@ -2073,6 +2102,16 @@ test('v28 installed cart upgrades and can finish a saved dish offline', async ()
     assert.equal(upgraded.includes('hatri-v28-dynamic-cart-dishes'), false);
     const savedAfterUpgrade = await page.evaluate(() => JSON.parse(localStorage.getItem(LS) || 'null'));
     assert.equal(savedAfterUpgrade?.cartMeals?.[0]?.name, 'Gajar Halwa', 'service-worker activation retained locally saved dish');
+    await context.addInitScript(() => {
+      window.__cartStorageAtOfflineStartup = localStorage.getItem('pantry-proto-v1');
+    });
+    // Complete the old-to-new app migration while online, as an ordinary PWA
+    // update does. Then test that its fully loaded new shell works offline.
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(() => window.MFREADY === true);
+    const savedAfterOnlineReload = await page.evaluate(() => JSON.parse(localStorage.getItem(LS) || 'null'));
+    assert.equal(savedAfterOnlineReload?.cartMeals?.[0]?.name, 'Gajar Halwa',
+      'new app restored the old cart before going offline');
     disconnectOrigin = true;
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(() => window.MFREADY === true);
@@ -2083,6 +2122,7 @@ test('v28 installed cart upgrades and can finish a saved dish offline', async ()
       loaded: cartMeals, version: typeof tableSelections,
       group: document.querySelector('.cart-group')?.outerHTML.slice(0,600)||null,
       worker: navigator.serviceWorker.controller?.scriptURL||null,
+      storedAtStartup: window.__cartStorageAtOfflineStartup,
     }));
     offlineState.savedBeforeUpgrade = savedBeforeUpgrade.cartMeals;
     offlineState.savedAfterUpgrade = savedAfterUpgrade.cartMeals;
@@ -2105,7 +2145,7 @@ test('v28 installed cart upgrades and can finish a saved dish offline', async ()
         'a failed offline photo decode shows a visible recipe fallback');
     }
     assert.ok(await page.locator('#dtray .steps ol li').count() > 0);
-  } finally { servePreviousRelease = false; await context?.close(); }
+  } finally { servePreviousRelease = false; disconnectOrigin = false; await context?.close(); }
 });
 
 test('Hindi cart controls remain tappable at 320 and 390 pixels with a failed photo', async () => {
