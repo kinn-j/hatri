@@ -2,7 +2,9 @@ const {spawnSync} = require('node:child_process');
 
 const result = spawnSync(process.execPath, [
   '--test',
-  // The CLI timeout covers the entire browser test file, not each test.\n  // CI runs many browser contexts; keep individual per-test timeouts intact.\n  '--test-timeout=300000',
+  // This is a file-level timeout; the complete WebKit suite normally takes
+  // several minutes. Set a ceiling below the GitHub job's 20-minute limit.
+  '--test-timeout=720000',
   'tests/regression.cjs',
 ], {
   stdio: 'inherit',

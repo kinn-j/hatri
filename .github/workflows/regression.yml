@@ -49,6 +49,8 @@ jobs:
             sleep 5
           done
       - run: npm test
+      - name: Verify offline cart upgrade in WebKit
+        run: timeout 120s env HATRI_BROWSER=webkit node --test --test-name-pattern='v28 installed cart upgrades' tests/regression.cjs
       - run: npm run test:webkit
       - name: Run Firebase authorization and publication checks
         run: |

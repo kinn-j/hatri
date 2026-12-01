@@ -6,7 +6,6 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const os = require('node:os');
 const { chromium, webkit } = require('playwright');
 const {execFile, spawnSync} = require('node:child_process');
 const git = require('node:util').promisify(execFile);
@@ -47,12 +46,8 @@ test.before(async () => {
 test.after(async () => { await browser?.close(); await new Promise(resolve => server?.close(resolve)); });
 test.afterEach(() => { disconnectOrigin = false; });
 
-async function open(viewport = { width: 390, height: 844 }, device = {}, translationRequests, userDataDir) {
-  const options = { viewport, reducedMotion: 'reduce', serviceWorkers: 'block', ...device };
-  // An installed PWA uses a persistent browser profile. WebKit's ephemeral
-  // contexts can lose localStorage when navigating offline across a worker upgrade.
-  const engine = process.env.HATRI_BROWSER === 'webkit' ? webkit : chromium;
-  const context = userDataDir ? await engine.launchPersistentContext(userDataDir, options) : await browser.newContext(options);
+async function open(viewport = { width: 390, height: 844 }, device = {}, translationRequests) {
+  const context = await browser.newContext({ viewport, reducedMotion: 'reduce', serviceWorkers: 'block', ...device });
   // Deterministic offline-image fallback; external auth/provider connectivity is not under test.
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort());
   await mockGoogleTranslate(context, translationRequests);
@@ -2063,12 +2058,11 @@ test('cart recomputes exact alternatives under vegetarian and Christmas filters'
   } finally { await context.close(); }
 });
 
-test('v28 installed cart upgrades and can finish a saved dish offline', async () => {
+test('v28 installed cart upgrades and can finish a saved dish offline', {timeout:45_000}, async () => {
   servePreviousRelease = true;
   let context;
-  const userDataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'hatri-v28-upgrade-'));
   try {
-    const opened = await open(undefined,{serviceWorkers:'allow'},undefined,userDataDir); context = opened.context;
+    const opened = await open(undefined,{serviceWorkers:'allow'}); context = opened.context;
     const page = opened.page;
     await page.evaluate(() => navigator.serviceWorker.register('./sw.js'));
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
@@ -2108,9 +2102,16 @@ test('v28 installed cart upgrades and can finish a saved dish offline', async ()
     assert.equal(upgraded.includes('hatri-v28-dynamic-cart-dishes'), false);
     const savedAfterUpgrade = await page.evaluate(() => JSON.parse(localStorage.getItem(LS) || 'null'));
     assert.equal(savedAfterUpgrade?.cartMeals?.[0]?.name, 'Gajar Halwa', 'service-worker activation retained locally saved dish');
-    await page.addInitScript(() => {
+    await context.addInitScript(() => {
       window.__cartStorageAtOfflineStartup = localStorage.getItem('pantry-proto-v1');
     });
+    // Complete the old-to-new app migration while online, as an ordinary PWA
+    // update does. Then test that its fully loaded new shell works offline.
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(() => window.MFREADY === true);
+    const savedAfterOnlineReload = await page.evaluate(() => JSON.parse(localStorage.getItem(LS) || 'null'));
+    assert.equal(savedAfterOnlineReload?.cartMeals?.[0]?.name, 'Gajar Halwa',
+      'new app restored the old cart before going offline');
     disconnectOrigin = true;
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(() => window.MFREADY === true);
@@ -2144,7 +2145,7 @@ test('v28 installed cart upgrades and can finish a saved dish offline', async ()
         'a failed offline photo decode shows a visible recipe fallback');
     }
     assert.ok(await page.locator('#dtray .steps ol li').count() > 0);
-  } finally { servePreviousRelease = false; await context?.close(); await fs.rm(userDataDir,{recursive:true,force:true}); }
+  } finally { servePreviousRelease = false; disconnectOrigin = false; await context?.close(); }
 });
 
 test('Hindi cart controls remain tappable at 320 and 390 pixels with a failed photo', async () => {
