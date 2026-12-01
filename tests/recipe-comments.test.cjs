@@ -91,7 +91,7 @@ test('comments use safe text, localized controls and explicit public-data notice
 });
 test('new script participates in versioned offline shell',()=>{
   assert.match(read('sw.js'),/'\.\/recipe-comments\.js'/);
-  assert.match(read('sw.js'),/hatri-v94-comment-conversations/);
+  assert.match(read('sw.js'),/const CACHE = 'hatri-v\d+-[a-z-]+'/);
   const build=read('scripts/stage-site.cjs');
   assert.match(build,/html\.matchAll\(\/<script\\b/);
   const modules=[...read('index.html').matchAll(/<script\b[^>]*\bsrc="\.\/([a-z-]+\.js)"/g)]

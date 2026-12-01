@@ -50,12 +50,14 @@ function renderProfileDrawer() {
   const content = document.getElementById('rr-profile-content');
   const signin = document.getElementById('rr-drawer-signin');
   const logout = document.getElementById('rr-drawer-logout');
+  const saved = document.getElementById('rr-drawer-saved');
   trigger.replaceChildren();
   content.replaceChildren();
   content.hidden = !currentUser;
   signin.hidden = !!currentUser;
   signin.disabled = !auth;
   logout.hidden = !currentUser;
+  if (saved) saved.hidden = !currentUser;
 
   if (!currentUser) {
     const icon = document.createElement('span');
@@ -134,7 +136,7 @@ function renderAccount() {
     '<p class="note" id="rr-auth-status" aria-live="polite"></p>' +
     (!currentUser ? '<button type="button" class="btn primary" data-rr-auth="google">Continue with Google</button>' : '') +
     (currentUser ? '<button type="button" class="btn sm" data-rr-auth="logout">Sign out</button>' : '') +
-    '<p class="note">Your saved pantry, shopping list, filters and recipe ratings are private to your Google account.</p>';
+    '<p class="note">Your saved pantry, shopping list, recipe bookmarks, filters and ratings are private to your Google account.</p>';
   const identity = panel.querySelector('#rr-user-identity');
   if (identity && currentUser) {
     identity.translate = false;
@@ -281,6 +283,7 @@ async function loadPreferences(state) {
     syncReady = state.ready = true;
     window.renderResults();
     window.renderKitchen();
+    window.renderSavedRecipes?.();
     renderAccount();
   } catch (error) {
     if (syncState !== state) return;
@@ -323,6 +326,7 @@ function clearPreviousAccount() {
   window.cart = {};
   window.cartMeals = [];
   window.tableSelections = [];
+  window.savedRecipes = {};
   window.cuis = {};
   (window.CUIS || []).forEach(name => { window.cuis[name] = 1; });
   window.app = {};
@@ -422,6 +426,7 @@ if (!isClaude && configured) {
       if (newUser && loadedUid === newUser.uid && syncReady) {
         currentUser = newUser;
         renderAccount();
+        window.renderSavedRecipes?.();
         return;
       }
       clearTimeout(saveTimer);
@@ -438,12 +443,14 @@ if (!isClaude && configured) {
       if (!newUser) {
         status('Sign in with Google to sync your saved kitchen.');
         renderAccount();
+        window.renderSavedRecipes?.();
         return;
       }
       window.ME = newUser.uid;
       window.preferenceOwner = newUser.uid;
       status('Loading your saved kitchen…');
       renderAccount();
+      window.renderSavedRecipes?.();
       const uid = newUser.uid;
       const start = localSnapshot();
       const state = syncState = {uid, start, base:null, ready:false, key:'hatri-pending-preferences:' + uid};
