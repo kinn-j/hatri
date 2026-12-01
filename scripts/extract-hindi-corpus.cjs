@@ -64,6 +64,7 @@ const sources = [
   ['north-chaat-recipes.js', 'NORTH_CHAAT_CATALOG'],
   ['no-cook-recipes.js', 'NO_COOK_RECIPES'],
   ['indian-flatbreads.js', 'INDIAN_FLATBREAD_RECIPES'],
+  ['cafe-recipes.js', 'CAFE_RECIPES'],
   ['rajasthani-recipes.js', 'RAJASTHANI_RECIPES'],
   ['seasonal-recipes.js', 'SEASONAL_RECIPES'],
   ['international-recipes.js', 'INTERNATIONAL_RECIPES'],
@@ -72,6 +73,9 @@ const sources = [
   ['additional-recipes.js', 'ADDITIONAL_RECIPES'],
 ];
 for (const item of context(fs.readFileSync(path.join(root, 'no-cook-recipes.js'), 'utf8'), 'NO_COOK_PANTRY')) {
+  add(ingredients, item[1]);
+}
+for (const item of context(fs.readFileSync(path.join(root, 'cafe-recipes.js'), 'utf8'), 'CAFE_PANTRY')) {
   add(ingredients, item[1]);
 }
 for (const [file, variable] of sources) {

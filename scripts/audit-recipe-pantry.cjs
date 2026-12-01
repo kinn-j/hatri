@@ -10,7 +10,7 @@ const root=path.resolve(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const ctx=vm.createContext({have:{},cart:{},cartQuantity:()=>0,escapeHTML:x=>x});
 const scripts=['vrat-recipes','quick-north-recipes','street-food-recipes','north-chaat-recipes',
-  'no-cook-recipes','indian-flatbreads','rajasthani-recipes','seasonal-recipes',
+  'no-cook-recipes','indian-flatbreads','cafe-recipes','rajasthani-recipes','seasonal-recipes',
   'winter-recipes','international-recipes','desi-recipes','additional-recipes',
   'recipe-details','ingredient-images'];
 scripts.forEach(file=>vm.runInContext(fs.readFileSync(path.join(root,file+'.js'),'utf8'),ctx));
@@ -27,7 +27,7 @@ vm.runInContext(html.slice(vratFrom,vratTo)+'; ingredients.forEach(i=>NAME[i[0]]
 const from=html.indexOf('var groups={',html.indexOf('// Register recipes with measured ingredients'));
 const to=html.indexOf('if(typeof RAJASTHANI_PANTRY',from);
 vm.runInContext(html.slice(from,to)+'; Object.values(groups).flat().forEach(i=>NAME[i[0]]=i[1]);',ctx);
-const catalogs=vm.runInContext('({all:[QUICK_NORTH_RECIPES,STREET_FOOD_RECIPES,NORTH_CHAAT_CATALOG,NO_COOK_RECIPES,INDIAN_FLATBREAD_RECIPES,RAJASTHANI_RECIPES,SEASONAL_RECIPES,WINTER_RECIPES,INTERNATIONAL_RECIPES,DESI_RECIPES,ADDITIONAL_RECIPES],pantry:[RAJASTHANI_PANTRY,SEASONAL_PANTRY,WINTER_PANTRY,INTERNATIONAL_PANTRY,NORTH_CHAAT_PANTRY,NO_COOK_PANTRY]})',ctx);
+const catalogs=vm.runInContext('({all:[QUICK_NORTH_RECIPES,STREET_FOOD_RECIPES,NORTH_CHAAT_CATALOG,NO_COOK_RECIPES,INDIAN_FLATBREAD_RECIPES,CAFE_RECIPES,RAJASTHANI_RECIPES,SEASONAL_RECIPES,WINTER_RECIPES,INTERNATIONAL_RECIPES,DESI_RECIPES,ADDITIONAL_RECIPES],pantry:[RAJASTHANI_PANTRY,SEASONAL_PANTRY,WINTER_PANTRY,INTERNATIONAL_PANTRY,NORTH_CHAAT_PANTRY,NO_COOK_PANTRY,CAFE_PANTRY]})',ctx);
 for(const pantry of catalogs.pantry)for(const item of Array.isArray(pantry)?pantry:Object.values(pantry).flat()){
   vm.runInContext('NAME['+JSON.stringify(item[0])+']='+JSON.stringify(item[1]),ctx);
 }
