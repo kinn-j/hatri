@@ -38,6 +38,7 @@ for(const row of html.matchAll(/^CATS\[\d+\]\[1\]\.push\([^\n]*\);/gm)){
 }
 vm.runInContext('NAME.vanillaextract="Vanilla extract";',ctx);
 const catalogIds=new Set(vm.runInContext('Object.keys(NAME)',ctx));
+const catalogEntries=vm.runInContext('Object.entries(NAME)',ctx);
 const externalRecipes=catalogs.all.flat();
 const missingIds=externalRecipes.flatMap(r=>(r.pantry||[]).filter(id=>!catalogIds.has(id.replace(/\?$/,''))).map(id=>[r.name,id]));
 vm.runInContext(html.slice(html.indexOf('function recipeIngredientIds('),html.indexOf('function recipeSafety(')),ctx);
@@ -55,7 +56,7 @@ for(const [name,recipe] of amounts){
   }
 }
 const result={catalogRecipes:externalRecipes.length,measuredRecipes:amounts.length,
-  pantryItems:catalogIds.size,missingPantryIds:missingIds,unmatchedMeasuredLines:failures};
+  pantryItems:catalogIds.size,catalogEntries,missingPantryIds:missingIds,unmatchedMeasuredLines:failures};
 if(require.main===module){
   if(process.env.HATRI_AUDIT_DEBUG)console.log('Sample labels',vm.runInContext('({greenchutney:NAME.greenchutney,ricottacheese:NAME.ricottacheese,cashews:NAME.cashews,sugar:NAME.sugar,cinnamon:NAME.cinnamon,oil:NAME.oil})',ctx));
   console.log(JSON.stringify({catalogRecipes:result.catalogRecipes,measuredRecipes:result.measuredRecipes,

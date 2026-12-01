@@ -211,7 +211,7 @@ const NORTH_CHAAT_RECIPES = [
       "onion",
       "tamarindchutney"
     ],
-    "2 cooked vegetable samosas; ¾ cup cooked chickpeas; ¼ cup curd; ¼ onion; 2 tbsp tamarind chutney",
+    "2 ready-made vegetable samosas; ¾ cup cooked chickpeas; ¼ cup curd; ¼ onion; 2 tbsp tamarind chutney",
     "Warm fully cooked chickpeas with salt and a few spoons of water until saucy. Break hot samosas into bowls; cover with chole, curd, chopped onion and tamarind chutney."
   ],
   [

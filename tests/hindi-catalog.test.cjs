@@ -15,6 +15,7 @@ const context = {};
 const script = fs.readFileSync(path.join(root, 'hindi-catalog.js'), 'utf8');
 new vm.Script(script);
 vm.runInNewContext(script, context);
+vm.runInNewContext(fs.readFileSync(path.join(root, 'recipe-pantry-hindi.js'), 'utf8'), context);
 // Interface labels live in the app's separately cached offline UI dictionary.
 // Parse only its static object: this does not execute browser-only translation code.
 const translator = fs.readFileSync(path.join(root, 'translation.js'), 'utf8');

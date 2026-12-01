@@ -226,6 +226,9 @@ body[data-v="recipes"]:not(.searching) .hero{display:block}
 .recipe-ingredient-mark.shop-item{appearance:none;border:0;background:none;padding:0;cursor:pointer}
 .recipe-ingredient-mark.shop-item.in-cart{color:#27984a}
 .recipe-ingredient-mark.shop-item:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
+.recipe-ingredient-list .recipe-samosa-shortcut{white-space:nowrap;color:var(--muted)}
+.recipe-samosa-shortcut button{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.recipe-samosa-shortcut button:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
 .hstl{border:1px dashed var(--green);border-radius:12px;padding:10px;margin-bottom:12px}
 main#planner{grid-template-columns:1fr;max-width:900px}
 @media(min-width:860px){main#planner{grid-template-columns:1fr}main#planner .left{position:static}}
@@ -885,7 +888,7 @@ var CATS=[
 ["Daily vegetables",[["onion","Onion"],["tomato","Tomato"],["potato","Potato"],["capsicum","Capsicum"],["brinjal","Brinjal"],["okra","Bhindi"],["cabbage","Cabbage"],["carrot","Carrot"],["cucumber","Cucumber"],["lauki","Lauki (bottle gourd)"],["beans","French beans"],["mushroom","Mushroom"],["corn","Sweet corn"],["arbi","Arbi (colocasia)"]]],
 ["Seasonal — winter",[["cauliflower","Cauliflower"],["peas","Green peas"],["spinach","Spinach (palak)"],["sarson","Sarson (mustard greens)"],["methi","Methi leaves"],["mooli","Mooli (radish)"],["beetroot","Beetroot"],["sweetpotato","Sweet potato (shakarkandi)"],["suran","Suran (elephant yam)"]],"w"],
 ["Seasonal — summer & monsoon",[["pumpkin","Pumpkin"],["drumstick","Drumstick"],["rawbanana","Raw banana"],["karela","Karela (bitter gourd)"],["tinda","Tinda"],["turai","Turai (ridge gourd)"]],"sm"],
-["Herbs, chillies & aromatics",[["coriander","Coriander leaves"],["mint","Mint (pudina)"],["currylv","Curry leaves"],["gchilli","Green chilli"],["bigchilli","Bade hari mirch (large green chilli)"],["ginger","Ginger"],["garlic","Garlic"]]],
+["Herbs, chillies & aromatics",[["coriander","Fresh coriander leaves (hara dhaniya)"],["mint","Mint (pudina)"],["currylv","Curry leaves"],["gchilli","Green chilli"],["bigchilli","Bade hari mirch (large green chilli)"],["ginger","Ginger"],["garlic","Garlic"]]],
 ["Fruits & coconut",[["lemon","Lemon"],["coconut","Coconut"],["rawmango","Raw mango (kairi)"],["mango","Mango (ripe)"],["banana","Banana"],["apple","Apple"],["amla","Amla"],["papaya","Papaya"]]],
 ["Dairy",[["paneer","Paneer"],["curd","Curd"],["butter","Butter"],["ghee","Ghee"],["milk","Milk"]]],
 ["Non-veg — eggs, meat & fish",[["eggs","Eggs"],["chicken","Chicken"],["fish","Fish (rohu / pomfret)"],["mutton","Mutton"],["prawn","Prawns"]],null,1],
@@ -899,6 +902,13 @@ NAME.salt="Salt";NAME.water="Water";
 function isDefaultStaple(id){return id==="salt"||id==="water"}
 function ensureDefaultStaples(){
   if(have.gratedcoconut){have.coconut=1;delete have.gratedcoconut}
+  if(have.tulsileaves)have.tulsi=1;
+  delete have.tulsileaves;
+  // Samosas are cooked dishes, not selectable pantry ingredients. The recipe
+  // that requires a prepared samosa keeps its own shoppable recipe-only line.
+  delete have.samosa;delete have.readymadesamosa;
+  if(cart.tulsileaves){cart.tulsi=Math.max(cart.tulsi||0,cart.tulsileaves);delete cart.tulsileaves}
+  if(cart.readymadesamosa){cart.samosa=Math.max(cart.samosa||0,cart.readymadesamosa);delete cart.readymadesamosa}
   have.salt=1;have.water=1;delete cart.salt;delete cart.water;
 }
 var CUIS=["Punjabi","Rajasthani","South Indian","Gujarati","Maharashtrian","Bengali","Street & chaat","Chutneys & sides","Everyday","North Indian","Indo-Chinese"];
@@ -2919,6 +2929,7 @@ function recipeIngredientIds(line,preferredIds){
     chanajorgaram:["chana jor garam","chana jor","ready to eat chana jor","crispy chana jor"],
     golgappashells:["golgappa shells","golgappas"],
     kachori:["dal kachoris","plain kachoris","cooked kachoris"],
+    samosa:["ready-made samosas","ready-made vegetable samosas","ready samosas","cooked vegetable samosas","prepared vegetarian samosas"],
     cannellonipastatubes:["cannelloni tubes","cannelloni pasta tubes"],
     misopaste:["miso paste"],
     ricottacheese:["ricotta"],
@@ -3078,6 +3089,8 @@ function recipeIngredientRows(lines,preferredIds){
 }
 function recipeIngredientAvailable(id){
   if(id==="salt"||id==="water")return true;
+  if(id==="samosa"||id==="readymadesamosa")return false;
+  if(id==="tulsileaves")id="tulsi";
   if(id==="coconut"||id==="gratedcoconut")return !!(have.coconut||have.gratedcoconut);
   if(id==="oil")return ["oil","fryingoil","vegetableoil","sunfloweroil","canolaoil","oliveoil","mustardoil","coconutoil","sesameoil"].some(function(key){return !!have[key]});
   return !!have[id];
@@ -3108,6 +3121,7 @@ function recipeRequiredIds(recipe){
   return ids;
 }
 function recipeIngredientList(lines,recipeName,preferredIds){
+  var samosaRecipeIndex=typeof MEALS==="undefined"?-1:MEALS.findIndex(function(recipe){return recipe[0]==="Samosa"});
   function cartIcon(added){
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/>'+
       '<path d="M2 3h2l2.4 11.4a2 2 0 0 0 2 1.6h11a2 2 0 0 0 2-1.6L23 7H5"/>'+
@@ -3115,6 +3129,7 @@ function recipeIngredientList(lines,recipeName,preferredIds){
   }
   return "<ul class='recipe-ingredient-list'>"+recipeIngredientRows(lines,preferredIds).map(function(line){
     var ids=recipeIngredientIds(line,preferredIds),available=ids.length>0&&ids.every(recipeIngredientAvailable);
+    var samosaNeeded=ids.includes("samosa")||ids.includes("readymadesamosa");
     var missing=ids.length?ids.filter(function(id){return !recipeIngredientAvailable(id)}):[recipeExtraIngredientId(line)];
     var added=missing.length>0&&missing.every(function(id){return cartQuantity(id)>0});
     var itemName=missing.map(function(id){return nmx(id)||id}).join(" and ");
@@ -3124,7 +3139,12 @@ function recipeIngredientList(lines,recipeName,preferredIds){
       "<button type='button' class='recipe-ingredient-mark shop-item"+(added?" in-cart":"")+"'"+target+
       " aria-pressed='"+added+"' aria-label='Not in pantry — "+(added?"remove ":"add ")+escapeHTML(itemName)+
       " "+(added?"from":"to")+" shopping list' title='"+(added?"Remove from":"Add to")+" shopping list'>"+cartIcon(added)+"</button>";
-    return "<li>"+marker+escapeHTML(line)+"</li>";
+    // A ready-made samosa is a component of a few other dishes, but it is not
+    // a pantry selector tile. Offer the actual cooking instructions in place.
+    var link=samosaNeeded&&samosaRecipeIndex>=0?
+      " <span class='recipe-samosa-shortcut'>(<button type='button' data-open-dish='"+samosaRecipeIndex+
+      "' aria-haspopup='dialog' aria-controls='dtray'>Samosa recipe</button>)</span>":"";
+    return "<li>"+marker+escapeHTML(line)+link+"</li>";
   }).join("")+"</ul>";
 }
 function recipeSafety(m){
@@ -4541,7 +4561,7 @@ OB.push(["Summer","☀️ Summer"],["Snacks","🍿 Snacks"]);})();
     ["puffedrajgira","Puffed rajgira"],
     ["buckwheatgroats","Whole kuttu (buckwheat groats)"],
     ["fryingoil","Oil for vrat cooking"],
-    ["tulsileaves","Tulsi leaves"]
+    ["tulsi","Tulsi leaves"]
   ];
   CATS.push(["Vrat ingredients",ingredients.map(function(i){return [i[0],i[1]]})]);
   ingredients.forEach(function(i){NAME[i[0]]=i[1];});
@@ -4999,13 +5019,15 @@ document.addEventListener("error",function(e){
   var dairy=ids("paneer curd milk butter cream malai mawa khoya chhena cheese creamcheese ricottacheese parmesanstylevegetariancheese feta cheddar gruyere kaladi condensedmilk buttermilk icecream eggs bread pav kulcha tortillas");
   var nuts=ids("dryfruit cashews almonds walnuts pistachios peanut roastedpeanuts dates raisins figs apricots makhana oats cornflakes muesli granola sesame poppy almondslices pumpkinseeds melonseeds flaxseeds sunflowerseeds chia chiaa seeds blackseshame blacksesame bhujia");
   var sauces=ids("greenchutney tamarindchutney tomatosauce pizzasauce tomatopassata tomatopaste soysauce hoisinsauce mustardpaste peanutbutter egglessmayonnaise misopaste honey maplesyrup rosesyrup nannarisyrup gulkand jam jelly pickle sauce ketchup vinegar ricevinegar");
-  var snacks=ids("papdi golgappashells rajkachorishells khakhra khichiya gathiya fafda farsan namakpare chanajorgaram bhujia sev samosa kachori namkeenboondi plainboondi biscuits digestivebiscuits cookies crackers puffpastry wontonwrappers dumplingwrappers pizzabaseordough ricepaper");
+  var snacks=ids("papdi golgappashells rajkachorishells khakhra khichiya gathiya fafda farsan namakpare chanajorgaram bhujia sev kachori namkeenboondi plainboondi biscuits digestivebiscuits cookies crackers puffpastry wontonwrappers dumplingwrappers pizzabaseordough ricepaper");
   var drinks=ids("coffee espressocoffee tealeaves greentea cocoa drinkingchocolate orangejuice applejuice guavajuice cranberryjuice lemonlimesoda soda tonicwater waterorvegetablestock vegetablestock coconutwater coconutmilk ice nannarisyrup preparedkanji rosewater kewrawater");
   var baking=ids("yeast bakingpowder bakingsoda enofruitsaltorbakingsoda agaragar vanillaextract vanillaessence chocolate darkchocolate chocolatechips redfoodcolour cocoa cornflour breadcrumbs icingsugar tuttifrutti caramel");
   var oils=ids("ghee mustardoil oliveoil coconutoil sesameoil chillioil fryingoil oil truffleoil vegetableoil sunfloweroil canolaoil");
   var processedFruit=ids("pineapplerings passionfruitpulp baelfruitpulp tendercoconutmalai");
   CATS.forEach(function(c){c[1].forEach(function(item){var id=item[0],k;
-    if(id==="gratedcoconut")return; // freshly grated is the ordinary coconut
+    if(id==="gratedcoconut"||id==="tulsileaves"||id==="samosa"||id==="readymadesamosa")return;
+    // Freshly grated coconut has one base ingredient; tulsi has one canonical
+    // tile. Samosa variants belong in recipes, never the shopping pantry.
     if(seen[id])return;seen[id]=1;
     if(meat[id]||(/chicken|fish|mutton|prawn|shrimp|beef|pork|crab|seafood/.test(id)&&id!=="fishsauce"))k="Meat & Fish";
     else if(oils[id])k="Oil, Ghee & Masala";
@@ -5018,7 +5040,7 @@ document.addEventListener("error",function(e){
     else if(processedFruit[id])k="Drinks & Specialty";
     else if(drinks[id]||/coffee|tea|juice|soda|tonic|sherbet|sharbat/.test(id))k="Drinks & Specialty";
     else if(id==="foodgradeslakedlime"||id==="lemonzest"||id==="orangezest")k="Oil, Ghee & Masala";
-    else if(id==="tulsileaves"||(herb[id]&&!/^(kasurimethi|italianherbs)$/.test(id))||veg[id]||fruit[id]||/^Daily vegetables|^Seasonal|^Herbs|^Fruits & coconut/.test(c[0])&&!/^(kasurimethi|italianherbs)$/.test(id))k="Vegetables & Fruits";
+    else if((herb[id]&&!/^(kasurimethi|italianherbs)$/.test(id))||veg[id]||fruit[id]||/^Daily vegetables|^Seasonal|^Herbs|^Fruits & coconut/.test(c[0])&&!/^(kasurimethi|italianherbs)$/.test(id))k="Vegetables & Fruits";
     else if(cond[id]||/^Kitchen basics/.test(c[0]))k="Oil, Ghee & Masala";
     else if(grains[id]||/^Grains|^Dals|^Vrat ingredients/.test(c[0])||/dal|rice|flour|beans|chana|wheat|millet/.test(id))k="Atta, Rice & Dal";
     else if(protein[id])k="Dairy & Bread";
@@ -5041,7 +5063,7 @@ var PANTRY_SUBCATEGORIES={
 function pantrySubcategory(group,id){
   if(group==="Vegetables & Fruits"){
     if(/^(lemon|lime|coconut|tendercoconut|rawmango|mango|banana|apple|amla|papaya|orange|pineapple|pomegranate|mosambi|watermelon|kiwi|peach|lychee|pear|strawberries|blueberries|berries|cherries|orangeslices|gratedcoconut|karonda|gunda|kachri)$/.test(id))return "Fresh Fruits";
-    if(/^(coriander|mint|currylv|gchilli|bigchilli|freshredchilli|ginger|garlic|basil|tulsi|tulsileaves|parsley|rosemary|thyme|sage|dill|freshturmeric|makrutleaves|bayleaf|garlicchives)$/.test(id))return "Coriander & Others";
+    if(/^(coriander|mint|currylv|gchilli|bigchilli|freshredchilli|ginger|garlic|basil|tulsi|parsley|rosemary|thyme|sage|dill|freshturmeric|makrutleaves|bayleaf|garlicchives)$/.test(id))return "Coriander & Others";
     if(/^(broccoli|zucchini|avocado|kale|brusselssprouts|asparagus|artichoke|leek|parsnip|celery|collardgreens|lotusstem|lemongrass|galangal|mushroom|shiitake|redbellpepper|yellowbellpepper)$/.test(id))return "Exotics";
     return "Fresh Vegetables"; // All seasonal vegetables are included here.
   }
@@ -5072,7 +5094,7 @@ var PANTRY_ITEM_ORDER={
     "spinach sarson methi bathua radishgreens gonguraleaves cabbage cauliflower lauki turai tinda karela pumpkin ashgourd butternut pointedgourd cucumber " +
     "beans clusterbeans peas pigeonpeas drumstick okra tomato brinjal capsicum rawbanana rawjackfruit corn babycorn mixedvegetables " +
     "mango rawmango apple pear banana papaya amla lemon lime orange orangeslices mosambi pineapple watermelon pomegranate kiwi lychee peach strawberries blueberries berries cherries gunda kachri karonda coconut gratedcoconut tendercoconut " +
-    "coriander mint currylv basil tulsi tulsileaves dill parsley rosemary thyme sage ginger garlic garlicchives freshturmeric gchilli bigchilli freshredchilli makrutleaves " +
+    "coriander mint currylv basil tulsi dill parsley rosemary thyme sage ginger garlic garlicchives freshturmeric gchilli bigchilli freshredchilli makrutleaves " +
     "mushroom shiitake broccoli brusselssprouts kale collardgreens zucchini asparagus artichoke leek parsnip celery lotusstem lemongrass galangal avocado").split(" "),
   "Atta, Rice & Dal":("rice basmatirice blackrice shortgrainrice arborio arboriorice samak poha murmura ricenoodlerolls " +
     "toor moong urad chanadal masoor masoorwhole chickpea kabulichana cookedchickpeas greenchickpeas blackchickpeas driedblackchickpeas cookedblackchickpeas rajma lobia matki cookedmothbeans whitebeans cookedwhitebeans splitpeas cookedfavabeans sprouts kumatiya kadalacurry " +
@@ -5153,7 +5175,7 @@ function renderPantrySlides(){
   var pn=document.createElement("div");pn.className="fpanel pantry-panel";
   var changedGroup=el.dataset.pantryGroup!==c[0];
   var subtabs=subgroups.length?"<div class='pantry-subtabs' role='tablist' aria-label='Ingredient types'>"+subgroups.map(function(name,i){return "<button type='button' role='tab' class='"+(i===pantrySub?"on":"")+"' data-pantry-sub='"+i+"' aria-selected='"+(i===pantrySub)+"'>"+name+"</button>"}).join("")+"</div>":"";
-  pn.innerHTML=subtabs+"<div class='fph'><h3>"+pantryGroupLabel(c[0])+" (<span class='pantry-count'>"+selectedCount+"</span>)</h3><div class='pantry-head-actions'><div class='pantry-bulk' role='group' aria-label='Select pantry items'><button type='button' data-pantry-bulk='all'>Select all</button><button type='button' data-pantry-bulk='none'>Clear all</button></div></div></div>";
+  pn.innerHTML=subtabs+"<div class='fph'><h3><span>"+pantryGroupLabel(c[0])+"</span> (<span class='pantry-count'>"+selectedCount+"</span>)</h3><div class='pantry-head-actions'><div class='pantry-bulk' role='group' aria-label='Select pantry items'><button type='button' data-pantry-bulk='all'>Select all</button><button type='button' data-pantry-bulk='none'>Clear all</button></div></div></div>";
   var g=document.createElement("div");g.className="fgrid pantry-grid";
   g.innerHTML=visibleItems.map(function(x){return ingredientTileHTML(x[0],NAME[x[0]]||x[1],!!have[x[0]])}).join("");
   pn.appendChild(g);tr.appendChild(pn);
