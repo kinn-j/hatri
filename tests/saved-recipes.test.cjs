@@ -14,8 +14,20 @@ test('dish tiles and expanded recipe photos have a separate top-right bookmark a
   assert.match(page,/tableDishButton\(m\.recipe\)\+saveRecipeButton\(m\.recipe\)\+"<\/summary>"/);
   assert.match(page,/saveRecipeButton\(openDish\)\+"<\/div>"\+card\(m,true\)/);
   assert.match(page,/\.recipe-save\{[^}]*position:absolute;[^}]*right:9px;top:9px/);
+  assert.match(page,/\.tile>summary\{position:relative\}/);
+  assert.match(page,/\.recipe-save\{[^}]*background:#252927b8;color:#fff/);
+  assert.match(page,/\.recipe-save\.is-saved\{[^}]*background:#166a49e8/);
   assert.match(page,/e\.preventDefault\(\);e\.stopPropagation\(\);\s*var toSave/);
   assert.match(page,/aria-pressed=/);
+});
+
+test('whole meals do not have a save button, but each dish inside has its own bookmark',()=>{
+  const mealCard=page.match(/function mealTileHTML\(c\)\{([\s\S]*?)\n\}/)?.[1]||'';
+  const mealTray=page.match(/function mealBodyHTML\(c\)\{([\s\S]*?)\n\}/)?.[1]||'';
+  assert.doesNotMatch(mealCard,/saveRecipeButton|data-save-recipe/);
+  assert.match(mealTray,/items\.map\(function\(dish\)\{return tileHTML\(dish\)\}\)/);
+  assert.match(page,/tableDishButton\(m\.recipe\)\+saveRecipeButton\(m\.recipe\)/);
+  assert.match(page,/if\(focusedInMealTray\)\{[\s\S]*?nextBookmark\.focus\(\{preventScroll:true\}\)/);
 });
 
 test('only actual signed-in cooks can save; personal collection is accessible from Profile',()=>{
@@ -51,7 +63,7 @@ test('independent account saves/removals merge alongside kitchen data',()=>{
 });
 
 test('the offline shell is upgraded and existing four bottom tabs remain intact',()=>{
-  assert.match(read('sw.js'),/hatri-v96-saved-recipes-tray-fix/);
+  assert.match(read('sw.js'),/hatri-v97-photo-bookmark-meal-dishes/);
   const tabs=page.match(/<nav class="tabbar"[\s\S]*?<\/nav>/)?.[0]||'';
   assert.equal((tabs.match(/<button\b/g)||[]).length,4);
   assert.doesNotMatch(tabs,/data-view="saved"/);

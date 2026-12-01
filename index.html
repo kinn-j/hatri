@@ -1599,10 +1599,17 @@ document.addEventListener("click",function(e){
     e.preventDefault();e.stopPropagation();
     var toSave=MEALS[Number(t.dataset.saveRecipe)];if(!toSave)return;
     if(!ME){toast(savedText("Sign in to save recipes"));document.querySelector('[data-rr-profile-open]').click();return}
+    var focusedInMealTray=mealTray.open&&mealTray.contains(t)&&document.activeElement===t;
+    var mealScroll=focusedInMealTray?$("meal-tray-content").scrollTop:0;
     var name=toSave[0],wasSaved=!!savedRecipes[name];
     if(wasSaved)delete savedRecipes[name];else savedRecipes[name]=true;
     save();renderResults();renderSavedRecipes();
     if(dishDialog.open)renderDishDetails();
+    if(focusedInMealTray){
+      $("meal-tray-content").scrollTop=mealScroll;
+      var nextBookmark=mealTray.querySelector("[data-save-recipe='"+Number(t.dataset.saveRecipe)+"']");
+      if(nextBookmark)nextBookmark.focus({preventScroll:true});
+    }
     toast(wasSaved?savedText("Removed from saved recipes"):savedText("Recipe saved"));
   }
   else if(t.dataset.loadMore!==undefined){dishPageLimit=Infinity;renderResults();e.preventDefault()}
@@ -5925,7 +5932,7 @@ body.searching .home-pantry-card,body.searching .home-pantry-explorer{display:no
   .tabbar button{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){.mode-switch .switch-track::after{transition:none}}
-/* Private recipe bookmarks overlay photos without changing the four app tabs. */
+/* Photo bookmarks are for individual recipes, including dishes inside whole-meal trays. */
 body[data-v="saved"] [data-vs="saved"]{display:block}
 body[data-v="saved"] .home-intro,body[data-v="saved"] .hero,body[data-v="saved"] .home-pantry-explorer{display:none!important}
 .saved-recipes{max-width:980px;margin:0 auto;padding:10px 0 28px}
@@ -5938,11 +5945,13 @@ body[data-v="saved"] .home-intro,body[data-v="saved"] .hero,body[data-v="saved"]
 .saved-recipe-grid>.tile .tx{padding:10px 11px 2px}
 .saved-empty{padding:28px 18px;text-align:center}
 .saved-empty h2{margin:0 0 8px}.saved-empty p{margin:0 0 14px;color:var(--muted)}
-.recipe-save{display:grid;place-items:center;position:absolute;z-index:5;right:9px;top:9px;width:39px;height:39px;padding:0;border:1px solid #fff9;border-radius:50%;background:#fffffff0;color:#244735;box-shadow:0 2px 9px #172a2240;cursor:pointer;touch-action:manipulation}
-.recipe-save::before{content:"";display:block;width:24px;height:24px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3h12v18l-6-4-6 4z' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3h12v18l-6-4-6 4z' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
-.recipe-save.is-saved{color:#137647;background:#e4fff0}
+.tile>summary{position:relative} /* Anchor each bookmark to its own photo, even in a meal tray. */
+.recipe-save{display:grid;place-items:center;position:absolute;z-index:5;right:9px;top:9px;width:39px;height:39px;padding:0;border:1px solid #ffffff38;border-radius:50%;background:#252927b8;color:#fff;box-shadow:0 2px 9px #0004;cursor:pointer;touch-action:manipulation;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.recipe-save::before{content:"";display:block;width:22px;height:22px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3h12v18l-6-4-6 4z' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3h12v18l-6-4-6 4z' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.recipe-save.is-saved{color:#fff;background:#166a49e8;border-color:#fff8}
 .recipe-save.is-saved::before{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3h12v18l-6-4-6 4z' fill='black'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3h12v18l-6-4-6 4z' fill='black'/%3E%3C/svg%3E")}
-.recipe-save:hover{background:#f0fff4}
+.recipe-save:hover{background:#172b22e8}
+.recipe-save.is-saved:hover{background:#115c3ee8}
 .recipe-save:focus-visible{outline:3px solid #41af7f;outline-offset:2px}
 .dt-photo>.recipe-save{right:12px;top:12px}
 .tgrid>.tile .ti .vg{left:9px;bottom:9px;top:auto;right:auto}
