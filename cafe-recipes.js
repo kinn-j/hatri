@@ -1902,9 +1902,6 @@ const CAFE_RECIPES = [
       ]
     },
     "photo": "pistachio-cardamom-tea-cake.webp",
-    "appliances": [
-      "O"
-    ],
     "keywords": [
       "cafe",
       "coffeehouse",
@@ -1949,9 +1946,6 @@ const CAFE_RECIPES = [
       ]
     },
     "photo": "lemon-coconut-muffins.webp",
-    "appliances": [
-      "O"
-    ],
     "keywords": [
       "cafe",
       "coffeehouse",
@@ -1996,9 +1990,6 @@ const CAFE_RECIPES = [
       ]
     },
     "photo": "chocolate-almond-babka.webp",
-    "appliances": [
-      "O"
-    ],
     "keywords": [
       "cafe",
       "coffeehouse",
@@ -2041,9 +2032,6 @@ const CAFE_RECIPES = [
       ]
     },
     "photo": "savoury-spinach-paneer-muffins.webp",
-    "appliances": [
-      "O"
-    ],
     "keywords": [
       "cafe",
       "coffeehouse",
@@ -2086,9 +2074,6 @@ const CAFE_RECIPES = [
       ]
     },
     "photo": "strawberry-cream-cheese-danish.webp",
-    "appliances": [
-      "O"
-    ],
     "keywords": [
       "cafe",
       "coffeehouse",
@@ -2131,9 +2116,6 @@ const CAFE_RECIPES = [
       ]
     },
     "photo": "brown-butter-banana-blondies.webp",
-    "appliances": [
-      "O"
-    ],
     "keywords": [
       "cafe",
       "coffeehouse",
@@ -2176,9 +2158,6 @@ const CAFE_RECIPES = [
       ]
     },
     "photo": "orange-almond-biscotti.webp",
-    "appliances": [
-      "O"
-    ],
     "keywords": [
       "cafe",
       "coffeehouse",
@@ -2221,9 +2200,6 @@ const CAFE_RECIPES = [
       ]
     },
     "photo": "garlic-herb-focaccia-squares.webp",
-    "appliances": [
-      "O"
-    ],
     "keywords": [
       "cafe",
       "coffeehouse",

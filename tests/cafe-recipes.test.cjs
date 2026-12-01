@@ -26,6 +26,8 @@ test('exactly 50 distinct, measured vegetarian café recipes have complete metho
   assert.equal(recipe.steps.en.length,4,recipe.name);
   assert.ok(recipe.steps.en.every(step=>step.length>35),recipe.name);
   assert.ok(!recipe.pantry.some(id=>id.endsWith('?')),recipe.name);
+  if(recipe.course==='Baked')assert.equal(recipe.appliances,undefined,
+    `${recipe.name} needs an oven and must not appear in Hostel Mode`);
  }
 });
 
