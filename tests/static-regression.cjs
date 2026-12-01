@@ -19,6 +19,53 @@ function fn(start, end, globals = {}) {
   return ctx;
 }
 
+test('Indian state and cuisine tags inherit their parent region, including multiple labels', () => {
+  const config=src.slice(src.indexOf('var REG=['),src.indexOf('$("rq").addEventListener'));
+  const logic=src.slice(src.indexOf('RULES=['),src.indexOf('var MFREADY=false'));
+  const c=vm.createContext({cuis:{},RGO:{},INTL:'International / National',recipeLabels:m=>m.labels||[m[6]]});
+  vm.runInContext(config+logic,c);
+  const cases=[
+    ['Rajasthani Kadhi','Rajasthani','North Indian'],
+    ['Varanasi Malai Toast','Uttar Pradesh','North Indian'],
+    ['Himachali Chukh','Pahadi','North Indian'],
+    ['Kashmiri Kahwa','Kashmiri','North Indian'],
+    ['Ladakhi Skyu','Everyday','North Indian'],
+    ['Andhra Pappu Charu','South Indian','South Indian'],
+    ['Hyderabadi Biryani','South Indian','South Indian'],
+    ['Udupi Sambar','South Indian','South Indian'],
+    ['Chicken Chettinad','South Indian','South Indian'],
+    ['Kerala Fish Curry','South Indian','South Indian'],
+    ['Puducherry Vegetable Curry','Everyday','South Indian'],
+    ['Gujarati Kadhi','Gujarati','West Indian'],
+    ['Bengali Shorshe','Bengali','East Indian'],
+    ['Indori Poha','Madhya Pradesh','Central Indian'],
+    ['Assamese Jolpan','Assamese','Northeast Indian'],
+  ];
+  for(const [name,primary,parent] of cases)assert.ok(c.regionTags({0:name,6:primary}).includes(parent),name);
+  assert.deepEqual(Array.from(c.regionTags({0:'Aam Panna',6:'Everyday'})),['Pan-Indian']);
+  assert.deepEqual(Array.from(c.regionTags({0:'Eggless Christmas Plum Cake',6:'International / National'})),['International / National']);
+  const multiple=c.regionTags({0:'Punjabi Rajasthani Fusion',6:'Punjabi',labels:['Punjabi','Rajasthani']});
+  assert.ok(multiple.includes('Punjabi')&&multiple.includes('Rajasthani')&&multiple.includes('North Indian'));
+});
+
+test('curd and coffee overlap existing types, excluding incidental dairy and tea', () => {
+  const c=fn('function catsRaw(', 'function buildCats(',{
+    CATX:{},recipeLabels:m=>[m[6]],course:n=>/cake/i.test(n)?'Baked':
+    /kadhi/i.test(n)?'Main':/raita/i.test(n)?'Side':
+    /coffee|frappe|espresso|lassi|chaas|latte/i.test(n)?'Drink':'Snack',isNoCook:()=>false,
+  });
+  const cats=(name,ingredients=[])=>Array.from(c.catsRaw({0:name,5:ingredients,6:'Everyday'}));
+  assert.ok(cats('Cucumber Raita',['curd']).includes('Curd'));
+  assert.ok(cats('Gujarati Kadhi',['curd','besan']).includes('Curd'));
+  assert.ok(cats('Masala Chaas',['curd']).includes('Curd'));
+  assert.ok(cats('Coffee Frappe',['coffee','milk']).includes('Coffee'));
+  assert.ok(cats('Espresso Shot',['coffee']).includes('Coffee'));
+  assert.ok(!cats('Vanilla Cake',['curd','flour']).includes('Curd'));
+  assert.ok(!cats('Paneer Tikka',['paneer','curd?']).includes('Curd'));
+  assert.ok(!cats('Coffee Walnut Cake',['coffee']).includes('Coffee'));
+  assert.ok(!cats('Kashmiri Pink Tea Latte',['greentea','milk']).includes('Coffee'));
+});
+
 test('startup loader is self-contained, accessible and released after first render', () => {
   const loader = src.indexOf('<div id="startupLoader"');
   const firstRecipeScript = src.indexOf('<script src="./vrat-recipes.js">');
@@ -35,7 +82,7 @@ test('startup loader is self-contained, accessible and released after first rend
   assert.ok(appReady > src.indexOf('MFREADY=true;syncT();'),
     'do not dismiss before the recipe catalog and Suggestions are initialized');
   assert.match(src, /requestAnimationFrame\(function\(\)\{\s*loader\.hidden=true/);
-  assert.match(sw, /hatri-v90-cafe-menu/);
+  assert.match(sw, /hatri-v91-region-curd-coffee/);
 });
 
 test('typography uses Jakarta headings, DM Sans body and Hindi-compatible Hind', () => {
