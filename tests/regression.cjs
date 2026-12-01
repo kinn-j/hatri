@@ -207,6 +207,39 @@ test('app boots with bounded results and usable mobile layouts', async () => {
   }
 });
 
+test('a signed-in cook can bookmark a dish photo, find it under Saved recipes, and remove it', async () => {
+  const {page,context}=await open();
+  try {
+    await page.evaluate(()=>{sel={all:1};crs='all';renderResults()});
+    const bookmark=page.locator('#results details.tile summary > .recipe-save').first();
+    const index=Number(await bookmark.getAttribute('data-save-recipe'));
+    const name=await page.evaluate(index=>MEALS[index][0],index);
+    assert.equal(await bookmark.getAttribute('aria-pressed'),'false');
+    await bookmark.click();
+    assert.equal(await page.locator('#rr-profile-drawer').evaluate(drawer=>drawer.open),true,
+      'guests should be invited to sign in instead of storing an anonymous bookmark');
+    await page.locator('.rr-drawer-close').click();
+    await page.evaluate(()=>{ME='test-cook';preferenceOwner='test-cook';renderResults();renderSavedRecipes()});
+    const before=await page.evaluate(()=>({cart:JSON.stringify(cart),table:JSON.stringify(tableSelections)}));
+    await page.locator('#results details.tile summary > .recipe-save').first().click();
+    const after=await page.evaluate(name=>({
+      saved:savedRecipes[name],persisted:JSON.parse(localStorage.getItem(LS)).savedRecipes[name],
+      cart:JSON.stringify(cart),table:JSON.stringify(tableSelections),dialog:dishDialog.open
+    }),name);
+    assert.equal(after.saved,true);
+    assert.equal(after.persisted,true);
+    assert.equal(after.dialog,false,'bookmarking a photo must not open the recipe tray');
+    assert.equal(after.cart,before.cart);
+    assert.equal(after.table,before.table);
+    await page.evaluate(()=>setView('saved'));
+    assert.equal(await page.locator('#saved-recipes-list .saved-recipe-grid > .tile').count(),1);
+    assert.match(await page.locator('#saved-recipes-list').innerText(),new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'));
+    await page.locator('#saved-recipes-list .recipe-save').click();
+    assert.equal(await page.locator('#saved-recipes-list .saved-recipe-grid > .tile').count(),0);
+    assert.equal(await page.evaluate(name=>!!stateObj().savedRecipes[name],name),false);
+  } finally {await context.close()}
+});
+
 test('pantry summary follows the carousel and expands the original ingredient selector in place', async () => {
   for (const width of [320,390,768]) {
     const {page,context}=await open({width,height:844});
@@ -953,6 +986,11 @@ test('whole meals show themed six-, five- and four-dish sets and clearly separat
       const dishes = tray.locator('.mbody details.tile');
       await dishes.first().waitFor();
       assert.equal(await dishes.count(), 6);
+      assert.equal(await tray.locator('#meal-tray-close').evaluate(button => {
+        const rect = button.getBoundingClientRect();
+        const target = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        return target === button || button.contains(target);
+      }), true, 'recipe bookmark buttons must not overlap the meal tray close button');
       await tray.locator('#meal-tray-close').click();
       assert.equal(await tray.isVisible(),false);
     } finally {
@@ -2140,7 +2178,7 @@ test('v28 installed cart upgrades and can finish a saved dish offline', {timeout
       try { await image.decode(); return true; } catch { return false; }
     });
     if (!photoDecoded) {
-      await page.locator('#dtray[open] .dt-photo img[hidden]').waitFor();
+      await page.locator('#dtray[open] .dt-photo img[hidden]').waitFor({state:'attached'});
       assert.equal(await page.locator('#dtray[open] .recipe-photo-fallback').isVisible(),true,
         'a failed offline photo decode shows a visible recipe fallback');
     }
