@@ -240,6 +240,44 @@ test('a signed-in cook can bookmark a dish photo, find it under Saved recipes, a
   } finally {await context.close()}
 });
 
+test('whole meal cards cannot be bookmarked; member dishes have independent photo bookmarks', async () => {
+  const {page,context}=await open({width:390,height:844},{isMobile:true,hasTouch:true});
+  try {
+    await page.evaluate(()=>{ME='test-cook';preferenceOwner='test-cook';savedRecipes={};sel={meal:1};crs='meal';renderResults()});
+    const meal=page.locator('#results details.mtile').first();
+    assert.equal(await meal.locator('.recipe-save').count(),0,'no bookmark on a whole meal');
+    await meal.locator('summary').click();
+    const tray=page.locator('#mealTray');
+    assert.equal(await tray.isVisible(),true);
+    const individualDishes=tray.locator('.mbody details.tile');
+    const count=await individualDishes.count();
+    assert.ok(count>=4 && count<=6);
+    assert.equal(await tray.locator('.recipe-save').count(),count,'one bookmark per member dish');
+    const first=individualDishes.first().locator('.recipe-save');
+    const id=Number(await first.getAttribute('data-save-recipe'));
+    const recipeName=await page.evaluate(id=>MEALS[id][0],id);
+    const geometry=await first.evaluate(button=>{
+      const photo=button.closest('summary').querySelector('.ti').getBoundingClientRect();
+      const bookmark=button.getBoundingClientRect();
+      return {withinPhoto:bookmark.left>=photo.left && bookmark.top>=photo.top &&
+        bookmark.right<=photo.right && bookmark.bottom<=photo.bottom,
+        bg:getComputedStyle(button).backgroundColor};
+    });
+    assert.equal(geometry.withinPhoto,true,'bookmark overlays its own dish photo');
+    assert.match(geometry.bg,/rgba?\(37, 41, 39/,'bookmark has the reference dark-glass appearance');
+    await first.click();
+    assert.equal(await tray.isVisible(),true,'saving a member does not close the meal tray');
+    assert.equal(await first.getAttribute('aria-pressed'),'true','the saved state updates immediately');
+    assert.equal(await first.evaluate(button=>document.activeElement===button),true,'focus stays on the bookmark');
+    const saved=await page.evaluate(()=>({...savedRecipes}));
+    assert.deepEqual(saved,{[recipeName]:true},'saving a dish does not save its meal or other members');
+    await first.click();
+    assert.equal(await first.getAttribute('aria-pressed'),'false');
+    assert.deepEqual(await page.evaluate(()=>({...savedRecipes})),{});
+    await tray.locator('#meal-tray-close').click();
+  } finally {await context.close()}
+});
+
 test('pantry summary follows the carousel and expands the original ingredient selector in place', async () => {
   for (const width of [320,390,768]) {
     const {page,context}=await open({width,height:844});
