@@ -2178,7 +2178,7 @@ test('v28 installed cart upgrades and can finish a saved dish offline', {timeout
       try { await image.decode(); return true; } catch { return false; }
     });
     if (!photoDecoded) {
-      await page.locator('#dtray[open] .dt-photo img[hidden]').waitFor();
+      await page.locator('#dtray[open] .dt-photo img[hidden]').waitFor({state:'attached'});
       assert.equal(await page.locator('#dtray[open] .recipe-photo-fallback').isVisible(),true,
         'a failed offline photo decode shows a visible recipe fallback');
     }
