@@ -93,3 +93,13 @@ test('built-in Hindi UI, region, recipe names and accessibility work during a Go
   assert.equal(h.regionText.data, 'Pahadi');
   assert.equal(h.dishText.data, 'Aloo Matar');
 });
+
+test('the Hindi Hatri brand name is हटरी throughout the offline language packs', () => {
+  const h = translationHarness();
+  assert.equal(h.HatriTranslation.lookup('Hatri'), 'हटरी');
+  assert.equal(h.HatriTranslation.lookup('Loading Hatri'), 'हटरी लोड हो रहा है');
+  for (const file of ['translation.js', 'hindi-catalog.js']) {
+    const content = fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
+    assert.doesNotMatch(content, /हातरी/, file + ' contains the old spelling');
+  }
+});
