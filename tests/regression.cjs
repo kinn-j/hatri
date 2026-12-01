@@ -207,6 +207,29 @@ test('app boots with bounded results and usable mobile layouts', async () => {
   }
 });
 
+test('compact mobile recipe browsing uses three columns and smaller category cards', async () => {
+  const {page,context}=await open({width:390,height:844},{isMobile:true,hasTouch:true});
+  try {
+    await page.evaluate(()=>{sel={all:1};crs='all';renderResults()});
+    const grid=page.locator('#results .tgrid:not(.mealgrid)').first();
+    assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),3);
+    const positions=await grid.locator(':scope > .tile').evaluateAll(cards=>cards.slice(0,3).map(el=>{
+      const r=el.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,right:r.right};
+    }));
+    assert.equal(positions.length,3);
+    assert.equal(positions[0].y,positions[2].y);
+    assert.ok(positions[2].x>positions[1].x&&positions[1].x>positions[0].x);
+    assert.ok(positions.every(r=>r.width<130&&r.right<=390));
+    const category=page.locator('#slides .slr.cr .sl').first();
+    assert.ok(await category.evaluate(el=>el.getBoundingClientRect().width<=100));
+    assert.ok(await grid.locator('.tx b').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize)<=13));
+    assert.ok(await grid.locator('.recipe-save').first().evaluate(el=>{
+      const r=el.getBoundingClientRect(),p=el.parentElement.querySelector('.ti').getBoundingClientRect();
+      return r.left>=p.left&&r.top>=p.top&&r.right<=p.right&&r.bottom<=p.bottom;
+    }));
+  } finally {await context.close()}
+});
+
 test('a signed-in cook can bookmark a dish photo, find it under Saved recipes, and remove it', async () => {
   const {page,context}=await open();
   try {
@@ -1883,7 +1906,7 @@ test('existing pantry tabs group similar produce, grocery staples and dairy with
   } finally { await context.close(); }
 });
 
-test('the cart rotates 1–2 missing-ingredient dishes in a two-column mobile grid', async () => {
+test('the cart rotates 1–2 missing-ingredient dishes in a three-column mobile grid', async () => {
   const {page, context} = await open({width: 390, height: 844}, {isMobile: true, hasTouch: true});
   try {
     await page.evaluate(() => {
@@ -1896,14 +1919,16 @@ test('the cart rotates 1–2 missing-ingredient dishes in a two-column mobile gr
     const suggestion = page.locator('.cart-suggestion');
     const dishes = suggestion.locator('.cart-dish-card');
     assert.equal(await dishes.count(), await page.evaluate(() => cartDishes(Infinity).length));
-    const firstTwo = await dishes.evaluateAll(cards => cards.slice(0, 2).map(el => ({
+    const firstThree = await dishes.evaluateAll(cards => cards.slice(0, 3).map(el => ({
       x: Math.round(el.getBoundingClientRect().left),
       y: Math.round(el.getBoundingClientRect().top),
     })));
-    assert.equal(firstTwo[0].y, firstTwo[1].y, 'first two dishes share a row');
-    assert.ok(firstTwo[1].x > firstTwo[0].x, 'second dish is to the right');
+    assert.equal(firstThree.length,3);
+    assert.equal(firstThree[0].y, firstThree[1].y, 'first two dishes share a row');
+    assert.equal(firstThree[1].y, firstThree[2].y, 'third dish shares the row');
+    assert.ok(firstThree[2].x > firstThree[1].x && firstThree[1].x > firstThree[0].x, 'three distinct columns');
     assert.equal(await suggestion.locator('.cart-dishes').evaluate(el =>
-      getComputedStyle(el).gridTemplateColumns.split(' ').length), 2);
+      getComputedStyle(el).gridTemplateColumns.split(' ').length), 3);
     assert.equal(await dishes.evaluateAll(cards => cards.every(card => {
       const rows = [...card.querySelectorAll('[data-cart-add-ingredient]')];
       return rows.length >= 1 && rows.length <= 2 &&
