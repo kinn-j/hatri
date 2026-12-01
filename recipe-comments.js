@@ -18,7 +18,8 @@ const STRINGS={
     signIn:'Sign in with Google',signInHint:'Sign in with Google to comment or reply. Anyone can read and like.',
     publicHint:'Your name, photo and message will be public.',write:'Join the conversation…',
     writeReply:'Write a reply…',edit:'Edit',save:'Save',cancel:'Cancel',remove:'Delete',
-    confirmDelete:'Delete this message? Replies will remain visible.',deleted:'This message was deleted.',
+    confirmDelete:'Delete this comment and all its replies? This cannot be undone.',
+    confirmDeleteReply:'Delete your reply? This cannot be undone.',deleted:'This message was deleted.',
     edited:'edited',report:'Report',reportReason:'Why are you reporting this?',
     spam:'Spam',harassment:'Harassment',inappropriate:'Inappropriate content',other:'Other',
     sendReport:'Send report',reported:'Reported',reportThanks:'Report submitted for review.',
@@ -37,7 +38,8 @@ const STRINGS={
     signIn:'Google से साइन इन करें',signInHint:'टिप्पणी या जवाब देने के लिए Google से साइन इन करें। कोई भी पढ़ और लाइक कर सकता है।',
     publicHint:'आपका नाम, फ़ोटो और संदेश सभी को दिखाई देंगे।',write:'अपनी टिप्पणी लिखें…',
     writeReply:'अपना जवाब लिखें…',edit:'संपादित करें',save:'सहेजें',cancel:'रद्द करें',remove:'हटाएँ',
-    confirmDelete:'यह संदेश हटाएँ? इसके जवाब दिखाई देते रहेंगे।',deleted:'यह संदेश हटा दिया गया है।',
+    confirmDelete:'यह टिप्पणी और इसके सभी जवाब हटाएँ? इन्हें वापस नहीं लाया जा सकेगा।',
+    confirmDeleteReply:'अपना जवाब हटाएँ? इसे वापस नहीं लाया जा सकेगा।',deleted:'यह संदेश हटा दिया गया है।',
     edited:'संपादित',report:'रिपोर्ट करें',reportReason:'आप इसकी रिपोर्ट क्यों कर रहे हैं?',
     spam:'स्पैम',harassment:'परेशान करना',inappropriate:'अनुचित सामग्री',other:'अन्य',
     sendReport:'रिपोर्ट भेजें',reported:'रिपोर्ट की गई',reportThanks:'रिपोर्ट समीक्षा के लिए भेज दी गई है।',
@@ -212,10 +214,11 @@ function renderEntry(item,state,replyTo){
       });
       actions.append(editButton);
       actions.append(button(t('remove'),'dish-comment-delete-action',async()=>{
-        if(!window.confirm(t('confirmDelete')))return;
+        if(!window.confirm(t(replyTo?'confirmDeleteReply':'confirmDelete')))return;
         try{
-          // Tombstones preserve replies while removing the author's public content.
-          await updateDoc(ref,{text:'',name:'',photo:'',deletedAt:serverTimestamp()});
+          // A parent delete removes the thread immediately from the UI;
+          // a trusted Firestore trigger recursively deletes its descendants.
+          await deleteDoc(ref);
           state.edits.delete(key);showNotice(state,'removed');
         }catch(error){console.warn('Hatri delete error',error.code||error.message);showNotice(state,'actionError');}
       }));
@@ -294,8 +297,12 @@ function renderThread(parent,state,container,thread,trigger){
     thread.unsubscribe?.();
     thread.unsubscribe=onSnapshot(query(replies,orderBy('createdAt','asc'),limit(thread.pageSize)),snapshot=>{
       list.replaceChildren();more.hidden=snapshot.size<thread.pageSize;
-      if(snapshot.empty)list.append(el('p','dish-comment-hint',t('emptyReplies')));
-      snapshot.forEach(item=>list.append(renderEntry(item,state,focusReply).article));
+      let visible=0;
+      snapshot.forEach(item=>{
+        if(item.data().deletedAt)return; // Hide legacy soft-deleted replies.
+        visible++;list.append(renderEntry(item,state,focusReply).article);
+      });
+      if(!visible)list.append(el('p','dish-comment-hint',t('emptyReplies')));
       trigger.textContent=t('hideReplies')+' ('+snapshot.size+(more.hidden?'':'+')+')';
     },error=>{
       console.warn('Hatri replies load error',error.code||error.message);
@@ -336,8 +343,10 @@ function mount(section){
     list.replaceChildren();
     const snapshot=state.snapshot;
     more.hidden=snapshot.size<state.pageSize;
-    if(snapshot.empty)list.append(el('p','dish-comment-hint',t('empty')));
+    let visible=0;
     snapshot.forEach(item=>{
+      if(item.data().deletedAt)return; // Legacy tombstones must not expose their reply branches.
+      visible++;
       const view=renderEntry(item,state,null);
       const thread=state.threads.get(item.id)||{open:false,pageSize:20,draft:'',unsubscribe:null};
       state.threads.set(item.id,thread);
@@ -359,6 +368,7 @@ function mount(section){
         if(trigger.isConnected&&!thread.open)trigger.textContent=t('replies')+' ('+result.data().count+')';
       }).catch(()=>{});
     });
+    if(!visible)list.append(el('p','dish-comment-hint',t('empty')));
     list.scrollTop=scroll;
     authStatus();
   }

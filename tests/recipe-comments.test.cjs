@@ -42,25 +42,38 @@ test('comments, replies and per-user likes are durable and available to anonymou
   assert.match(code,/thread\.pageSize\+=20/);
   assert.match(code,/sort\.onchange=/);
 });
-test('owners can edit or soft-delete, other users can report privately',()=>{
+test('owners can edit or delete, other users can report privately',()=>{
   const code=read('recipe-comments.js'),rules=read('firestore.rules');
   assert.match(code,/viewer\?\.uid===data\.uid/);
   assert.match(code,/updateDoc\(ref,\{text,editedAt:serverTimestamp\(\)\}\)/);
-  assert.match(code,/updateDoc\(ref,\{text:'',name:'',photo:'',deletedAt:serverTimestamp\(\)\}\)/);
+  assert.match(code,/await deleteDoc\(ref\)/);
+  assert.match(code,/confirmDelete:'Delete this comment and all its replies/);
+  assert.match(code,/confirmDeleteReply:'Delete your reply/);
   assert.match(code,/state\.edits\.delete\(key\)/);
   assert.match(code,/collection\(ref,'reports'\)/);
   assert.match(code,/reportThanks/);
   assert.match(rules,/function validMessageUpdate\(\)/);
   assert.match(rules,/resource\.data\.uid == request\.auth\.uid/);
   assert.match(rules,/affectedKeys\(\)\.hasOnly\(\['text','editedAt'\]\)/);
-  assert.match(rules,/request\.resource\.data\.deletedAt == request\.time/);
+  assert.doesNotMatch(rules,/request\.resource\.data\.deletedAt == request\.time/);
   assert.match(rules,/match \/reports\/\{userId\}/);
   assert.match(rules,/allow get: if request\.auth != null && request\.auth\.uid == userId/);
   assert.match(rules,/request\.resource\.data\.reason in \['spam','harassment','inappropriate','other'\]/);
 });
+test('deleting a comment removes its full reply branch, likes and reports',()=>{
+  const functions=read('functions/index.cjs'),cascade=read('functions/comment-cascade.cjs'),rules=read('firestore.rules');
+  assert.match(functions,/removeDeletedCommentThread = onDocumentDeleted/);
+  assert.match(functions,/document:'recipeComments\/\{recipeId\}\/entries\/\{commentId\}',retry:true/);
+  assert.match(functions,/removeDeletedCommentReply = onDocumentDeleted/);
+  assert.match(functions,/document:'recipeComments\/\{recipeId\}\/entries\/\{commentId\}\/replies\/\{replyId\}',retry:true/);
+  assert.match(functions,/await removeDeletedMessageBranch\(db,event\.data\.ref\)/);
+  assert.match(cascade,/await database\.recursiveDelete\(reference\)/);
+  assert.match(rules,/match \/replies\/\{replyId\} \{\s*allow read: if exists/);
+  assert.match(rules,/match \/likes\/\{userId\} \{\s*allow read: if exists/);
+});
 test('nested replies have read, write, edit, like and report rules',()=>{
   const rules=read('firestore.rules');
-  assert.match(rules,/match \/replies\/\{replyId\} \{[\s\S]*?allow read: if true/);
+  assert.match(rules,/match \/replies\/\{replyId\} \{[\s\S]*?allow read: if exists/);
   assert.match(rules,/match \/replies\/\{replyId\} \{[\s\S]*?allow create: if isSignedInCook\(\) && validNewMessage\(\)/);
   assert.match(rules,/match \/replies\/\{replyId\} \{[\s\S]*?allow update: if validMessageUpdate\(\)/);
   assert.match(rules,/match \/replies\/\{replyId\} \{[\s\S]*?match \/likes\/\{userId\}/);

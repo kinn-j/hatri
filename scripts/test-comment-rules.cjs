@@ -1,11 +1,17 @@
 /* Run with the Firebase Auth + Firestore emulators; never against production. */
 const assert=require('node:assert/strict');
+const path=require('node:path');
+const {createRequire}=require('node:module');
 const {initializeApp,deleteApp}=require('firebase/app');
 const {getAuth,connectAuthEmulator,createUserWithEmailAndPassword,signInAnonymously,signOut}=require('firebase/auth');
 const {
   getFirestore,connectFirestoreEmulator,collection,doc,addDoc,setDoc,updateDoc,
   deleteDoc,getDoc,getDocs,query,orderBy,serverTimestamp
 }=require('firebase/firestore');
+const fromFunctions=createRequire(path.join(__dirname,'../functions/package.json'));
+const {initializeApp:initializeAdminApp,deleteApp:deleteAdminApp}=fromFunctions('firebase-admin/app');
+const {getFirestore:getAdminFirestore}=fromFunctions('firebase-admin/firestore');
+const {removeDeletedMessageBranch}=require('../functions/comment-cascade.cjs');
 
 const project=process.env.GCLOUD_PROJECT;
 assert.ok(project?.startsWith('demo-'),'Comment rules tests require a disposable demo project');
@@ -21,6 +27,8 @@ function client(name){
   return {app,auth,db};
 }
 const owner=client('comment-owner'),other=client('comment-other'),guest=client('comment-guest'),visitor=client('comment-visitor');
+const adminApp=initializeAdminApp({projectId:project},'comment-cascade-test');
+const adminDb=getAdminFirestore(adminApp);
 const denied=promise=>assert.rejects(promise,error=>error.code==='permission-denied');
 
 async function main(){
@@ -90,12 +98,37 @@ async function main(){
     reason:'other',createdAt:serverTimestamp()
   }));
 
-  await updateDoc(comment,{text:'',name:'',photo:'',deletedAt:serverTimestamp()});
-  const deleted=(await getDoc(doc(guest.db,comment.path))).data();
-  assert.equal(deleted.text,'');
-  assert.ok(deleted.deletedAt);
-  assert.equal((await getDocs(collection(guest.db,comment.path,'replies'))).size,1);
-  await denied(updateDoc(comment,{text:'Undelete',editedAt:serverTimestamp()}));
+  await denied(updateDoc(comment,{text:'',name:'',photo:'',deletedAt:serverTimestamp()}));
+  await setDoc(guestLike,{createdAt:serverTimestamp()});
+  await setDoc(doc(owner.db,reply.path,'reports',ownerUser.uid),{reason:'other',createdAt:serverTimestamp()});
+  await deleteDoc(comment);
+  assert.equal((await getDoc(doc(visitor.db,comment.path))).exists(),false);
+  // Firestore retains subcollections on deletion, but public rules must hide
+  // orphaned replies/likes until the trusted deletion trigger has run.
+  await denied(getDocs(collection(guest.db,comment.path,'replies')));
+  await denied(getDocs(collection(guest.db,reply.path,'likes')));
+  await denied(setDoc(doc(guest.db,comment.path,'likes',guestUser.uid),{createdAt:serverTimestamp()}));
+  assert.equal((await adminDb.collection(comment.path+'/replies').get()).size,1);
+  await removeDeletedMessageBranch(adminDb,adminDb.doc(comment.path));
+  assert.equal((await adminDb.collection(comment.path+'/replies').get()).size,0);
+  assert.equal((await adminDb.collection(comment.path+'/likes').get()).size,0);
+  assert.equal((await adminDb.collection(comment.path+'/reports').get()).size,0);
+  assert.equal((await adminDb.collection(reply.path+'/likes').get()).size,0);
+  assert.equal((await adminDb.collection(reply.path+'/reports').get()).size,0);
+  await removeDeletedMessageBranch(adminDb,adminDb.doc(comment.path)); // safe retry
+
+  const secondComment=await addDoc(comments,{
+    uid:ownerUser.uid,name:'Test Cook',photo:'',text:'Another thread',createdAt:serverTimestamp()
+  });
+  const secondReply=await addDoc(collection(other.db,secondComment.path,'replies'),{
+    uid:otherUser.uid,name:'Another Cook',photo:'',text:'A reply',createdAt:serverTimestamp()
+  });
+  await setDoc(doc(owner.db,secondReply.path,'likes',ownerUser.uid),{createdAt:serverTimestamp()});
+  await deleteDoc(secondReply);
+  await denied(getDocs(collection(visitor.db,secondReply.path,'likes')));
+  await removeDeletedMessageBranch(adminDb,adminDb.doc(secondReply.path));
+  assert.equal((await adminDb.collection(secondReply.path+'/likes').get()).size,0);
+  assert.ok((await getDoc(secondComment)).exists());
 
   await signOut(owner.auth);
   await signOut(other.auth);
@@ -103,4 +136,6 @@ async function main(){
   console.log('Comment Firestore emulator checks passed.');
 }
 main().catch(error=>{console.error(error);process.exitCode=1;})
-  .finally(()=>Promise.all([owner.app,other.app,guest.app,visitor.app].map(deleteApp)));
+  .finally(()=>Promise.all([
+    ...[owner.app,other.app,guest.app,visitor.app].map(deleteApp),deleteAdminApp(adminApp)
+  ]));

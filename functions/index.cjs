@@ -4,6 +4,7 @@ const {getStorage} = require('firebase-admin/storage');
 const {onCall, HttpsError} = require('firebase-functions/v2/https');
 const {onDocumentDeleted} = require('firebase-functions/v2/firestore');
 const {MAX_BYTES, REEL_ID, reelText, reelRecipe, reelDraft, matchesVideoHeader} = require('./reel-data.cjs');
+const {removeDeletedMessageBranch} = require('./comment-cascade.cjs');
 
 initializeApp();
 const db = getFirestore();
@@ -23,6 +24,20 @@ const day = 24 * 60 * minute;
 const time = ms => Timestamp.fromMillis(ms);
 const incoming = id => bucket().file('incoming-reels/' + id);
 const outgoing = id => bucket().file('published-reels/' + id);
+
+// Deleting a Firestore document alone leaves its subcollections behind.
+// Admin recursiveDelete removes replies, likes, and reports under the deleted
+// parent. Retried triggers are safe when descendants are already gone.
+exports.removeDeletedCommentThread = onDocumentDeleted({
+  document:'recipeComments/{recipeId}/entries/{commentId}',retry:true
+}, async event => {
+  if (event.data) await removeDeletedMessageBranch(db,event.data.ref);
+});
+exports.removeDeletedCommentReply = onDocumentDeleted({
+  document:'recipeComments/{recipeId}/entries/{commentId}/replies/{replyId}',retry:true
+}, async event => {
+  if (event.data) await removeDeletedMessageBranch(db,event.data.ref);
+});
 
 function user(request) {
   if (!request.auth || request.auth.token?.firebase?.sign_in_provider === 'anonymous') {

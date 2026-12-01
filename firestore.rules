@@ -18,19 +18,11 @@ service cloud.firestore {
       return isSignedInCook()
         && resource.data.uid == request.auth.uid
         && !('deletedAt' in resource.data)
-        && (
-          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','editedAt'])
-            && request.resource.data.text is string
-            && request.resource.data.text.size() > 0
-            && request.resource.data.text.size() <= 1000
-            && request.resource.data.editedAt == request.time)
-          ||
-          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','name','photo','deletedAt'])
-            && request.resource.data.text == ''
-            && request.resource.data.name == ''
-            && request.resource.data.photo == ''
-            && request.resource.data.deletedAt == request.time)
-        );
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text','editedAt'])
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.editedAt == request.time;
     }
     function validReport(userId) {
       return isSignedInCook() && request.auth.uid == userId
@@ -67,8 +59,9 @@ service cloud.firestore {
       allow update: if validMessageUpdate();
       allow delete: if isSignedInCook() && resource.data.uid == request.auth.uid;
       match /likes/{userId} {
-        allow read: if true;
+        allow read: if exists(/databases/$(database)/documents/recipeComments/$(recipeId)/entries/$(commentId));
         allow create: if request.auth != null && request.auth.uid == userId
+          && exists(/databases/$(database)/documents/recipeComments/$(recipeId)/entries/$(commentId))
           && request.resource.data.keys().hasOnly(['createdAt'])
           && request.resource.data.createdAt == request.time;
         allow delete: if request.auth != null && request.auth.uid == userId;
@@ -79,14 +72,17 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/recipeComments/$(recipeId)/entries/$(commentId));
       }
       match /replies/{replyId} {
-        allow read: if true;
+        allow read: if exists(/databases/$(database)/documents/recipeComments/$(recipeId)/entries/$(commentId));
         allow create: if isSignedInCook() && validNewMessage()
           && exists(/databases/$(database)/documents/recipeComments/$(recipeId)/entries/$(commentId));
         allow update: if validMessageUpdate();
         allow delete: if isSignedInCook() && resource.data.uid == request.auth.uid;
         match /likes/{userId} {
-          allow read: if true;
+          allow read: if exists(/databases/$(database)/documents/recipeComments/$(recipeId)/entries/$(commentId))
+            && exists(/databases/$(database)/documents/recipeComments/$(recipeId)/entries/$(commentId)/replies/$(replyId));
           allow create: if request.auth != null && request.auth.uid == userId
+            && exists(/databases/$(database)/documents/recipeComments/$(recipeId)/entries/$(commentId))
+            && exists(/databases/$(database)/documents/recipeComments/$(recipeId)/entries/$(commentId)/replies/$(replyId))
             && request.resource.data.keys().hasOnly(['createdAt'])
             && request.resource.data.createdAt == request.time;
           allow delete: if request.auth != null && request.auth.uid == userId;
