@@ -53,10 +53,19 @@ write('sw.js',read('sw.js').replace("'./auth.js',","'./auth.js', './firebase-sdk
 write('manifest.webmanifest',read('manifest.webmanifest'));
 write('.nojekyll','');
 for (const directory of ['images','icons']) {
-  for (const name of fs.readdirSync(path.join(root,directory))) {
-    if (!/\.(?:webp|png|avif|jpe?g|ico)$/i.test(name) && !(directory === 'images' && name === 'photos.json')) continue;
-    fs.mkdirSync(path.join(output,directory),{recursive:true});
-    fs.copyFileSync(path.join(root,directory,name),path.join(output,directory,name));
+  // Ingredient photographs are nested under images/ingredients and must be
+  // deployed alongside top-level dish photos.
+  function copyMedia(relative) {
+    for (const entry of fs.readdirSync(path.join(root,relative),{withFileTypes:true})) {
+      const name=path.join(relative,entry.name);
+      if(entry.isDirectory()) { copyMedia(name); continue; }
+      if(!entry.isFile())continue;
+      if(!/\.(?:webp|png|avif|jpe?g|ico)$/i.test(entry.name)
+        && !(relative===directory&&directory==='images'&&entry.name==='photos.json'))continue;
+      fs.mkdirSync(path.dirname(path.join(output,name)),{recursive:true});
+      fs.copyFileSync(path.join(root,name),path.join(output,name));
+    }
   }
+  copyMedia(directory);
 }
 console.log('Hatri site staged at',output);

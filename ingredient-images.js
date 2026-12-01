@@ -332,7 +332,9 @@ var INGREDIENT_LOCAL_IMAGES = {
   "gulkand": "images/ingredients/hatri-gulkand.webp",
   "paanleaves": "images/ingredients/hatri-paanleaves.webp",
   "datejaggery": "images/ingredients/hatri-datejaggery.webp",
-  "semolina": "images/ingredients/hatri-semolina.webp"
+  "semolina": "images/ingredients/hatri-semolina.webp",
+  "rawjackfruit": "images/ingredients/hatri-rawjackfruit.webp",
+  "babycorn": "images/ingredients/hatri-babycorn.webp"
 };
 // Locally bundled photography for previously unmapped catalog ingredients.
 // Keep one real ingredient image per ID so the pantry never falls back to emoji.

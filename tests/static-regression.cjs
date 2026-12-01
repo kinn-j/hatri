@@ -35,7 +35,7 @@ test('startup loader is self-contained, accessible and released after first rend
   assert.ok(appReady > src.indexOf('MFREADY=true;syncT();'),
     'do not dismiss before the recipe catalog and Suggestions are initialized');
   assert.match(src, /requestAnimationFrame\(function\(\)\{\s*loader\.hidden=true/);
-  assert.match(sw, /hatri-v89-recipe-pantry-audit/);
+  assert.match(sw, /hatri-v90-cafe-menu/);
 });
 
 test('typography uses Jakarta headings, DM Sans body and Hindi-compatible Hind', () => {
