@@ -235,14 +235,16 @@ test('compact Suggestions filter and carousel-adjacent pantry reuse existing con
   const toolbar=src.slice(categories,src.indexOf('id="suggestions-up"'));
   assert.match(toolbar,/class="suggestions-actions"/);
   assert.match(toolbar,/class="mf-trigger" data-mf-open/);
-  assert.match(toolbar,/data-shuffle="1"/);
+  assert.doesNotMatch(toolbar.slice(0,toolbar.indexOf('id="suggestionChips"')),/data-shuffle="1"/);
+  assert.match(src,/<button class="fab shuffle-fab"[^>]*data-shuffle="1"/);
+  assert.match(src,/body\[data-v="recipes"\][^\n]*\.shuffle-fab\{display:flex\}/);
   const slides=src.slice(src.indexOf('function renderSlides(counts){'),src.indexOf('/* Advanced filters keep the existing'));
   assert.doesNotMatch(slides,/⚙️|<button type='button' class='mf-trigger'/);
   assert.match(slides,/renderHTML\(\$\("suggestionChips"\),/);
   assert.match(src,/\.mf-count\[hidden\]\{display:none\}/);
 });
 
-test('whole-meal cards open a dialog rather than expanding inline and the dice is removed', () => {
+test('whole-meal cards open a dialog rather than expanding inline and the old decision picker stays removed', () => {
   const mealCode = src.slice(src.indexOf('function mealTileHTML('),src.indexOf('function dn(n)'));
   assert.match(src, /<dialog id="mealTray" aria-labelledby="meal-tray-title">/);
   assert.match(mealCode, /data-open-meal aria-haspopup='dialog' aria-controls='mealTray'/);
@@ -914,3 +916,16 @@ test('every catalog image has a unique slot in the shared WebP preview', () => {
   assert.ok(sw.includes(`const MEAL_PREVIEW = '${mealPreviewAsset}';`));
 });
 
+
+test('meal shuffle preserves entire sets and stays stable until another roll', () => {
+  const c=fn('function shuffleDishes(', 'function isLong(', {});
+  const meals=Array.from({length:12},(_,i)=>({key:'meal-'+i,items:Array.from({length:4+i%3},(_,j)=>({n:i+'-'+j}))}));
+  const shuffled=c.shuffledMeals(meals);
+  assert.equal(shuffled.length,meals.length);
+  assert.deepEqual(Array.from(shuffled,m=>m.key).sort(),meals.map(m=>m.key).sort());
+  assert.ok(Array.from(shuffled).every(m=>meals.includes(m)), 'whole meal objects remain intact');
+  assert.deepEqual(Array.from(c.shuffledMeals(meals),m=>m.key),Array.from(shuffled,m=>m.key));
+  c.mealShufflePool=null;
+  assert.notEqual(c.shuffledMeals(meals)[0].key,shuffled[0].key);
+  assert.deepEqual(Array.from(c.shuffledMeals([])),[]);
+});

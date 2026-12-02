@@ -716,9 +716,11 @@ body[data-v="table"] [data-vs="table"]{display:block}
     <div id="slides"></div>
     <div class="suggestions-heading"><h2 class="sh" id="suggestions-title">Suggestions</h2><div class="suggestions-actions">
       <button type="button" class="mf-trigger" data-mf-open aria-haspopup="dialog" aria-controls="moreFiltersDialog" aria-label="Filters"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/><circle cx="8" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/></svg><span>Filters</span><span class="mf-count" id="moreFilterCount" hidden></span></button>
-      <button class="btn sm" data-shuffle="1"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 14 4 4-4 4M2 18h3c4 0 5-12 9-12h7m-3-4 4 4-4 4M2 6h3c1.5 0 2.5 1.4 3.4 3.3M13 14.8c.8 1.9 1.7 3.2 3 3.2h5"/></svg>Shuffle</button>
     </div></div>
     <div id="suggestionChips" aria-live="polite"></div>
+    <button class="fab shuffle-fab" type="button" data-shuffle="1" aria-label="Shuffle suggestions" title="Shuffle suggestions">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><g fill="currentColor" stroke="none"><circle cx="7.5" cy="7.5" r="1.5"/><circle cx="16.5" cy="7.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="7.5" cy="16.5" r="1.5"/><circle cx="16.5" cy="16.5" r="1.5"/></g></svg>
+    </button>
     <button class="suggestions-up" id="suggestions-up" type="button" aria-label="Back to top" hidden>
       <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>
     </button>
@@ -1448,6 +1450,23 @@ function shuffledSuggestions(items){
   shufflePoolKey=key;shuffleOrder=shuffled.map(function(item){return item.n});
   return shuffled;
 }
+// Keep whole meals intact; cache their order across incidental re-renders.
+var mealShuffleOrder=[],mealShufflePool=null,lastMealShuffleFirst="";
+function shuffledMeals(items){
+  var byKey=new Map(items.map(function(meal){return [meal.key,meal]}));
+  var key=JSON.stringify(Array.from(byKey.keys()).sort());
+  if(key===mealShufflePool&&mealShuffleOrder.length===items.length){
+    return mealShuffleOrder.map(function(id){return byKey.get(id)});
+  }
+  var shuffled=shuffleDishes(items);
+  if(shuffled.length>1&&shuffled[0].key===lastMealShuffleFirst){
+    var j=1+Math.floor(Math.random()*(shuffled.length-1)),first=shuffled[0];
+    shuffled[0]=shuffled[j];shuffled[j]=first;
+  }
+  if(shuffled.length)lastMealShuffleFirst=shuffled[0].key;
+  mealShufflePool=key;mealShuffleOrder=shuffled.map(function(meal){return meal.key});
+  return shuffled;
+}
 function isLong(m){return m.s&&m.s[0]>=240}
 function dishElapsed(prep,cook,soak){return prep+cook+(soak&&soak[0]>30?soak[0]:0)}
 function soakTxt(m){var s=m.s,t=s[0];return "Soak "+s[1]+" for "+(t>=360?Math.round(t/60)+" h (overnight) — start the night before":t>=120?Math.round(t/60)+" h — start early in the day":t<=30?t+" min — start it first, then chop while it soaks":t+" min before cooking")}
@@ -1542,7 +1561,7 @@ function renderResults(){
   document.body.classList.toggle("searching",!!rq);
   if(rq){renderSearch(r,rq);return}
   var vrat=vratOnly(),dishes=score(true),meals=sel.meal?buildMeals():[];
-  if(shuffleActive)dishes=shuffledSuggestions(dishes);
+  if(shuffleActive){dishes=shuffledSuggestions(dishes);if(sel.meal)meals=shuffledMeals(meals)}
   var title=vrat?("Vrat dishes"):("Browse recipes");
   if(sel.meal&&!(vrat&&crs==="meal")&&!vrat&&crs==="meal")title="Meal dishes";
   var html="",openTiles=new Set(Array.from(r.querySelectorAll("details.tile[open]"),function(tile){return tile.dataset.recipe}));
@@ -1555,13 +1574,13 @@ function renderResults(){
       "<p class='sub meal-sizes'>"+counts.map(function(count,i){return count+" "+(6-i)+"-dish"}).join(" · ")+"</p>"+
       "<p class='sub meal-summary'>"+ready+" "+("ready with your pantry")+" · "+(meals.length-ready)+" "+("need more ingredients")+
       (restr(RS,rIds())?" · "+("Region filter active"):"")+"</p>"+
-      (meals.length?[6,5,4].map(function(n){
+      (meals.length?(shuffleActive?"<div class='suggestion-block shuffled-meals'><div class='sec'><h2>Shuffled meals</h2><small>Random complete meals from all "+meals.length+" eligible sets</small></div><div class='tgrid mealgrid'>"+listed.map(mealTileHTML).join("")+"</div></div>":[6,5,4].map(function(n){
         var group=listed.filter(function(meal){return meal.items.length===n});
         return group.length?"<div class='meal-size-group'><h3>"+n+"-dish meals · "+group.length+"</h3>"+
           (n===5?"<p class='sub'>Rice omitted after six-dish combinations are exhausted.</p>":
            n===4?"<p class='sub'>Rice and curd omitted after longer combinations are exhausted.</p>":"")+
           suggestionGroups(group,true)+"</div>":"";
-      }).join(""):"<p class='sub'>"+("No complete meals match these filters.")+"</p>");
+      }).join("")):"<p class='sub'>"+("No complete meals match these filters.")+"</p>");
     html+="</section>";
   }
   var totalDishes=dishes.length,pageSize=dishPage("browse:"+JSON.stringify([sel,TS,OS,RS,nonveg,hostel,app]));
@@ -1623,7 +1642,7 @@ document.addEventListener("click",function(e){
   else if(t.dataset.i){if(!isDefaultStaple(t.dataset.i)){have[t.dataset.i]?delete have[t.dataset.i]:have[t.dataset.i]=1;delete cart[t.dataset.i]}all()}
   else if(t.dataset.rate){var pr=t.dataset.rate.split("|");saveMy(pr[0],{rating:+pr[1]}).catch(function(e){toast("Couldn’t save — "+((e&&e.code)||"please try again"))})}
   else if(t.dataset.cp){CPslug=t.dataset.cp;$("fileIn2").click()}
-  else if(t.dataset.shuffle){shuffleActive=true;shufflePoolKey="";seedStr=String(Math.random());dishPageLimit=DISH_BATCH;renderResults()}
+  else if(t.dataset.shuffle){shuffleActive=true;shufflePoolKey="";mealShufflePool=null;dishPageLimit=DISH_BATCH;renderResults();$("results").scrollIntoView({block:"start",behavior:"instant"})}
   else if(t.dataset.wp){wProt=!wProt;renderCuis();renderResults()}
   else if(t.dataset.cat){curCat=+t.dataset.cat;$("q").value="";renderIngs()}
   else if(t.dataset.view){setView(t.dataset.view)}
@@ -5559,14 +5578,14 @@ main#planner{box-shadow:none!important}
 #pantrySlides .pantry-tabs .ft.on::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:4px;border-radius:8px 8px 0 0;background:var(--pantry-underline)}
 #pantrySlides .pantry-tabs .ft:focus-visible{outline:2px solid var(--pantry-underline);outline-offset:-2px}
 #pantrySlides .pantry-panel{padding-top:16px;padding-bottom:16px}
-/* Compact filter action shares the Suggestions toolbar with Shuffle. */
+/* Compact filter action stays in the Suggestions toolbar. */
 .suggestions-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:12px}
 .suggestions-heading .sh{margin:0}
 .suggestions-actions{display:flex;align-items:center;gap:7px;margin-left:auto}
-.suggestions-actions .mf-trigger,.suggestions-actions [data-shuffle]{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:39px;padding:8px 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font:700 13px var(--font-body);cursor:pointer;box-shadow:none;white-space:nowrap}
+.suggestions-actions .mf-trigger{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:39px;padding:8px 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font:700 13px var(--font-body);cursor:pointer;box-shadow:none;white-space:nowrap}
 .suggestions-actions svg{flex:none}
-.suggestions-actions [data-shuffle]:hover,.suggestions-actions .mf-trigger:hover{background:var(--accent-bg)}
-.suggestions-actions .mf-trigger:focus-visible,.suggestions-actions [data-shuffle]:focus-visible,.mf-dialog button:focus-visible,.mf-dialog input:focus-visible{outline:2px solid var(--pantry-underline);outline-offset:2px}
+.suggestions-actions .mf-trigger:hover{background:var(--accent-bg)}
+.suggestions-actions .mf-trigger:focus-visible,.mf-dialog button:focus-visible,.mf-dialog input:focus-visible{outline:2px solid var(--pantry-underline);outline-offset:2px}
 .mf-count{display:grid;place-items:center;flex:none;min-width:23px;height:23px;padding:0 6px;border-radius:999px;background:var(--pantry-underline);color:var(--page-paper);font-size:12px;font-weight:800}
 .mf-count[hidden]{display:none}
 #suggestionChips .category-selection{display:flex;gap:7px;margin:10px 0 0;min-height:0}
@@ -6039,6 +6058,11 @@ body[data-v="saved"] .home-intro,body[data-v="saved"] .hero,body[data-v="saved"]
 }
 /* A software keyboard covers the normal bottom edge, rather than carrying navigation upward. */
 body.keyboard-open>.tabbar{visibility:hidden;pointer-events:none}
+.shuffle-fab{display:none;position:fixed;right:max(14px,calc(50% - 490px + 14px));bottom:calc(104px + env(safe-area-inset-bottom,0px));width:52px;height:52px;cursor:pointer;touch-action:manipulation}
+body[data-v="recipes"]:not(.sh-pantry,.sh-plan,.sh-order,.searching,.keyboard-open,.collection-open) .shuffle-fab{display:flex}
+body:is(.searching,.keyboard-open,.collection-open,[class*="sh-"]) .shuffle-fab{display:none!important}
+.shuffle-fab:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#results{scroll-margin-top:calc(var(--nav-height,72px) + 12px)}
 </style>
 <script>
 (function(){
