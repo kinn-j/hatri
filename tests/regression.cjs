@@ -115,6 +115,29 @@ test('shuffle draws from the entire eligible catalog, not only the top ranked di
   } finally { await context.close(); }
 });
 
+test('floating dice shuffles entire meal cards and preserves their contents', async () => {
+  const {page,context}=await open();
+  try {
+    const dice=page.locator('.shuffle-fab[data-shuffle]');
+    assert.equal(await dice.count(),1);
+    assert.equal(await dice.evaluate(el=>getComputedStyle(el).position),'fixed');
+    await page.evaluate(()=>{if(!sel.meal)pickCrs('meal');renderResults()});
+    const cards=page.locator('.meal-sets [data-mk]');
+    const before=await cards.evaluateAll(els=>els.map(el=>el.dataset.mk));
+    assert.ok(before.length>1);
+    await dice.click();
+    const shuffled=page.locator('.shuffled-meals [data-mk]');
+    const first=await shuffled.evaluateAll(els=>els.map(el=>el.dataset.mk));
+    assert.deepEqual(first.slice().sort(),before.slice().sort());
+    await page.evaluate(()=>renderResults());
+    assert.deepEqual(await shuffled.evaluateAll(els=>els.map(el=>el.dataset.mk)),first);
+    await dice.click();
+    const second=await shuffled.evaluateAll(els=>els.map(el=>el.dataset.mk));
+    assert.deepEqual(second.slice().sort(),before.slice().sort());
+    assert.notEqual(second[0],first[0]);
+  } finally {await context.close()}
+});
+
 test('slow startup displays the centered message and moving spinner until app becomes interactive', async () => {
   const context = await browser.newContext({viewport:{width:390,height:844},reducedMotion:'no-preference',serviceWorkers:'block'});
   let releaseScript;
