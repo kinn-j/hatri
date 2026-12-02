@@ -6,7 +6,7 @@ const {initializeApp,deleteApp}=require('firebase/app');
 const {getAuth,connectAuthEmulator,createUserWithEmailAndPassword,signInAnonymously,signOut}=require('firebase/auth');
 const {
   getFirestore,connectFirestoreEmulator,collection,doc,addDoc,setDoc,updateDoc,
-  deleteDoc,getDoc,getDocs,query,orderBy,serverTimestamp
+  deleteDoc,getDoc,getDocs,query,orderBy,limit,onSnapshot,serverTimestamp
 }=require('firebase/firestore');
 const fromFunctions=createRequire(path.join(__dirname,'../functions/package.json'));
 const {initializeApp:initializeAdminApp,deleteApp:deleteAdminApp}=fromFunctions('firebase-admin/app');
@@ -30,6 +30,16 @@ const owner=client('comment-owner'),other=client('comment-other'),guest=client('
 const adminApp=initializeAdminApp({projectId:project},'comment-cascade-test');
 const adminDb=getAdminFirestore(adminApp);
 const denied=promise=>assert.rejects(promise,error=>error.code==='permission-denied');
+
+// Wait for the actual live query used by the website, not just a one-off read.
+function waitForReply(queryRef,predicate){
+  return new Promise((resolve,reject)=>{
+    let unsubscribe=()=>{};
+    const timeout=setTimeout(()=>{unsubscribe();reject(new Error('Live reply snapshot timed out'));},15000);
+    const finish=(error,snapshot)=>{clearTimeout(timeout);unsubscribe();if(error)reject(error);else resolve(snapshot);};
+    unsubscribe=onSnapshot(queryRef,snapshot=>{if(predicate(snapshot))finish(null,snapshot);},error=>finish(error));
+  });
+}
 
 async function main(){
   const ownerUser=(await createUserWithEmailAndPassword(owner.auth,'owner@example.test','Disposable-fixture-2026')).user;
@@ -69,9 +79,13 @@ async function main(){
   await deleteDoc(guestLike);
   await denied(setDoc(doc(visitor.db,comment.path,'likes','unsigned'),{createdAt:serverTimestamp()}));
 
+  const liveReplies=query(collection(visitor.db,comment.path,'replies'),orderBy('createdAt','desc'),limit(20));
+  assert.equal((await waitForReply(liveReplies,snapshot=>snapshot.empty)).size,0);
+  const livePosted=waitForReply(liveReplies,snapshot=>snapshot.docs.some(item=>item.data().text==='Thanks!'));
   const reply=await addDoc(collection(otherComment,'replies'),{
     uid:otherUser.uid,name:'Another Cook',photo:'',text:'Thanks!',createdAt:serverTimestamp()
   });
+  assert.equal((await livePosted).docs[0].id,reply.id);
   await denied(addDoc(collection(guest.db,comment.path,'replies'),{
     uid:guestUser.uid,name:'Guest',photo:'',text:'Guest reply',createdAt:serverTimestamp()
   }));
@@ -79,7 +93,9 @@ async function main(){
   await denied(updateDoc(doc(owner.db,reply.path),{text:'Hijacked',editedAt:serverTimestamp()}));
   await denied(deleteDoc(doc(owner.db,reply.path)));
   await denied(deleteDoc(doc(guest.db,reply.path)));
+  const liveEdited=waitForReply(liveReplies,snapshot=>snapshot.docs.some(item=>item.id===reply.id&&item.data().text==='Edited reply'));
   await updateDoc(reply,{text:'Edited reply',editedAt:serverTimestamp()});
+  assert.equal((await liveEdited).docs[0].data().text,'Edited reply');
   await setDoc(doc(other.db,reply.path,'likes',otherUser.uid),{createdAt:serverTimestamp()});
   assert.equal((await getDocs(collection(guest.db,reply.path,'likes'))).size,1);
 

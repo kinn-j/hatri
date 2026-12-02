@@ -100,3 +100,20 @@ test('new script participates in versioned offline shell',()=>{
   for(const symbol of ['addDoc','deleteDoc','updateDoc','getCountFromServer','signInAnonymously'])
     assert.ok(build.includes(symbol),'production Firebase bundle exports '+symbol);
 });
+
+test('comment controls keep likes compact and prevent iOS focus and double-tap zoom',()=>{
+  const code=read('recipe-comments.js');
+  assert.match(code,/\.dish-comment-actions \.dish-comment-like\{[^}]*font-size:12px/);
+  assert.match(code,/\.dish-comment-like span\{font-size:inherit/);
+  assert.match(code,/\.dish-comments\{touch-action:manipulation\}/);
+  assert.match(code,/\.dish-comments textarea,\.dish-comments select\{font-size:16px\}/);
+});
+test('reply listener includes newest posts and retries failed loads without increasing the page size',()=>{
+  const code=read('recipe-comments.js');
+  assert.match(code,/onSnapshot\(query\(replies,orderBy\('createdAt','desc'\),limit\(thread.pageSize\)\)/);
+  assert.match(code,/\[\.\.\.snapshot\.docs\]\.reverse\(\)/);
+  assert.match(code,/if\(!failed\)thread\.pageSize\+=20;subscribe\(\)/);
+  assert.match(code,/error\.code==='permission-denied'\?'replyPermission':'replyError'/);
+  assert.match(code,/error\.code==='permission-denied'\?'replyPostPermission':'actionError'/);
+  assert.match(code,/state\.edits\.delete\(key\);showNotice\(state,'saved'\);state\.render\(\)/);
+});

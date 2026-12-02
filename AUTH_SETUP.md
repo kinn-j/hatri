@@ -78,6 +78,29 @@ text, pantry items, card quantities, and account identity are excluded from
 the event payload. Logs are accessible through project IAM, and Firestore
 applies the configured 90-day expiration asynchronously.
 
+## Public comments and replies
+
+If comments or likes work but replies show permission denied, verify the
+**published** Firestore rules for the same Firebase project as `auth.js`.
+A successful GitHub Pages build or merge does not publish Firestore rules.
+
+Review the complete repository rules against the deployed rules first (retain
+any authorized project-specific paths). Then deploy the reviewed rules using
+an authenticated Firebase CLI:
+
+```sh
+firebase deploy --project PROJECT --only firestore:rules
+```
+
+Alternatively, publish the reviewed `firestore.rules` in Firebase Console →
+Firestore Database → Rules. Do not use blanket public write permissions.
+Deploy the trusted comment deletion triggers as described in provisioning if
+they are not already deployed. Verify public reply reads, posting/editing from
+two Google accounts, reply likes, and deletion of the entire parent thread.
+Visitors can read replies; guest likes additionally require Anonymous
+Authentication. Guests cannot post, edit, or delete messages. Test in the
+emulator before publishing and verify on the intended project afterward.
+
 ## Local integration
 
 Install the Functions dependencies and provide Java 21 and Firebase CLI.
