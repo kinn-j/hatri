@@ -1161,7 +1161,8 @@ test('whole meals show themed six-, five- and four-dish sets and clearly separat
 test('meal tray closes without moving Suggestions and does not turn Table into an opener', async () => {
   const {page, context} = await open({width:390,height:844},{isMobile:true,hasTouch:true});
   try {
-    assert.equal(await page.locator('[data-decide],.fab').count(),0,'Decide for me has no visible entry point');
+    assert.equal(await page.locator('[data-decide],[data-closepick],#pick,.fab:not(.shuffle-fab)').count(),0,'Decide for me has no visible entry point');
+    assert.equal(await page.locator('.shuffle-fab[data-shuffle]').count(),1,'the floating shuffle dice is a separate control');
     const meal=page.locator('#results details.mtile').first();
     await meal.locator('summary').scrollIntoViewIfNeeded();
     const before=await page.evaluate(()=>window.scrollY);
