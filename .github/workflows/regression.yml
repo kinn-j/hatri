@@ -8,11 +8,12 @@ permissions:
 jobs:
   regression:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -20,38 +21,57 @@ jobs:
       - run: npm ci
       - run: npm ci --prefix functions
       - run: npm run build
-      - name: Install Playwright browsers and Linux dependencies
+      # Match the exact Playwright package installed by npm ci. The official
+      # image contains both browsers and their Linux dependencies, so slow
+      # runner APT mirrors can no longer consume the whole regression budget.
+      - name: Prepare version-matched Playwright image
+        timeout-minutes: 15
         shell: bash
         run: |
-          # GitHub's Ubuntu image includes an optional Microsoft APT source.
-          # A 403 from that source aborts Playwright's apt-get update before
-          # any regression test runs. Playwright needs Ubuntu packages, not
-          # the Microsoft feed, so disable it only on this ephemeral runner.
-          for source in /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
-            [[ -f "$source" ]] || continue
-            if grep -Fq 'packages.microsoft.com/ubuntu/24.04/prod' "$source"; then
-              echo "Disabling unrelated APT source: $source"
-              sudo mv "$source" "$RUNNER_TEMP/$(basename "$source").disabled"
-            fi
-          done
-
-          # Retry only the setup step for transient package/CDN failures;
-          # application test failures still fail the job immediately.
+          version="$(node -p "require('playwright/package.json').version")"
+          image="mcr.microsoft.com/playwright:v${version}-noble"
           for attempt in 1 2 3; do
-            if npx playwright install --with-deps chromium webkit; then
+            if timeout 240s docker pull "$image"; then
+              echo "HATRI_PLAYWRIGHT_IMAGE=$image" >> "$GITHUB_ENV"
               exit 0
             fi
             if [[ "$attempt" -eq 3 ]]; then
-              echo 'Playwright installation failed after three attempts' >&2
+              echo "::error::Unable to pull the version-matched Playwright image"
               exit 1
             fi
-            echo "Playwright setup failed (attempt $attempt); retrying..."
             sleep 5
           done
-      - run: npm test
-      - name: Verify offline cart upgrade in WebKit
-        run: timeout 120s env HATRI_BROWSER=webkit node --test --test-name-pattern='v28 installed cart upgrades' tests/regression.cjs
-      - run: npm run test:webkit
+      - name: Run npm test and WebKit regression in prebuilt browser environment
+        timeout-minutes: 25
+        shell: bash
+        run: |
+          docker run --rm --init --ipc=host \
+            --volume "$GITHUB_WORKSPACE:/work" \
+            --volume "$GITHUB_EVENT_PATH:/tmp/hatri-event.json:ro" \
+            --workdir /work \
+            --env CI=true \
+            --env GITHUB_EVENT_NAME \
+            --env GITHUB_EVENT_PATH=/tmp/hatri-event.json \
+            "$HATRI_PLAYWRIGHT_IMAGE" bash -euc '
+              git config --global --add safe.directory /work
+              # The catalog audit uses Python standard-library modules.
+              # Install Python only if the browser image does not provide it.
+              if ! command -v python3 >/dev/null; then
+                timeout 120s apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 update
+                timeout 120s apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 install -y --no-install-recommends python3
+              fi
+              node --version
+              python3 --version
+              echo "::group::Run npm test"
+              npm test
+              echo "::endgroup::"
+              echo "::group::Verify offline cart upgrade in WebKit"
+              timeout 120s env HATRI_BROWSER=webkit node --test --test-name-pattern="v28 installed cart upgrades" tests/regression.cjs
+              echo "::endgroup::"
+              echo "::group::Run npm run test:webkit"
+              npm run test:webkit
+              echo "::endgroup::"
+            '
       - name: Run Firebase authorization and publication checks
         run: |
           export JAVA_HOME="${JAVA_HOME_21_X64:-$JAVA_HOME}"

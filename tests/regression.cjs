@@ -10,6 +10,8 @@ const { chromium, webkit } = require('playwright');
 const {execFile, spawnSync} = require('node:child_process');
 const git = require('node:util').promisify(execFile);
 const previousRelease = 'fde94edb12e763c367ea64e937eb7e77f496de21';
+// Product contract, not inferred from the CSS under test.
+const MOBILE_RECIPE_COLUMNS = 3;
 let servePreviousRelease = false;
 let disconnectOrigin = false;
 
@@ -212,7 +214,7 @@ test('compact mobile recipe browsing uses three columns and smaller category car
   try {
     await page.evaluate(()=>{sel={all:1};crs='all';renderResults()});
     const grid=page.locator('#results .tgrid:not(.mealgrid)').first();
-    assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),3);
+    assert.equal(await grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),MOBILE_RECIPE_COLUMNS);
     const positions=await grid.locator(':scope > .tile').evaluateAll(cards=>cards.slice(0,3).map(el=>{
       const r=el.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,right:r.right};
     }));
@@ -227,6 +229,77 @@ test('compact mobile recipe browsing uses three columns and smaller category car
       const r=el.getBoundingClientRect(),p=el.parentElement.querySelector('.ti').getBoundingClientRect();
       return r.left>=p.left&&r.top>=p.top&&r.right<=p.right&&r.bottom<=p.bottom;
     }));
+  } finally {await context.close()}
+});
+
+
+test('mobile keyboard does not carry the bottom navigator above the keypad', async () => {
+  const {page,context}=await open({width:390,height:844},{isMobile:true,hasTouch:true});
+  try {
+    const nav=page.locator('.tabbar'), search=page.locator('#rq');
+    assert.equal(await nav.isVisible(),true);
+    await search.focus();
+    // Emulate a keyboard-resized viewport; native keyboard is not available in headless browsers.
+    await page.setViewportSize({width:390,height:490});
+    await page.waitForFunction(()=>document.body.classList.contains('keyboard-open'));
+    assert.equal(await nav.isVisible(),false);
+    await page.setViewportSize({width:390,height:844});
+    await page.waitForFunction(()=>!document.body.classList.contains('keyboard-open'));
+    assert.equal(await nav.isVisible(),true);
+    assert.equal(await nav.locator('[aria-current="page"]').getAttribute('data-view'),'recipes');
+  } finally {await context.close()}
+});
+
+test('individual dish cards reserve two title lines and align Table actions', async () => {
+  const {page,context}=await open({width:390,height:844},{isMobile:true,hasTouch:true});
+  try {
+    await page.evaluate(()=>{
+      sel={all:1};crs='all';renderResults();
+      const grid=Array.from(document.querySelectorAll('#results .tgrid:not(.mealgrid)')).find(g=>g.children.length>=3);
+      grid.id='alignment-test-grid';
+      const names=grid.querySelectorAll('.dish-title-text');
+      names[0].textContent='Kheer';
+      names[1].textContent='Dry Fruit Ladoo';
+      names[2].textContent='Pistachio Coconut Kalakand';
+    });
+    await page.waitForFunction(()=>{
+      const names=document.querySelectorAll('#alignment-test-grid .dish-title-text');
+      return names[2]&&parseFloat(getComputedStyle(names[2]).fontSize)<parseFloat(getComputedStyle(names[0]).fontSize);
+    });
+    const values=await page.locator('#alignment-test-grid > .tile').evaluateAll(cards=>cards.slice(0,3).map(card=>{
+      const name=card.querySelector('.dish-title-text'),slot=name.parentElement,button=card.querySelector('.table-add');
+      return {nameSize:parseFloat(getComputedStyle(name).fontSize),slotSize:parseFloat(getComputedStyle(slot).fontSize),
+        slotHeight:slot.getBoundingClientRect().height,buttonBottom:button.getBoundingClientRect().bottom,
+        metaSize:getComputedStyle(card.querySelector('.dish-card-meta')).fontSize};
+    }));
+    assert.equal(values[0].nameSize,values[0].slotSize);
+    assert.equal(values[1].nameSize,values[1].slotSize);
+    assert.ok(values[2].nameSize<values[2].slotSize);
+    assert.ok(values.every(v=>Math.abs(v.slotHeight-values[0].slotHeight)<1&&Math.abs(v.buttonBottom-values[0].buttonBottom)<1&&v.metaSize===values[0].metaSize));
+  } finally {await context.close()}
+});
+
+test('expanded recipe bookmark scrolls with photo under the sticky close button', async () => {
+  const {page,context}=await open({width:390,height:844},{isMobile:true,hasTouch:true});
+  try {
+    await page.evaluate(()=>{sel={all:1};crs='all';renderResults()});
+    await page.locator('#results details.tile .tx b').first().click();
+    const dialog=page.locator('#dtray');
+    const result=await dialog.evaluate(el=>{
+      const photo=el.querySelector('.dt-photo'),save=photo.querySelector('.recipe-save'),close=el.querySelector('.dt-x');
+      const before=save.getBoundingClientRect(),p=photo.getBoundingClientRect();
+      el.scrollTop=60;
+      const after=save.getBoundingClientRect(),c=close.getBoundingClientRect();
+      return {anchored:before.top>=p.top&&before.bottom<=p.bottom,
+        moved:before.top-after.top,scroll:el.scrollTop,
+        closeAccessible:document.elementFromPoint(c.x+c.width/2,c.y+c.height/2)?.closest('.dt-x')===close};
+    });
+    assert.equal(result.anchored,true);
+    assert.ok(result.scroll>0);
+    assert.ok(Math.abs(result.moved-result.scroll)<2);
+    assert.equal(result.closeAccessible,true);
+    await dialog.locator('.dt-x').click();
+    assert.equal(await dialog.isVisible(),false);
   } finally {await context.close()}
 });
 
@@ -454,11 +527,12 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
     assert.equal(filtered.badge,audit.enabled,'the category counter is not reduced by advanced filters');
 
     await page.locator('#slides button[data-crs="all"]:not(.sl)').click();
-    const initial=await page.evaluate(()=>({total:score(true).length,rendered:document.querySelectorAll('#results details.tile').length}));
+    const initial=await page.evaluate(()=>({total:score(true).length,rendered:document.querySelectorAll('#results details.tile').length,batch:DISH_BATCH}));
     assert.equal(initial.total,audit.enabled,'All dishes disregards time, region and occasion filters');
-    assert.equal(initial.rendered,100,'progressively render the first batch to keep mobile fast');
+    assert.ok(initial.batch>0&&initial.batch<=100,'initial batch stays within the mobile performance budget');
+    assert.equal(initial.rendered,initial.batch,'progressively render the first batch to keep mobile fast');
     await page.locator('#results [data-more-sentinel]').scrollIntoViewIfNeeded();
-    await page.waitForFunction(() => document.querySelectorAll('#results details.tile').length >= 200);
+    await page.waitForFunction(batch => document.querySelectorAll('#results details.tile').length >= batch*2,initial.batch);
     assert.ok(await page.locator('#results [data-load-more]').isVisible(),'show-all fallback remains available');
     // WebKit's scroll anchoring can keep moving this sentinel while the
     // automatic batch loader replaces it. Invoke the still-visible fallback
@@ -470,10 +544,10 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
     await page.locator('#rq').fill('a');
     const searched=await page.evaluate(()=>({shown:document.querySelectorAll('#results details.tile').length,
       matching:MEALS.filter(m=>matchesModes(m)&&searchLabels(m).join(' ').toLowerCase().includes('a')).length}));
-    // IntersectionObserver can load further 100-card batches before this
+    // IntersectionObserver can load further configured batches before this
     // measurement, especially in WebKit. That is expected, not a cap.
     assert.ok(searched.shown>0&&searched.shown<=searched.matching&&
-      (searched.shown===searched.matching||searched.shown%100===0),
+      (searched.shown===searched.matching||searched.shown%initial.batch===0),
       'search progressively loads complete batches without exceeding matches');
     if(searched.matching>searched.shown){
       await page.locator('#results [data-load-more]').evaluate(button => button.click());
@@ -889,9 +963,10 @@ test('an unrestricted time filter remains unrestricted across reload; individual
   await page.waitForFunction(() => window.MFREADY === true);
   assert.equal(await page.evaluate(() => Object.keys(TS).length), 0);
   await page.evaluate(() => { sel = {all:1}; renderResults(); });
-  assert.equal(await page.locator('#results .suggestion-block > .tgrid > details.tile').count(), 100);
+  const batch=await page.evaluate(()=>DISH_BATCH);
+  assert.equal(await page.locator('#results .suggestion-block > .tgrid > details.tile').count(),batch);
   await page.locator('#rq').fill('a');
-  assert.equal(await page.locator('#results details.tile').count(), 100);
+  assert.equal(await page.locator('#results details.tile').count(),batch);
   await context.close();
 });
 
@@ -2042,9 +2117,14 @@ test('the home carousel rotates, supports manual navigation and opens Christmas 
     assert.deepEqual((await cards.locator('h3').allTextContents()).sort(),
       await page.evaluate(() => MEALS.filter(m => m[8].includes('Christmas')).map(m => m[0]).sort()));
     assert.equal(await cards.count(), 12);
-    const boxes = await cards.evaluateAll(nodes => nodes.slice(0,3).map(n => ({x:n.offsetLeft,y:n.offsetTop})));
-    assert.equal(boxes[0].y, boxes[1].y);
-    assert.ok(boxes[1].x > boxes[0].x && boxes[2].y > boxes[0].y);
+    const boxes = await cards.evaluateAll((nodes,cols) => nodes.slice(0,cols+1).map(n => ({x:n.offsetLeft,y:n.offsetTop})),MOBILE_RECIPE_COLUMNS);
+    assert.equal(boxes.length,MOBILE_RECIPE_COLUMNS+1);
+    for(let i=1;i<MOBILE_RECIPE_COLUMNS;i++){
+      assert.equal(boxes[i].y,boxes[0].y,'all three seasonal cards share a row');
+      assert.ok(boxes[i].x>boxes[i-1].x,'seasonal cards progress horizontally');
+    }
+    assert.ok(boxes[MOBILE_RECIPE_COLUMNS].y>boxes[0].y,'fourth card wraps onto the next row');
+    assert.equal(boxes[MOBILE_RECIPE_COLUMNS].x,boxes[0].x);
     await page.waitForFunction(() => document.querySelectorAll('#christmas-recipes .recipe-photo').length === 12);
     await cards.first().locator('img').evaluate(img => img.decode());
     assert.equal(await page.locator('#planner').isVisible(), false);

@@ -259,18 +259,51 @@ test('category selection summaries cannot replace the horizontally scrolled dish
 });
 
 test('the complete catalog and search results automatically render every batch, with a show-all fallback', () => {
-  const c=fn('var DISH_BATCH=100,', 'function searchText(', {});
-  assert.equal(c.dishPage('browse:all'),100);
-  assert.match(c.dishPageFooter(100,1096), /data-load-more='1'/);
-  assert.match(c.dishPageFooter(100,1096), /data-more-sentinel='1'/);
-  assert.match(c.dishPageFooter(100,1096), /Show all 996 remaining dishes/);
-  c.dishPageLimit+=100;
-  assert.equal(c.dishPage('browse:all'),200);
-  assert.equal(c.dishPage('search:paneer'),100,'a new query resets pagination');
+  const c=fn('var DISH_BATCH=', 'function searchText(', {});
+  const batch=c.DISH_BATCH,total=1096;
+  assert.ok(Number.isInteger(batch)&&batch>0&&batch<=100,'bounded initial batch');
+  assert.equal(c.dishPage('browse:all'),batch);
+  assert.match(c.dishPageFooter(batch,total), /data-load-more='1'/);
+  assert.match(c.dishPageFooter(batch,total), /data-more-sentinel='1'/);
+  assert.ok(c.dishPageFooter(batch,total).includes('Show all '+(total-batch)+' remaining dishes'));
+  c.dishPageLimit+=batch;
+  assert.equal(c.dishPage('browse:all'),2*batch);
+  assert.equal(c.dishPage('search:paneer'),batch,'a new query resets pagination');
   assert.equal(c.dishPageFooter(1096,1096),'');
   assert.match(src, /new IntersectionObserver\(function\(entries\)/);
   assert.doesNotMatch(src, /\["Veg","🥬 Vegetarian"\]|\["NonVeg","🍗 Non-vegetarian"\]/);
   assert.doesNotMatch(src, /DISH_LIMIT|MEAL_LIMIT/);
+});
+
+
+test('every changed offline shell release increments its cache version relative to the PR base', () => {
+  // GitHub checkout uses the PR merge ref and fetch-depth: 0. Locally, use
+  // HATRI_BASE_REF=origin/main to run the identical guard before submission.
+  let base=process.env.HATRI_BASE_REF;
+  if(!base&&process.env.GITHUB_EVENT_NAME==='pull_request'){
+    const event=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,'utf8'));
+    base=event.pull_request.base.sha;
+  }
+  if(!base)return; // No comparison ref in standalone static test runs.
+  const cwd=path.resolve(__dirname,'..');
+  const git=(args)=>execFileSync('git',args,{cwd,encoding:'utf8'}).trim();
+  const oldSW=git(['show',base+':sw.js']);
+  const version=source=>{
+    const match=source.match(/const CACHE = 'hatri-v([1-9]\d*)-[a-z0-9-]+';/);
+    assert.ok(match,'versioned offline cache declaration');
+    return Number(match[1]);
+  };
+  const assets=source=>{
+    const shell=source.match(/const SHELL = \[([\s\S]*?)\];/);
+    assert.ok(shell,'offline shell manifest exists');
+    return [...shell[1].matchAll(/['"]\.\/([^'"]+)['"]/g)]
+      .map(m=>m[1].split('?')[0]).filter(name=>/\.(?:js|html|webmanifest)$/.test(name));
+  };
+  const changed=new Set(git(['diff','--name-only',base,'HEAD']).split('\n').filter(Boolean));
+  const shellChanged=['index.html','sw.js',...assets(oldSW),...assets(sw)].some(name=>changed.has(name));
+  if(shellChanged)assert.ok(version(sw)>version(oldSW),
+    'Offline shell changed: increment the numeric CACHE version in sw.js relative to the PR base.');
+  else assert.ok(version(sw)>=version(oldSW),'cache version must not regress');
 });
 
 test('every inline script parses', () => {

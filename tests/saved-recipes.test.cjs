@@ -63,7 +63,7 @@ test('independent account saves/removals merge alongside kitchen data',()=>{
 });
 
 test('the offline shell is upgraded and existing four bottom tabs remain intact',()=>{
-  assert.match(read('sw.js'),/hatri-v97-photo-bookmark-meal-dishes/);
+  assert.match(read('sw.js'),/const CACHE = 'hatri-v[1-9]\d*-[a-z0-9-]+';/);
   const tabs=page.match(/<nav class="tabbar"[\s\S]*?<\/nav>/)?.[0]||'';
   assert.equal((tabs.match(/<button\b/g)||[]).length,4);
   assert.doesNotMatch(tabs,/data-view="saved"/);

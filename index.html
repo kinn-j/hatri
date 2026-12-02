@@ -1478,7 +1478,7 @@ function card(m,expanded){
 }
 // Rendering is progressive for mobile performance, but every matching recipe
 // remains available: there is no maximum number of dishes or meal suggestions.
-var DISH_BATCH=100,dishPageKey="",dishPageLimit=DISH_BATCH,dishPageObserver=null;
+var DISH_BATCH=60,dishPageKey="",dishPageLimit=DISH_BATCH,dishPageObserver=null;
 function dishPage(key){
   if(dishPageKey!==key){dishPageKey=key;dishPageLimit=DISH_BATCH}
   return dishPageLimit;
@@ -4272,7 +4272,7 @@ function dishTilePhoto(m){var ok=!m.x.length,im=IMG[pslug(m.n)],g=CCOL[m.cu]||CC
  return "<div class='ti' style='background:linear-gradient(135deg,"+g[0]+","+g[1]+")'>"+(im?recipeImage(im):"")+"<span class='em recipe-photo-fallback' aria-hidden='true'>"+emo(m.n)+"</span>"+"<span class='st "+(ok?"ok":"wn")+"'>"+(ok?("✓ Ready"):("+"+m.x.length+" to buy"))+"</span><span class='vg "+(m.v?"v":"n")+"'></span><span class='tm'>⏱ "+dishElapsed(m.p,m.c,m.s)+" min</span></div>";}
 function tileHTML(m,lazy){var ok=!m.x.length;
   return '<details class="tile" data-recipe="'+encodeURIComponent(m.n)+'"'+(lazy?" data-lazy-card":"")+'>'+
-  "<summary data-open-dish='"+MEALS.indexOf(m.recipe)+"' aria-haspopup='dialog' aria-controls='dtray'>"+dishTilePhoto(m)+"<div class='tx'><b>"+dn(m.n)+"</b><div class='dish-card-meta'><span>◷ "+dishElapsed(m.p,m.c,m.s)+" min</span><span class='dish-card-status "+(ok?"ready":"missing")+"'>"+(ok?"✓ Ready":"+"+m.x.length+" to buy")+"</span></div><small class='"+(ok?"ready-note":"missing-note")+"'>"+(ok?"Everything is at home":"Need "+m.x.map(function(i){return nmx(i)||i}).join(", "))+"</small></div>"+tableDishButton(m.recipe)+saveRecipeButton(m.recipe)+"</summary>"+(lazy?"":card(m))+"</details>"}
+  "<summary data-open-dish='"+MEALS.indexOf(m.recipe)+"' aria-haspopup='dialog' aria-controls='dtray'>"+dishTilePhoto(m)+"<div class='tx'><b><span class='dish-title-text'>"+dn(m.n)+"</span></b><div class='dish-card-meta'><span>◷ "+dishElapsed(m.p,m.c,m.s)+" min</span><span class='dish-card-status "+(ok?"ready":"missing")+"'>"+(ok?"✓ Ready":"+"+m.x.length+" to buy")+"</span></div><small class='"+(ok?"ready-note":"missing-note")+"'>"+(ok?"Everything is at home":"Need "+m.x.map(function(i){return nmx(i)||i}).join(", "))+"</small></div>"+tableDishButton(m.recipe)+saveRecipeButton(m.recipe)+"</summary>"+(lazy?"":card(m))+"</details>"}
 function fillOpenTile(tile){
   if(tile.querySelector(".meal"))return;
   var recipe=MEALS[Number(tile.firstElementChild.dataset.openDish)];
@@ -5954,6 +5954,9 @@ body[data-v="saved"] .home-intro,body[data-v="saved"] .hero,body[data-v="saved"]
 .recipe-save.is-saved:hover{background:#115c3ee8}
 .recipe-save:focus-visible{outline:3px solid #41af7f;outline-offset:2px}
 .dt-photo>.recipe-save{right:12px;top:12px}
+/* Keep the scrolling photo and its bookmark below the sticky close header. */
+#dtray .dt-photo{isolation:isolate;z-index:0}
+#dtray .dt-h{z-index:6}
 .tgrid>.tile .ti .vg{left:9px;bottom:9px;top:auto;right:auto}
 @media(min-width:700px){.saved-recipe-grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
 @media(max-width:480px){.saved-recipe-grid>.tile .ti{aspect-ratio:1.12/1}.recipe-save{width:37px;height:37px}}
@@ -6014,6 +6017,28 @@ body[data-v="saved"] .home-intro,body[data-v="saved"] .hero,body[data-v="saved"]
   .tgrid:not(.mealgrid),#results .tgrid:not(.mealgrid),#christmas-recipes .tgrid,.saved-recipe-grid,.cart-dishes{gap:6px}
   .tgrid>.tile .tx b,#results .tgrid>.tile .tx b{font-size:12px}
 }
+
+/* Consistent two-line title slots and bottom-aligned actions on individual dish cards. */
+.tgrid>.tile[data-recipe]{display:flex;flex-direction:column}
+.tgrid>.tile[data-recipe]>summary{display:flex;flex-direction:column;flex:1 1 auto;min-width:0}
+.tgrid>.tile[data-recipe]>summary>.ti{flex:none}
+.tgrid>.tile[data-recipe]>summary>.tx{flex:1 1 auto;min-width:0}
+.tgrid>.tile[data-recipe] .tx>b,#results .tgrid>.tile[data-recipe] .tx>b{
+  --dish-title-size:14.5px;font-size:var(--dish-title-size);line-height:1.25;
+  height:calc(var(--dish-title-size) * 2.5);overflow:hidden;
+}
+#results .tgrid>.tile[data-recipe] .tx>b{--dish-title-size:15px}
+.dish-title-text{display:block;min-width:0;line-height:1.25;max-height:2.5em;overflow:hidden;overflow-wrap:anywhere}
+.dish-title-text.title-overflow{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.tgrid>.tile[data-recipe]>summary>.table-add,#results .tgrid>.tile[data-recipe]>summary>.table-add{margin-top:6px;flex:none;min-height:36px}
+@media(max-width:700px){
+  .tgrid>.tile[data-recipe] .tx>b,#results .tgrid>.tile[data-recipe] .tx>b{--dish-title-size:13px}
+}
+@media(max-width:355px){
+  .tgrid>.tile[data-recipe] .tx>b,#results .tgrid>.tile[data-recipe] .tx>b{--dish-title-size:12px}
+}
+/* A software keyboard covers the normal bottom edge, rather than carrying navigation upward. */
+body.keyboard-open>.tabbar{visibility:hidden;pointer-events:none}
 </style>
 <script>
 (function(){
@@ -6133,6 +6158,61 @@ document.addEventListener("click",function(event){
   input.dispatchEvent(new Event("change",{bubbles:true}));
   input.focus();
 });
+
+// Fit only overflowing dish titles, retaining the normal two-line slot for every card.
+(function(){
+  var selector=".dish-title-text", measured=new WeakMap(), frame;
+  function fitTitle(el){
+    var width=el.clientWidth;
+    if(!width)return;
+    var base=parseFloat(getComputedStyle(el.parentElement).fontSize);
+    var key=width+"|"+base+"|"+el.textContent, prior=measured.get(el);
+    if(prior&&prior.key===key&&el.style.fontSize===prior.size&&el.classList.contains("title-overflow")===prior.clipped)return;
+    el.style.fontSize="";
+    el.classList.remove("title-overflow");
+    function overflows(){return el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1}
+    for(var size=base;overflows()&&size>9;){
+      size=Math.max(9,size-.5);
+      el.style.fontSize=size+"px";
+    }
+    var clipped=overflows();
+    el.classList.toggle("title-overflow",clipped);
+    measured.set(el,{key:key,size:el.style.fontSize,clipped:clipped});
+  }
+  function refresh(){
+    frame=undefined;
+    document.querySelectorAll(selector).forEach(fitTitle);
+  }
+  function schedule(){if(frame===undefined)frame=requestAnimationFrame(refresh)}
+  // Incremental rendering, language changes, saved/meal trays and orientation changes.
+  new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["style","class","open","data-v"]});
+  window.addEventListener("resize",schedule);
+  if(document.fonts)document.fonts.ready.then(function(){measured=new WeakMap();schedule()});
+  schedule();
+})();
+// Track the actual visible viewport, including iOS Safari/PWA keyboard resizing.
+(function(){
+  var baseline=0, lastWidth=0, viewport=window.visualViewport, frame;
+  function update(){
+    frame=undefined;
+    var active=document.activeElement;
+    var editing=active&&(active.isContentEditable||active.matches("textarea:not([readonly]),input:not([readonly]):is([type=search],[type=text],[type=email],[type=tel],[type=password],[type=url],[type=number],:not([type]))"));
+    var width=document.documentElement.clientWidth;
+    var layoutHeight=document.documentElement.clientHeight;
+    var visible=viewport?viewport.height:window.innerHeight;
+    if(width!==lastWidth){baseline=layoutHeight;lastWidth=width}
+    if(!editing)baseline=Math.max(layoutHeight,visible);
+    var shrunk=Math.max(baseline,layoutHeight)-visible>100;
+    document.body.classList.toggle("keyboard-open",!!(editing&&shrunk&&(!viewport||viewport.scale<1.1)));
+  }
+  function schedule(){if(frame===undefined)frame=requestAnimationFrame(update)}
+  document.addEventListener("focusin",schedule);
+  document.addEventListener("focusout",schedule);
+  window.addEventListener("resize",schedule);
+  window.addEventListener("pageshow",schedule);
+  if(viewport){viewport.addEventListener("resize",schedule);viewport.addEventListener("scroll",schedule)}
+  update();
+})();
 // Register the already-bundled offline shell on HTTPS and localhost.
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){/* Online use still works if offline support is blocked. */})})}
 // All synchronous app initialization and the first Suggestions render are complete.
