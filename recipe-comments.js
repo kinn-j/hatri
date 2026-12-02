@@ -13,7 +13,7 @@ const active=new Map();
 const STRINGS={
   en:{
     title:'Comments',sortLabel:'Sort comments',newest:'Newest first',oldest:'Oldest first',post:'Post',reply:'Reply',
-    replies:'Replies',hideReplies:'Hide replies',more:'Show more comments',moreReplies:'Show more replies',
+    replies:'Replies',hideReplies:'Hide replies',more:'Show more comments',moreReplies:'Show more replies',retryReplies:'Retry replies',
     empty:'No comments yet. Start the conversation!',emptyReplies:'No replies yet.',
     signIn:'Sign in with Google',signInHint:'Sign in with Google to comment or reply. Anyone can read and like.',
     publicHint:'Your name, photo and message will be public.',write:'Join the conversation…',
@@ -27,13 +27,15 @@ const STRINGS={
     saved:'Message updated.',removed:'Message deleted.',
     needSignIn:'Please sign in with Google first.',loadError:'Comments could not load. Check your connection or database rules.',
     guestLikesUnavailable:'Guest likes are not enabled yet. Ask the site owner to enable Anonymous Authentication.',
-    replyError:'Replies could not load. Check your connection or database rules.',
+    replyError:'Replies could not load. Check your connection and try again.',
+    replyPermission:'Replies are unavailable because Firestore denied access. The site owner must publish the current comment rules.',
+    replyPostPermission:'Reply not posted. The site owner must check the published Firestore comment rules.',
     actionError:'Action failed. Check your connection or Firestore permissions.',
     remaining:'characters remaining',like:'Like',unlike:'Unlike',replyTo:'Reply to'
   },
   hi:{
     title:'टिप्पणियाँ',sortLabel:'टिप्पणियाँ क्रमबद्ध करें',newest:'नई पहले',oldest:'पुरानी पहले',post:'पोस्ट करें',reply:'जवाब दें',
-    replies:'जवाब',hideReplies:'जवाब छिपाएँ',more:'और टिप्पणियाँ दिखाएँ',moreReplies:'और जवाब दिखाएँ',
+    replies:'जवाब',hideReplies:'जवाब छिपाएँ',more:'और टिप्पणियाँ दिखाएँ',moreReplies:'और जवाब दिखाएँ',retryReplies:'जवाब फिर से खोलें',
     empty:'अभी कोई टिप्पणी नहीं है। पहली टिप्पणी लिखें!',emptyReplies:'अभी कोई जवाब नहीं है।',
     signIn:'Google से साइन इन करें',signInHint:'टिप्पणी या जवाब देने के लिए Google से साइन इन करें। कोई भी पढ़ और लाइक कर सकता है।',
     publicHint:'आपका नाम, फ़ोटो और संदेश सभी को दिखाई देंगे।',write:'अपनी टिप्पणी लिखें…',
@@ -47,7 +49,9 @@ const STRINGS={
     saved:'संदेश अपडेट हो गया।',removed:'संदेश हटा दिया गया।',
     needSignIn:'पहले Google से साइन इन करें।',loadError:'टिप्पणियाँ नहीं खुलीं। इंटरनेट या डेटाबेस अनुमति जाँचें।',
     guestLikesUnavailable:'मेहमान लाइक अभी चालू नहीं हैं। साइट मालिक को Anonymous Authentication चालू करना होगा।',
-    replyError:'जवाब नहीं खुले। इंटरनेट या डेटाबेस अनुमति जाँचें।',
+    replyError:'जवाब नहीं खुले। इंटरनेट जाँचें और फिर कोशिश करें।',
+    replyPermission:'Firestore ने जवाब देखने की अनुमति नहीं दी। साइट मालिक को नए टिप्पणी नियम प्रकाशित करने होंगे।',
+    replyPostPermission:'जवाब पोस्ट नहीं हुआ। साइट मालिक को प्रकाशित Firestore टिप्पणी नियम जाँचने होंगे।',
     actionError:'काम पूरा नहीं हुआ। इंटरनेट या Firestore अनुमति जाँचें।',
     remaining:'अक्षर बाकी',like:'लाइक करें',unlike:'लाइक हटाएँ',replyTo:'जवाब दें'
   }
@@ -93,8 +97,9 @@ style.textContent=[
   '.dish-comment-actions{display:flex;align-items:center;flex-wrap:wrap;gap:3px;margin-top:5px}',
   '.dish-comment-actions button{border:0;background:transparent;color:inherit;cursor:pointer;min-height:40px;padding:7px 9px;border-radius:9px;font:inherit;font-size:12px}',
   '.dish-comment-actions button:hover,.dish-comment-actions button:focus-visible{background:#849b8b22}',
-  '.dish-comment-like[aria-pressed=true]{color:#d52e60;font-weight:700}',
-  '.dish-comment-like span{font-size:19px;padding-right:4px}',
+  '.dish-comment-actions .dish-comment-like{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:1.2}',
+  '.dish-comment-actions .dish-comment-like[aria-pressed=true]{color:#d52e60;font-weight:700}',
+  '.dish-comment-like span{font-size:inherit;padding:0}',
   '.dish-comment-replies{margin:8px 0 0 7px;padding-left:12px;border-left:2px solid #81bca488}',
   '.dish-comment-replies .dish-comment-avatar{width:30px;height:30px;flex-basis:30px}',
   '.dish-comment-compose{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:10px 0}',
@@ -108,6 +113,8 @@ style.textContent=[
   '.dish-comment-report select{font:inherit;font-size:13px;padding:7px;background:transparent;color:inherit}',
   '.dish-comment-signin{align-self:flex-start;background:transparent;color:inherit;border:1px solid #208457;border-radius:20px;padding:9px 13px;cursor:pointer}',
   '.dish-comment-deleted{opacity:.7;font-style:italic}',
+  '.dish-comments{touch-action:manipulation}',
+  '@supports (-webkit-touch-callout:none){.dish-comments textarea,.dish-comments select{font-size:16px}}',
   '@media(max-width:480px){.dish-comment{gap:7px}.dish-comments{padding-left:0;padding-right:0}.dish-comment-actions button{padding:7px 6px}}'
 ].join('');
 document.head.append(style);
@@ -143,7 +150,7 @@ function createComposer(state,reference,placeholder,thread){
       showNotice(state,'posted');
     }catch(error){
       console.warn('Hatri comment publish error',error.code||error.message);
-      showNotice(state,'actionError');
+      showNotice(state,thread&&error.code==='permission-denied'?'replyPostPermission':'actionError');
     }finally{delete form.dataset.busy;refresh();}
   };
   refresh();
@@ -242,7 +249,7 @@ function renderEntry(item,state,replyTo){
       save.disabled=true;
       try{
         await updateDoc(ref,{text,editedAt:serverTimestamp()});
-        state.edits.delete(key);showNotice(state,'saved');
+        state.edits.delete(key);showNotice(state,'saved');state.render();
       }catch(error){console.warn('Hatri edit error',error.code||error.message);showNotice(state,'actionError');save.disabled=false;}
     };
     content.replaceChildren(editor);
@@ -280,10 +287,12 @@ async function openReport(ref,body,state){
 
 function renderThread(parent,state,container,thread,trigger){
   thread.unsubscribe?.();thread.unsubscribe=null;
-  if(!thread.open){container.replaceChildren();return;}
+  if(!thread.open){container.replaceChildren();thread.composer=null;return;}
   trigger.textContent=t('hideReplies');
   const replies=collection(parent.ref,'replies'),list=el('div','dish-comment-reply-list');
-  const more=button(t('moreReplies'),'dish-comment-more',()=>{thread.pageSize+=20;subscribe();});
+  let failed=false;
+  const more=button(t('moreReplies'),'dish-comment-more',()=>{if(!failed)thread.pageSize+=20;subscribe();});
+  more.hidden=true;
   const composer=createComposer(state,replies,'writeReply',thread);
   const focusReply=name=>{
     if(!viewer){showNotice(state,'needSignIn');return;}
@@ -295,10 +304,12 @@ function renderThread(parent,state,container,thread,trigger){
   thread.composer=composer;
   function subscribe(){
     thread.unsubscribe?.();
-    thread.unsubscribe=onSnapshot(query(replies,orderBy('createdAt','asc'),limit(thread.pageSize)),snapshot=>{
+    failed=false;more.hidden=true;more.textContent=t('moreReplies');
+    // Include the newest replies in the live window; display that window chronologically.
+    thread.unsubscribe=onSnapshot(query(replies,orderBy('createdAt','desc'),limit(thread.pageSize)),snapshot=>{
       list.replaceChildren();more.hidden=snapshot.size<thread.pageSize;
       let visible=0;
-      snapshot.forEach(item=>{
+      [...snapshot.docs].reverse().forEach(item=>{
         if(item.data().deletedAt)return; // Hide legacy soft-deleted replies.
         visible++;list.append(renderEntry(item,state,focusReply).article);
       });
@@ -306,7 +317,8 @@ function renderThread(parent,state,container,thread,trigger){
       trigger.textContent=t('hideReplies')+' ('+snapshot.size+(more.hidden?'':'+')+')';
     },error=>{
       console.warn('Hatri replies load error',error.code||error.message);
-      list.textContent=t('replyError');
+      failed=true;more.hidden=false;more.textContent=t('retryReplies');
+      list.textContent=t(error.code==='permission-denied'?'replyPermission':'replyError');
     });
   }
   subscribe();
