@@ -1478,7 +1478,7 @@ function card(m,expanded){
 }
 // Rendering is progressive for mobile performance, but every matching recipe
 // remains available: there is no maximum number of dishes or meal suggestions.
-var DISH_BATCH=100,dishPageKey="",dishPageLimit=DISH_BATCH,dishPageObserver=null;
+var DISH_BATCH=60,dishPageKey="",dishPageLimit=DISH_BATCH,dishPageObserver=null;
 function dishPage(key){
   if(dishPageKey!==key){dishPageKey=key;dishPageLimit=DISH_BATCH}
   return dishPageLimit;
