@@ -230,6 +230,77 @@ test('compact mobile recipe browsing uses three columns and smaller category car
   } finally {await context.close()}
 });
 
+
+test('mobile keyboard does not carry the bottom navigator above the keypad', async () => {
+  const {page,context}=await open({width:390,height:844},{isMobile:true,hasTouch:true});
+  try {
+    const nav=page.locator('.tabbar'), search=page.locator('#rq');
+    assert.equal(await nav.isVisible(),true);
+    await search.focus();
+    // Emulate a keyboard-resized viewport; native keyboard is not available in headless browsers.
+    await page.setViewportSize({width:390,height:490});
+    await page.waitForFunction(()=>document.body.classList.contains('keyboard-open'));
+    assert.equal(await nav.isVisible(),false);
+    await page.setViewportSize({width:390,height:844});
+    await page.waitForFunction(()=>!document.body.classList.contains('keyboard-open'));
+    assert.equal(await nav.isVisible(),true);
+    assert.equal(await nav.locator('[aria-current="page"]').getAttribute('data-view'),'recipes');
+  } finally {await context.close()}
+});
+
+test('individual dish cards reserve two title lines and align Table actions', async () => {
+  const {page,context}=await open({width:390,height:844},{isMobile:true,hasTouch:true});
+  try {
+    await page.evaluate(()=>{
+      sel={all:1};crs='all';renderResults();
+      const grid=Array.from(document.querySelectorAll('#results .tgrid:not(.mealgrid)')).find(g=>g.children.length>=3);
+      grid.id='alignment-test-grid';
+      const names=grid.querySelectorAll('.dish-title-text');
+      names[0].textContent='Kheer';
+      names[1].textContent='Dry Fruit Ladoo';
+      names[2].textContent='Pistachio Coconut Kalakand';
+    });
+    await page.waitForFunction(()=>{
+      const names=document.querySelectorAll('#alignment-test-grid .dish-title-text');
+      return names[2]&&parseFloat(getComputedStyle(names[2]).fontSize)<parseFloat(getComputedStyle(names[0]).fontSize);
+    });
+    const values=await page.locator('#alignment-test-grid > .tile').evaluateAll(cards=>cards.slice(0,3).map(card=>{
+      const name=card.querySelector('.dish-title-text'),slot=name.parentElement,button=card.querySelector('.table-add');
+      return {nameSize:parseFloat(getComputedStyle(name).fontSize),slotSize:parseFloat(getComputedStyle(slot).fontSize),
+        slotHeight:slot.getBoundingClientRect().height,buttonBottom:button.getBoundingClientRect().bottom,
+        metaSize:getComputedStyle(card.querySelector('.dish-card-meta')).fontSize};
+    }));
+    assert.equal(values[0].nameSize,values[0].slotSize);
+    assert.equal(values[1].nameSize,values[1].slotSize);
+    assert.ok(values[2].nameSize<values[2].slotSize);
+    assert.ok(values.every(v=>Math.abs(v.slotHeight-values[0].slotHeight)<1&&Math.abs(v.buttonBottom-values[0].buttonBottom)<1&&v.metaSize===values[0].metaSize));
+  } finally {await context.close()}
+});
+
+test('expanded recipe bookmark scrolls with photo under the sticky close button', async () => {
+  const {page,context}=await open({width:390,height:844},{isMobile:true,hasTouch:true});
+  try {
+    await page.evaluate(()=>{sel={all:1};crs='all';renderResults()});
+    await page.locator('#results details.tile .tx b').first().click();
+    const dialog=page.locator('#dtray');
+    const result=await dialog.evaluate(el=>{
+      const photo=el.querySelector('.dt-photo'),save=photo.querySelector('.recipe-save'),close=el.querySelector('.dt-x');
+      const before=save.getBoundingClientRect(),p=photo.getBoundingClientRect();
+      el.scrollTop=60;
+      const after=save.getBoundingClientRect(),c=close.getBoundingClientRect();
+      return {anchored:before.top>=p.top&&before.bottom<=p.bottom,
+        moved:before.top-after.top,scroll:el.scrollTop,
+        closeAccessible:document.elementFromPoint(c.x+c.width/2,c.y+c.height/2)?.closest('.dt-x')===close};
+    });
+    assert.equal(result.anchored,true);
+    assert.ok(result.scroll>0);
+    assert.ok(Math.abs(result.moved-result.scroll)<2);
+    assert.equal(result.closeAccessible,true);
+    await dialog.locator('.dt-x').click();
+    assert.equal(await dialog.isVisible(),false);
+  } finally {await context.close()}
+});
+
 test('a signed-in cook can bookmark a dish photo, find it under Saved recipes, and remove it', async () => {
   const {page,context}=await open();
   try {
