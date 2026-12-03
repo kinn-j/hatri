@@ -103,3 +103,14 @@ test('the Hindi Hatri brand name is हटरी throughout the offline language
     assert.doesNotMatch(content, /हातरी/, file + ' contains the old spelling');
   }
 });
+
+// New planner states must be translated even without Google or cached network data.
+test('daily Table labels and dynamic values resolve through the central offline translator', () => {
+  const {HatriTranslation: t, requests} = translationHarness();
+  const labels = ["Breakfast","Lunch","Evening snacks","Dinner","Late-night meals","Today","Yesterday","Tomorrow","History","My Cooking Journey","Cooked","To cook","Not cooked","Unconfirmed","Added","Time unknown","Did you cook this?","Yes, I cooked it","Didn't cook it","Cook later / move","Mark entire meal as cooked","Undo","Cook again","Repeat meal","Move","Remove","Optional reason","Missing ingredients","Didn't have enough time","Cooked something else","Recipe was too complicated","Changed my mind","Start cooking","Dishes cooked","Unique recipes","Cooking days","Most cooked recipes","Cooking reminders","Avoid recently cooked dishes","Your table is empty","Explore recipes","Individual dish","Complete meal","All required ingredients at home","Planned date","Meal session","No cooking history yet","Review previous meals","Confirmed at","cooked","Confirm cooking","Completed","Saved","Plan meals and keep track of what you cook."];
+  for (const label of labels) assert.match(t.lookup(label) || '', /\p{Script=Devanagari}/u, label);
+  assert.match(t.lookup('3 ingredients still missing'), /3.*सामग्री/);
+  assert.match(t.lookup('Punjabi · 6-dish meal'), /6.*व्यंजन/);
+  assert.match(t.lookup('Start cooking Gajar Halwa'), /गाजर का हलवा.*शुरू/);
+  assert.equal(requests.length, 0);
+});

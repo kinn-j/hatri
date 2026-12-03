@@ -127,3 +127,7 @@ Keep drafts and staging files private. The backend validates the declared size, 
 
 Activity sharing is opt-in per browser and account. The server checks consent, deduplicates named events, and limits recorded events per account. Typed and dictated recipe queries are excluded. Activity records expire after 90 days.
 
+
+## Required regression preflight
+
+Before publishing any feature branch, run `npm run test:preflight` on the proposed revision. It checks the offline Hindi corpus, English-only app source, dynamic Table translation coverage and cooking-state behavior without browser dependencies. `npm test` runs the preflight automatically before the complete regression suite. New UI text must use the central `translation.js` dictionary or packaged catalog, not a separate in-page translation map. Do not disable a failing assertion to obtain a green check. The preflight does not replace the full Chromium, WebKit or Firebase checks; require all applicable checks to pass before merging.

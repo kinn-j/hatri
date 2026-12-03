@@ -88,3 +88,20 @@ test('all authored recipe titles, amounts and methods have a packaged Hindi tran
     fs.rmSync(directory, {recursive: true, force: true});
   }
 });
+
+test('app UI source is English and dynamically rendered Table labels are in the offline dictionary', () => {
+  assert.doesNotMatch(html, /\p{Script=Devanagari}/u, 'Keep all authored Hindi in the central translator or catalog');
+  const start = html.indexOf('function tableMealIdentity(names){');
+  const end = html.indexOf('function cartDishKey(', start);
+  assert.ok(start >= 0 && end > start);
+  const table = html.slice(start, end);
+  const labels = new Set(['Plan meals and keep track of what you cook.']);
+  for (const [, label] of table.matchAll(/tableLabel\("([^"]+)"\)/g)) labels.add(label);
+  for (const [, label] of table.matchAll(/tableButton\("[^"]+",[^,\n]+,"([^"]+)"/g)) labels.add(label);
+  for (const name of ['TABLE_SESSIONS', 'TABLE_REASONS']) {
+    const match = table.match(new RegExp(name+'=(\\[[^\\]]+\\])'));
+    assert.ok(match, name);
+    for (const label of JSON.parse(match[1])) labels.add(label);
+  }
+  for (const label of labels) assert.match(offlineUI[label] || pack.interfaceText?.[label] || '', /\p{Script=Devanagari}/u, 'Missing offline UI translation: '+label);
+});
