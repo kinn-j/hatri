@@ -27,7 +27,8 @@ test('whole meals do not have a save button, but each dish inside has its own bo
   assert.doesNotMatch(mealCard,/saveRecipeButton|data-save-recipe/);
   assert.match(mealTray,/items\.map\(function\(dish\)\{return tileHTML\(dish\)\}\)/);
   assert.match(page,/tableDishButton\(m\.recipe\)\+saveRecipeButton\(m\.recipe\)/);
-  assert.match(page,/if\(focusedInMealTray\)\{[\s\S]*?nextBookmark\.focus\(\{preventScroll:true\}\)/);
+  assert.match(page,/var inMealTray=mealTray\.open&&mealTray\.contains\(t\);/);
+  assert.match(page,/if\(inMealTray\)\{[\s\S]*?nextBookmark\.focus\(\{preventScroll:true\}\)/);
 });
 
 test('only actual signed-in cooks can save; personal collection is accessible from Profile',()=>{

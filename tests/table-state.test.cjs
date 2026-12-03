@@ -118,6 +118,22 @@ test('local session boundaries, date rollover and distinct cooking occurrences',
   assert.equal(ctx.tableSelections[1].plannedDate,'2026-12-05');
   assert.equal(ctx.tableStats(new Date(2026,11,3,12)).total,1);
 });
+
+test('legacy Table settings keep recently cooked dishes in suggestions and preserve pantry priority', () => {
+  const {ctx} = setup();
+  const now = new Date();
+  ctx.app = {tableAvoidRecent:1};
+  ctx.tableSelections = [ctx.tableNew({kind:'dish',name:'Dal Tadka'},now)];
+  ctx.tableOutcome(0,0,'cooked','',now);
+  const dishes = [
+    {n:'Chapati (Roti)',x:[],h:['atta'],tot:1},
+    {n:'Aloo Jeera',x:['potato'],h:['cumin'],tot:2},
+    {n:'Dal Tadka',x:['onion'],h:['toor'],tot:2},
+  ];
+  assert.deepEqual(Array.from(ctx.tablePersonalize(dishes),dish=>dish.n),
+    ['Chapati (Roti)','Dal Tadka','Aloo Jeera']);
+});
+
 test('whole meal confirmations, repeat and migration',()=>{
   const {ctx,dishes}=setup();
   ctx.tableSelections=[ctx.tableNew({kind:'meal',names:dishes.map(d=>d[0]),theme:'Punjabi'},new Date(2026,11,3,12))];
