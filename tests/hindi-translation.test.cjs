@@ -114,3 +114,9 @@ test('daily Table labels and dynamic values resolve through the central offline 
   assert.match(t.lookup('Start cooking Gajar Halwa'), /गाजर का हलवा.*शुरू/);
   assert.equal(requests.length, 0);
 });
+
+test('minimal Table group headings are available offline',()=>{
+  const {HatriTranslation:t,requests}=translationHarness();
+  for(const label of ['Current','Earlier','Cooked','Not cooked','Remove'])assert.match(t.lookup(label)||'',/\p{Script=Devanagari}/u,label);
+  assert.equal(requests.length,0);
+});

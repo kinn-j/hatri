@@ -77,7 +77,8 @@ test('saved Table selections validate types and preserve distinct recipe identit
   assert.equal(loaded[1].name, 'Dal Tadka');
   ctx.tableSelections = loaded;
   ctx.renderTable();
-  assert.match(ctx.tableMealButton({items:dishes.map(d => ({n:d[0]})),key:'ignored'}), /On Table/);
+  assert.match(ctx.tableMealButton({items:dishes.map(d => ({n:d[0]})),key:'ignored'}), /Add to Table/);
+  assert.equal(ctx.tableRows(ctx.tableDay()).earlier.length,2,'legacy entries with unknown time appear in Earlier');
 });
 
 test('Table persists valid four- and five-dish meals without requiring six recipes', () => {
@@ -95,8 +96,9 @@ test('Table persists valid four- and five-dish meals without requiring six recip
   ctx.renderTable();
   assert.match(target.innerHTML,/Everyday · 4-dish meal/);
   assert.match(target.innerHTML,/Punjabi · 5-dish meal/);
-  assert.equal(ctx.tableHasMeal(four),true);
-  assert.equal(ctx.tableHasMeal(five),true);
+  assert.equal(ctx.tableHasMeal(four),false);
+  assert.equal(ctx.tableHasMeal(five),false);
+  assert.equal(ctx.tableRows(ctx.tableDay()).earlier.length,2);
 });
 
 test('local session boundaries, date rollover and distinct cooking occurrences',()=>{
@@ -131,4 +133,37 @@ test('whole meal confirmations, repeat and migration',()=>{
   const old=ctx.normalizeTableSelections([{kind:'dish',name:'Dal Tadka'}],new Date(2026,11,3,8))[0];
   assert.equal(old.addedAt,null);
   assert.equal(ctx.normalizeTableSelections([old],new Date(2026,11,4,8))[0].plannedDate,'2026-12-03');
+});
+
+test('2.5 hour threshold, newest first and midnight use actual local addition date',()=>{
+  const {ctx}=setup(),now=new Date(2026,11,3,15,0),day=ctx.tableDay(now);
+  const make=(name,date)=>ctx.tableNew({kind:'dish',name},date);
+  const recent=make('Dal Tadka',new Date(2026,11,3,14,59)),boundary=make('Jeera Rice',new Date(2026,11,3,12,30)),justInside=make('Aloo Jeera',new Date(2026,11,3,12,30,1)),yesterday=make('Gulab Jamun',new Date(2026,11,2,23,59));
+  ctx.tableSelections=[boundary,yesterday,justInside,recent];
+  assert.deepEqual(Array.from(ctx.tableRows(day,now).current,e=>e.item.name),['Dal Tadka','Aloo Jeera']);
+  assert.deepEqual(Array.from(ctx.tableRows(day,now).earlier,e=>e.item.name),['Jeera Rice']);
+  assert.equal(ctx.tableRows('2026-12-02',now).earlier[0].item.name,'Gulab Jamun');
+  assert.equal(ctx.tableRows('2026-12-04',new Date(2026,11,4,0)).current.length,0);
+  assert.equal(ctx.tableRows(day,new Date(2026,11,4,0)).earlier.length,3);
+  assert.equal(ctx.tableStatus(boundary,0,now),'unconfirmed');
+});
+test('minimal current cards open full recipe; only Earlier has cooking radios',()=>{
+  const {ctx,target}=setup(),now=new Date();
+  const recent=ctx.tableNew({kind:'dish',name:'Dal Tadka'},now);
+  const earlier=ctx.normalizeTableSelections([{kind:'dish',name:'Jeera Rice'}],now)[0];
+  ctx.tableSelections=[earlier,recent];ctx.renderTable();
+  const markup=target.innerHTML,parts=markup.split("data-table-group='earlier'");
+  assert.equal(parts.length,2);
+  assert.match(parts[0],/data-table-group='current'/);
+  assert.match(parts[0],/class='table-preview dish-opener' data-open-dish='0'/);
+  assert.doesNotMatch(parts[0],/data-table-choice|Individual dish|Planned date|table-progress|table-move/);
+  assert.match(parts[1],/type='radio'/);
+  assert.match(parts[1],/Cooked/);assert.match(parts[1],/Not cooked/);
+  assert.doesNotMatch(markup,/Time unknown|ingredients still missing|Confirm cooking|Optional reason/);
+  assert.equal(ctx.handleTableChoice({checked:true,dataset:{tableChoice:'1:0:cooked'}}),false);
+  assert.equal(ctx.handleTableChoice({checked:true,dataset:{tableChoice:'0:0:cooked'}}),true);
+  assert.equal(ctx.tableSelections[0].outcomes[0].status,'cooked');
+  assert.equal(ctx.tableSelections[1].outcomes[0],undefined);
+  ctx.handleTableAction({dataset:{tableDay:'tomorrow'}});
+  assert.doesNotMatch(target.innerHTML,/table-selection|table-group|table-empty/);
 });

@@ -72,6 +72,8 @@ globalThis.HatriTranslation = (() => {
     "Added to Table":"खाने की योजना में जोड़ा", "Removed from Table":"योजना से हटाया",
     "Everything you've chosen to cook, in one place.":"जो व्यंजन बनाना चाहते हैं, वे सब एक जगह।",
     // Daily Table and cooking history.
+    "Current":"अभी के व्यंजन",
+    "Earlier":"पहले के व्यंजन",
     "Breakfast":"नाश्ता",
     "Lunch":"दोपहर का खाना",
     "Evening snacks":"शाम का नाश्ता",
