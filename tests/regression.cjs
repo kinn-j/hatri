@@ -42,7 +42,11 @@ test.before(async () => {
         }
         data = await previousReleaseFiles.get(relative);
       } else data = await fs.readFile(filename);
-      res.writeHead(200, { 'Content-Type': mime[path.extname(filename)] || 'application/octet-stream' }).end(data);
+      // The staged smoke must get offline assets from the worker's cache.
+      res.writeHead(200, {
+        'Content-Type': mime[path.extname(filename)] || 'application/octet-stream',
+        ...(staged && {'Cache-Control':'no-store'}),
+      }).end(data);
     } catch { res.writeHead(404).end(); }
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -1512,17 +1516,37 @@ test('the published mobile build loads its stylesheet and local Firebase bundle 
       contentType:'text/css', body:':root { --hatri-font-stylesheet: loaded; }',
     }));
     const page = await context.newPage();
-    await page.goto(new URL(releasePrefix, url).href, {waitUntil:'domcontentloaded'});
-    await page.waitForFunction(() => window.MFREADY === true && navigator.serviceWorker.controller?.state === 'activated');
+    const failedScripts = [];
+    page.on('requestfailed', request => {
+      if (request.resourceType() === 'script') failedScripts.push(`${request.url()}: ${request.failure()?.errorText}`);
+    });
+    // The app's auth module creates this panel only after its static imports,
+    // including the staged Firebase SDK, have loaded and linked.
+    const accountPanel = page.locator('#rr-auth-panel');
+    const waitForRelease = previousDocument => page.waitForFunction(
+      previous => performance.timeOrigin !== previous && window.MFREADY === true &&
+        navigator.serviceWorker.controller?.state === 'activated',
+      previousDocument, {timeout:20_000, polling:100},
+    );
+
+    await page.goto(new URL(releasePrefix, url).href, {waitUntil:'load'});
+    await waitForRelease(null);
+    await accountPanel.waitFor({state:'attached', timeout:15_000});
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement)
       .getPropertyValue('--hatri-font-stylesheet').trim()), 'loaded', 'release policy permits the configured font stylesheet');
-    assert.equal(await page.evaluate(async () => typeof (await import('./firebase-sdk.js')).getAuth), 'function');
     await context.unroute('https://fonts.googleapis.com/css2?**');
     disconnectOrigin = true;
-    await page.reload({waitUntil:'domcontentloaded'});
-    await page.waitForFunction(() => window.MFREADY === true && navigator.serviceWorker.controller?.state === 'activated');
-    assert.equal(await page.evaluate(async () => typeof (await import('./firebase-sdk.js')).getAuth), 'function',
-      'the installed release also serves the bundled module offline');
+    for (let reload = 1; reload <= 2; reload++) {
+      const previousDocument = await page.evaluate(() => performance.timeOrigin);
+      failedScripts.length = 0;
+      try {
+        await page.reload({waitUntil:'commit', timeout:20_000});
+        await waitForRelease(previousDocument);
+        await accountPanel.waitFor({state:'attached', timeout:15_000});
+      } catch (error) {
+        throw new Error(`Staged offline reload ${reload}/2 failed: ${error.message}; failed scripts: ${failedScripts.join('; ') || 'none reported'}`, {cause:error});
+      }
+    }
     await page.locator('#rq').fill('gajar halwa');
     assert.equal(await page.locator('#results details.tile[data-recipe="Gajar%20Halwa"]').count(), 1);
   } finally { await context.close(); }
