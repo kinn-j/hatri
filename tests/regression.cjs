@@ -656,7 +656,12 @@ test('Add to Table selects recipes without changing the cart, persists, and can 
     await page.locator('#rq').fill('aloo jeera');
     const tile = page.locator('#results details.tile').first();
     assert.ok(await tile.count(), 'an individual recipe is visible');
-    const selectedName = await tile.locator('.tx b').innerText();
+    // innerText can include layout-dependent trailing newlines in WebKit.
+    // Verify the stable recipe identity as well as the normalized visible title.
+    const selectedIndex = Number(await tile.locator('summary[data-open-dish]').getAttribute('data-open-dish'));
+    assert.ok(Number.isInteger(selectedIndex) && selectedIndex >= 0);
+    const selectedName = (await tile.locator('.dish-title-text').textContent()).trim();
+    assert.ok(selectedName.length > 0);
     await tile.locator('summary .table-add').click();
     assert.equal(await page.locator('#dtray').evaluate(dialog => dialog.open), false, 'the Table action must not open recipe details');
     assert.equal(await tile.evaluate(details => details.open), false, 'the Table action must not expand its tile');
@@ -665,7 +670,15 @@ test('Add to Table selects recipes without changing the cart, persists, and can 
     assert.deepEqual(await page.evaluate(() => ({cart:cart,cartMeals:cartMeals})), {cart:{},cartMeals:[]}, 'Table does not modify shopping list');
     await page.locator('.tabbar [data-view="table"]').click();
     assert.equal(await page.locator('[data-vs="table"]').isVisible(), true);
-    assert.ok((await page.locator('#table-list').innerText()).includes(selectedName));
+    const preview = page.locator('#table-list .table-preview');
+    assert.equal(Number(await preview.getAttribute('data-open-dish')), selectedIndex, 'Table must link to the same recipe');
+    assert.equal((await preview.locator('strong').textContent()).trim(), selectedName, 'Table title matches the selected recipe');
+    await preview.locator('strong').click();
+    assert.equal(await page.locator('#dtray').evaluate(dialog=>dialog.open),true,'tapping the name opens the normal recipe tray');
+    assert.equal(await page.evaluate(() => MEALS.indexOf(openDish)), selectedIndex, 'the full tray opens the exact selected recipe');
+    assert.equal((await page.locator('#dtray h2').textContent()).trim(), selectedName, 'recipe title matches without browser layout whitespace');
+    await page.locator('#dish-detail-close').click();
+    assert.equal(await page.locator('#dtray').evaluate(dialog=>dialog.open),false);
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(() => window.MFREADY === true);
     await page.locator('.tabbar [data-view="table"]').click();
@@ -697,7 +710,7 @@ test('a six-dish meal is one saved Table selection and individual recipes stay i
     await page.locator('#table-list [data-table-remove="0"]').click();
     assert.equal(await page.locator('#table-list .table-selection').count(), 1);
     assert.equal(await page.locator('#table-list .table-meal').count(), 0);
-    assert.match(await page.locator('#table-list').innerText(), /Individual dish/i);
+    assert.equal(await page.locator('#table-list .table-preview').count(),1,'individual dish remains after removing the meal');
     assert.deepEqual(await page.evaluate(() => ({cart:cart,cartMeals:cartMeals})), {cart:{},cartMeals:[]});
   } finally { await context.close(); }
 });
@@ -2528,3 +2541,31 @@ test('activity writes are opt-in, scoped to the signed-in account and omit searc
   }
 });
 
+
+test('minimal Table separates Earlier, confirms only earlier dishes, and leaves Tomorrow blank', async () => {
+  const {page,context}=await open({width:390,height:844},{serviceWorkers:'block'});
+  try {
+    await page.evaluate(()=>{
+      const now=new Date(),old=normalizeTableSelections([{kind:'dish',name:'Jeera Rice'}],now)[0];
+      const previous=tableNew({kind:'dish',name:'Gajar Halwa'},new Date(now.getFullYear(),now.getMonth(),now.getDate()-1,12));
+      tableSelections=[old,previous,tableNew({kind:'dish',name:'Aloo Jeera'},now)];save();renderTable();
+    });
+    await page.locator('.tabbar [data-view="table"]').click();
+    const current=page.locator('[data-table-group="current"]'),earlier=page.locator('[data-table-group="earlier"]');
+    assert.equal(await current.locator('.table-preview').count(),1);
+    assert.equal(await current.locator('input[type="radio"]').count(),0);
+    assert.equal(await earlier.locator('input[type="radio"]').count(),2);
+    assert.equal(await page.locator('#table-list .table-progress,#table-list .table-date-row,#table-list .table-move').count(),0);
+    await earlier.locator('input[data-table-choice$=":cooked"]').check();
+    assert.equal(await page.evaluate(()=>tableSelections[0].outcomes[0].status),'cooked');
+    await earlier.locator('input[data-table-choice$=":skipped"]').check();
+    assert.equal(await page.evaluate(()=>tableSelections[0].outcomes[0].status),'skipped');
+    await page.locator('[data-table-day="yesterday"]').click();
+    assert.match(await page.locator('#table-list').innerText(),/Gajar Halwa/);
+    assert.equal(await page.locator('#table-list .table-selection').count(),1);
+    await page.locator('[data-table-day="tomorrow"]').click();
+    assert.equal(await page.locator('#table-list .table-selection').count(),0);
+    await page.locator('[data-table-day="today"]').click();
+    assert.equal(await page.locator('#table-list .table-selection').count(),2);
+  } finally {await context.close()}
+});
