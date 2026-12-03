@@ -1,0 +1,39 @@
+name: PR82 photo recovery transfer
+on:
+  pull_request:
+    types: [synchronize, opened, reopened]
+    paths:
+      - '.github/workflows/pr82-photo-recovery.yml'
+permissions:
+  contents: read
+jobs:
+  photo-recovery:
+    if: github.event.pull_request.number == 82
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Export corrected WebP assets
+        shell: bash
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          python3 - <<'PY'
+          import base64, hashlib, pathlib, subprocess, tempfile
+          names = ['chane-ka-saag', 'chaulai-ka-saag', 'haryanvi-methi-gajar', 'kachnar-ki-sabzi', 'kashmiri-hedar-yakhni', 'rajasthani-pithod-ki-sabzi', 'semal-ki-sabzi', 'singhare-ki-sabzi']
+          with tempfile.TemporaryDirectory() as directory:
+              for name in names:
+                  source = pathlib.Path('images') / (name + '.webp')
+                  dest = pathlib.Path(directory) / source.name
+                  subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(source), '-vf', "scale='if(gte(iw,ih),round(iw*360/ih),360)':'if(gte(iw,ih),360,round(ih*360/iw))':flags=lanczos", '-frames:v', '1', '-c:v', 'libwebp', '-quality', '88', str(dest)], check=True)
+                  raw = dest.read_bytes()
+                  encoded = base64.b64encode(raw).decode()
+                  print('HATRI_PHOTO_BEGIN', source.as_posix(), hashlib.sha256(raw).hexdigest(), len(raw), flush=True)
+                  for i in range(0, len(encoded), 2000):
+                      print('HATRI_PHOTO_CHUNK', name, i//2000, encoded[i:i+2000], flush=True)
+                  print('HATRI_PHOTO_END', name, flush=True)
+          PY
