@@ -929,3 +929,20 @@ test('meal shuffle preserves entire sets and stays stable until another roll', (
   assert.notEqual(c.shuffledMeals(meals)[0].key,shuffled[0].key);
   assert.deepEqual(Array.from(c.shuffledMeals([])),[]);
 });
+
+test('homepage pantry search matches every visible category and preserves ingredient identity', () => {
+  const c=fn('function pantrySearchItems(', 'function renderPantrySlides(', {
+    searchText: name => (name+' '+({Potato:'आलू', 'Pearl Onion':'प्याज'}[name]||'')).toLowerCase()
+  });
+  const cats=[['Produce',[['potato','Potato'],['pearlonion','Pearl Onion']]],['Grains',[['basmatirice','Basmati Rice']]]];
+  const ids=q=>Array.from(c.pantrySearchItems(cats,q),item=>item[0]);
+  assert.deepEqual(ids('RICE'),['basmatirice']);
+  assert.deepEqual(ids(' pearl onion '),['pearlonion']);
+  assert.deepEqual(ids('आलू'),['potato']);
+  assert.deepEqual(ids('missing'),[]);
+  assert.deepEqual(ids(''),['potato','pearlonion','basmatirice']);
+  assert.match(src,/id="home-pantry-search"/);
+  assert.match(src,/data-clear-for="home-pantry-search"/);
+  assert.match(src,/\$\("home-pantry-search"\)\.addEventListener\("input",renderPantrySlides\)/);
+  assert.match(src,/query\?pantrySearchItems\(cats,query\)/);
+});
