@@ -1,16 +1,18 @@
 Dish,Region,Distinctive method or ingredient,Status,Reference
-Khambir,Ladakh,Thick leavened bread,needs full identity and recipe review,https://www.incredibleindia.gov.in/en/ladakh/leh/a-culinary-expedition-in-leh-ladakh
-Khura,Ladakh,Buckwheat pancake,needs full identity and recipe review,
-Tsochvor,Kashmir,Sesame topped ring bread,needs full identity and recipe review,https://www.sahapedia.org/baking-baraka
-Bakarkhani,Kashmir,Layered ghee-rich baked bread,needs full identity and recipe review,https://www.sahapedia.org/baking-baraka
-Katlam,Kashmir,Crisp layered baked bread; compare Bakarkhani before accepting,needs full identity and recipe review,https://www.sahapedia.org/baking-baraka
-Baramulla Namkeen Kulcha,Kashmir,Crumbly salted bakery bread unlike stuffed Amritsari kulcha,needs full identity and recipe review,https://www.sahapedia.org/baking-baraka
-Bhaturu,Himachal Pradesh,Fermented flatbread rather than Punjabi fried bhatura; compare Khambir,needs full identity and recipe review,https://link.springer.com/article/10.1186/s42779-024-00236-4
-Marchu,Himachal Pradesh,Deep-fried salted fermented flatbread; compare bhatura,needs full identity and recipe review,https://link.springer.com/article/10.1186/s42779-024-00236-4
-Chilra,Himachal Pradesh,Fermented cereal batter flatbread,needs full identity and recipe review,https://link.springer.com/article/10.1186/s42779-024-00236-4
-Patande,Himachal Pradesh,Thin rice flour pancakes,needs full identity and recipe review,https://link.springer.com/article/10.1186/s42779-024-00236-4
-Tiskori,Himachal Pradesh,Thick buckwheat chapati; compare Kuttu paratha,needs full identity and recipe review,https://link.springer.com/article/10.1186/s42779-024-00236-4
-Mangjangkori,Himachal Pradesh,Wheat bran chapati,needs full identity and recipe review,https://link.springer.com/article/10.1186/s42779-024-00236-4
-Lesu,Uttarakhand,Finger millet stuffed wheat bread; compare existing mandua breads,needs full identity and recipe review,
-Bedvin Roti,Himachal Pradesh,Stuffed local bread; compare existing dal paratha,needs full identity and recipe review,
-Aenkadu,Himachal Pradesh,Rice flour slurry preparation; check suitability for Bread category,needs full identity and recipe review,https://link.springer.com/article/10.1186/s42779-024-00236-4
+"Khambir","Ladakh","Thick sourdough bread; aliases Skyurchuk and Tagi Khambir","screened candidate","https://www.sciencedirect.com/science/article/abs/pii/S0308814620326868"
+"Tingmo","Ladakh","Layered steamed unfilled yeast bread; alias Timok","screened candidate","https://ladakh.info/a-culinary-journey-in-leh-ladakh/"
+"Kisir","Ladakh","Buckwheat crepe; compare existing buckwheat batters","needs method comparison","https://www.cntraveller.in/story/what-can-i-eat-in-ladakh-food/"
+"Tsochwor","Kashmir","Ring bread with sesame; aliases Tilvor and Tsochvor","screened candidate","https://www.sahapedia.org/kandurs-srinagar-breadmaking-kashmir-valley"
+"Bakarkhani","Kashmir","Layered baked ghee-rich bread; aliases Bakerkhani and Baqarkhani","screened candidate","https://www.sahapedia.org/baking-baraka"
+"Baramulla Namkeen Kulcha","Kashmir","Crumbly biscuit-like bakery bread; not Amritsari Kulcha; category review","needs category review","https://www.jkartsfoundation.in/post/kashmir-s-breads-and-bakeries"
+"Bhaturu","Himachal Pradesh","Fermented bread; compare fried forms with bhatura and Khambir","needs method comparison","https://pmc.ncbi.nlm.nih.gov/articles/PMC3646106/"
+"Marchu","Himachal Pradesh","Imprinted fried fermented bread; compare Bhaturu","needs method comparison","https://link.springer.com/article/10.1186/s42779-024-00236-4"
+"Chilra","Himachal Pradesh","Fermented cereal batter pancake; aliases Chilre and Iwar","needs method comparison","https://link.springer.com/article/10.1186/s42779-024-00236-4"
+"Patande","Himachal Pradesh","Thin rice flour pancake; compare existing cheela/dosa","needs method comparison","https://www.scitcentral.com/article.php?article=2213&article_title=CULTURAL+TOURISM+DEVELOPMENT+IN+HIMACHAL+PRADESH+EMPHASIZING+LOCAL+CUISINES+AND+THEIR+PROMOTION+-+A+REVIEW&journal=47"
+"Tiskori","Himachal Pradesh","Thick bran-based roti; resolve source grain inconsistencies and compare existing breads","needs source and method review","https://link.springer.com/article/10.1186/s42779-024-00236-4"
+"Mangjangkori","Himachal Pradesh","Bran-based roti; resolve source grain inconsistencies","needs source and method review","https://link.springer.com/article/10.1186/s42779-024-00236-4"
+"Lesu","Uttarakhand","Finger millet dough enclosed in wheat dough; unlike mixed-flour mandua roti","screened candidate","https://www.euttaranchal.com/culture/lesu.php"
+"Bedvin Roti","Himachal Pradesh","Leavened stuffed bread; compare Siddu and Dal Paratha","needs method comparison","https://www.researchgate.net/publication/377472580_Traditional_crop_diversity_and_indigenous_food_systems_of_Kullu_Valley_Himachal_Pradesh"
+"Awadhi Ulte Tawe ka Paratha","Uttar Pradesh","Rich mildly sweet layered bread made on inverted griddle; compare lachha and sheermal","needs method comparison","https://food.ndtv.com/food-drinks/ulte-tawe-ka-paratha-lucknow-s-nawabi-style-of-cooking-with-an-inverted-griddle-1750192"
+"Rumali Roti","North Indian","Paper-thin bread cooked over inverted griddle; alias Roomali","screened candidate","https://food.ndtv.com/food-drinks/ulte-tawe-ka-paratha-lucknow-s-nawabi-style-of-cooking-with-an-inverted-griddle-1750192"
+"Garhwali Roat","Uttarakhand","Thick festive sweet fried wheat bread; category review","needs category review","https://www.euttaranchal.com/culture/roat.php"
