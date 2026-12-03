@@ -672,6 +672,7 @@ body[data-v="table"] [data-vs="table"]{display:block}
     <span class="home-pantry-avatars" id="homePantryAvatars" aria-hidden="true"></span>
     <span class="home-pantry-add"><span aria-hidden="true">+ </span><span class="pantry-add-label">Add items</span><span class="pantry-done-label">Done</span></span>
   </summary>
+  <div class="input-search-clear home-pantry-search"><input type="search" id="home-pantry-search" placeholder="Search ingredients…" aria-label="Search ingredients" autocomplete="off" enterkeyhint="search"><button type="button" class="search-clear" data-clear-for="home-pantry-search" aria-label="Clear ingredient search">×</button></div>
   <div id="pantrySlides"></div>
 </details>
 <div class="sect"><h2>Plan tonight’s meal</h2><p class="sub">Start with the pantry on the left, then set your occasion and time.</p></div>
@@ -5295,6 +5296,13 @@ function pantrySortItems(group,items){
   });
 }
 CATS.forEach(function(group){pantrySortItems(group[0],group[1])});
+function pantrySearchItems(cats,query){
+  var tokens=query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return cats.flatMap(function(c){return c[1]}).filter(function(item){
+    var label=searchText(item[1])+" "+item[0].toLowerCase();
+    return tokens.every(function(token){return label.includes(token)});
+  });
+}
 function renderPantrySlides(){
   var el=$("pantrySlides");if(!el||!MFREADY)return;
   var cats=CATS.filter(function(c){return nonveg||!c[3]}).map(function(c){return [c[0],c[1].filter(function(x){return nonveg||NV.indexOf(x[0])<0})]}).filter(function(c){return c[1].length});
@@ -5305,8 +5313,10 @@ function renderPantrySlides(){
   var subgroups=(PANTRY_SUBCATEGORIES[c[0]]||[]).filter(function(name){return nonveg||name!=="Eggs"});
   if(pantrySub>=subgroups.length)pantrySub=0;
   var chosen=subgroups[pantrySub];
-  var visibleItems=chosen?c[1].filter(function(x){return pantrySubcategory(c[0],x[0])===chosen}):c[1];
-  var layout=JSON.stringify([cats.map(function(group){return group[0]}),pantryTab,pantrySub,visibleItems.map(function(x){return x[0]})]);
+  var query=$("home-pantry-search").value.trim().toLowerCase();
+  if(/\p{Script=Devanagari}/u.test(query))warmHindiSearch(query,Object.values(NAME),renderPantrySlides);
+  var visibleItems=query?pantrySearchItems(cats,query):chosen?c[1].filter(function(x){return pantrySubcategory(c[0],x[0])===chosen}):c[1];
+  var layout=JSON.stringify([cats.map(function(group){return group[0]}),pantryTab,pantrySub,query,visibleItems.map(function(x){return x[0]})]);
   var selectedCount=String(visibleItems.filter(function(x){return !!have[x[0]]}).length);
   // Keep the loaded images and scroll position when the visible ingredients are the same.
   if(oldGrid&&el.dataset.pantryLayout===layout){
@@ -5324,21 +5334,21 @@ function renderPantrySlides(){
   var tb=document.createElement("div");tb.className="ftabs pantry-tabs";
   var groupIcons={"Vegetables & Fruits":"🥬","Atta, Rice & Dal":"🌾","Oil, Ghee & Masala":"🧂","Dairy & Bread":"🥛","Dry Fruits & Cereals":"🥜","Sauces & Spreads":"🥫","Bakery & Snacks":"🍪","Drinks & Specialty":"☕","Meat & Fish":"🍗"};
   tb.innerHTML=cats.map(function(c,i){
-    var on=i===pantryTab;
+    var on=!query&&i===pantryTab;
     return "<button type='button' class='ft"+(on?" on":"")+"' data-pantry-cat='"+i+"' aria-pressed='"+on+"'><span class='fi'>"+(groupIcons[c[0]]||"🧺")+"</span><span class='fl'>"+pantryGroupLabel(c[0])+"</span></button>";
   }).join("");
   tr.appendChild(tb);
   var pn=document.createElement("div");pn.className="fpanel pantry-panel";
-  var changedGroup=el.dataset.pantryGroup!==c[0];
-  var subtabs=subgroups.length?"<div class='pantry-subtabs' role='tablist' aria-label='Ingredient types'>"+subgroups.map(function(name,i){return "<button type='button' role='tab' class='"+(i===pantrySub?"on":"")+"' data-pantry-sub='"+i+"' aria-selected='"+(i===pantrySub)+"'>"+name+"</button>"}).join("")+"</div>":"";
-  pn.innerHTML=subtabs+"<div class='fph'><h3><span>"+pantryGroupLabel(c[0])+"</span> (<span class='pantry-count'>"+selectedCount+"</span>)</h3><div class='pantry-head-actions'><div class='pantry-bulk' role='group' aria-label='Select pantry items'><button type='button' data-pantry-bulk='all'>Select all</button><button type='button' data-pantry-bulk='none'>Clear all</button></div></div></div>";
+  var changedGroup=el.dataset.pantryGroup!==(query?"search:"+query:c[0]);
+  var subtabs=!query&&subgroups.length?"<div class='pantry-subtabs' role='tablist' aria-label='Ingredient types'>"+subgroups.map(function(name,i){return "<button type='button' role='tab' class='"+(i===pantrySub?"on":"")+"' data-pantry-sub='"+i+"' aria-selected='"+(i===pantrySub)+"'>"+name+"</button>"}).join("")+"</div>":"";
+  pn.innerHTML=subtabs+"<div class='fph'><h3><span>"+(query?"Search results":pantryGroupLabel(c[0]))+"</span> (<span class='pantry-count'>"+selectedCount+"</span>)</h3><div class='pantry-head-actions'><div class='pantry-bulk' role='group' aria-label='Select pantry items'><button type='button' data-pantry-bulk='all'>Select all</button><button type='button' data-pantry-bulk='none'>Clear all</button></div></div></div>";
   var g=document.createElement("div");g.className="fgrid pantry-grid";
-  g.innerHTML=visibleItems.map(function(x){return ingredientTileHTML(x[0],NAME[x[0]]||x[1],!!have[x[0]])}).join("");
+  g.innerHTML=visibleItems.length?visibleItems.map(function(x){return ingredientTileHTML(x[0],NAME[x[0]]||x[1],!!have[x[0]])}).join(""):"<p class='empty pantry-search-empty'>No match. Try another name.</p>";
   pn.appendChild(g);tr.appendChild(pn);
   var next=document.createDocumentFragment();
   next.appendChild(tr);
   syncRenderedChildren(el,next);
-  el.dataset.pantryGroup=c[0];
+  el.dataset.pantryGroup=query?"search:"+query:c[0];
   el.dataset.pantryLayout=layout;
   if(changedGroup)el.querySelector(".pantry-grid").scrollLeft=0;
 }
@@ -5356,8 +5366,9 @@ function renderHomePantry(){
   avatars.querySelectorAll("img").forEach(function(img){img.addEventListener("error",function(){img.remove()},{once:true})});
 }
 var pantryTab=0,pantrySub=0;
+$("home-pantry-search").addEventListener("input",renderPantrySlides);
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-pantry-bulk]");if(!b)return;var ids=Array.from(document.querySelectorAll("#pantrySlides .pantry-grid [data-i]"),function(tile){return tile.getAttribute("data-i")});if(!ids.length)return;var allItems=b.getAttribute("data-pantry-bulk")==="all";ids.forEach(function(id){if(allItems){have[id]=1;delete cart[id]}else if(!isDefaultStaple(id))delete have[id]});save();all();e.preventDefault();e.stopPropagation()},true);
-document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-pantry-cat]");if(!b)return;var next=+b.getAttribute("data-pantry-cat")||0;if(next!==pantryTab){pantryTab=next;pantrySub=0}renderPantrySlides();e.preventDefault();e.stopPropagation()},true);
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-pantry-cat]");if(!b)return;$("home-pantry-search").value="";var next=+b.getAttribute("data-pantry-cat")||0;if(next!==pantryTab){pantryTab=next;pantrySub=0}renderPantrySlides();e.preventDefault();e.stopPropagation()},true);
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-pantry-sub]");if(!b)return;pantrySub=+b.getAttribute("data-pantry-sub")||0;renderPantrySlides();e.preventDefault();e.stopPropagation()},true);
 var _allWithPantry=all;all=function(){var r=_allWithPantry.apply(this,arguments);try{renderPantrySlides();renderHomePantry()}catch(e){}return r};
 // Keep badges and other features that read the recipe flag consistent with Veg Mode.
@@ -5950,6 +5961,9 @@ main#planner [data-vs="recipes"],.topbar,#slides,#pantrySlides,#pantrySlides .sl
 body[data-v="recipes"]:not(.searching):not(.collection-open):not(.sh-pantry,.sh-plan,.sh-order)>.home-pantry-explorer{display:block}
 .home-pantry-explorer>summary{list-style:none;cursor:pointer}
 .home-pantry-explorer>summary::-webkit-details-marker{display:none}
+.home-pantry-search{margin-top:10px}
+.home-pantry-search>input{font-size:16px;min-height:44px}
+.pantry-search-empty{grid-column:1/-1}
 .home-pantry-explorer[open] #pantrySlides{padding:10px 0 14px}
 .home-pantry-explorer[open] #pantrySlides .pantry-tray{border:1px solid var(--line);border-radius:18px;overflow:hidden}
 .home-pantry-explorer .pantry-done-label{display:none}

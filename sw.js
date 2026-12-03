@@ -1,5 +1,5 @@
 /* Hatri website shell. Increase cache version when shipping changes. */
-const CACHE = 'hatri-v106-minimal-table';
+const CACHE = 'hatri-v108-verified-offline-shell';
 const MEAL_PREVIEW = './images/meal-previews.webp?v=acabad01e62a';
 // Recipe photos retain their versioned URLs across app-shell releases.
 const PHOTO_CACHE = 'hatri-recipe-photos';
@@ -50,14 +50,32 @@ const SHELL = ['./', './index.html', './preferences.js', './auth.js', './recipe-
 // New versions arrive through an atomic service-worker installation.
 const SHELL_ASSETS = new Set(SHELL.filter(path => /\.(?:js|webmanifest)$/.test(path))
   .map(path => new URL(path,scope).href));
+// Match the installed release by canonical URL, not a browser's reload or
+// module request metadata. Rebuild textual responses from cached bytes so
+// WebKit never has to stream an old network-backed response while disconnected.
+async function cachedShellResponse(url) {
+  const cache = await caches.open(CACHE);
+  const saved = await cache.match(url, {ignoreVary:true});
+  if (!saved || !saved.ok) return undefined;
+  const bytes = await saved.arrayBuffer();
+  if (!bytes.byteLength) return undefined;
+  const headers = new Headers(saved.headers);
+  // CacheStorage exposes decoded body bytes; old transfer headers no longer apply.
+  for (const name of ['content-encoding','content-length','transfer-encoding']) headers.delete(name);
+  return new Response(bytes, {status:saved.status,statusText:saved.statusText,headers});
+}
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     // Bypass the browser HTTP cache when installing a new version so one shell
     // never combines newly deployed HTML with stale local scripts.
     await cache.addAll(SHELL.map(path => new Request(new URL(path,scope), {cache:'reload'})));
-    for (const path of ['./index.html','./preferences.js','./translation.js']) {
-      if (!await cache.match(new URL(path,scope).href)) throw Error('Incomplete Hatri offline shell: ' + path);
+    for (const path of SHELL) {
+      const url = new URL(path,scope).href;
+      const saved = await cache.match(url, {ignoreVary:true});
+      if (!saved || !saved.ok) throw Error('Incomplete Hatri offline shell: ' + path);
+      if ((path === './' || path === './index.html' || SHELL_ASSETS.has(url)) &&
+          !(await saved.arrayBuffer()).byteLength) throw Error('Empty Hatri offline shell: ' + path);
     }
     await self.skipWaiting();
   })());
@@ -129,17 +147,15 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       // Use the HTML installed alongside the scripts. A network-first HTML
       // update could otherwise mix two app versions inside one offline cache.
-      const saved = await caches.open(CACHE).then(cache => cache.match(shellURL.href)).catch(() => undefined);
+      const saved = await cachedShellResponse(shellURL.href).catch(() => undefined);
       return saved || fetch(req);
     })());
     return;
   }
   if(SHELL_ASSETS.has(url.href)) {
     event.respondWith((async () => {
-      let cache;
       try {
-        cache = await caches.open(CACHE);
-        const saved = await cache.match(req);
+        const saved = await cachedShellResponse(url.href);
         if(saved) return saved;
       } catch { /* Continue online when cache storage is unavailable. */ }
       const response = await fetch(req);
