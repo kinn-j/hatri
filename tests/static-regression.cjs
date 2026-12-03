@@ -973,3 +973,29 @@ test('dish shuffle keeps its order when pantry changes rerank the same eligible 
   assert.ok(result.every(dish=>reranked.includes(dish)),'cards use freshly computed pantry availability');
   assert.deepEqual(Array.from(c.shuffledSuggestions(reranked.slice(1)),dish=>dish.n).sort(),['A','B']);
 });
+
+
+test('review-only candidates cannot pass recipe promotion validation', () => {
+  const {checkBatch}=require('../scripts/check-recipe-promotion.cjs');
+  const rows=[{name:'Garhwali Chainsoo'}];
+  const release={titles:new Set(),dishes:new Set(),recipes:new Set(),photos:{},photoExists:()=>false};
+  const failures=checkBatch(rows,{},release);
+  assert.equal(failures.length,1);
+  assert.match(failures[0],/missing from recipe corpus/);
+  assert.match(failures[0],/missing from Excel dish tab/);
+  assert.match(failures[0],/missing from Excel Recipes tab/);
+  assert.match(failures[0],/missing mapped live photo/);
+  const complete={titles:new Set(['Garhwali Chainsoo']),dishes:new Set(['Garhwali Chainsoo']),recipes:new Set(['Garhwali Chainsoo']),photos:{'garhwali-chainsoo':'garhwali-chainsoo.webp'},photoExists:()=>true};
+  assert.deepEqual(checkBatch(rows,{},complete),[]);
+  assert.match(checkBatch(rows.concat(rows),{},complete)[0],/repeated candidate/);
+  const aliases=[{name:'Chainsu'}];
+  assert.match(checkBatch(aliases,{'Chainsu':{canonicalName:'Garhwali Chainsoo'}},complete)[0],/explicit reason/);
+  assert.deepEqual(checkBatch(aliases,{'Chainsu':{canonicalName:'Garhwali Chainsoo',reason:'Reviewed spelling alias of same dish'}},complete),[]);
+  assert.match(checkBatch(rows,{}, {...complete,photoExists:()=>false})[0],/missing mapped live photo/);
+});
+
+test('changed recipe batches must be promoted before release', () => {
+  const base=process.env.HATRI_BASE_REF;
+  if(!base || /^0+$/.test(base))return;
+  execFileSync(process.execPath,[path.resolve(__dirname,'../scripts/check-recipe-promotion.cjs'),'--base',base],{cwd:path.resolve(__dirname,'..'),stdio:'inherit'});
+});
