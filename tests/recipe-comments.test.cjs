@@ -97,8 +97,16 @@ test('new script participates in versioned offline shell',()=>{
   const modules=[...read('index.html').matchAll(/<script\b[^>]*\bsrc="\.\/([a-z-]+\.js)"/g)]
     .map(match=>match[1]);
   assert.ok(modules.includes('recipe-comments.js'),'GitHub Pages stage includes type=module comments');
+  // The closed account bundle no longer exports a separate SDK shim. Check
+  // actual named imports and the real bundle entry; esbuild validates the
+  // imports against the pinned Firebase SDK when npm run build runs.
+  const imports=[...read('recipe-comments.js').matchAll(/import\s*\{([^}]+)\}\s*from\s*'https:\/\/www\.gstatic\.com\/firebasejs\/[^']+\/firebase-(?:auth|firestore)\.js'/g)]
+    .flatMap(match=>match[1].split(',').map(name=>name.trim()));
   for(const symbol of ['addDoc','deleteDoc','updateDoc','getCountFromServer','signInAnonymously'])
-    assert.ok(build.includes(symbol),'production Firebase bundle exports '+symbol);
+    assert.ok(imports.includes(symbol),'comments imports Firebase API '+symbol);
+  assert.ok(build.includes("import './recipe-comments.js';"),'comments are compiled into the account entry');
+  assert.match(build,/bundle:true,splitting:false/);
+  assert.match(build,/outputs\[0\]\.imports\.length/);
 });
 
 test('comment controls keep likes compact and prevent iOS focus and double-tap zoom',()=>{
@@ -116,4 +124,11 @@ test('reply listener includes newest posts and retries failed loads without incr
   assert.match(code,/error\.code==='permission-denied'\?'replyPermission':'replyError'/);
   assert.match(code,/error\.code==='permission-denied'\?'replyPostPermission':'actionError'/);
   assert.match(code,/state\.edits\.delete\(key\);showNotice\(state,'saved'\);state\.render\(\)/);
+});
+
+test('Google popup resolver is supplied only by explicit sign-in, never guest boot',()=>{
+  const code=read('auth.js');
+  assert.match(code,/auth = initializeAuth\(app, \{persistence: browserLocalPersistence\}\);/);
+  assert.doesNotMatch(code,/\bgetAuth\(app\)|popupRedirectResolver\s*:/);
+  assert.match(code,/if \(action === 'google'\) \{\s*await signInWithPopup\(auth, new GoogleAuthProvider\(\), browserPopupRedirectResolver\);/);
 });

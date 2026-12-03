@@ -894,6 +894,7 @@ body[data-v="table"] [data-vs="table"]{display:block}
 <script src="./no-cook-recipes.js"></script>
 <script src="./indian-flatbreads.js"></script>
 <script src="./cafe-recipes.js"></script>
+<script src="./north-india-recipes.js"></script>
 <script src="./rajasthani-recipes.js"></script>
 <script src="./seasonal-recipes.js"></script>
 <script src="./winter-recipes.js"></script>
@@ -907,6 +908,7 @@ body[data-v="table"] [data-vs="table"]{display:block}
 <script src="./no-cook-hindi.js"></script>
 <script src="./indian-flatbreads-hindi.js"></script>
 <script src="./cafe-recipes-hindi.js"></script>
+<script src="./north-india-hindi.js"></script>
 <script src="./translation.js"></script>
 <script src="./preferences.js"></script>
 <script>
@@ -2837,9 +2839,14 @@ var mealPhotoPreviews={
 "images/whole-wheat-pizza.webp": 1078,
 "images/zunka-bhakar.webp": 1079
 };
+var northIndiaMealPreviewColumns=8,northIndiaMealPreviewRows=4;
+var northIndiaMealPreviewAsset="./images/meal-previews-north-india.webp?v=e34b7697a905";
+var northIndiaMealPhotoPreviews={"images/bakarkhani.webp":0,"images/bhatt-ka-jaula.webp":1,"images/chane-ka-saag.webp":2,"images/chaulai-ka-saag.webp":3,"images/garhwali-chainsoo.webp":4,"images/garhwali-phaanu.webp":5,"images/gucchi-pulao.webp":6,"images/haryanvi-methi-gajar.webp":7,"images/himachali-bhey.webp":8,"images/himachali-sepu-vadi.webp":9,"images/kachnar-ki-sabzi.webp":10,"images/kangri-chana-khatta.webp":11,"images/kashmiri-al-yakhni.webp":12,"images/kashmiri-chok-wangun.webp":13,"images/kashmiri-hedar-yakhni.webp":14,"images/kashmiri-lyodur-tschaman.webp":15,"images/kashmiri-monji-rogan-josh.webp":16,"images/kashmiri-nadru-palak.webp":17,"images/kashmiri-rajma-gogji.webp":18,"images/khambir.webp":19,"images/kumaoni-bhatt-ke-dubke.webp":20,"images/lesu.webp":21,"images/rajasthani-pithod-ki-sabzi.webp":22,"images/rumali-roti.webp":23,"images/semal-ki-sabzi.webp":24,"images/singhare-ki-sabzi.webp":25,"images/taher.webp":26,"images/tingmo.webp":27,"images/tsochwor.webp":28};
 var bundledPhotos={},uploadedPhotos={},IMG={},UPL=false,db=null,assets=null,upSlug=null;
 // Advance the photo revision with the service worker when replacing bundled images.
-function photoSrc(id){return id.indexOf("images/")===0?id+"?v=38":"/_blob/"+id}
+// Revisions for replaced photo files; keep unrelated photo cache entries reusable.
+var dishPhotoRevisions={"images/chane-ka-saag.webp":39,"images/chaulai-ka-saag.webp":39,"images/haryanvi-methi-gajar.webp":39,"images/kachnar-ki-sabzi.webp":39,"images/kashmiri-hedar-yakhni.webp":39,"images/rajasthani-pithod-ki-sabzi.webp":39,"images/semal-ki-sabzi.webp":39,"images/singhare-ki-sabzi.webp":39};
+function photoSrc(id){return id.indexOf("images/")===0?id+"?v="+(dishPhotoRevisions[id]||38):"/_blob/"+id}
 function recipeImage(id,eager){return "<img class='recipe-photo' alt='' "+(eager?"":"loading='lazy' fetchpriority='low' ")+"decoding='async' src='"+escapeHTML(photoSrc(id))+"'>"}
 // Most bundled photos use the recipe slug. Resolve aliases on the first render too.
 var photoAliases={
@@ -2962,6 +2969,10 @@ function recipeList(tag,items){
 // Match measured ingredient names to the pantry's canonical IDs, including
 // optional ingredients and staples omitted from a dish's suggestion score.
 function recipeIngredientIds(line,preferredIds){
+  if(typeof NORTH_INDIA_INGREDIENT_ROWS!=="undefined"){
+    var exactId=NORTH_INDIA_INGREDIENT_ROWS.get((preferredIds||[]).join("|")+"\n"+line);
+    if(exactId)return [exactId];
+  }
   function clean(value){
     return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()
       .split(" ").map(function(word){
@@ -3102,6 +3113,7 @@ function recipeIngredientIds(line,preferredIds){
 // and lime juice"). Split that sentence for display, but keep descriptive
 // commas such as "cabbage, sliced" attached to their ingredient.
 function splitRecipeIngredientLine(line,preferredIds){
+  if(typeof NORTH_INDIA_INGREDIENT_ROWS!=="undefined"&&NORTH_INDIA_INGREDIENT_ROWS.has((preferredIds||[]).join("|")+"\n"+line))return [line];
   // Parenthetical explanations are one ingredient, even when they contain
   // comma-separated names (e.g. dried panchkuta with ker, sangri and kumatiya).
   var protectedLine=String(line).replace(/\([^)]*\)/g,function(section){return section.replace(/,/g,"\uE000")});
@@ -3533,16 +3545,21 @@ function buildMeals(){
   return best;
 }
 // Clip one tile from the shared preview behind the full-size photo.
-function mealPreview(index){
-  if(index===undefined)return "";
-  var x=index%mealPreviewColumns*mealPreviewSize,y=Math.floor(index/mealPreviewColumns)*mealPreviewSize;
+function mealPreviewInfo(path){
+  if(Object.hasOwn(northIndiaMealPhotoPreviews,path))return {index:northIndiaMealPhotoPreviews[path],columns:northIndiaMealPreviewColumns,rows:northIndiaMealPreviewRows,asset:northIndiaMealPreviewAsset};
+  if(Object.hasOwn(mealPhotoPreviews,path))return {index:mealPhotoPreviews[path],columns:mealPreviewColumns,rows:mealPreviewRows,asset:mealPreviewAsset};
+  return null;
+}
+function mealPreview(info){
+  if(!info)return "";
+  var x=info.index%info.columns*mealPreviewSize,y=Math.floor(info.index/info.columns)*mealPreviewSize;
   return "<svg class='meal-preview' aria-hidden='true' viewBox='"+x+" "+y+" "+mealPreviewSize+" "+mealPreviewSize+"' preserveAspectRatio='xMidYMid slice'>"+
-    "<image href='"+mealPreviewAsset+"' width='"+(mealPreviewColumns*mealPreviewSize)+"' height='"+(mealPreviewRows*mealPreviewSize)+"'></image></svg>";
+    "<image href='"+info.asset+"' width='"+(info.columns*mealPreviewSize)+"' height='"+(info.rows*mealPreviewSize)+"'></image></svg>";
 }
 function mealTileHTML(c){
   var items=c.items,n=items.length;
   var ims=items.map(function(m){
-    var key=pslug(m.n),im=IMG[key],preview=mealPreview(mealPhotoPreviews[bundledPhotoPath(key)]);
+    var key=pslug(m.n),im=IMG[key],preview=mealPreview(mealPreviewInfo(bundledPhotoPath(key)));
     var g=CCOL[m.cu]||CCOL.Everyday;
     var background="linear-gradient(135deg,"+g[0]+","+g[1]+")";
     var fallback="<i class='meal-preview-fallback' aria-hidden='true'>"+emo(m.n)+"</i>";
@@ -4396,7 +4413,7 @@ try{var standalone=(window.navigator&&navigator.standalone)||(window.matchMedia&
  if(standalone||localStorage.getItem("rr-inst"))$("install").classList.add("hide");
  $("instX").addEventListener("click",function(){$("install").classList.add("hide");try{localStorage.setItem("rr-inst","1")}catch(e){}})}catch(e){}
 
-var REG=["North Indian","Punjabi","Rajasthani","Uttar Pradesh","Delhi","Chandigarh","Haryanvi","Pahadi","Kashmiri","Ladakhi","South Indian","Andhra Pradesh","Telangana","Karnataka","Tamil Nadu","Kerala","Puducherry","West Indian","Gujarati","Maharashtrian","Goan & Konkan","Sindhi","East Indian","Bengali","Bihari","Odia","Jharkhandi","Central Indian","Madhya Pradesh","Chhattisgarhi","Northeast Indian","Assam & NE","Pan-Indian"],WLD=["Indo-Chinese","Chinese","Italian"];function isReg(c){return REG.indexOf(c)>-1||WLD.indexOf(c)>-1}function regOn(){return REG.concat(WLD).filter(function(c){return cuis[c]}).length}
+var REG=["North Indian","Punjabi","Rajasthani","Uttar Pradesh","Delhi","Chandigarh","Haryanvi","Pahadi","Uttarakhand","Himachal Pradesh","Kashmiri","Ladakhi","South Indian","Andhra Pradesh","Telangana","Karnataka","Tamil Nadu","Kerala","Puducherry","West Indian","Gujarati","Maharashtrian","Goan & Konkan","Sindhi","East Indian","Bengali","Bihari","Odia","Jharkhandi","Central Indian","Madhya Pradesh","Chhattisgarhi","Northeast Indian","Assam & NE","Pan-Indian"],WLD=["Indo-Chinese","Chinese","Italian"];function isReg(c){return REG.indexOf(c)>-1||WLD.indexOf(c)>-1}function regOn(){return REG.concat(WLD).filter(function(c){return cuis[c]}).length}
 
 $("rq").addEventListener("input",function(){if(this.value.trim()&&(document.body.dataset.v!=="recipes"||/(^| )sh-/.test(document.body.className)))setView("recipes");renderResults()});
 var regOpen=false;
@@ -4536,7 +4553,7 @@ var REGION_PARENTS={
  "Punjabi":"North Indian","Rajasthani":"North Indian","Uttar Pradesh":"North Indian",
  "Delhi":"North Indian","Chandigarh":"North Indian","Haryanvi":"North Indian",
  "Pahadi":"North Indian","Kashmiri":"North Indian","Ladakhi":"North Indian",
- "Himachali":"North Indian","Uttarakhand":"North Indian","Jammu & Kashmir":"North Indian",
+ "Himachali":"North Indian","Uttarakhand":"North Indian","Himachal Pradesh":"North Indian","Jammu & Kashmir":"North Indian",
  "Awadhi":"North Indian","Braj":"North Indian",
  "Andhra Pradesh":"South Indian","Telangana":"South Indian","Karnataka":"South Indian",
  "Tamil Nadu":"South Indian","Kerala":"South Indian","Puducherry":"South Indian",
@@ -4590,6 +4607,8 @@ function regionTags(m){
  if(RGO[name])add(RGO[name]);
  var preferred=regionOf(m);if(preferred!==INTL)add(preferred);
  STATE_NAME_RULES.forEach(function(rule){if(rule[0].test(name))add(rule[1])});
+ var origin=typeof MEASURED_RECIPES!=="undefined"&&MEASURED_RECIPES[name]?.origin;
+ if((origin==="Uttarakhand"||origin==="Himachal Pradesh")&&!tags.includes(origin))tags.push(origin);
  tags.slice().forEach(function(label){if(REGION_PARENTS[label])add(REGION_PARENTS[label])});
  if(!tags.length&&(PAN_INDIAN_SHELVES.includes(m[6])||
    ["Everyday","Kids Lunchbox","Millet & Healthy","Instant Pot"].includes(m[6])&&INDIAN_DISH_WORDS.test(name)))add("Pan-Indian");
@@ -4836,6 +4855,11 @@ if(typeof INSTAGRAM_RECIPES!=="undefined"){
   if(typeof INTERNATIONAL_PANTRY!=="undefined"){
     groups["Specialty & other"]=groups["Specialty & other"].concat(INTERNATIONAL_PANTRY);
   }
+  if(typeof NORTH_INDIA_PANTRY!=="undefined")NORTH_INDIA_PANTRY.forEach(function(item){
+    if(NAME[item[0]])throw Error("Duplicate North Indian pantry ID "+item[0]);
+    (groups[item[2]]||(groups[item[2]]=[])).push([item[0],item[1]]);
+    if(typeof INGREDIENT_LOCAL_IMAGES!=="undefined")INGREDIENT_LOCAL_IMAGES[item[0]]="images/ingredients/hatri-"+item[0]+".webp";
+  });
   Object.keys(groups).forEach(function(group){
     var items=groups[group];
     CATS.push([group,items.map(function(i){return [i[0],i[1]]})]);
@@ -4888,7 +4912,8 @@ if(typeof INSTAGRAM_RECIPES!=="undefined"){
   var regionalNoCook=typeof NO_COOK_RECIPES==="undefined"?[]:NO_COOK_RECIPES;
   var regionalFlatbreads=typeof INDIAN_FLATBREAD_RECIPES==="undefined"?[]:INDIAN_FLATBREAD_RECIPES;
   var cafeRecipes=typeof CAFE_RECIPES==="undefined"?[]:CAFE_RECIPES;
-  quick.concat(street,rajasthani,seasonal,international,winter,desi,additional,northChaat,regionalNoCook,regionalFlatbreads,cafeRecipes).forEach(function(recipe){
+  var northIndia=typeof NORTH_INDIA_RECIPES==="undefined"?[]:NORTH_INDIA_RECIPES;
+  quick.concat(street,rajasthani,seasonal,international,winter,desi,additional,northChaat,regionalNoCook,regionalFlatbreads,cafeRecipes,northIndia).forEach(function(recipe){
     var name=recipe.name,c=recipe.course;
     var occasions=recipe.occasion?["Festive",recipe.occasion]:["Daily"];
     if(winter.includes(recipe))occasions.push("Winter");
@@ -5098,6 +5123,7 @@ function catsRaw(m){var n=m[0],l=n.toLowerCase(),a=[course(n)],c=a[0];
   }
   if(isNoCook(m))add("NoCook");
   (CATX[n]||[]).forEach(add);
+  if(typeof MEASURED_RECIPES!=="undefined")(MEASURED_RECIPES[n]?.extraCategories||[]).forEach(add);
   return a}
 function buildCats(){CATC={};MBY={};MEALS.forEach(function(m){CATC[m[0]]=catsRaw(m);MBY[m[0]]=m})}
 function cats(m){if(!MFREADY)return catsRaw(m);if(!CATC)buildCats();return CATC[m[0]]||catsRaw(m)}
@@ -5121,7 +5147,7 @@ var _thC=tileHTML;tileHTML=function(m,lazy){var h=_thC(m,lazy),c=catsN(m.n);if(c
 /* ===== Ginger/garlic optional + ingredient icons ===== */
 (function(){var OPT={ginger:1,garlic:1,gingergarlicpaste:1},STAR=/ginger|adrak|garlic|lahsun|lasun|lehsun|lasoon|lasooni|lasuni/i;
  window.GGCHANGED=0;
- MEALS.forEach(function(m){if(STAR.test(m[0]))return;var ch=false,seen={};
+ MEALS.forEach(function(m){if(STAR.test(m[0])||(typeof NORTH_INDIA_RECIPES!=="undefined"&&NORTH_INDIA_RECIPES.includes(MEASURED_RECIPES[m[0]])))return;var ch=false,seen={};
   var a=m[5].map(function(r){if(OPT[r]){ch=true;return r+"?"}return r}).filter(function(r){if(seen[r])return false;seen[r]=1;return true});
   if(ch){m[5]=a;GGCHANGED++}})})();
 var ICO={"onion": "🧅", "tomato": "🍅", "potato": "🥔", "capsicum": "🫑", "brinjal": "🍆", "okra": "🌱", "cabbage": "🥬", "carrot": "🥕", "cucumber": "🥒", "lauki": "🍈", "beans": "🫛", "mushroom": "🍄", "corn": "🌽", "arbi": "🍠", "cauliflower": "🥦", "peas": "🫛", "spinach": "🥬", "sarson": "🥬", "methi": "🌿", "mooli": "🥕", "beetroot": "🫜", "sweetpotato": "🍠", "suran": "🍠", "pumpkin": "🎃", "drumstick": "🌿", "rawbanana": "🍌", "karela": "🥒", "tinda": "🍏", "turai": "🥒", "coriander": "🌿", "mint": "🍃", "currylv": "🍃", "gchilli": "🌶️", "bigchilli": "🌶️", "ginger": "🫚", "garlic": "🧄", "lemon": "🍋", "coconut": "🥥", "rawmango": "🥭", "mango": "🥭", "banana": "🍌", "apple": "🍎", "amla": "🍏", "paneer": "🧀", "curd": "🥣", "butter": "🧈", "ghee": "🧈", "milk": "🥛", "eggs": "🥚", "chicken": "🍗", "fish": "🐟", "mutton": "🍖", "prawn": "🦐", "rice": "🍚", "atta": "🌾", "besan": "🌾", "suji": "🌾", "poha": "🍚", "bread": "🍞", "bajra": "🌾", "makki": "🌽", "batter": "🥞", "sev": "🍜", "kuttu": "🌾", "singhara": "🌰", "samak": "🍚", "makhana": "🍿", "vermicelli": "🍜", "dryfruit": "🥜", "toor": "🫘", "moong": "🫘", "chickpea": "🫘", "rajma": "🫘", "peanut": "🥜", "urad": "🫘", "jowar": "🌾", "pav": "🍞", "sabudana": "⚪", "chanadal": "🫘", "matki": "🫘", "jaggery": "🟤", "sesame": "⚪", "poppy": "⚪", "mustardoil": "🛢️", "lobia": "🫘", "tamarind": "🟤", "sangri": "🌿", "oats": "🥣", "maida": "🌾", "soya": "🫘", "pasta": "🍝", "mawa": "🥛", "sprouts": "🌱", "murmura": "🍿", "daliya": "🌾", "cheese": "🧀", "masoor": "🫘", "sattu": "🌾", "ragi": "🌾", "noodles": "🍜", "basil": "🌿", "cream": "🥛", "cocoa": "🍫", "yeast": "🧫", "chocolate": "🍫", "broccoli": "🥦", "millet": "🌾", "orange": "🍊", "pineapple": "🍍", "watermelon": "🍉", "pomegranate": "🔴", "mosambi": "🍊", "tulsi": "🌿", "coffee": "☕", "tealeaves": "🍵", "greentea": "🍵", "soda": "🥤", "tendercoconut": "🥥", "icecream": "🍨", "rosesyrup": "🌹", "sabja": "⚫", "honey": "🍯", "cashews": "🥜", "sugar": "🍬", "almonds": "🥜", "breadcrumbs": "🍞", "chaatmasala": "🧂", "driedwhitepeas": "🫛", "fermentedricebatter": "🥞", "riceflour": "🌾", "coconutmilk": "🥥", "enofruitsaltorbakingsoda": "🧂", "pizzabaseordough": "🍕", "bakingpowder": "🧁", "turmeric": "🟡", "waterorvegetablestock": "🍲", "kolhapurimasalaordriedredchillies": "🌶️", "mustardseedsormustardpaste": "🟡", "basmatirice": "🍚", "oliveoil": "🫒", "blackpepper": "⚫", "cuminseeds": "🟤", "kokum": "🟣", "tendercoconutmalai": "🥥", "bakingsoda": "🧂", "redfoodcolour": "🔴", "vanillaessence": "🍦", "creamcheese": "🧀", "lemonzest": "🍋", "icingsugar": "🍬", "orangejuice": "🍊", "orangezest": "🍊", "cardamom": "🌿", "walnuts": "🌰", "blueberries": "🫐", "chocolatechips": "🍫", "strawberries": "🍓", "peanutbutter": "🥜", "desiccatedcoconut": "🥥", "condensedmilk": "🥛", "darkchocolate": "🍫", "italianherbs": "🌿", "cornflour": "🌽", "cinnamon": "🟤", "pineapplerings": "🍍", "cherries": "🍒", "digestivebiscuits": "🍪", "tuttifrutti": "🍬", "roastedcuminpowder": "🟤", "blacksalt": "🧂", "baelfruitpulp": "🍈", "nannarisyrup": "🍯", "sabjaseeds": "⚫", "ice": "🧊", "badampisin": "🍯", "pistachios": "🥜", "saffron": "🌼", "kiwi": "🥝", "bluecuraaononalcoholicsyrup": "🔵", "lemonlimesoda": "🥤", "passionfruitpulp": "🍈", "lychee": "🍒", "peach": "🍑", "driedhibiscuspetals": "🌺", "dates": "🌴", "guavajuice": "🧃", "redchillipowder": "🌶️", "cranberryjuice": "🧃", "orangeslices": "🍊", "espressocoffee": "☕", "tonicwater": "🥤", "ricottacheese": "🧀", "sage": "🌿", "cannellonipastatubes": "🍝", "tomatopassata": "🍅", "celery": "🥬", "olives": "🫒", "vinegar": "🍶", "capers": "🫒", "raisins": "🍇", "arboriorice": "🍚", "vegetablestock": "🍲", "parmesanstylevegetariancheese": "🧀", "truffleoil": "🫒", "parsley": "🌿", "rosemary": "🌿", "cookedwhitebeans": "🫘", "polenta": "🌽", "thyme": "🌿", "berries": "🫐", "jumbopastashells": "🍝", "tomatosauce": "🍅", "chickenstock": "🍲", "mustardseeds": "🟡", "cumin": "🟤", "jeeravanmasala": "🧂", "garadu": "🍠", "cloves": "🟤", "ajwain": "🌿", "garammasala": "🧂", "gingergarlicpaste": "🧄", "rabri": "🥛", "fennel": "🌿", "asafoetida": "🧂", "rawpapayapaste": "🍈", "kewrawater": "💧", "wholespices": "🧂", "ashgourd": "🍈", "foodgradeslakedlime": "⚪", "rosewater": "🌹", "driedblackchickpeas": "🫘", "redchilli": "🌶️", "pointedgourd": "🥒", "picklemasala": "🧂", "mustardpaste": "🟡", "gratedcoconut": "🥥", "coconutoil": "🥥", "fenugreekseeds": "🟤", "dryredchilli": "🌶️", "blackchickpeas": "🫘", "corianderpowder": "🌿", "mixedvegetables": "🥗", "gonguraleaves": "🍃", "corianderseeds": "🌿", "kadalacurry": "🍛", "kabulichana": "🫘", "cholemasala": "🧂", "anardana": "🔴", "tandoorimasala": "🧂", "soyachaap": "🍢", "kasurimethi": "🌿", "collardgreens": "🥬", "lotusstem": "🪷", "fennelpowder": "🌿", "drygingerpowder": "🫚", "papad": "🫓", "buttermilk": "🥛"},ICFB=["🥬","🥬","🥬","🌿","🍎","🥛","🍗","🌾","🫘","🥫","🧂"];
@@ -5229,7 +5255,7 @@ function pantrySubcategory(group,id){
   }
   if(group==="Atta, Rice & Dal"){
     if(/^(rice|basmatirice|blackrice|arborio|arboriorice|shortgrainrice|samak|poha|murmura|ricenoodlerolls)$/.test(id))return "Rice & Poha";
-    if(/^(toor|moong|chickpea|rajma|urad|chanadal|matki|lobia|masoor|masoorwhole|kabulichana|blackchickpeas|driedblackchickpeas|whitebeans|splitpeas|cookedwhitebeans|cookedfavabeans|cookedchickpeas|cookedmothbeans|cookedblackchickpeas|greenchickpeas|sprouts|kumatiya|kadalacurry)$/.test(id))return "Dal & Pulses";
+    if(/^(toor|moong|chickpea|rajma|urad|chanadal|matki|lobia|masoor|masoorwhole|kabulichana|blackchickpeas|driedblackchickpeas|whitebeans|splitpeas|cookedwhitebeans|cookedfavabeans|cookedchickpeas|cookedmothbeans|cookedblackchickpeas|greenchickpeas|sprouts|kumatiya|kadalacurry|wholeblackurad|spliturad|horsegram|blacksoybeans)$/.test(id))return "Dal & Pulses";
     if(/^(atta|besan|suji|bajra|makki|kuttu|singhara|jowar|maida|sattu|ragi|riceflour|barleyflour|mothflour|sproutedwheatflour|rajgira|polenta)$/.test(id))return "Atta & Flours";
     if(/^(vermicelli|noodles|wheatnoodles|glassnoodles|pasta|lasagnasheets|cannellonipastatubes|jumbopastashells|batter|fermentedricebatter|cookedidlis)$/.test(id))return "Noodles & Batters";
     return "Grains & Staples";

@@ -916,20 +916,29 @@ test('upgrading an old shell migrates saved recipe photos without deleting unrel
   assert.equal(claimed,1);
 });
 
-test('every catalog image has a unique slot in the shared WebP preview', () => {
-  const { mealPhotoPreviews, mealPreviewSize, mealPreviewColumns, mealPreviewRows, mealPreviewAsset } =
-    fn('var mealPreviewSize=', 'var bundledPhotos=');
-  const catalog = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../images/photos.json')));
-  const paths = [...new Set(Object.values(catalog))].sort().map(filename => 'images/' + filename);
-  assert.deepEqual(Object.entries(mealPhotoPreviews), paths.map((filename, i) => [filename, i]));
-  assert.equal(mealPreviewSize, 72);
-  assert.equal(mealPreviewRows, Math.ceil(paths.length / mealPreviewColumns));
-  const atlas = fs.readFileSync(path.resolve(__dirname, '../images/meal-previews.webp'));
-  assert.equal(atlas.toString('ascii', 8, 12), 'WEBP');
-  assert.equal(atlas.readUInt32LE(4) + 8, atlas.length);
-  const revision = require('node:crypto').createHash('sha256').update(atlas).digest('hex').slice(0, 12);
-  assert.equal(mealPreviewAsset, `./images/meal-previews.webp?v=${revision}`);
-  assert.ok(sw.includes(`const MEAL_PREVIEW = '${mealPreviewAsset}';`));
+test('every catalog image has one unique slot in a shared WebP preview atlas', () => {
+  const a=fn('var mealPreviewSize=', 'var bundledPhotos=');
+  const catalog=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../images/photos.json')));
+  const paths=[...new Set(Object.values(catalog))].sort().map(filename=>'images/'+filename);
+  const entries=[...Object.keys(a.mealPhotoPreviews),...Object.keys(a.northIndiaMealPhotoPreviews)];
+  assert.equal(new Set(entries).size,entries.length,'no duplicate preview slots');
+  assert.deepEqual(entries.sort(),paths,'all photos are included');
+  assert.equal(a.mealPreviewSize,72);
+  const atlases=[
+    [a.mealPhotoPreviews,a.mealPreviewColumns,a.mealPreviewRows,a.mealPreviewAsset,'meal-previews.webp','MEAL_PREVIEW'],
+    [a.northIndiaMealPhotoPreviews,a.northIndiaMealPreviewColumns,a.northIndiaMealPreviewRows,a.northIndiaMealPreviewAsset,'meal-previews-north-india.webp','NORTH_INDIA_MEAL_PREVIEW']
+  ];
+  for(const [mapping,columns,rows,asset,filename,constant] of atlases){
+    const names=Object.keys(mapping).sort();
+    assert.deepEqual(Object.entries(mapping),names.map((name,i)=>[name,i]));
+    assert.equal(rows,Math.ceil(names.length/columns));
+    const bytes=fs.readFileSync(path.resolve(__dirname,'../images',filename));
+    assert.equal(bytes.toString('ascii',8,12),'WEBP');
+    assert.equal(bytes.readUInt32LE(4)+8,bytes.length);
+    const revision=require('node:crypto').createHash('sha256').update(bytes).digest('hex').slice(0,12);
+    assert.equal(asset,'./images/'+filename+'?v='+revision);
+    assert.ok(sw.includes("const "+constant+" = '"+asset+"';"));
+  }
 });
 
 
@@ -972,4 +981,51 @@ test('dish shuffle keeps its order when pantry changes rerank the same eligible 
   assert.deepEqual(result.map(dish=>dish.n),order);
   assert.ok(result.every(dish=>reranked.includes(dish)),'cards use freshly computed pantry availability');
   assert.deepEqual(Array.from(c.shuffledSuggestions(reranked.slice(1)),dish=>dish.n).sort(),['A','B']);
+});
+
+
+test('review-only candidates cannot pass recipe promotion validation', () => {
+  const {checkBatch}=require('../scripts/check-recipe-promotion.cjs');
+  const rows=[{name:'Garhwali Chainsoo'}];
+  const release={titles:new Set(),dishes:new Set(),recipes:new Set(),photos:{},photoExists:()=>false};
+  const failures=checkBatch(rows,{},release);
+  assert.equal(failures.length,1);
+  assert.match(failures[0],/missing from recipe corpus/);
+  assert.match(failures[0],/missing from Excel dish tab/);
+  assert.match(failures[0],/missing from Excel Recipes tab/);
+  assert.match(failures[0],/missing mapped live photo/);
+  const complete={titles:new Set(['Garhwali Chainsoo']),dishes:new Set(['Garhwali Chainsoo']),recipes:new Set(['Garhwali Chainsoo']),photos:{'garhwali-chainsoo':'garhwali-chainsoo.webp'},photoExists:()=>true};
+  assert.deepEqual(checkBatch(rows,{},complete),[]);
+  assert.match(checkBatch(rows.concat(rows),{},complete)[0],/repeated candidate/);
+  const aliases=[{name:'Chainsu'}];
+  assert.match(checkBatch(aliases,{'Chainsu':{canonicalName:'Garhwali Chainsoo'}},complete)[0],/explicit reason/);
+  assert.deepEqual(checkBatch(aliases,{'Chainsu':{canonicalName:'Garhwali Chainsoo',reason:'Reviewed spelling alias of same dish'}},complete),[]);
+  assert.match(checkBatch(rows,{}, {...complete,photoExists:()=>false})[0],/missing mapped live photo/);
+});
+
+test('changed recipe batches must be promoted before release', () => {
+  const base=process.env.HATRI_BASE_REF;
+  if(!base || /^0+$/.test(base))return;
+  execFileSync(process.execPath,[path.resolve(__dirname,'../scripts/check-recipe-promotion.cjs'),'--base',base],{cwd:path.resolve(__dirname,'..'),stdio:'inherit'});
+});
+
+
+test('North Indian batch records are bilingual, unique and fully mapped',()=>{
+  const context=vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../north-india-recipes.js'),'utf8')+'\n;globalThis.batch=NORTH_INDIA_RECIPES;globalThis.pantry=NORTH_INDIA_PANTRY;globalThis.measured=NORTH_INDIA_INGREDIENT_ROWS;',context);
+  const rows=context.batch;assert.equal(rows.length,29);assert.equal(new Set(rows.map(r=>r.name)).size,29);
+  assert.equal(rows.filter(r=>r.course==='Main').length,20);
+  assert.equal(rows.filter(r=>r.course==='Bread').length,6);
+  assert.equal(rows.filter(r=>r.course==='Rice').length,3);
+  const map=JSON.parse(fs.readFileSync(path.join(__dirname,'../images/photos.json')));
+  for(const r of rows){
+    assert.equal(r.amounts.en.length,r.pantry.length,r.name);
+    r.amounts.en.forEach((line,i)=>assert.equal(context.measured.get(r.pantry.join('|')+'\n'+line),r.pantry[i]));
+    assert.equal(map[r.photo.replace(/\.webp$/,'')],r.photo);
+    assert.ok(fs.existsSync(path.join(__dirname,'../images',r.photo)),r.name);
+  }
+  for(const [id] of context.pantry)assert.ok(fs.existsSync(path.join(__dirname,'../images/ingredients/hatri-'+id+'.webp')),id);
+  assert.ok(rows.find(r=>r.name==='Garhwali Chainsoo').keywords.includes('Chansoo'));
+  assert.match(src,/regionalFlatbreads,cafeRecipes,northIndia\)\.forEach/);
+  assert.ok(sw.includes("'./north-india-recipes.js'")&&sw.includes("'./north-india-hindi.js'"));
 });

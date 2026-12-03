@@ -1253,20 +1253,20 @@ test('meal photos are visible on first render with all full-size photos blocked'
     assert.equal(await cells.count(), 6);
     assert.equal((await previewResponse).ok(), true);
     const previews = await cells.evaluateAll(async elements => {
-      const source = new Image();
       const svgCells = elements.filter(el => el.querySelector('.meal-preview image'));
-      if (!svgCells.length) return false;
-      source.src = svgCells[0].querySelector('.meal-preview image').getAttribute('href');
-      await source.decode();
-      return svgCells.every(el => {
+      if (svgCells.length!==elements.length) return false;
+      return (await Promise.all(svgCells.map(async el => {
         const filename = new URL(el.querySelector('img').src).pathname.split('/').pop();
-        const index = mealPhotoPreviews['images/' + filename];
-        const box = el.querySelector('.meal-preview').viewBox.baseVal;
-        return box.width === 72 && box.height === 72 &&
-          box.x === (index % mealPreviewColumns) * 72 &&
-          box.y === Math.floor(index / mealPreviewColumns) * 72 &&
-          box.x + box.width <= source.naturalWidth && box.y + box.height <= source.naturalHeight;
-      });
+        const info=mealPreviewInfo('images/'+filename);
+        if(!info)return false;
+        const source=new Image();
+        const href=el.querySelector('.meal-preview image').getAttribute('href');
+        if(href!==info.asset)return false;
+        source.src=href;await source.decode();
+        const box=el.querySelector('.meal-preview').viewBox.baseVal;
+        return box.width===72&&box.height===72&&box.x===(info.index%info.columns)*72&&
+          box.y===Math.floor(info.index/info.columns)*72&&box.x+box.width<=source.naturalWidth&&box.y+box.height<=source.naturalHeight;
+      }))).every(Boolean);
     });
     assert.equal(previews, true);
   } finally { await context.close(); }
@@ -1505,7 +1505,7 @@ test('offline service worker installs and controls subsequent navigation', async
   } finally { await context.close(); }
 });
 
-test('the published mobile build loads its stylesheet and local Firebase bundle and boots offline', {
+test('the published mobile build loads its stylesheet and self-contained account bundle and boots offline', {
   skip: !stagedSite && 'Set HATRI_STAGED_SITE to the output of npm run build',
 }, async () => {
   const device = process.env.HATRI_BROWSER === 'webkit' ? devices['iPhone 13'] : devices['Pixel 7'];
@@ -1517,23 +1517,30 @@ test('the published mobile build loads its stylesheet and local Firebase bundle 
     }));
     const page = await context.newPage();
     const failedScripts = [];
+    const eagerGoogleScripts = [];
+    page.on('request', request => {
+      if (request.resourceType() === 'script' && new URL(request.url()).hostname === 'apis.google.com') eagerGoogleScripts.push(request.url());
+    });
     page.on('requestfailed', request => {
       if (request.resourceType() === 'script') failedScripts.push(`${request.url()}: ${request.failure()?.errorText}`);
     });
-    // The app's auth module creates this panel only after its static imports,
-    // including the staged Firebase SDK, have loaded and linked.
+    // The published account entry must finish evaluating without relying on
+    // separate Firebase, activity, comments or Reels module requests.
     const accountPanel = page.locator('#rr-auth-panel');
     const waitForRelease = previousDocument => page.waitForFunction(
       previous => performance.timeOrigin !== previous && window.MFREADY === true &&
-        navigator.serviceWorker.controller?.state === 'activated',
+        navigator.serviceWorker.controller?.state === 'activated' &&
+        typeof window.HatriLoadReels === 'function',
       previousDocument, {timeout:20_000, polling:100},
     );
 
     await page.goto(new URL(releasePrefix, url).href, {waitUntil:'load'});
     await waitForRelease(null);
     await accountPanel.waitFor({state:'attached', timeout:15_000});
+    assert.deepEqual(await page.locator('script[type="module"][src]').evaluateAll(elements=>elements.map(el=>el.getAttribute('src'))), ['./auth.js'], 'published shell has one account entry point');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement)
       .getPropertyValue('--hatri-font-stylesheet').trim()), 'loaded', 'release policy permits the configured font stylesheet');
+    assert.deepEqual(eagerGoogleScripts, [], 'guest startup must not initiate Google popup scripts');
     await context.unroute('https://fonts.googleapis.com/css2?**');
     disconnectOrigin = true;
     for (let reload = 1; reload <= 2; reload++) {
@@ -1543,6 +1550,8 @@ test('the published mobile build loads its stylesheet and local Firebase bundle 
         await page.reload({waitUntil:'commit', timeout:20_000});
         await waitForRelease(previousDocument);
         await accountPanel.waitFor({state:'attached', timeout:15_000});
+        assert.deepEqual(failedScripts, [], 'no startup script may fail on offline reload');
+        assert.deepEqual(eagerGoogleScripts, [], 'offline guest startup must not initiate Google popup scripts');
       } catch (error) {
         throw new Error(`Staged offline reload ${reload}/2 failed: ${error.message}; failed scripts: ${failedScripts.join('; ') || 'none reported'}`, {cause:error});
       }
@@ -1692,7 +1701,7 @@ test('each Reel links to a complete recipe tray and remains navigable after clos
     'firebase-app.js':'export const initializeApp=()=>({}),getApp=()=>({});',
     'firebase-auth.js':`
       const auth={currentUser:{uid:'cook'}};
-      export const getAuth=()=>auth,browserLocalPersistence={},setPersistence=async()=>{};
+      export const getAuth=()=>auth,initializeAuth=()=>auth,browserPopupRedirectResolver={},browserLocalPersistence={},setPersistence=async()=>{};
       export const GoogleAuthProvider=class {},signInWithPopup=async()=>{},signOut=async()=>{},connectAuthEmulator=()=>{};
       export const onAuthStateChanged=(_,callback)=>{queueMicrotask(()=>callback(auth.currentUser));return ()=>{};};
     `,
@@ -1778,7 +1787,7 @@ test('cancelling an in-flight Reel upload never invokes publication and Back ret
     'firebase-app.js':'export const initializeApp=()=>({}),getApp=()=>({});',
     'firebase-auth.js':`
       const auth={currentUser:{uid:'cook'}};
-      export const getAuth=()=>auth,browserLocalPersistence={},setPersistence=async()=>{};
+      export const getAuth=()=>auth,initializeAuth=()=>auth,browserPopupRedirectResolver={},browserLocalPersistence={},setPersistence=async()=>{};
       export const GoogleAuthProvider=class {},signInWithPopup=async()=>{},signOut=async()=>{},connectAuthEmulator=()=>{};
       export const onAuthStateChanged=(value,callback)=>queueMicrotask(()=>callback(value.currentUser));
     `,
@@ -2529,7 +2538,7 @@ test('activity writes are opt-in, scoped to the signed-in account and omit searc
       'firebase-app.js': 'export const initializeApp = () => ({});',
       'firebase-auth.js': `
         const auth = { currentUser: { uid: "test-one" } };
-        export const getAuth = () => auth, browserLocalPersistence = {}, setPersistence = async () => {};
+        export const getAuth = () => auth, initializeAuth = () => auth, browserPopupRedirectResolver = {}, browserLocalPersistence = {}, setPersistence = async () => {};
         export const GoogleAuthProvider = class {}, signInWithPopup = async () => {}, connectAuthEmulator = () => {};
         export function onAuthStateChanged(auth, callback) {
           window.testAuth = uid => { auth.currentUser = uid ? { uid } : null; return callback(auth.currentUser); };

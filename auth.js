@@ -3,7 +3,7 @@
    These client identifiers are public; never paste a service-account key here. */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {
-  getAuth, browserLocalPersistence, setPersistence, onAuthStateChanged,
+  initializeAuth, browserLocalPersistence, setPersistence, onAuthStateChanged, browserPopupRedirectResolver,
   GoogleAuthProvider, signInWithPopup, signOut, connectAuthEmulator
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
@@ -381,7 +381,7 @@ document.addEventListener('click', async event => {
   const action = button.dataset.rrAuth;
   try {
     if (action === 'google') {
-      await signInWithPopup(auth, new GoogleAuthProvider());
+      await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
     } else if (action === 'logout') {
       let deadline;
       await Promise.race([flushPreferences(), new Promise(resolve => { deadline = setTimeout(resolve, 4000); })]);
@@ -401,7 +401,10 @@ if (!isClaude && configured) {
       const {initializeAppCheck, ReCaptchaEnterpriseProvider} = await import('https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js');
       initializeAppCheck(app, {provider:new ReCaptchaEnterpriseProvider(siteKey),isTokenAutoRefreshEnabled:true});
     }
-    auth = getAuth(app);
+    // Do not install the popup resolver during boot: on mobile Chromium it
+    // eagerly loads Google's iframe script, even for an offline guest.
+    // Supply the resolver only when the cook explicitly requests Google login.
+    auth = initializeAuth(app, {persistence: browserLocalPersistence});
     database = getFirestore(app);
     functions = getFunctions(app);
     if (location.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(location.hostname)) {

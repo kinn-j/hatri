@@ -11,6 +11,17 @@ fs.mkdirSync(output,{recursive:true});
 const read = name => fs.readFileSync(path.join(root,name),'utf8').replace(/\r\n?/g,'\n');
 const write = (name,content) => fs.writeFileSync(path.join(output,name),content);
 let html = read('index.html');
+// The deployed app must not depend on WebKit issuing service-worker fetches
+// for a nested module graph during an offline reload. Keep source modules
+// separate for development, but publish one closed, same-origin boot bundle.
+// Reels remains lazy: its module body is evaluated only on first opening.
+function replaceRequired(source, before, after) {
+  if (!source.includes(before) || source.indexOf(before) !== source.lastIndexOf(before))
+    throw Error('Unexpected release entry point: ' + before);
+  return source.replace(before, after);
+}
+html = replaceRequired(html, '<script type="module" src="./recipe-comments.js"></script>', '');
+html = replaceRequired(html, 'import("./recipe-reels.js")', 'window.HatriLoadReels()');
 const hashes = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
   .map(match => match[1]).filter(Boolean)
   .map(body => "'sha256-" + createHash('sha256').update(body).digest('base64') + "'");
@@ -33,23 +44,45 @@ html = html.replace('<head>', '<head>\n<meta http-equiv="Content-Security-Policy
   (siteKey ? '\n<meta name="hatri-app-check" content="' + siteKey + '">' : ''));
 write('index.html',html);
 
-const modules = ['activity.js','auth.js','hero-carousel.js','recipe-reels.js','preferences.js',
+const bundledModules = ['auth.js','activity.js','recipe-comments.js','recipe-reels.js'];
+const modules = ['hero-carousel.js','preferences.js',
   ...[...html.matchAll(/<script\b[^>]*\bsrc="\.\/([a-z-]+\.js)"/g)].map(match => match[1])];
 for (const name of new Set(modules)) {
-  write(name,read(name).replace(/https:\/\/www\.gstatic\.com\/firebasejs\/13\.4\.0\/firebase-[a-z-]+\.js/g,'./firebase-sdk.js'));
+  if (!bundledModules.includes(name)) write(name,read(name));
 }
-buildSync({
-  stdin:{contents:[
-    "export {initializeApp,getApp} from 'firebase/app';",
-    "export {getAuth,browserLocalPersistence,setPersistence,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInAnonymously,signOut,connectAuthEmulator} from 'firebase/auth';",
-    "export {getFirestore,doc,getDoc,setDoc,addDoc,deleteDoc,updateDoc,getCountFromServer,runTransaction,serverTimestamp,connectFirestoreEmulator,collection,limit,onSnapshot,orderBy,query,where} from 'firebase/firestore';",
-    "export {getFunctions,connectFunctionsEmulator,httpsCallable} from 'firebase/functions';",
-    "export {initializeAppCheck,ReCaptchaEnterpriseProvider} from 'firebase/app-check';"
-  ].join('\n'),resolveDir:root},
-  absWorkingDir:root,platform:'browser',format:'esm',target:['es2022'],bundle:true,minify:true,
-  outfile:path.join(output,'firebase-sdk.js')
-});
-write('sw.js',read('sw.js').replace("'./auth.js',","'./auth.js', './firebase-sdk.js',"));
+
+// Use temporary, local source copies so esbuild can resolve all Firebase
+// imports through the pinned npm package, including optional App Check.
+const bundleInputs = fs.mkdtempSync(path.join(root,'.hatri-bundle-'));
+try {
+  for (const name of bundledModules) {
+    const content = read(name).replace(/https:\/\/www\.gstatic\.com\/firebasejs\/13\.4\.0\/firebase-([a-z-]+)\.js/g,'firebase/$1');
+    fs.writeFileSync(path.join(bundleInputs,name),content);
+  }
+  const result = buildSync({
+    stdin:{contents:[
+      "import './auth.js';",
+      "import './recipe-comments.js';",
+      "window.HatriLoadReels = () => import('./recipe-reels.js');"
+    ].join('\n'),resolveDir:bundleInputs,sourcefile:'hatri-account-entry.js'},
+    absWorkingDir:root,platform:'browser',format:'esm',target:['es2022'],
+    bundle:true,splitting:false,minify:true,write:false,metafile:true,
+    outfile:path.join(output,'auth.js')
+  });
+  const outputs = Object.values(result.metafile.outputs);
+  if (result.outputFiles.length !== 1 || outputs.length !== 1 || outputs[0].imports.length)
+    throw Error('Offline account entry must be one self-contained JavaScript bundle with no external imports.');
+  write('auth.js',result.outputFiles[0].text);
+} finally {
+  fs.rmSync(bundleInputs,{recursive:true,force:true});
+}
+// Only the staged worker drops the now-bundled dependencies. The source app
+// still uses and precaches its original separate modules for development.
+let stagedWorker = read('sw.js');
+for (const name of bundledModules.filter(name => name !== 'auth.js')) {
+  stagedWorker = replaceRequired(stagedWorker, "'./" + name + "', ", '');
+}
+write('sw.js',stagedWorker);
 write('manifest.webmanifest',read('manifest.webmanifest'));
 write('.nojekyll','');
 for (const directory of ['images','icons']) {

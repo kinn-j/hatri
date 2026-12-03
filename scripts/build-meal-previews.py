@@ -32,21 +32,19 @@ def replace_definition(path, pattern, definition):
     path.write_bytes(source.replace("\n", newline).encode("utf-8"))
 
 
-def main():
-    catalog = json.loads((IMAGES / "photos.json").read_text(encoding="utf-8"))
-    names = sorted(set(catalog.values()))
-    rows = (len(names) + COLUMNS - 1) // COLUMNS
-    width, height = COLUMNS * SIZE, rows * SIZE
+def build_atlas(names, columns, filename):
+    rows = (len(names) + columns - 1) // columns
+    width, height = columns * SIZE, rows * SIZE
     pixels = bytearray(width * height * 3)
     with ThreadPoolExecutor(max_workers=6) as pool:
         for index, tile in enumerate(pool.map(thumbnail, names)):
-            x, y = index % COLUMNS * SIZE, index // COLUMNS * SIZE
+            x, y = index % columns * SIZE, index // columns * SIZE
             row_bytes = SIZE * 3
             for line in range(SIZE):
                 start = ((y + line) * width + x) * 3
                 pixels[start:start + row_bytes] = tile[line * row_bytes:(line + 1) * row_bytes]
 
-    atlas = IMAGES / "meal-previews.webp"
+    atlas = IMAGES / filename
     subprocess.run(
         ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
          "-video_size", f"{width}x{height}", "-i", "-", "-frames:v", "1",
@@ -57,6 +55,21 @@ def main():
 
     asset = f"./images/{atlas.name}?v={sha256(atlas.read_bytes()).hexdigest()[:12]}"
     mapping = {f"images/{name}": i for i, name in enumerate(names)}
+    return rows, asset, mapping
+
+
+def main():
+    catalog = json.loads((IMAGES / "photos.json").read_text(encoding="utf-8"))
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    match = re.search(r"var northIndiaMealPhotoPreviews=(\{[^}]+\});", html)
+    if not match:
+        raise ValueError("North Indian atlas mapping missing")
+    secondary = sorted(Path(name).name for name in json.loads(match.group(1)))
+    names = sorted(set(catalog.values()) - set(secondary))
+    if not set(secondary).issubset(catalog.values()):
+        raise ValueError("Secondary atlas contains a non-catalog photo")
+    rows, asset, mapping = build_atlas(names, COLUMNS, "meal-previews.webp")
+    secondary_rows, secondary_asset, secondary_mapping = build_atlas(secondary, 8, "meal-previews-north-india.webp")
     definitions = (
         f"var mealPreviewSize={SIZE},mealPreviewColumns={COLUMNS},mealPreviewRows={rows};\n"
         f'var mealPreviewAsset="{asset}";\n'
@@ -70,6 +83,11 @@ def main():
     replace_definition(
         ROOT / "sw.js", r"const MEAL_PREVIEW = '[^']+';", f"const MEAL_PREVIEW = '{asset}';",
     )
+    replace_definition(ROOT / "index.html", r"var northIndiaMealPreviewColumns=[^\n]+\nvar northIndiaMealPreviewAsset=[^\n]+\nvar northIndiaMealPhotoPreviews=\{[^}]+\};",
+        f"var northIndiaMealPreviewColumns=8,northIndiaMealPreviewRows={secondary_rows};\n"
+        f'var northIndiaMealPreviewAsset="{secondary_asset}";\n'
+        f"var northIndiaMealPhotoPreviews={json.dumps(secondary_mapping)};")
+    replace_definition(ROOT / "sw.js", r"const NORTH_INDIA_MEAL_PREVIEW = '[^']+';", f"const NORTH_INDIA_MEAL_PREVIEW = '{secondary_asset}';")
 
 
 if __name__ == "__main__":

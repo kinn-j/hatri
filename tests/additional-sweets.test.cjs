@@ -28,6 +28,21 @@ test('additional sweet catalog has at least 50 complete unique recipes', () => {
 test('additional sweets are wired into the application catalog', () => {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.match(index, /<script src="\.\/additional-recipes\.js"><\/script>/);
-  assert.match(index, /winter,desi,additional,northChaat,regionalNoCook,regionalFlatbreads,cafeRecipes\)\.forEach/);
+  // Execute the actual registration block rather than pinning the names or
+  // ordering of other recipe modules in a growing catalog.
+  const start = index.indexOf('// Register recipes with measured ingredients');
+  const end = index.indexOf('var dishDialog=', start);
+  assert.ok(start >= 0 && end > start, 'recipe registration block exists');
+  const catalog = { ADDITIONAL_RECIPES: context.recipes, CATS: [], NAME: {},
+    MEALS: [], COURSEO: {}, STEPS: {}, MEASURED_RECIPES: {}, HOSTEL: {},
+    INTL: 'International / National' };
+  vm.runInNewContext(index.slice(start, end), catalog, {timeout: 2000});
+  for (const recipe of context.recipes) {
+    const registered = catalog.MEALS.filter(row => row[0] === recipe.name);
+    assert.equal(registered.length, 1, 'registered exactly once: ' + recipe.name);
+    assert.equal(catalog.COURSEO[recipe.name], 'Sweet');
+    assert.equal(catalog.MEASURED_RECIPES[recipe.name], recipe);
+    assert.equal(catalog.STEPS[recipe.name], recipe.steps);
+  }
   assert.match(index, /SWEET_PHOTOS\[slug\]/);
 });

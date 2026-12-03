@@ -36,6 +36,8 @@ vm.runInNewContext(fs.readFileSync(path.join(root, 'indian-flatbreads-hindi.js')
 vm.runInNewContext(fs.readFileSync(path.join(root, 'cafe-recipes.js'), 'utf8') +
   '\n;globalThis.CAFE_RECIPES=CAFE_RECIPES;globalThis.CAFE_PANTRY=CAFE_PANTRY;', context);
 vm.runInNewContext(fs.readFileSync(path.join(root, 'cafe-recipes-hindi.js'), 'utf8'), context);
+vm.runInNewContext(fs.readFileSync(path.join(root,'north-india-recipes.js'),'utf8'),context);
+vm.runInNewContext(fs.readFileSync(path.join(root,'north-india-hindi.js'),'utf8'),context);
 const pack = context.HATRI_HINDI_CATALOG;
 
 test('Hindi recipe pack is available in both apps and the installed PWA', () => {
