@@ -1505,7 +1505,7 @@ test('offline service worker installs and controls subsequent navigation', async
   } finally { await context.close(); }
 });
 
-test('the published mobile build loads its stylesheet and local Firebase bundle and boots offline', {
+test('the published mobile build loads its stylesheet and self-contained account bundle and boots offline', {
   skip: !stagedSite && 'Set HATRI_STAGED_SITE to the output of npm run build',
 }, async () => {
   const device = process.env.HATRI_BROWSER === 'webkit' ? devices['iPhone 13'] : devices['Pixel 7'];
@@ -1520,18 +1520,20 @@ test('the published mobile build loads its stylesheet and local Firebase bundle 
     page.on('requestfailed', request => {
       if (request.resourceType() === 'script') failedScripts.push(`${request.url()}: ${request.failure()?.errorText}`);
     });
-    // The app's auth module creates this panel only after its static imports,
-    // including the staged Firebase SDK, have loaded and linked.
+    // The published account entry must finish evaluating without relying on
+    // separate Firebase, activity, comments or Reels module requests.
     const accountPanel = page.locator('#rr-auth-panel');
     const waitForRelease = previousDocument => page.waitForFunction(
       previous => performance.timeOrigin !== previous && window.MFREADY === true &&
-        navigator.serviceWorker.controller?.state === 'activated',
+        navigator.serviceWorker.controller?.state === 'activated' &&
+        typeof window.HatriLoadReels === 'function',
       previousDocument, {timeout:20_000, polling:100},
     );
 
     await page.goto(new URL(releasePrefix, url).href, {waitUntil:'load'});
     await waitForRelease(null);
     await accountPanel.waitFor({state:'attached', timeout:15_000});
+    assert.deepEqual(await page.locator('script[type="module"][src]').evaluateAll(elements=>elements.map(el=>el.getAttribute('src'))), ['./auth.js'], 'published shell has one account entry point');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement)
       .getPropertyValue('--hatri-font-stylesheet').trim()), 'loaded', 'release policy permits the configured font stylesheet');
     await context.unroute('https://fonts.googleapis.com/css2?**');
@@ -1543,6 +1545,7 @@ test('the published mobile build loads its stylesheet and local Firebase bundle 
         await page.reload({waitUntil:'commit', timeout:20_000});
         await waitForRelease(previousDocument);
         await accountPanel.waitFor({state:'attached', timeout:15_000});
+        assert.deepEqual(failedScripts, [], 'no local startup script may fail on offline reload');
       } catch (error) {
         throw new Error(`Staged offline reload ${reload}/2 failed: ${error.message}; failed scripts: ${failedScripts.join('; ') || 'none reported'}`, {cause:error});
       }
