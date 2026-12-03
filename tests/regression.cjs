@@ -1446,9 +1446,15 @@ test('offline service worker installs and controls subsequent navigation', async
     page.on('pageerror',error=>pageErrors.push(error.message));
     disconnectOrigin = true;
     for (let reload=1;reload<=3;reload++) {
+      let phase='navigation';
       try {
         await page.reload({waitUntil:'domcontentloaded'});
-        await page.waitForFunction(() => window.MFREADY === true && typeof window.HatriPreferences === 'object', null, {timeout:15_000});
+        phase='service worker control';
+        await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated', null, {timeout:10_000,polling:100});
+        phase='application boot';
+        // Timer polling is independent of WebKit's animation-frame scheduling.
+        await page.waitForFunction(() => window.MFREADY === true && typeof window.HatriPreferences === 'object', null, {timeout:15_000,polling:100});
+        phase='state restoration';
         const restored = await page.evaluate(() => ({
           pantry:have.carrot,cart:cart.milk,table:tableSelections,
           saved:JSON.parse(localStorage.getItem(LS)),
@@ -1460,7 +1466,7 @@ test('offline service worker installs and controls subsequent navigation', async
         assert.equal(restored.saved.cart.milk,savedBeforeOffline.cart.milk,'saved cart remains intact');
         assert.deepEqual(restored.saved.tableSelections,savedBeforeOffline.tableSelections,'saved Table remains intact');
       } catch (error) {
-        throw new Error(`Offline reload ${reload}/3 failed; scripts: ${failedScripts.join('; ') || 'none'}; errors: ${pageErrors.join('; ') || 'none'}`,{cause:error});
+        throw new Error(`Offline reload ${reload}/3 failed at ${phase}: ${error.message}; scripts: ${failedScripts.join('; ') || 'none'}; errors: ${pageErrors.join('; ') || 'none'}`,{cause:error});
       }
     }
     if (process.env.HATRI_BROWSER !== 'webkit') {
