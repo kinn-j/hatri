@@ -789,7 +789,7 @@ test('the service worker falls back on a server outage and leaves unrelated navi
   const handlers={};
   let writes=0;
   vm.runInNewContext(sw,{
-    URL,self:{registration:{scope},location:new URL(scope),addEventListener:(name,callback)=>{handlers[name]=callback}},
+    URL,Response,Headers,self:{registration:{scope},location:new URL(scope),addEventListener:(name,callback)=>{handlers[name]=callback}},
     caches:{open:async()=>({match:async()=>new Response('Hatri shell'),put:async()=>{writes++}})},
     fetch:async()=>new Response('Maintenance',{status:503}),
   });
@@ -809,16 +809,21 @@ test('the service worker serves one versioned offline shell without network or p
   const cached=new Map([
     ['index.html','offline HTML'],
     ['preferences.js','offline preferences'],
+    ['activity.js','offline activity'],
     ['translation.js','offline translations'],
     ['recipe-reels.js','offline reels'],
     ['manifest.webmanifest','offline manifest'],
   ].map(([name,body])=>[new URL(name,scope).href,new Response(body)]));
   let downloads=0,writes=0;
   vm.runInNewContext(sw,{
-    URL,Request,
+    URL,Request,Response,Headers,
     self:{registration:{scope},location:new URL(scope),addEventListener:(name,callback)=>{handlers[name]=callback}},
     caches:{open:async()=>({
-      match:async key=>cached.get(typeof key==='string'?key:key.url)?.clone(),
+      match:async (key,options)=>{
+        assert.equal(typeof key,'string','canonical URL avoids reload/module request metadata');
+        assert.equal(options?.ignoreVary,true);
+        return cached.get(key)?.clone();
+      },
       put:async()=>{writes++},
     })},
     fetch:async()=>{downloads++;return new Response('network version')},
@@ -830,7 +835,7 @@ test('the service worker serves one versioned offline shell without network or p
     return response;
   };
   assert.equal(await (await request('?reels=1',true)).text(),'offline HTML');
-  for(const [name,body] of [['preferences.js','offline preferences'],['translation.js','offline translations'],
+  for(const [name,body] of [['preferences.js','offline preferences'],['activity.js','offline activity'],['translation.js','offline translations'],
     ['recipe-reels.js','offline reels'],['manifest.webmanifest','offline manifest']]) {
     assert.equal(await (await request(name)).text(),body,`${name} comes from the installed version`);
   }
@@ -843,14 +848,15 @@ test('the service worker serves one versioned offline shell without network or p
 test('service worker verifies the complete shell before activating and bypasses old HTTP-cache files', async () => {
   const scope='https://example.test/hatri/';
   const handlers={};
-  let complete=false,activations=0,installedRequests=[];
+  let missing='preferences.js',empty='',activations=0,installedRequests=[];
   vm.runInNewContext(sw,{
     URL,Request,
     self:{registration:{scope},location:new URL(scope),addEventListener:(name,callback)=>{handlers[name]=callback},
       skipWaiting:async()=>{activations++}},
     caches:{open:async()=>({
       addAll:async requests=>{installedRequests=requests},
-      match:async key=>complete||!String(key).endsWith('/preferences.js')?new Response('present'):undefined,
+      match:async key=>missing&&String(key).endsWith('/'+missing)?undefined:
+        new Response(empty&&String(key).endsWith('/'+empty)?'':'present'),
     })},
   });
   const install=()=>{
@@ -862,7 +868,12 @@ test('service worker verifies the complete shell before activating and bypasses 
   assert.equal(activations,0,'incomplete installs never activate');
   assert.ok(installedRequests.length>20);
   assert.ok(installedRequests.every(req=>req.cache==='reload'),'precache skips stale browser HTTP cache');
-  complete=true;
+  missing='activity.js';
+  await assert.rejects(install(),/Incomplete Hatri offline shell: .\/activity.js/);
+  missing='';empty='translation.js';
+  await assert.rejects(install(),/Empty Hatri offline shell: .\/translation.js/);
+  assert.equal(activations,0,'missing or empty scripts must never activate');
+  empty='';
   await install();
   assert.equal(activations,1,'complete shell is allowed to activate');
 });
