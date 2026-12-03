@@ -1,4 +1,4 @@
-/* Fail before starting a browser if a bundled dish image is missing or too small.
+/* Fail before starting a browser if a bundled dish image is missing or a new or changed image is too small.
  * Browser regression still decodes every live photo and checks the same limit.
  */
 const test = require('node:test');
@@ -77,9 +77,46 @@ test('WebP dimension audit handles lossy, lossless and extended headers',()=>{
   assert.throws(()=>webpDimensions(webp(lossy(600,360)).subarray(0,19)),/invalid WebP/);
   assert.throws(()=>webpDimensions(webp(extended(600,360))),/missing WebP image frame/);
 });
-test('all mapped dish photos meet the existing 300-pixel minimum before browser regression',()=>{
+// The image manifest includes historical alias/thumbnail assets which are
+// not used by the current live catalog. The browser audit is authoritative
+// for ALL live recipe images; this fast check rejects any new or changed
+// undersized asset/mapping without penalizing unchanged legacy thumbnails.
+function photoBaseline(){
+  const {execFileSync}=require('node:child_process');
+  const git=args=>execFileSync('git',args,{cwd:root,encoding:'utf8',maxBuffer:8*1024*1024,stdio:['ignore','pipe','pipe']}).trim();
+  let base=process.env.HATRI_BASE_REF;
+  if(!base&&process.env.GITHUB_EVENT_PATH&&fs.existsSync(process.env.GITHUB_EVENT_PATH)){
+    const event=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,'utf8'));
+    base=event.pull_request?.base?.sha||event.before;
+  }
+  if(base&&/^0+$/.test(base))base=null;
+  if(!base){
+    try{base=git(['rev-parse','--verify','origin/main']);}
+    catch{base=git(['rev-parse','--verify','HEAD']);}
+  }
+  // Use the working tree (not only HEAD) so local, uncommitted photo
+  // edits are checked too. The manifest comparison also catches new paths.
+  return {
+    manifest:JSON.parse(git(['show',base+':images/photos.json'])),
+    changed:new Set(git(['diff','--name-only','--no-renames','-z',base,'--','images/']).split('\0').filter(Boolean))
+  };
+}
+function needsFullResolution(file,manifest,baseline){
+  return baseline.changed.has('images/'+file)||
+    Object.entries(manifest).some(([slug,filename])=>filename===file&&baseline.manifest[slug]!==file);
+}
+test('photo preflight checks new references and replacement files, not unchanged legacy thumbnails',()=>{
+  const baseline={manifest:{old:'old.webp',changed:'changed.webp'},changed:new Set(['images/changed.webp'])};
+  const current={old:'old.webp',changed:'changed.webp',newDish:'new.webp',newAlias:'old.webp'};
+  assert.equal(needsFullResolution('old.webp',{old:'old.webp'},baseline),false);
+  assert.equal(needsFullResolution('old.webp',current,baseline),true);
+  assert.equal(needsFullResolution('changed.webp',current,baseline),true);
+  assert.equal(needsFullResolution('new.webp',current,baseline),true);
+});
+test('new and replaced dish photos meet the existing 300-pixel minimum before browser regression',()=>{
   const manifest=JSON.parse(fs.readFileSync(path.join(root,'images/photos.json'),'utf8'));
-  const failures=[];
+  const baseline=photoBaseline();
+  const failures=[],legacy=[];
   const files=[...new Set(Object.values(manifest))];
   assert.ok(files.length>0,'dish photo manifest must not be empty');
   for (const file of files) {
@@ -87,11 +124,15 @@ test('all mapped dish photos meet the existing 300-pixel minimum before browser 
       if(typeof file!=='string'||path.basename(file)!==file||!file.endsWith('.webp'))
         throw Error('invalid dish photo path');
       const [width,height]=webpDimensions(fs.readFileSync(path.join(root,'images',file)));
-      if(Math.min(width,height)<MIN_DISH_PHOTO_SIDE)
-        throw Error(width+'x'+height+'; shortest side must be at least '+MIN_DISH_PHOTO_SIDE);
+      if(Math.min(width,height)<MIN_DISH_PHOTO_SIDE){
+        const message=width+'x'+height+'; shortest side must be at least '+MIN_DISH_PHOTO_SIDE;
+        if(needsFullResolution(file,manifest,baseline))throw Error(message);
+        legacy.push(file);
+      }
     } catch(error) { failures.push(String(file)+': '+error.message); }
   }
   assert.equal(failures.length,0,failures.join('\n'));
+  if(legacy.length)console.log(legacy.length+' unchanged legacy manifest thumbnails; full live-photo browser audit remains required.');
 });
 
 test('replaced photo URLs are revised without invalidating unaffected dish photos',()=>{
