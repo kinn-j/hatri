@@ -1517,6 +1517,10 @@ test('the published mobile build loads its stylesheet and self-contained account
     }));
     const page = await context.newPage();
     const failedScripts = [];
+    const eagerGoogleScripts = [];
+    page.on('request', request => {
+      if (request.resourceType() === 'script' && new URL(request.url()).hostname === 'apis.google.com') eagerGoogleScripts.push(request.url());
+    });
     page.on('requestfailed', request => {
       if (request.resourceType() === 'script') failedScripts.push(`${request.url()}: ${request.failure()?.errorText}`);
     });
@@ -1536,6 +1540,7 @@ test('the published mobile build loads its stylesheet and self-contained account
     assert.deepEqual(await page.locator('script[type="module"][src]').evaluateAll(elements=>elements.map(el=>el.getAttribute('src'))), ['./auth.js'], 'published shell has one account entry point');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement)
       .getPropertyValue('--hatri-font-stylesheet').trim()), 'loaded', 'release policy permits the configured font stylesheet');
+    assert.deepEqual(eagerGoogleScripts, [], 'guest startup must not initiate Google popup scripts');
     await context.unroute('https://fonts.googleapis.com/css2?**');
     disconnectOrigin = true;
     for (let reload = 1; reload <= 2; reload++) {
@@ -1545,7 +1550,8 @@ test('the published mobile build loads its stylesheet and self-contained account
         await page.reload({waitUntil:'commit', timeout:20_000});
         await waitForRelease(previousDocument);
         await accountPanel.waitFor({state:'attached', timeout:15_000});
-        assert.deepEqual(failedScripts, [], 'no local startup script may fail on offline reload');
+        assert.deepEqual(failedScripts, [], 'no startup script may fail on offline reload');
+        assert.deepEqual(eagerGoogleScripts, [], 'offline guest startup must not initiate Google popup scripts');
       } catch (error) {
         throw new Error(`Staged offline reload ${reload}/2 failed: ${error.message}; failed scripts: ${failedScripts.join('; ') || 'none reported'}`, {cause:error});
       }
@@ -1695,7 +1701,7 @@ test('each Reel links to a complete recipe tray and remains navigable after clos
     'firebase-app.js':'export const initializeApp=()=>({}),getApp=()=>({});',
     'firebase-auth.js':`
       const auth={currentUser:{uid:'cook'}};
-      export const getAuth=()=>auth,browserLocalPersistence={},setPersistence=async()=>{};
+      export const getAuth=()=>auth,initializeAuth=()=>auth,browserPopupRedirectResolver={},browserLocalPersistence={},setPersistence=async()=>{};
       export const GoogleAuthProvider=class {},signInWithPopup=async()=>{},signOut=async()=>{},connectAuthEmulator=()=>{};
       export const onAuthStateChanged=(_,callback)=>{queueMicrotask(()=>callback(auth.currentUser));return ()=>{};};
     `,
@@ -1781,7 +1787,7 @@ test('cancelling an in-flight Reel upload never invokes publication and Back ret
     'firebase-app.js':'export const initializeApp=()=>({}),getApp=()=>({});',
     'firebase-auth.js':`
       const auth={currentUser:{uid:'cook'}};
-      export const getAuth=()=>auth,browserLocalPersistence={},setPersistence=async()=>{};
+      export const getAuth=()=>auth,initializeAuth=()=>auth,browserPopupRedirectResolver={},browserLocalPersistence={},setPersistence=async()=>{};
       export const GoogleAuthProvider=class {},signInWithPopup=async()=>{},signOut=async()=>{},connectAuthEmulator=()=>{};
       export const onAuthStateChanged=(value,callback)=>queueMicrotask(()=>callback(value.currentUser));
     `,
@@ -2532,7 +2538,7 @@ test('activity writes are opt-in, scoped to the signed-in account and omit searc
       'firebase-app.js': 'export const initializeApp = () => ({});',
       'firebase-auth.js': `
         const auth = { currentUser: { uid: "test-one" } };
-        export const getAuth = () => auth, browserLocalPersistence = {}, setPersistence = async () => {};
+        export const getAuth = () => auth, initializeAuth = () => auth, browserPopupRedirectResolver = {}, browserLocalPersistence = {}, setPersistence = async () => {};
         export const GoogleAuthProvider = class {}, signInWithPopup = async () => {}, connectAuthEmulator = () => {};
         export function onAuthStateChanged(auth, callback) {
           window.testAuth = uid => { auth.currentUser = uid ? { uid } : null; return callback(auth.currentUser); };
