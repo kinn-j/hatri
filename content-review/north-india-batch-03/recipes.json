@@ -1,0 +1,158 @@
+[
+  {
+    "name": "Taher",
+    "hindiName": "तहर",
+    "region": "Kashmir",
+    "course": "Rice",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 5,
+    "cook": 18,
+    "soak": 20,
+    "pantry": [
+      "rice",
+      "turmeric",
+      "mustardoil",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "1 cup rice",
+        "½ tsp turmeric",
+        "1 tbsp mustard oil",
+        "½ tsp salt",
+        "1¾ cups water"
+      ],
+      "hi": [
+        "1 कप चावल",
+        "½ छोटा चम्मच हल्दी",
+        "1 बड़ा चम्मच सरसों तेल",
+        "½ छोटा चम्मच नमक",
+        "1¾ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse rice until water is nearly clear, soak 20 minutes and drain.",
+        "Combine rice, measured water, turmeric and salt. Bring to a boil, cover and cook on low heat until the rice is tender and the water absorbed, about 15 minutes.",
+        "Warm food-grade mustard oil until shimmering, then turn off heat. Drizzle over the cooked rice and mix gently with a fork.",
+        "Rest covered for 5 minutes and serve warm."
+      ],
+      "hi": [
+        "चावल धोकर पानी लगभग साफ होने दें, 20 मिनट भिगोकर छानें।",
+        "चावल, नपा पानी, हल्दी और नमक मिलाएँ। उबाल आने पर ढककर धीमी आँच पर लगभग 15 मिनट नरम होने और पानी सूखने तक पकाएँ।",
+        "खाने योग्य सरसों तेल गरम कर आँच बंद करें। पके चावल पर डालकर काँटे से धीरे मिलाएँ।",
+        "5 मिनट ढककर रखें और गरम परोसें।"
+      ]
+    },
+    "photo": "photos/taher.webp",
+    "source": "https://loksense.in/know-india/recipes?region=34",
+    "photoReview": "Plain yellow rice; no extra toppings.",
+    "releaseStatus": "candidate; not registered in live catalog"
+  },
+  {
+    "name": "Bhatt ka Jaula",
+    "hindiName": "भट्ट का जौला",
+    "region": "Uttarakhand",
+    "course": "Rice",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 10,
+    "cook": 35,
+    "soak": 480,
+    "pantry": [
+      "blacksoybeans",
+      "rice",
+      "water",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "½ cup dried black soybeans",
+        "½ cup rice",
+        "3 cups water (add more for a soft consistency)",
+        "½ tsp salt"
+      ],
+      "hi": [
+        "½ कप सूखे काले भट्ट",
+        "½ कप चावल",
+        "3 कप पानी (मुलायम बनाने के लिए और डालें)",
+        "½ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak food-grade black soybeans in plenty of water overnight, discard the soaking water and rinse. Rinse rice separately.",
+        "Coarsely grind the soaked soybeans with a little fresh water. Bring the ground beans and fresh water to a full boil, then simmer until the beans are thoroughly cooked.",
+        "Add rice and salt. Simmer, stirring frequently and adding hot water as needed, until the grains break down into a soft porridge and the beans are tender throughout.",
+        "Serve hot. Do not taste or serve undercooked soybean mixture."
+      ],
+      "hi": [
+        "खाने योग्य काले भट्ट रातभर भरपूर पानी में भिगोएँ, पानी फेंककर धो लें। चावल अलग धोएँ।",
+        "भीगे भट्ट थोड़े ताज़े पानी के साथ दरदरे पीसें। ताज़े पानी में अच्छी तरह उबालें और फिर धीमी आँच पर भट्ट पूरी तरह पकने दें।",
+        "चावल और नमक डालें। बार-बार चलाकर और आवश्यक गरम पानी डालकर चावल गलने तथा भट्ट पूरी तरह नरम होने तक पकाएँ।",
+        "गरम परोसें। अधपके भट्ट का मिश्रण न चखें और न परोसें।"
+      ]
+    },
+    "photo": "photos/bhatt-ka-jaula.webp",
+    "source": "https://www.uttarakhandfoods.com/bhatt-ka-jaula-bhatiya-recipe/",
+    "photoReview": "Replace photo with soft ground-bean rice porridge; black soybean pantry ingredient and image required.",
+    "releaseStatus": "candidate; not registered in live catalog"
+  },
+  {
+    "name": "Gucchi Pulao",
+    "hindiName": "गुच्छी पुलाव",
+    "region": "Kashmir",
+    "course": "Rice",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 15,
+    "cook": 25,
+    "soak": 30,
+    "pantry": [
+      "rice",
+      "driedmorels",
+      "ghee",
+      "cuminseeds",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "1 cup basmati rice",
+        "15 g dried food-grade morel mushrooms",
+        "1 tbsp ghee",
+        "½ tsp cumin seeds",
+        "½ tsp salt",
+        "1¾ cups water"
+      ],
+      "hi": [
+        "1 कप बासमती चावल",
+        "15 ग्राम खाने योग्य सूखी गुच्छी",
+        "1 बड़ा चम्मच घी",
+        "½ छोटा चम्मच जीरा",
+        "½ छोटा चम्मच नमक",
+        "1¾ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Buy reliably identified edible dried morels from a reputable supplier. Rinse repeatedly to remove grit, then soak in hot water for 30 minutes. Drain and rinse again; discard soaking water if gritty.",
+        "Rinse rice and drain. Heat ghee, sizzle cumin and add the drained morels. Cook thoroughly, stirring, before adding rice.",
+        "Add measured water and salt. Bring to a boil, then cover and simmer until rice is tender and morels are fully cooked. Morels must never be eaten raw or undercooked.",
+        "Rest covered 5 minutes, fluff gently and serve hot."
+      ],
+      "hi": [
+        "विश्वसनीय विक्रेता से सही पहचान वाली खाने योग्य सूखी गुच्छी लें। मिट्टी हटाने के लिए कई बार धोएँ और 30 मिनट गरम पानी में भिगोएँ। छानकर फिर धोएँ; मिट्टी वाला पानी फेंकें।",
+        "चावल धोकर छानें। घी गरम करके जीरा चटकाएँ और छनी गुच्छी डालें। चावल डालने से पहले चलाते हुए अच्छी तरह पकाएँ।",
+        "नपा पानी और नमक डालकर उबालें। ढककर धीमी आँच पर चावल नरम और गुच्छी पूरी तरह पकने तक पकाएँ। कच्ची या अधपकी गुच्छी कभी न खाएँ।",
+        "5 मिनट ढककर रखें, धीरे खोलें और गरम परोसें।"
+      ]
+    },
+    "photo": "photos/gucchi-pulao.webp",
+    "source": "https://www.goya.in/blog/recipe-for-gucchi-pulao",
+    "photoReview": "Distinct morels shown; dedicated food-grade dried-morel pantry ID and photo required.",
+    "releaseStatus": "candidate; not registered in live catalog"
+  }
+]
