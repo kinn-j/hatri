@@ -1,0 +1,308 @@
+[
+  {
+    "name": "Khambir",
+    "hindiName": "खम्बीर",
+    "region": "Ladakh",
+    "course": "Bread",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 15,
+    "cook": 18,
+    "soak": 90,
+    "pantry": [
+      "atta",
+      "yeast",
+      "water",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "1 cup whole wheat flour",
+        "½ tsp active dry yeast",
+        "⅓–½ cup lukewarm water",
+        "¼ tsp salt"
+      ],
+      "hi": [
+        "1 कप गेहूँ का आटा",
+        "½ छोटा चम्मच सूखा खमीर",
+        "⅓–½ कप गुनगुना पानी",
+        "¼ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Combine the flour and salt. Dissolve the yeast in a little lukewarm water and mix into the flour; add remaining water gradually to make a soft dough.",
+        "Knead until smooth, cover and leave until nearly doubled, about 60–90 minutes depending on warmth.",
+        "Shape 2 thick, slightly flattened rounds. Cook on a dry heavy tawa over medium-low heat, turning until both surfaces are browned.",
+        "Finish in a preheated 200°C oven for 8–10 minutes or cover the pan on low heat until the center is cooked through. Serve warm."
+      ],
+      "hi": [
+        "आटा और नमक मिलाएँ। थोड़ा गुनगुना पानी लेकर खमीर घोलें और आटे में मिलाएँ; बचा पानी धीरे-धीरे डालकर नरम आटा गूँथें।",
+        "चिकना गूँथकर ढक दें और तापमान के अनुसार लगभग 60–90 मिनट तक लगभग दोगुना फूलने दें।",
+        "2 मोटी, थोड़ी चपटी रोटियाँ बनाएँ। भारी सूखे तवे पर मध्यम-धीमी आँच पर पलटकर दोनों ओर भूरा सेंकें।",
+        "200°C पर पहले से गरम ओवन में 8–10 मिनट या ढके तवे पर धीमी आँच में बीच तक पकाएँ। गरम परोसें।"
+      ]
+    },
+    "photo": "photos/khambir.webp",
+    "source": "https://www.sciencedirect.com/science/article/abs/pii/S0308814620326868",
+    "photoReview": "Needs flatter traditional shape; photo draft only.",
+    "releaseStatus": "candidate; not registered in live catalog"
+  },
+  {
+    "name": "Tingmo",
+    "hindiName": "तिंगमो",
+    "region": "Ladakh",
+    "course": "Bread",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 20,
+    "cook": 18,
+    "soak": 60,
+    "pantry": [
+      "maida",
+      "yeast",
+      "water",
+      "salt",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "1 cup maida",
+        "½ tsp active dry yeast",
+        "⅓–½ cup lukewarm water",
+        "¼ tsp salt",
+        "1 tsp oil"
+      ],
+      "hi": [
+        "1 कप मैदा",
+        "½ छोटा चम्मच सूखा खमीर",
+        "⅓–½ कप गुनगुना पानी",
+        "¼ छोटा चम्मच नमक",
+        "1 छोटा चम्मच तेल"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead flour, yeast, water and salt into a smooth soft dough. Cover until doubled, about 60 minutes.",
+        "Roll into a thin rectangle, brush lightly with oil, fold in layers and cut into 4 strips. Twist each strip loosely into a knot.",
+        "Rest the knots for 10 minutes on an oiled steamer tray. Steam over boiling water for 15–18 minutes until springy and cooked through.",
+        "Turn off heat, wait 2 minutes before lifting the lid and serve warm with a curry."
+      ],
+      "hi": [
+        "मैदा, खमीर, पानी और नमक से चिकना नरम आटा गूँथें। ढककर लगभग 60 मिनट दोगुना फूलने दें।",
+        "पतला आयत बेलें, थोड़ा तेल लगाएँ, परतें मोड़ें और 4 पट्टियाँ काटें। प्रत्येक को ढीली गाँठ में मोड़ें।",
+        "तेल लगी स्टीमर ट्रे में 10 मिनट रखें। उबलते पानी की भाप में 15–18 मिनट लचीला और पूरी तरह पकने तक पकाएँ।",
+        "आँच बंद कर ढक्कन उठाने से पहले 2 मिनट रुकें और करी के साथ गरम परोसें।"
+      ]
+    },
+    "photo": "photos/tingmo.webp",
+    "source": "https://www.ncert.nic.in/pdf/publication/otherpublications/Unity_cultural.pdf#page=223",
+    "photoReview": "Matching unfilled twisted steamed bread; final regional review pending.",
+    "releaseStatus": "candidate; not registered in live catalog"
+  },
+  {
+    "name": "Tsochwor",
+    "hindiName": "त्सोचवोर",
+    "region": "Kashmir",
+    "course": "Bread",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 20,
+    "cook": 18,
+    "soak": 60,
+    "pantry": [
+      "maida",
+      "yeast",
+      "water",
+      "salt",
+      "sesame"
+    ],
+    "amounts": {
+      "en": [
+        "1 cup maida",
+        "½ tsp active dry yeast",
+        "⅓–½ cup lukewarm water",
+        "¼ tsp salt",
+        "1 tbsp sesame seeds"
+      ],
+      "hi": [
+        "1 कप मैदा",
+        "½ छोटा चम्मच सूखा खमीर",
+        "⅓–½ कप गुनगुना पानी",
+        "¼ छोटा चम्मच नमक",
+        "1 बड़ा चम्मच तिल"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead flour, yeast, water and salt into a firm elastic dough and leave covered until nearly doubled.",
+        "Divide into 4 ropes, join the ends securely to make rings and moisten the tops. Press sesame seeds onto each ring.",
+        "Rest 10 minutes while heating the oven to 220°C. Bake 15–18 minutes until browned and firm outside.",
+        "Cool briefly on a rack and serve with tea; this home-oven method approximates traditional bakery bread."
+      ],
+      "hi": [
+        "मैदा, खमीर, पानी और नमक से सख्त लचीला आटा गूँथें और ढककर लगभग दोगुना फूलने दें।",
+        "4 लंबी लोइयाँ बनाकर सिरों को जोड़कर छल्ले बनाएँ और ऊपर पानी लगाएँ। प्रत्येक पर तिल दबाएँ।",
+        "10 मिनट रखें और ओवन 220°C पर गरम करें। 15–18 मिनट बाहर से भूरा और सख्त होने तक बेक करें।",
+        "जाली पर थोड़ा ठंडा कर चाय के साथ परोसें; यह घरेलू ओवन में बनाया गया रूप है।"
+      ]
+    },
+    "photo": "photos/tsochwor.webp",
+    "source": "https://www.sahapedia.org/kandurs-srinagar-breadmaking-kashmir-valley",
+    "photoReview": "Matching sesame ring; compare existing Tsot as separate bread identity.",
+    "releaseStatus": "candidate; not registered in live catalog"
+  },
+  {
+    "name": "Bakarkhani",
+    "hindiName": "बाकरखानी",
+    "region": "Kashmir",
+    "course": "Bread",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 30,
+    "cook": 20,
+    "soak": 20,
+    "pantry": [
+      "maida",
+      "ghee",
+      "water",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "1 cup maida",
+        "2 tbsp ghee",
+        "⅓ cup water (adjust as needed)",
+        "¼ tsp salt"
+      ],
+      "hi": [
+        "1 कप मैदा",
+        "2 बड़े चम्मच घी",
+        "⅓ कप पानी (ज़रूरत अनुसार)",
+        "¼ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix flour and salt with water, knead until smooth and rest covered for 20 minutes.",
+        "Roll a thin sheet, brush with ghee, fold in thirds, turn and roll again. Repeat the layering twice.",
+        "Cut into 4 rounds, flatten gently without crushing the layers and prick the surface lightly.",
+        "Bake on a hot tray at 220°C for 15–20 minutes until the layers are crisp and golden. Cool slightly."
+      ],
+      "hi": [
+        "मैदा और नमक में पानी मिलाकर चिकना गूँथें और 20 मिनट ढककर रखें।",
+        "पतली चादर बेलें, घी लगाकर तीन परतों में मोड़ें, घुमाकर फिर बेलें। दो बार परतें बनाएँ।",
+        "4 गोल टुकड़े काटें, परतें दबाए बिना हल्का चपटा करें और ऊपर हल्के छेद करें।",
+        "220°C पर गरम ट्रे में 15–20 मिनट परतें कुरकुरी और सुनहरी होने तक बेक करें। थोड़ा ठंडा करें।"
+      ]
+    },
+    "photo": "photos/bakarkhani.webp",
+    "source": "https://www.sahapedia.org/kandurs-srinagar-breadmaking-kashmir-valley",
+    "photoReview": "Photo looks too similar to lachha paratha; replace before release.",
+    "releaseStatus": "candidate; not registered in live catalog"
+  },
+  {
+    "name": "Lesu",
+    "hindiName": "लेसू रोटी",
+    "region": "Uttarakhand",
+    "course": "Bread",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 20,
+    "cook": 15,
+    "soak": 10,
+    "pantry": [
+      "atta",
+      "ragi",
+      "water",
+      "salt",
+      "ghee"
+    ],
+    "amounts": {
+      "en": [
+        "¾ cup whole wheat flour",
+        "½ cup finger millet flour",
+        "½ cup warm water (adjust as needed)",
+        "¼ tsp salt",
+        "2 tsp ghee"
+      ],
+      "hi": [
+        "¾ कप गेहूँ का आटा",
+        "½ कप मंडुआ आटा",
+        "½ कप गरम पानी (ज़रूरत अनुसार)",
+        "¼ छोटा चम्मच नमक",
+        "2 छोटे चम्मच घी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead wheat flour with half the salt and enough water to make a soft dough. Rest covered 10 minutes.",
+        "Separately mix finger millet flour, remaining salt and warm water into a firm, moist dough.",
+        "Divide each dough into 4 portions. Flatten the wheat dough, enclose a millet portion inside and seal completely. Roll gently into rounds.",
+        "Cook on a hot tawa, turning until both surfaces are spotted and the inner layer is cooked. Brush with ghee."
+      ],
+      "hi": [
+        "गेहूँ के आटे में आधा नमक और पानी डालकर नरम गूँथें। 10 मिनट ढककर रखें।",
+        "अलग से मंडुआ आटे में बचा नमक और गरम पानी मिलाकर थोड़ा सख्त नम आटा बनाएँ।",
+        "दोनों आटों की 4 लोइयाँ बनाएँ। गेहूँ की लोई चपटी करके मंडुआ की लोई अंदर बंद करें और धीरे बेलें।",
+        "गरम तवे पर पलटकर दोनों ओर दाग आने और अंदर तक पकने तक सेंकें। घी लगाएँ।"
+      ]
+    },
+    "photo": "photos/lesu.webp",
+    "source": "https://www.euttaranchal.com/culture/lesu.php",
+    "photoReview": "Shows distinct millet-filled cross section; confirm authenticity.",
+    "releaseStatus": "candidate; not registered in live catalog"
+  },
+  {
+    "name": "Rumali Roti",
+    "hindiName": "रुमाली रोटी",
+    "region": "North Indian",
+    "course": "Bread",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 25,
+    "cook": 8,
+    "soak": 20,
+    "pantry": [
+      "atta",
+      "maida",
+      "water",
+      "salt",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "½ cup whole wheat flour",
+        "½ cup maida",
+        "⅓–½ cup water",
+        "¼ tsp salt",
+        "1 tsp oil"
+      ],
+      "hi": [
+        "½ कप गेहूँ का आटा",
+        "½ कप मैदा",
+        "⅓–½ कप पानी",
+        "¼ छोटा चम्मच नमक",
+        "1 छोटा चम्मच तेल"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Combine both flours and salt. Gradually add water and knead until very soft and elastic; rub with oil and rest covered for 20 minutes.",
+        "Divide into 4 balls. Dust with flour, roll into very large, thin rounds and stretch gently without tearing.",
+        "Heat a heavy flat tawa over medium-high heat. Lay each thin round carefully on the hot surface and cook briefly until small brown spots appear, then flip and cook the other side.",
+        "Fold immediately into quarters and keep covered so the bread stays soft. Serve warm."
+      ],
+      "hi": [
+        "दोनों आटे और नमक मिलाएँ। धीरे पानी डालकर बहुत नरम लचीला गूँथें, तेल लगाकर 20 मिनट ढकें।",
+        "4 लोइयाँ बनाएँ। सूखा आटा लगाकर बड़ी पतली रोटियाँ बेलें और बिना फाड़े हल्का खींचें।",
+        "भारी सपाट तवा मध्यम-तेज़ आँच पर गरम करें। पतली रोटी सावधानी से रखकर हल्के भूरे दाग आने पर पलटें और दूसरी तरफ पकाएँ।",
+        "तुरंत चार तह में मोड़ें और नरम रखने के लिए ढकें। गरम परोसें।"
+      ]
+    },
+    "photo": "photos/rumali-roti.webp",
+    "source": "https://food.ndtv.com/food-drinks/ulte-tawe-ka-paratha-lucknow-s-nawabi-style-of-cooking-with-an-inverted-griddle-1750192",
+    "photoReview": "Thin folded bread visible; tawa adaptation.",
+    "releaseStatus": "candidate; not registered in live catalog"
+  }
+]
