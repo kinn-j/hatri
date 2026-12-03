@@ -1442,8 +1442,11 @@ function score(singleDishes){
   var allDishes=wholeMeal||sel.all||(crs==="meal"&&vratOnly());
   // Browsing "All dishes" is a complete catalog view. Preserve diet/equipment
   // safety modes, but do not let saved time, region or occasion filters hide it.
-  return MEALS.filter(function(m){return (sel.all?matchesModes(m):matchesFilters(m,wholeMeal))&&(allDishes||inSel(m))}).map(dishState)
-    .sort(function(a,b){return a.x.length-b.x.length||(b.h.length/b.tot)-(a.h.length/a.tot)||fit(b)-fit(a)||hsh(a.n)-hsh(b.n)});
+  return MEALS.filter(function(m){return (sel.all?matchesModes(m):matchesFilters(m,wholeMeal))&&(allDishes||inSel(m))}).map(function(m){
+    var dish=dishState(m);
+    return {dish:dish,coverage:dish.h.length/dish.tot,fit:fit(dish),tieBreak:hsh(dish.n)};
+  }).sort(function(a,b){return a.dish.x.length-b.dish.x.length||b.coverage-a.coverage||b.fit-a.fit||a.tieBreak-b.tieBreak})
+    .map(function(rank){return rank.dish});
 }
 // Shuffle the complete eligible collection, before the visible page is sliced.
 // Fisher-Yates gives every eligible dish the same chance at every position.
@@ -1454,11 +1457,10 @@ function shuffleDishes(items,random){
   }
   return result;
 }
-var shuffleActive=false,lastShuffleFirst="",shufflePoolKey="",shuffleOrder=[];
+var shuffleActive=false,lastShuffleFirst="",shuffleOrder=[];
 function shuffledSuggestions(items){
-  var key=items.map(function(item){return item.n}).join("\u0001");
-  if(key===shufflePoolKey&&shuffleOrder.length===items.length){
-    var byName=new Map(items.map(function(item){return [item.n,item]}));
+  var byName=new Map(items.map(function(item){return [item.n,item]}));
+  if(shuffleOrder.length===items.length&&shuffleOrder.every(function(name){return byName.has(name)})){
     return shuffleOrder.map(function(name){return byName.get(name)});
   }
   var shuffled=shuffleDishes(items);
@@ -1468,7 +1470,7 @@ function shuffledSuggestions(items){
     var first=shuffled[0];shuffled[0]=shuffled[swap];shuffled[swap]=first;
   }
   if(shuffled.length)lastShuffleFirst=shuffled[0].n;
-  shufflePoolKey=key;shuffleOrder=shuffled.map(function(item){return item.n});
+  shuffleOrder=shuffled.map(function(item){return item.n});
   return shuffled;
 }
 // Keep whole meals intact; cache their order across incidental re-renders.
@@ -1640,13 +1642,13 @@ document.addEventListener("click",function(e){
     e.preventDefault();e.stopPropagation();
     var toSave=MEALS[Number(t.dataset.saveRecipe)];if(!toSave)return;
     if(!ME){toast(savedText("Sign in to save recipes"));document.querySelector('[data-rr-profile-open]').click();return}
-    var focusedInMealTray=mealTray.open&&mealTray.contains(t)&&document.activeElement===t;
-    var mealScroll=focusedInMealTray?$("meal-tray-content").scrollTop:0;
+    var inMealTray=mealTray.open&&mealTray.contains(t);
+    var mealScroll=inMealTray?$("meal-tray-content").scrollTop:0;
     var name=toSave[0],wasSaved=!!savedRecipes[name];
     if(wasSaved)delete savedRecipes[name];else savedRecipes[name]=true;
     save();renderResults();renderSavedRecipes();
     if(dishDialog.open)renderDishDetails();
-    if(focusedInMealTray){
+    if(inMealTray){
       $("meal-tray-content").scrollTop=mealScroll;
       var nextBookmark=mealTray.querySelector("[data-save-recipe='"+Number(t.dataset.saveRecipe)+"']");
       if(nextBookmark)nextBookmark.focus({preventScroll:true});
@@ -1665,7 +1667,7 @@ document.addEventListener("click",function(e){
   else if(t.dataset.i){if(!isDefaultStaple(t.dataset.i)){have[t.dataset.i]?delete have[t.dataset.i]:have[t.dataset.i]=1;delete cart[t.dataset.i]}all()}
   else if(t.dataset.rate){var pr=t.dataset.rate.split("|");saveMy(pr[0],{rating:+pr[1]}).catch(function(e){toast("Couldn’t save — "+((e&&e.code)||"please try again"))})}
   else if(t.dataset.cp){CPslug=t.dataset.cp;$("fileIn2").click()}
-  else if(t.dataset.shuffle){shuffleActive=true;shufflePoolKey="";mealShufflePool=null;dishPageLimit=DISH_BATCH;renderResults();$("results").scrollIntoView({block:"start",behavior:"instant"})}
+  else if(t.dataset.shuffle){shuffleActive=true;shuffleOrder=[];mealShufflePool=null;dishPageLimit=DISH_BATCH;renderResults();$("results").scrollIntoView({block:"start",behavior:"instant"})}
   else if(t.dataset.wp){wProt=!wProt;renderCuis();renderResults()}
   else if(t.dataset.cat){curCat=+t.dataset.cat;$("q").value="";renderIngs()}
   else if(t.dataset.view){setView(t.dataset.view)}
@@ -3418,7 +3420,7 @@ function mealTheme(dish){
   return region===INTL?(["Everyday","Instant Pot"].includes(dish.cu)?"Everyday":null):region;
 }
 function buildMeals(){
-  var pools={Main:[],Bread:[],Rice:[],Curd:[],Sweet:[],Salad:[]},keys=new Map(),unique={};
+  var pools={Main:[],Bread:[],Rice:[],Curd:[],Sweet:[],Salad:[]},keys=new Map(),themes=new Map(),unique={};
   Object.keys(pools).forEach(function(role){unique[role]=new Set()});
   score().forEach(function(dish){
     if(isLong(dish))return;
@@ -3429,11 +3431,12 @@ function buildMeals(){
     if(unique[role].has(key))return;
     unique[role].add(key);
     keys.set(dish,key);
+    themes.set(dish,mealTheme(dish));
     pools[role].push(dish);
   });
   var groups={};
   pools.Main.forEach(function(dish){
-    var theme=mealTheme(dish);
+    var theme=themes.get(dish);
     if(theme)(groups[theme]=groups[theme]||[]).push(dish);
   });
   // Every meal needs two mains, bread and sweet. Rice runs out first, then
@@ -3446,10 +3449,10 @@ function buildMeals(){
   // only local choice for a later meal. Maximize the count before pantry score.
   for(var variant=0;variant<4;variant++){
     var used=new Set(),meals=[];
-    var mains=pools.Main.filter(function(d){return !!mealTheme(d)&&groups[mealTheme(d)].length>=2});
+    var mains=pools.Main.filter(function(d){var theme=themes.get(d);return !!theme&&groups[theme].length>=2});
     if(variant===1)mains.reverse();
     if(variant===2||variant===3)mains.sort(function(a,b){
-      var n=groups[mealTheme(a)].length-groups[mealTheme(b)].length;
+      var n=groups[themes.get(a)].length-groups[themes.get(b)].length;
       return variant===2?n:-n;
     });
     function choices(main,items,role,theme){
@@ -3458,7 +3461,7 @@ function buildMeals(){
       for(var dish of pools[role]){
         var key=keys.get(dish);
         if(used.has(key)||selected.has(key))continue;
-        var local=mealTheme(dish)===theme;
+        var local=themes.get(dish)===theme;
         if(role==="Main"&&!local)continue;
         if(role!=="Main"&&!local&&!REG.includes(theme)&&theme!=="Everyday")continue;
         if(!pairOK(main,dish,role))continue;
@@ -3487,7 +3490,7 @@ function buildMeals(){
     // Two mains, bread and sweet remain compulsory at every tier.
     for(var roles of [["Rice","Curd","Bread","Sweet"],["Curd","Bread","Sweet"],["Bread","Sweet"]]){
       for(var main of mains){
-        var theme=mealTheme(main);
+        var theme=themes.get(main);
         if(used.has(keys.get(main)))continue;
         if(roles.some(function(role){return !pools[role].some(function(d){return !used.has(keys.get(d))})}))break;
         var found=null;
@@ -3960,11 +3963,11 @@ function tableOutcome(index,member,status,reason,now){
 function tableMove(index,day,session){var item=tableSelections[index];if(!item||!tableValidDay(day)||!TABLE_SESSIONS.includes(session)||tableFinished(item)||Object.values(item.outcomes||{}).some(function(o){return o.status==="cooked"}))return false;item.plannedDate=day;item.mealSession=session;item.outcomes={};return true}
 function tableRepeat(index,member){var item=tableSelections[index];if(!item)return false;var name=member==="all"?null:tableNames(item)[Number(member)];if(member!=="all"&&!name)return false;var e=tableNew(name?{kind:"dish",name:name}:item,null,"table");if(!e)return false;tableSelections.push(e);tableViewDate=null;tableHistory=false;return true}
 function tableStats(now){
-  var today=tableDay(now||new Date()),week=tableShift(today,-6),counts=Object.create(null),recent=new Set(),days=new Set(),total=0,confirmed=0,planned=0,weekly=Array(7).fill(0);
-  tableSelections.forEach(function(item){tableNames(item).forEach(function(n,i){var o=item.outcomes&&item.outcomes[i];if(["suggestion","search"].includes(item.source)){planned++;if(o&&o.status==="cooked")confirmed++}if(!o||o.status!=="cooked")return;var day=o.confirmedAt?tableDay(new Date(o.confirmedAt)):item.plannedDate;if(day>=tableShift(today,-2)&&day<=today)recent.add(n);if(day<week||day>today)return;total++;days.add(day);counts[n]=(counts[n]||0)+1;for(var j=0;j<7;j++)if(day===tableShift(week,j))weekly[j]++})});
-  return {total:total,counts:counts,days:days.size,recent:recent,weekly:weekly,planned:planned,confirmed:confirmed};
+  var today=tableDay(now||new Date()),week=tableShift(today,-6),counts=Object.create(null),days=new Set(),total=0,confirmed=0,planned=0,weekly=Array(7).fill(0);
+  tableSelections.forEach(function(item){tableNames(item).forEach(function(n,i){var o=item.outcomes&&item.outcomes[i];if(["suggestion","search"].includes(item.source)){planned++;if(o&&o.status==="cooked")confirmed++}if(!o||o.status!=="cooked")return;var day=o.confirmedAt?tableDay(new Date(o.confirmedAt)):item.plannedDate;if(day<week||day>today)return;total++;days.add(day);counts[n]=(counts[n]||0)+1;for(var j=0;j<7;j++)if(day===tableShift(week,j))weekly[j]++})});
+  return {total:total,counts:counts,days:days.size,weekly:weekly,planned:planned,confirmed:confirmed};
 }
-function tablePersonalize(dishes){var stats=tableStats();if(typeof app!=="undefined"&&app.tableAvoidRecent)dishes=dishes.filter(function(d){return !stats.recent.has(d.n)});if(!stats.total)return dishes;return dishes.slice().sort(function(a,b){return a.x.length-b.x.length||(b.h.length/b.tot)-(a.h.length/a.tot)||((stats.counts[b.n]||0)-(stats.counts[a.n]||0))})}
+function tablePersonalize(dishes){var stats=tableStats();if(!stats.total)return dishes;return dishes.slice().sort(function(a,b){return a.x.length-b.x.length||(b.h.length/b.tot)-(a.h.length/a.tot)||((stats.counts[b.n]||0)-(stats.counts[a.n]||0))})}
 function tableWhen(t){return t?new Date(t).toLocaleTimeString(typeof LANG!=="undefined"&&LANG==="hi"?"hi-IN":undefined,{hour:"numeric",minute:"2-digit"}):"Time unknown"}
 function tableButton(a,v,l,extra){return "<button type='button' class='btn sm' data-table-"+a+"='"+escapeHTML(v)+"'"+(extra||"")+">"+tableLabel(l)+"</button>"}
 function renderTable(){

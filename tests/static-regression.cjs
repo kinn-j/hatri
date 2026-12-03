@@ -278,9 +278,9 @@ test('the complete catalog and search results automatically render every batch, 
 });
 
 
-test('every changed offline shell release increments its cache version relative to the PR base', () => {
-  // GitHub checkout uses the PR merge ref and fetch-depth: 0. Locally, use
-  // HATRI_BASE_REF=origin/main to run the identical guard before submission.
+test('every changed offline shell release increments its cache version relative to its base', () => {
+  // In CI the base is the event's prior revision. Run locally with
+  // HATRI_BASE_REF=origin/main to check the proposed files before committing.
   let base=process.env.HATRI_BASE_REF;
   if(!base&&process.env.GITHUB_EVENT_NAME==='pull_request'){
     const event=JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH,'utf8'));
@@ -298,13 +298,18 @@ test('every changed offline shell release increments its cache version relative 
   const assets=source=>{
     const shell=source.match(/const SHELL = \[([\s\S]*?)\];/);
     assert.ok(shell,'offline shell manifest exists');
-    return [...shell[1].matchAll(/['"]\.\/([^'"]+)['"]/g)]
-      .map(m=>m[1].split('?')[0]).filter(name=>/\.(?:js|html|webmanifest)$/.test(name));
+    const preview=source.match(/const MEAL_PREVIEW = ('[^']+');/);
+    return [...(shell[1]+(preview?.[1]||'')).matchAll(/['"]\.\/([^'"]+)['"]/g)]
+      .map(m=>m[1].split('?')[0]);
   };
-  const changed=new Set(git(['diff','--name-only',base,'HEAD']).split('\n').filter(Boolean));
-  const shellChanged=['index.html','sw.js',...assets(oldSW),...assets(sw)].some(name=>changed.has(name));
+  const changed=new Set(git(['diff','--name-only',base,'--']).split('\n').filter(Boolean));
+  const bundledDependencies=source=>Object.fromEntries(Object.entries(JSON.parse(source).packages)
+    .filter(([name])=>/^node_modules\/(?:firebase$|@firebase\/|esbuild$)/.test(name)));
+  const firebaseSDKChanged=changed.has('package-lock.json')&&JSON.stringify(bundledDependencies(git(['show',base+':package-lock.json'])))!==
+    JSON.stringify(bundledDependencies(fs.readFileSync(path.join(cwd,'package-lock.json'),'utf8')));
+  const shellChanged=firebaseSDKChanged||['index.html','sw.js','scripts/stage-site.cjs',...assets(oldSW),...assets(sw)].some(name=>changed.has(name));
   if(shellChanged)assert.ok(version(sw)>version(oldSW),
-    'Offline shell changed: increment the numeric CACHE version in sw.js relative to the PR base.');
+    'Offline shell changed: increment the numeric CACHE version in sw.js relative to its base.');
   else assert.ok(version(sw)>=version(oldSW),'cache version must not regress');
 });
 
@@ -956,4 +961,15 @@ test('homepage pantry search matches every visible category and preserves ingred
   assert.match(src,/data-clear-for="home-pantry-search"/);
   assert.match(src,/\$\("home-pantry-search"\)\.addEventListener\("input",renderPantrySlides\)/);
   assert.match(src,/query\?pantrySearchItems\(cats,query\)/);
+});
+
+test('dish shuffle keeps its order when pantry changes rerank the same eligible dishes', () => {
+  const c=fn('function shuffleDishes(', 'function isLong(', {});
+  const dishes=[{n:'A',x:['tomato']},{n:'B',x:[]},{n:'C',x:['onion']}];
+  const order=Array.from(c.shuffledSuggestions(dishes),dish=>dish.n);
+  const reranked=[{n:'C',x:[]},{n:'A',x:[]},{n:'B',x:['milk']}];
+  const result=Array.from(c.shuffledSuggestions(reranked));
+  assert.deepEqual(result.map(dish=>dish.n),order);
+  assert.ok(result.every(dish=>reranked.includes(dish)),'cards use freshly computed pantry availability');
+  assert.deepEqual(Array.from(c.shuffledSuggestions(reranked.slice(1)),dish=>dish.n).sort(),['A','B']);
 });

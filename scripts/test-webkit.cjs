@@ -2,8 +2,8 @@ const {spawnSync} = require('node:child_process');
 
 const result = spawnSync(process.execPath, [
   '--test',
-  // This is a file-level timeout; the complete WebKit suite normally takes
-  // several minutes. Set a ceiling below the GitHub job's 20-minute limit.
+  // Allow the complete WebKit suite several minutes while keeping its
+  // timeout below the CI step limit.
   '--test-timeout=720000',
   'tests/regression.cjs',
 ], {

@@ -6,7 +6,9 @@ https://kinn-j.github.io/hatri/
 
 Install the test dependencies with `npm ci`, then run `npx playwright install --with-deps chromium webkit`. Run `npm test` for the source and Chromium tests, and `npm run test:webkit` for the full WebKit browser suite. Set `HATRI_BROWSER_PATH` to use a compatible system browser. The PWA upgrade test serves the November 23 v28 commit from Git history and switches the same origin to the working tree. Use a full clone for this test. The local Firebase authorization and publishing checks are documented in [Firebase setup](AUTH_SETUP.md).
 
-GitHub Actions runs these checks on pull requests and pushes to main. The web and installed mobile apps share the same PWA. Actual Android and iOS installation and standalone display still need device verification.
+To include the published-site smoke test locally, run `npm run build` and set `HATRI_STAGED_SITE=dist` when you run the browser suites. GitHub Actions runs Chromium, WebKit and Firebase as independent jobs on pull requests and pushes to `main`. The `regression` check requires all three to pass.
+
+The web and installed mobile apps share the same PWA. Actual Android and iOS installation and standalone display still need device verification.
 
 Static HTML/CSS/JavaScript website with an installable Progressive Web App (PWA) manifest and bundled food photos. Updated using the latest supplied Claude HTML (`Raman Rasoi — Pantry-first meal planner 2.html`).
 

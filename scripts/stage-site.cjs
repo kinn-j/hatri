@@ -19,7 +19,8 @@ const policy = [
   "base-uri 'self'",
   "object-src 'none'",
   "script-src 'self' https://apis.google.com https://www.google.com/recaptcha/ https://www.gstatic.com " + hashes.join(' '),
-  "style-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: blob: https://*.googleusercontent.com https://huggingface.co https://*.huggingface.co https://*.hf.co",
   "media-src 'self' blob: https://storage.googleapis.com",
   "frame-src https://*.firebaseapp.com https://accounts.google.com https://www.google.com/recaptcha/ https://recaptcha.google.com",
@@ -48,8 +49,7 @@ buildSync({
   absWorkingDir:root,platform:'browser',format:'esm',target:['es2022'],bundle:true,minify:true,
   outfile:path.join(output,'firebase-sdk.js')
 });
-write('sw.js',read('sw.js').replace("'./auth.js',","'./auth.js', './firebase-sdk.js',")
-  .replace("url.pathname.endsWith('/preferences.js')","url.pathname.endsWith('/preferences.js') || url.pathname.endsWith('/firebase-sdk.js')"));
+write('sw.js',read('sw.js').replace("'./auth.js',","'./auth.js', './firebase-sdk.js',"));
 write('manifest.webmanifest',read('manifest.webmanifest'));
 write('.nojekyll','');
 for (const directory of ['images','icons']) {

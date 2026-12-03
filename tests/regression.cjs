@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { chromium, webkit } = require('playwright');
+const { chromium, webkit, devices } = require('playwright');
 const {execFile, spawnSync} = require('node:child_process');
 const git = require('node:util').promisify(execFile);
 const previousRelease = 'fde94edb12e763c367ea64e937eb7e77f496de21';
@@ -16,19 +16,24 @@ let servePreviousRelease = false;
 let disconnectOrigin = false;
 
 const root = path.resolve(__dirname, '..');
+const stagedSite = process.env.HATRI_STAGED_SITE && path.resolve(root, process.env.HATRI_STAGED_SITE);
+const releasePrefix = '/published/';
 let server, browser, url;
 const previousReleaseFiles = new Map();
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon' };
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon', '.avif': 'image/avif', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' };
 
 test.before(async () => {
   server = http.createServer(async (req, res) => {
     if (disconnectOrigin) { req.socket.destroy(); return; }
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    const filename = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
-    if (!filename.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
+    const staged = stagedSite && pathname.startsWith(releasePrefix);
+    const base = staged ? stagedSite : root;
+    const asset = staged ? '/' + pathname.slice(releasePrefix.length) : pathname;
+    const filename = path.resolve(base, '.' + (asset === '/' ? '/index.html' : asset));
+    if (!filename.startsWith(base + path.sep)) { res.writeHead(403).end(); return; }
     try {
       let data;
-      if (servePreviousRelease) {
+      if (servePreviousRelease && !staged) {
         const relative = path.relative(root, filename).split(path.sep).join('/');
         if (!previousReleaseFiles.has(relative)) {
           previousReleaseFiles.set(relative, git('git', ['show', previousRelease + ':' + relative], {
@@ -384,14 +389,15 @@ test('whole meal cards cannot be bookmarked; member dishes have independent phot
     });
     assert.equal(geometry.withinPhoto,true,'bookmark overlays its own dish photo');
     assert.match(geometry.bg,/rgba?\(37, 41, 39/,'bookmark has the reference dark-glass appearance');
-    await first.click();
+    await first.tap();
     assert.equal(await tray.isVisible(),true,'saving a member does not close the meal tray');
     assert.equal(await first.getAttribute('aria-pressed'),'true','the saved state updates immediately');
     assert.equal(await first.evaluate(button=>document.activeElement===button),true,'focus stays on the bookmark');
     const saved=await page.evaluate(()=>({...savedRecipes}));
     assert.deepEqual(saved,{[recipeName]:true},'saving a dish does not save its meal or other members');
-    await first.click();
+    await first.press('Space');
     assert.equal(await first.getAttribute('aria-pressed'),'false');
+    assert.equal(await first.evaluate(button=>document.activeElement===button),true,'keyboard activation keeps focus too');
     assert.deepEqual(await page.evaluate(()=>({...savedRecipes})),{});
     await tray.locator('#meal-tray-close').click();
   } finally {await context.close()}
@@ -1492,6 +1498,33 @@ test('offline service worker installs and controls subsequent navigation', async
     }
     await page.locator('#rq').fill('gobi pakora');
     assert.match(await page.locator('#results .steps').first().textContent(), /250 g small cauliflower florets/);
+  } finally { await context.close(); }
+});
+
+test('the published mobile build loads its stylesheet and local Firebase bundle and boots offline', {
+  skip: !stagedSite && 'Set HATRI_STAGED_SITE to the output of npm run build',
+}, async () => {
+  const device = process.env.HATRI_BROWSER === 'webkit' ? devices['iPhone 13'] : devices['Pixel 7'];
+  const context = await browser.newContext({...device, serviceWorkers:'allow'});
+  try {
+    await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort());
+    await context.route('https://fonts.googleapis.com/css2?**', route => route.fulfill({
+      contentType:'text/css', body:':root { --hatri-font-stylesheet: loaded; }',
+    }));
+    const page = await context.newPage();
+    await page.goto(new URL(releasePrefix, url).href, {waitUntil:'domcontentloaded'});
+    await page.waitForFunction(() => window.MFREADY === true && navigator.serviceWorker.controller?.state === 'activated');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement)
+      .getPropertyValue('--hatri-font-stylesheet').trim()), 'loaded', 'release policy permits the configured font stylesheet');
+    assert.equal(await page.evaluate(async () => typeof (await import('./firebase-sdk.js')).getAuth), 'function');
+    await context.unroute('https://fonts.googleapis.com/css2?**');
+    disconnectOrigin = true;
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(() => window.MFREADY === true && navigator.serviceWorker.controller?.state === 'activated');
+    assert.equal(await page.evaluate(async () => typeof (await import('./firebase-sdk.js')).getAuth), 'function',
+      'the installed release also serves the bundled module offline');
+    await page.locator('#rq').fill('gajar halwa');
+    assert.equal(await page.locator('#results details.tile[data-recipe="Gajar%20Halwa"]').count(), 1);
   } finally { await context.close(); }
 });
 

@@ -6,9 +6,18 @@ on:
 permissions:
   contents: read
 jobs:
-  regression:
+  browser:
+    name: ${{ matrix.browser }} regression
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: Chromium
+            script: test
+          - browser: WebKit
+            script: test:webkit
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -19,7 +28,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm ci --prefix functions
+      - run: npm run test:preflight
+      - name: Validate source and offline release against the base
+        env:
+          HATRI_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: node --test tests/static-regression.cjs
       - run: npm run build
       # Match the exact Playwright package installed by npm ci. The official
       # image contains both browsers and their Linux dependencies, so slow
@@ -41,17 +54,20 @@ jobs:
             fi
             sleep 5
           done
-      - name: Run npm test and WebKit regression in prebuilt browser environment
-        timeout-minutes: 25
+      - name: Run npm ${{ matrix.script }}
+        timeout-minutes: 18
         shell: bash
+        env:
+          HATRI_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HATRI_TEST_SCRIPT: ${{ matrix.script }}
         run: |
           docker run --rm --init --ipc=host \
             --volume "$GITHUB_WORKSPACE:/work" \
-            --volume "$GITHUB_EVENT_PATH:/tmp/hatri-event.json:ro" \
             --workdir /work \
             --env CI=true \
-            --env GITHUB_EVENT_NAME \
-            --env GITHUB_EVENT_PATH=/tmp/hatri-event.json \
+            --env HATRI_BASE_REF \
+            --env HATRI_STAGED_SITE=dist \
+            --env HATRI_TEST_SCRIPT \
             "$HATRI_PLAYWRIGHT_IMAGE" bash -euc '
               git config --global --add safe.directory /work
               # The catalog audit uses Python standard-library modules.
@@ -62,18 +78,43 @@ jobs:
               fi
               node --version
               python3 --version
-              echo "::group::Run npm test"
-              npm test
-              echo "::endgroup::"
-              echo "::group::Verify offline cart upgrade in WebKit"
-              timeout 120s env HATRI_BROWSER=webkit node --test --test-name-pattern="v28 installed cart upgrades" tests/regression.cjs
-              echo "::endgroup::"
-              echo "::group::Run npm run test:webkit"
-              npm run test:webkit
-              echo "::endgroup::"
+              npm run "$HATRI_TEST_SCRIPT"
             '
+
+  firebase:
+    name: Firebase regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix functions
       - name: Run Firebase authorization and publication checks
         run: |
           export JAVA_HOME="${JAVA_HOME_21_X64:-$JAVA_HOME}"
           export PATH="$JAVA_HOME/bin:$PATH"
           npx --yes firebase-tools@15.37.0 emulators:exec --project demo-hatri-audit --only auth,firestore,storage,functions "npm run test:firebase"
+
+  regression:
+    runs-on: ubuntu-24.04
+    needs: [browser, firebase]
+    if: ${{ always() }}
+    timeout-minutes: 2
+    steps:
+      - name: Require browser and Firebase checks to pass
+        env:
+          BROWSER_RESULT: ${{ needs.browser.result }}
+          FIREBASE_RESULT: ${{ needs.firebase.result }}
+        run: |
+          echo "Browser checks: $BROWSER_RESULT"
+          echo "Firebase checks: $FIREBASE_RESULT"
+          test "$BROWSER_RESULT" = success && test "$FIREBASE_RESULT" = success
