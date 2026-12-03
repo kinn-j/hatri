@@ -1410,13 +1410,14 @@ test('offline service worker installs and controls subsequent navigation', async
     await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, {timeout:10_000});
     await page.waitForFunction(() => window.MFREADY === true && typeof window.HatriPreferences === 'object');
     await page.evaluate(() => {
-      have={carrot:1};cart={milk:2};tableSelections=[{kind:'dish',name:'Gajar Halwa'}];
+      have={carrot:1};cart={milk:2};tableSelections=normalizeTableSelections([{kind:'dish',name:'Gajar Halwa'}]);
       save();
     });
     const savedBeforeOffline = await page.evaluate(() => JSON.parse(localStorage.getItem(LS)));
     assert.equal(savedBeforeOffline.have.carrot,1,'pantry saved before disconnect');
     assert.equal(savedBeforeOffline.cart.milk,2,'cart saved before disconnect');
-    assert.deepEqual(savedBeforeOffline.tableSelections,[{kind:'dish',name:'Gajar Halwa'}]);
+    assert.equal(savedBeforeOffline.tableSelections[0].name,'Gajar Halwa');
+    assert.ok(savedBeforeOffline.tableSelections[0].tableEntryId);
     const spriteURL = await page.locator('#results .meal-preview image').first().getAttribute('href');
     const onlineImage = await page.evaluate(async source => {
       const img = new Image();
@@ -1441,7 +1442,7 @@ test('offline service worker installs and controls subsequent navigation', async
         }));
         assert.equal(restored.pantry,1,'saved pantry is restored');
         assert.equal(restored.cart,2,'saved cart is restored');
-        assert.deepEqual(restored.table,[{kind:'dish',name:'Gajar Halwa'}],'Table selection is restored');
+        assert.deepEqual(restored.table,savedBeforeOffline.tableSelections,'Table selection is restored');
         assert.equal(restored.saved.have.carrot,savedBeforeOffline.have.carrot,'saved pantry remains intact');
         assert.equal(restored.saved.cart.milk,savedBeforeOffline.cart.milk,'saved cart remains intact');
         assert.deepEqual(restored.saved.tableSelections,savedBeforeOffline.tableSelections,'saved Table remains intact');
