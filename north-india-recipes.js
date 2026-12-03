@@ -114,12 +114,8 @@ const NORTH_INDIA_RECIPES = [
       "Pahadi",
       "North Indian"
     ],
-    "source": [
-      "Regional recipe candidate",
-      "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php"
-    ],
-    "photoReview": "Recovered generated draft; confirm final authenticity",
-    "appliances": []
+    "source": "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php",
+    "photoReview": "Recovered generated draft; confirm final authenticity"
   },
   {
     "name": "Kumaoni Bhatt ke Dubke",
@@ -173,12 +169,8 @@ const NORTH_INDIA_RECIPES = [
       "Pahadi",
       "North Indian"
     ],
-    "source": [
-      "Regional recipe candidate",
-      "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php"
-    ],
-    "photoReview": "Recovered generated draft; confirm final authenticity",
-    "appliances": []
+    "source": "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php",
+    "photoReview": "Recovered generated draft; confirm final authenticity"
   },
   {
     "name": "Garhwali Phaanu",
@@ -229,12 +221,8 @@ const NORTH_INDIA_RECIPES = [
       "Pahadi",
       "North Indian"
     ],
-    "source": [
-      "Regional recipe candidate",
-      "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php"
-    ],
-    "photoReview": "Recovered generated draft; confirm final authenticity",
-    "appliances": []
+    "source": "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php",
+    "photoReview": "Recovered generated draft; confirm final authenticity"
   },
   {
     "name": "Himachali Sepu Vadi",
@@ -291,12 +279,8 @@ const NORTH_INDIA_RECIPES = [
       "Pahadi",
       "North Indian"
     ],
-    "source": [
-      "Regional recipe candidate",
-      "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php"
-    ],
-    "photoReview": "Recovered generated draft; confirm final authenticity",
-    "appliances": []
+    "source": "https://hptdc.hp.gov.in/index.php/cuisines",
+    "photoReview": "Recovered generated draft; confirm final authenticity"
   },
   {
     "name": "Kangri Chana Khatta",
@@ -348,12 +332,8 @@ const NORTH_INDIA_RECIPES = [
       "Pahadi",
       "North Indian"
     ],
-    "source": [
-      "Regional recipe candidate",
-      "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php"
-    ],
-    "photoReview": "Recovered generated draft; confirm final authenticity",
-    "appliances": []
+    "source": "https://www.himachalheritagevillage.com/food-hhv.php",
+    "photoReview": "Recovered generated draft; confirm final authenticity"
   },
   {
     "name": "Himachali Bhey",
@@ -405,12 +385,8 @@ const NORTH_INDIA_RECIPES = [
       "Pahadi",
       "North Indian"
     ],
-    "source": [
-      "Regional recipe candidate",
-      "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php"
-    ],
-    "photoReview": "Recovered generated draft; confirm final authenticity",
-    "appliances": []
+    "source": "https://desifoodkhazana.com/recipes/subcategory/vegetable-sabzi-recipes",
+    "photoReview": "Recovered generated draft; confirm final authenticity"
   },
   {
     "name": "Kashmiri Rajma Gogji",
@@ -460,12 +436,8 @@ const NORTH_INDIA_RECIPES = [
       "Kashmiri",
       "North Indian"
     ],
-    "source": [
-      "Regional recipe candidate",
-      "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php"
-    ],
-    "photoReview": "Recovered generated draft; confirm final authenticity",
-    "appliances": []
+    "source": "https://www.incredibleindia.gov.in/en/jammu-and-kashmir/srinagar/10-best-vegetarian-dishes-to-try",
+    "photoReview": "Recovered generated draft; confirm final authenticity"
   },
   {
     "name": "Kashmiri Chok Wangun",
@@ -515,12 +487,8 @@ const NORTH_INDIA_RECIPES = [
       "Kashmiri",
       "North Indian"
     ],
-    "source": [
-      "Regional recipe candidate",
-      "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php"
-    ],
-    "photoReview": "Recovered generated draft; confirm final authenticity",
-    "appliances": []
+    "source": "https://www.incredibleindia.gov.in/en/jammu-and-kashmir/srinagar/10-best-vegetarian-dishes-to-try",
+    "photoReview": "Recovered generated draft; confirm final authenticity"
   },
   {
     "name": "Kashmiri Lyodur Tschaman",
@@ -572,12 +540,8 @@ const NORTH_INDIA_RECIPES = [
       "Kashmiri",
       "North Indian"
     ],
-    "source": [
-      "Regional recipe candidate",
-      "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php"
-    ],
-    "photoReview": "Recovered generated draft; confirm final authenticity",
-    "appliances": []
+    "source": "https://www.incredibleindia.gov.in/en/jammu-and-kashmir/srinagar/10-best-vegetarian-dishes-to-try",
+    "photoReview": "Recovered generated draft; confirm final authenticity"
   },
   {
     "name": "Kashmiri Al Yakhni",
@@ -629,12 +593,8 @@ const NORTH_INDIA_RECIPES = [
       "Kashmiri",
       "North Indian"
     ],
-    "source": [
-      "Regional recipe candidate",
-      "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php"
-    ],
-    "photoReview": "Recovered generated draft; confirm final authenticity",
-    "appliances": []
+    "source": "https://wazwanway.com/blog/vegetarian-food-in-kashmir",
+    "photoReview": "Recovered generated draft; confirm final authenticity"
   },
   {
     "name": "Kashmiri Nadru Palak",
@@ -683,12 +643,8 @@ const NORTH_INDIA_RECIPES = [
       "Kashmiri",
       "North Indian"
     ],
-    "source": [
-      "Regional recipe candidate",
-      "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php"
-    ],
-    "photoReview": "Recovered generated draft; confirm final authenticity",
-    "appliances": []
+    "source": "https://www.archanaskitchen.com/cuisine/kashmiri",
+    "photoReview": "Recovered generated draft; confirm final authenticity"
   },
   {
     "name": "Kashmiri Monji Rogan Josh",
@@ -737,12 +693,8 @@ const NORTH_INDIA_RECIPES = [
       "Kashmiri",
       "North Indian"
     ],
-    "source": [
-      "Regional recipe candidate",
-      "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php"
-    ],
-    "photoReview": "Recovered generated draft; confirm final authenticity",
-    "appliances": []
+    "source": "https://ikashmir.net/cookbook/doc/Chapters/chapter11.pdf",
+    "photoReview": "Recovered generated draft; confirm final authenticity"
   },
   {
     "name": "Rajasthani Pithod ki Sabzi",
@@ -795,12 +747,8 @@ const NORTH_INDIA_RECIPES = [
       "Rajasthani",
       "North Indian"
     ],
-    "source": [
-      "Regional recipe candidate",
-      "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php"
-    ],
-    "photoReview": "Recovered generated draft; confirm final authenticity",
-    "appliances": []
+    "source": "https://www.indiancookingmanual.com/pithod-ki-sabji-sabzi-pithod-ro-saag-curry/",
+    "photoReview": "Recovered generated draft; confirm final authenticity"
   },
   {
     "name": "Chane ka Saag",
@@ -851,12 +799,8 @@ const NORTH_INDIA_RECIPES = [
       "North Indian",
       "North Indian"
     ],
-    "source": [
-      "Regional recipe candidate",
-      "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php"
-    ],
-    "photoReview": "Recovered generated draft; confirm final authenticity",
-    "appliances": []
+    "source": "https://www.vegrecipesofindia.com/chane-ka-saag-recipe/",
+    "photoReview": "Recovered generated draft; confirm final authenticity"
   },
   {
     "name": "Haryanvi Methi Gajar",
@@ -903,12 +847,8 @@ const NORTH_INDIA_RECIPES = [
       "Haryanvi",
       "North Indian"
     ],
-    "source": [
-      "Regional recipe candidate",
-      "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php"
-    ],
-    "photoReview": "Recovered generated draft; confirm final authenticity",
-    "appliances": []
+    "source": "https://mildlyindian.com/methi-gajar-sabji-haryanvi/",
+    "photoReview": "Recovered generated draft; confirm final authenticity"
   },
   {
     "name": "Kachnar ki Sabzi",
@@ -959,12 +899,8 @@ const NORTH_INDIA_RECIPES = [
       "Uttar Pradesh",
       "North Indian"
     ],
-    "source": [
-      "Regional recipe candidate",
-      "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php"
-    ],
-    "photoReview": "Recovered generated draft; confirm final authenticity",
-    "appliances": []
+    "source": "https://www.nanikivirasat.com/post/kachnar-ki-kali-ki-sabzi",
+    "photoReview": "Recovered generated draft; confirm final authenticity"
   },
   {
     "name": "Singhare ki Sabzi",
@@ -1013,12 +949,8 @@ const NORTH_INDIA_RECIPES = [
       "North Indian",
       "North Indian"
     ],
-    "source": [
-      "Regional recipe candidate",
-      "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php"
-    ],
-    "photoReview": "Recovered generated draft; confirm final authenticity",
-    "appliances": []
+    "source": "https://nishamadhulika.com/en/1829-singada_ki_sabji.html",
+    "photoReview": "Recovered generated draft; confirm final authenticity"
   },
   {
     "name": "Semal ki Sabzi",
@@ -1069,12 +1001,8 @@ const NORTH_INDIA_RECIPES = [
       "North Indian",
       "North Indian"
     ],
-    "source": [
-      "Regional recipe candidate",
-      "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php"
-    ],
-    "photoReview": "Recovered generated draft; confirm final authenticity",
-    "appliances": []
+    "source": "https://www.ndns.in/recipe-for-native-flowers/",
+    "photoReview": "Recovered generated draft; confirm final authenticity"
   },
   {
     "name": "Chaulai ka Saag",
@@ -1121,12 +1049,8 @@ const NORTH_INDIA_RECIPES = [
       "Uttar Pradesh",
       "North Indian"
     ],
-    "source": [
-      "Regional recipe candidate",
-      "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php"
-    ],
-    "photoReview": "Recovered generated draft; confirm final authenticity",
-    "appliances": []
+    "source": "https://food.ndtv.com/recipe-chaulai-ka-saag-1-466477",
+    "photoReview": "Recovered generated draft; confirm final authenticity"
   },
   {
     "name": "Kashmiri Hedar Yakhni",
@@ -1177,12 +1101,8 @@ const NORTH_INDIA_RECIPES = [
       "Kashmiri",
       "North Indian"
     ],
-    "source": [
-      "Regional recipe candidate",
-      "https://www.euttaranchal.com/culture/recipes-of-uttarakhand.php"
-    ],
-    "photoReview": "Recovered generated draft; confirm final authenticity",
-    "appliances": []
+    "source": "https://wurbal.in/mushroom-yakhni/",
+    "photoReview": "Recovered generated draft; confirm final authenticity"
   },
   {
     "name": "Khambir",
@@ -1225,8 +1145,7 @@ const NORTH_INDIA_RECIPES = [
       "North Indian"
     ],
     "source": "https://www.sciencedirect.com/science/article/abs/pii/S0308814620326868",
-    "photoReview": "Needs flatter traditional shape; photo draft only.",
-    "appliances": []
+    "photoReview": "Needs flatter traditional shape; photo draft only."
   },
   {
     "name": "Tingmo",
@@ -1272,8 +1191,7 @@ const NORTH_INDIA_RECIPES = [
       "North Indian"
     ],
     "source": "https://www.ncert.nic.in/pdf/publication/otherpublications/Unity_cultural.pdf#page=223",
-    "photoReview": "Matching unfilled twisted steamed bread; final regional review pending.",
-    "appliances": []
+    "photoReview": "Matching unfilled twisted steamed bread; final regional review pending."
   },
   {
     "name": "Tsochwor",
@@ -1319,8 +1237,7 @@ const NORTH_INDIA_RECIPES = [
       "North Indian"
     ],
     "source": "https://www.sahapedia.org/kandurs-srinagar-breadmaking-kashmir-valley",
-    "photoReview": "Matching sesame ring; compare existing Tsot as separate bread identity.",
-    "appliances": []
+    "photoReview": "Matching sesame ring; compare existing Tsot as separate bread identity."
   },
   {
     "name": "Bakarkhani",
@@ -1364,8 +1281,7 @@ const NORTH_INDIA_RECIPES = [
       "North Indian"
     ],
     "source": "https://www.sahapedia.org/kandurs-srinagar-breadmaking-kashmir-valley",
-    "photoReview": "Photo looks too similar to lachha paratha; replace before release.",
-    "appliances": []
+    "photoReview": "Photo looks too similar to lachha paratha; replace before release."
   },
   {
     "name": "Lesu",
@@ -1410,8 +1326,7 @@ const NORTH_INDIA_RECIPES = [
       "North Indian"
     ],
     "source": "https://www.euttaranchal.com/culture/lesu.php",
-    "photoReview": "Shows distinct millet-filled cross section; confirm authenticity.",
-    "appliances": []
+    "photoReview": "Shows distinct millet-filled cross section; confirm authenticity."
   },
   {
     "name": "Rumali Roti",
@@ -1457,8 +1372,7 @@ const NORTH_INDIA_RECIPES = [
       "North Indian"
     ],
     "source": "https://food.ndtv.com/food-drinks/ulte-tawe-ka-paratha-lucknow-s-nawabi-style-of-cooking-with-an-inverted-griddle-1750192",
-    "photoReview": "Thin folded bread visible; tawa adaptation.",
-    "appliances": []
+    "photoReview": "Thin folded bread visible; tawa adaptation."
   },
   {
     "name": "Taher",
@@ -1504,8 +1418,7 @@ const NORTH_INDIA_RECIPES = [
       "North Indian"
     ],
     "source": "https://loksense.in/know-india/recipes?region=34",
-    "photoReview": "Plain yellow rice; no extra toppings.",
-    "appliances": []
+    "photoReview": "Plain yellow rice; no extra toppings."
   },
   {
     "name": "Bhatt ka Jaula",
@@ -1549,8 +1462,7 @@ const NORTH_INDIA_RECIPES = [
       "North Indian"
     ],
     "source": "https://www.uttarakhandfoods.com/bhatt-ka-jaula-bhatiya-recipe/",
-    "photoReview": "Replace photo with soft ground-bean rice porridge; black soybean pantry ingredient and image required.",
-    "appliances": []
+    "photoReview": "Replace photo with soft ground-bean rice porridge; black soybean pantry ingredient and image required."
   },
   {
     "name": "Gucchi Pulao",
@@ -1598,8 +1510,7 @@ const NORTH_INDIA_RECIPES = [
       "North Indian"
     ],
     "source": "https://www.goya.in/blog/recipe-for-gucchi-pulao",
-    "photoReview": "Distinct morels shown; dedicated food-grade dried-morel pantry ID and photo required.",
-    "appliances": []
+    "photoReview": "Distinct morels shown; dedicated food-grade dried-morel pantry ID and photo required."
   }
 ];
 const NORTH_INDIA_INGREDIENT_ROWS = new Map();
