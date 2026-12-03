@@ -93,3 +93,20 @@ test('all mapped dish photos meet the existing 300-pixel minimum before browser 
   }
   assert.equal(failures.length,0,failures.join('\n'));
 });
+
+test('replaced photo URLs are revised without invalidating unaffected dish photos',()=>{
+  const vm=require('node:vm');
+  const source=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const start=source.indexOf('var dishPhotoRevisions=');
+  const end=source.indexOf('function recipeImage(',start);
+  assert.ok(start>=0&&end>start,'photo revision function exists');
+  const context={};
+  vm.runInNewContext(source.slice(start,end),context);
+  for(const [name,revision] of Object.entries(context.dishPhotoRevisions)){
+    assert.ok(fs.existsSync(path.join(root,name)),name);
+    assert.ok(Number.isInteger(revision)&&revision>38,name);
+    assert.equal(context.photoSrc(name),name+'?v='+revision);
+  }
+  assert.equal(context.photoSrc('images/gajar-halwa.webp'),'images/gajar-halwa.webp?v=38');
+  assert.equal(context.photoSrc('remote-id'),'/_blob/remote-id');
+});

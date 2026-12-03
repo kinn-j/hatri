@@ -2844,7 +2844,9 @@ var northIndiaMealPreviewAsset="./images/meal-previews-north-india.webp?v=e34b76
 var northIndiaMealPhotoPreviews={"images/bakarkhani.webp":0,"images/bhatt-ka-jaula.webp":1,"images/chane-ka-saag.webp":2,"images/chaulai-ka-saag.webp":3,"images/garhwali-chainsoo.webp":4,"images/garhwali-phaanu.webp":5,"images/gucchi-pulao.webp":6,"images/haryanvi-methi-gajar.webp":7,"images/himachali-bhey.webp":8,"images/himachali-sepu-vadi.webp":9,"images/kachnar-ki-sabzi.webp":10,"images/kangri-chana-khatta.webp":11,"images/kashmiri-al-yakhni.webp":12,"images/kashmiri-chok-wangun.webp":13,"images/kashmiri-hedar-yakhni.webp":14,"images/kashmiri-lyodur-tschaman.webp":15,"images/kashmiri-monji-rogan-josh.webp":16,"images/kashmiri-nadru-palak.webp":17,"images/kashmiri-rajma-gogji.webp":18,"images/khambir.webp":19,"images/kumaoni-bhatt-ke-dubke.webp":20,"images/lesu.webp":21,"images/rajasthani-pithod-ki-sabzi.webp":22,"images/rumali-roti.webp":23,"images/semal-ki-sabzi.webp":24,"images/singhare-ki-sabzi.webp":25,"images/taher.webp":26,"images/tingmo.webp":27,"images/tsochwor.webp":28};
 var bundledPhotos={},uploadedPhotos={},IMG={},UPL=false,db=null,assets=null,upSlug=null;
 // Advance the photo revision with the service worker when replacing bundled images.
-function photoSrc(id){return id.indexOf("images/")===0?id+"?v=38":"/_blob/"+id}
+// Revisions for replaced photo files; keep unrelated photo cache entries reusable.
+var dishPhotoRevisions={"images/chane-ka-saag.webp":39,"images/chaulai-ka-saag.webp":39,"images/haryanvi-methi-gajar.webp":39,"images/kachnar-ki-sabzi.webp":39,"images/kashmiri-hedar-yakhni.webp":39,"images/rajasthani-pithod-ki-sabzi.webp":39,"images/semal-ki-sabzi.webp":39,"images/singhare-ki-sabzi.webp":39};
+function photoSrc(id){return id.indexOf("images/")===0?id+"?v="+(dishPhotoRevisions[id]||38):"/_blob/"+id}
 function recipeImage(id,eager){return "<img class='recipe-photo' alt='' "+(eager?"":"loading='lazy' fetchpriority='low' ")+"decoding='async' src='"+escapeHTML(photoSrc(id))+"'>"}
 // Most bundled photos use the recipe slug. Resolve aliases on the first render too.
 var photoAliases={
