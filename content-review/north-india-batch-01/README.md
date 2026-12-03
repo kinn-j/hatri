@@ -1,11 +1,17 @@
-# North India batch 01 — draft, not deployable
+# North India batch 01 — review only
 
-Twenty candidate vegetarian mains, with aliases and distinguishing methods in the tracker. Do not count any entry as published. No existing app files are changed.
+This branch now contains 20 bilingual measured recipe drafts in `recipes.json` and the candidate tracker with aliases and distinguishing methods. It deliberately does not modify the live catalog.
 
-Before marking ready:
-- Compare identities against all live catalog files and Hindi aliases, including similar methods and ingredients. Remove any duplicate rather than rename it.
-- Import reviewed bilingual measured recipe data and each matching WebP image. Photo drafts exist outside this branch; binary transfer is not complete. Correct inaccurate visuals.
-- Map pantry IDs, add any missing ingredient photos/translations, update master Excel tracker with actual addition date, and bump the offline shell version if applicable.
-- Run mandatory `npm run test:preflight`, `npm test`, and applicable WebKit checks. Do not weaken assertions.
+## Checks performed
+- 20 distinct English draft names.
+- Every record has equally sized English/Hindi measured ingredient arrays and method arrays.
+- All 20 names and tracker aliases, normalized for case, spacing, punctuation and regional prefixes, returned zero exact matches against the 1,096 titles (English and Hindi) in main's `hindi-catalog.js` at the time of review.
+- The title check is not a semantic recipe deduplication guarantee. Compare all source catalogs, special packs, core ingredients and methods before release.
 
-This draft is intentionally not linked into the live application and must not be merged as a completed recipe expansion.
+## Blocking publication
+- The 20 generated WebP files exist in the local draft package but are not committed on this branch. Review food authenticity and visual accuracy before upload.
+- Map every measured ingredient to the actual selectable pantry IDs; do not substitute flour for fresh produce or split pulses for whole ones. Add missing ingredient pictures and translations.
+- Finalize semantic deduplication, master Excel tracker, photo paths and live catalog registration.
+- Run `npm run test:preflight`, `npm test` and applicable browser checks. These have not been run on the proposed live integration because this environment cannot clone the repository.
+
+Do not merge this branch as a completed recipe expansion. No recipe is live as a result of this draft.
