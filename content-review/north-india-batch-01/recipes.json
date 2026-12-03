@@ -1,0 +1,1018 @@
+[
+  {
+    "name": "Garhwali Chainsoo",
+    "name_hi": "गढ़वाली चैंसू",
+    "region": "Uttarakhand",
+    "region_tags": [
+      "North Indian"
+    ],
+    "course": "Main",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 10,
+    "cook": 35,
+    "soak_minutes": 0,
+    "image_filename": "garhwali-chainsoo.webp",
+    "amounts": {
+      "en": [
+        "½ cup whole black urad",
+        "1 tbsp ghee",
+        "½ tsp cumin seeds",
+        "2 garlic cloves",
+        "¼ tsp turmeric",
+        "¼ tsp red chilli powder",
+        "½ tsp salt",
+        "2½ cups water"
+      ],
+      "hi": [
+        "½ कप साबुत काली उड़द",
+        "1 बड़ा चम्मच घी",
+        "½ छोटा चम्मच जीरा",
+        "2 कली लहसुन",
+        "¼ छोटा चम्मच हल्दी",
+        "¼ छोटा चम्मच लाल मिर्च",
+        "½ छोटा चम्मच नमक",
+        "2½ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Dry-roast urad on low heat for 6–8 minutes; cool and grind coarsely.",
+        "Temper cumin and garlic in ghee; add dal and spices and gradually whisk in water.",
+        "Simmer covered 25–30 minutes, stirring often until fully cooked and thick."
+      ],
+      "hi": [
+        "उड़द धीमी आँच पर 6–8 मिनट भूनें, ठंडा करके दरदरा पीसें।",
+        "घी में जीरा और लहसुन तड़काएँ, दाल और मसाले डालकर धीरे पानी मिलाएँ।",
+        "ढककर 25–30 मिनट चलाते हुए पूरी तरह गलने तक पकाएँ।"
+      ]
+    },
+    "status": "REVIEW ONLY — not live; identity, pantry IDs and images pending review"
+  },
+  {
+    "name": "Kumaoni Bhatt ke Dubke",
+    "name_hi": "कुमाऊँनी भट्ट के डुबके",
+    "region": "Uttarakhand",
+    "region_tags": [
+      "North Indian"
+    ],
+    "course": "Main",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 15,
+    "cook": 35,
+    "soak_minutes": 480,
+    "image_filename": "kumaoni-bhatt-ke-dubke.webp",
+    "amounts": {
+      "en": [
+        "½ cup dried black soybeans",
+        "1 small onion",
+        "2 garlic cloves",
+        "1 tbsp mustard oil",
+        "1 tbsp rice flour",
+        "¼ tsp turmeric",
+        "½ tsp coriander powder",
+        "½ tsp salt",
+        "2½ cups water"
+      ],
+      "hi": [
+        "½ कप सूखे काले भट्ट",
+        "1 छोटा प्याज",
+        "2 कली लहसुन",
+        "1 बड़ा चम्मच सरसों का तेल",
+        "1 बड़ा चम्मच चावल का आटा",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच धनिया पाउडर",
+        "½ छोटा चम्मच नमक",
+        "2½ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak beans overnight, discard water and grind with fresh water.",
+        "Brown onion and garlic in oil; add spices, bean paste, water and rice flour slurry.",
+        "Bring to a vigorous boil and simmer at least 30 minutes, stirring until thoroughly cooked."
+      ],
+      "hi": [
+        "भट्ट रातभर भिगोकर पानी फेंकें और ताजे पानी से पीसें।",
+        "तेल में प्याज और लहसुन भूनें, मसाले, पेस्ट, पानी और चावल के आटे का घोल मिलाएँ।",
+        "तेज उबालकर कम से कम 30 मिनट चलाते हुए पूरी तरह पकाएँ।"
+      ]
+    },
+    "status": "REVIEW ONLY — not live; identity, pantry IDs and images pending review"
+  },
+  {
+    "name": "Garhwali Phaanu",
+    "name_hi": "गढ़वाली फाणु",
+    "region": "Uttarakhand",
+    "region_tags": [
+      "North Indian"
+    ],
+    "course": "Main",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 20,
+    "cook": 35,
+    "soak_minutes": 480,
+    "image_filename": "garhwali-phaanu.webp",
+    "amounts": {
+      "en": [
+        "½ cup horse gram",
+        "1 tsp ginger",
+        "1 green chilli",
+        "1 tbsp mustard oil",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "2½ cups water"
+      ],
+      "hi": [
+        "½ कप गहत",
+        "1 छोटा चम्मच अदरक",
+        "1 हरी मिर्च",
+        "1 बड़ा चम्मच सरसों का तेल",
+        "½ छोटा चम्मच जीरा",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच नमक",
+        "2½ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak horse gram overnight; drain and grind with ginger and chilli.",
+        "Reserve a quarter of the paste for patties and shallow-cook until done on both sides.",
+        "Temper cumin; add remaining paste, spices and water. Boil and simmer 25–30 minutes; add patties for final five minutes."
+      ],
+      "hi": [
+        "गहत रातभर भिगोकर अदरक-मिर्च के साथ पीसें।",
+        "एक चौथाई पेस्ट की टिक्कियाँ बनाकर दोनों ओर पूरी तरह सेंकें।",
+        "जीरा तड़काकर बाकी पेस्ट, मसाले और पानी मिलाएँ। उबालकर 25–30 मिनट पकाएँ; अंतिम पाँच मिनट में टिक्कियाँ डालें।"
+      ]
+    },
+    "status": "REVIEW ONLY — not live; identity, pantry IDs and images pending review"
+  },
+  {
+    "name": "Himachali Sepu Vadi",
+    "name_hi": "हिमाचली सेपू वड़ी",
+    "region": "Himachal Pradesh",
+    "region_tags": [
+      "North Indian"
+    ],
+    "course": "Main",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 25,
+    "cook": 45,
+    "soak_minutes": 240,
+    "image_filename": "himachali-sepu-vadi.webp",
+    "amounts": {
+      "en": [
+        "⅓ cup split skinned urad dal",
+        "2 tbsp chana dal",
+        "200 g spinach",
+        "½ cup curd",
+        "2 tbsp oil",
+        "½ tsp cumin",
+        "½ tsp ground fennel",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "1 cup water"
+      ],
+      "hi": [
+        "⅓ कप धुली उड़द दाल",
+        "2 बड़े चम्मच चना दाल",
+        "200 ग्राम पालक",
+        "½ कप दही",
+        "2 बड़े चम्मच तेल",
+        "½ छोटा चम्मच जीरा",
+        "½ छोटा चम्मच पिसी सौंफ",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच नमक",
+        "1 कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak dals four hours, grind and steam thick paste in a greased dish for 15–20 minutes until cooked.",
+        "Cut cooled paste and shallow-fry. Blanch and blend spinach.",
+        "Temper cumin, add spinach and fennel; stir in whisked curd, turmeric, salt and water on low heat. Simmer gently and add vadi for five minutes."
+      ],
+      "hi": [
+        "दालें चार घंटे भिगोकर पीसें और चिकनी थाली में 15–20 मिनट भाप में पकाएँ।",
+        "ठंडा करके टुकड़े काटें और तलें। पालक उबालकर पीसें।",
+        "जीरा, पालक और सौंफ भूनें; धीमी आँच पर दही, हल्दी, नमक और पानी मिलाएँ। वड़ी डालकर पाँच मिनट पकाएँ।"
+      ]
+    },
+    "status": "REVIEW ONLY — not live; identity, pantry IDs and images pending review"
+  },
+  {
+    "name": "Kangri Chana Khatta",
+    "name_hi": "कांगड़ी चना खट्टा",
+    "region": "Himachal Pradesh",
+    "region_tags": [
+      "North Indian"
+    ],
+    "course": "Main",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 10,
+    "cook": 45,
+    "soak_minutes": 480,
+    "image_filename": "kangri-chana-khatta.webp",
+    "amounts": {
+      "en": [
+        "½ cup kala chana",
+        "1 tbsp tamarind pulp",
+        "1 tsp jaggery",
+        "1 tbsp mustard oil",
+        "½ tsp cumin",
+        "½ tsp coriander powder",
+        "¼ tsp red chilli",
+        "½ tsp salt",
+        "2 cups water"
+      ],
+      "hi": [
+        "½ कप काला चना",
+        "1 बड़ा चम्मच इमली गूदा",
+        "1 छोटा चम्मच गुड़",
+        "1 बड़ा चम्मच सरसों का तेल",
+        "½ छोटा चम्मच जीरा",
+        "½ छोटा चम्मच धनिया पाउडर",
+        "¼ छोटा चम्मच लाल मिर्च",
+        "½ छोटा चम्मच नमक",
+        "2 कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak chana overnight and pressure-cook in fresh water until soft.",
+        "Temper cumin, coriander and chilli in oil; add chana with cooking liquid.",
+        "Add tamarind, jaggery and salt; simmer 10–12 minutes and mash a few chickpeas to thicken."
+      ],
+      "hi": [
+        "चना रातभर भिगोकर ताजे पानी में नरम पकाएँ।",
+        "तेल में जीरा, धनिया और मिर्च तड़काएँ; चना और पका पानी डालें।",
+        "इमली, गुड़ और नमक डालकर 10–12 मिनट पकाएँ और कुछ चने मसलें।"
+      ]
+    },
+    "status": "REVIEW ONLY — not live; identity, pantry IDs and images pending review"
+  },
+  {
+    "name": "Himachali Bhey",
+    "name_hi": "हिमाचली भे",
+    "region": "Himachal Pradesh",
+    "region_tags": [
+      "North Indian"
+    ],
+    "course": "Main",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 15,
+    "cook": 20,
+    "soak_minutes": 0,
+    "image_filename": "himachali-bhey.webp",
+    "amounts": {
+      "en": [
+        "250 g lotus stem",
+        "2 tbsp besan",
+        "1 small onion",
+        "1 tbsp oil",
+        "1 tsp ginger",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "1 cup water"
+      ],
+      "hi": [
+        "250 ग्राम कमल ककड़ी",
+        "2 बड़े चम्मच बेसन",
+        "1 छोटा प्याज",
+        "1 बड़ा चम्मच तेल",
+        "1 छोटा चम्मच अदरक",
+        "½ छोटा चम्मच जीरा",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच नमक",
+        "1 कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Peel lotus stem, rinse holes thoroughly, slice and boil until tender; drain.",
+        "Fry cumin, onion and ginger; roast besan 2–3 minutes.",
+        "Add lotus stem and spices, sprinkle water and cook 5–7 minutes until flour is cooked."
+      ],
+      "hi": [
+        "कमल ककड़ी छीलें, छेद साफ करें, काटकर नरम उबालें।",
+        "जीरा, प्याज और अदरक भूनें; बेसन 2–3 मिनट भूनें।",
+        "कमल ककड़ी, मसाले और थोड़ा पानी डालकर 5–7 मिनट बेसन पकने तक पकाएँ।"
+      ]
+    },
+    "status": "REVIEW ONLY — not live; identity, pantry IDs and images pending review"
+  },
+  {
+    "name": "Kashmiri Rajma Gogji",
+    "name_hi": "कश्मीरी राजमा गोगजी",
+    "region": "Jammu & Kashmir",
+    "region_tags": [
+      "North Indian"
+    ],
+    "course": "Main",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 15,
+    "cook": 50,
+    "soak_minutes": 480,
+    "image_filename": "kashmiri-rajma-gogji.webp",
+    "amounts": {
+      "en": [
+        "½ cup dried kidney beans",
+        "200 g turnips",
+        "1 tbsp mustard oil",
+        "1 tsp fennel powder",
+        "½ tsp dry ginger",
+        "½ tsp Kashmiri chilli",
+        "½ tsp salt",
+        "3 cups water"
+      ],
+      "hi": [
+        "½ कप सूखा राजमा",
+        "200 ग्राम शलगम",
+        "1 बड़ा चम्मच सरसों का तेल",
+        "1 छोटा चम्मच सौंफ पाउडर",
+        "½ छोटा चम्मच सोंठ",
+        "½ छोटा चम्मच कश्मीरी मिर्च",
+        "½ छोटा चम्मच नमक",
+        "3 कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak rajma overnight and discard water. Boil vigorously in fresh water at least 30 minutes or pressure-cook according to appliance directions until soft.",
+        "Sauté peeled turnips in oil, then add fennel, ginger and chilli with water.",
+        "Add cooked beans and liquid, season and simmer until turnips are tender."
+      ],
+      "hi": [
+        "राजमा रातभर भिगोकर पानी फेंकें। ताजे पानी में कम से कम 30 मिनट तेज उबालें या कुकर के निर्देशानुसार नरम पकाएँ।",
+        "शलगम छीलकर तेल में भूनें; सौंफ, सोंठ, मिर्च और पानी डालें।",
+        "राजमा, पका पानी और नमक मिलाकर शलगम नरम होने तक पकाएँ।"
+      ]
+    },
+    "status": "REVIEW ONLY — not live; identity, pantry IDs and images pending review"
+  },
+  {
+    "name": "Kashmiri Chok Wangun",
+    "name_hi": "कश्मीरी चोक वांगुन",
+    "region": "Jammu & Kashmir",
+    "region_tags": [
+      "North Indian"
+    ],
+    "course": "Main",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 10,
+    "cook": 25,
+    "soak_minutes": 0,
+    "image_filename": "kashmiri-chok-wangun.webp",
+    "amounts": {
+      "en": [
+        "250 g small brinjals",
+        "2 tbsp mustard oil",
+        "1 tbsp tamarind pulp",
+        "1 tsp fennel powder",
+        "½ tsp dry ginger",
+        "½ tsp Kashmiri chilli",
+        "½ tsp salt",
+        "¾ cup water"
+      ],
+      "hi": [
+        "250 ग्राम छोटे बैंगन",
+        "2 बड़े चम्मच सरसों का तेल",
+        "1 बड़ा चम्मच इमली गूदा",
+        "1 छोटा चम्मच सौंफ पाउडर",
+        "½ छोटा चम्मच सोंठ",
+        "½ छोटा चम्मच कश्मीरी मिर्च",
+        "½ छोटा चम्मच नमक",
+        "¾ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Cut brinjals lengthwise and shallow-fry until soft; remove.",
+        "Lower heat and add spices with water, tamarind and salt.",
+        "Return brinjals; simmer 8–10 minutes until sour gravy is absorbed."
+      ],
+      "hi": [
+        "बैंगन लंबाई में काटकर नरम तलें और निकालें।",
+        "धीमी आँच पर मसाले, पानी, इमली और नमक मिलाएँ।",
+        "बैंगन वापस डालकर 8–10 मिनट पकाएँ।"
+      ]
+    },
+    "status": "REVIEW ONLY — not live; identity, pantry IDs and images pending review"
+  },
+  {
+    "name": "Kashmiri Lyodur Tschaman",
+    "name_hi": "कश्मीरी ल्योडुर चमन",
+    "region": "Jammu & Kashmir",
+    "region_tags": [
+      "North Indian"
+    ],
+    "course": "Main",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 10,
+    "cook": 20,
+    "soak_minutes": 0,
+    "image_filename": "kashmiri-lyodur-tschaman.webp",
+    "amounts": {
+      "en": [
+        "200 g paneer",
+        "½ cup milk",
+        "1 tbsp mustard oil",
+        "½ tsp turmeric",
+        "1 tsp fennel powder",
+        "¼ tsp dry ginger",
+        "2 green cardamom pods",
+        "½ tsp salt",
+        "¾ cup water"
+      ],
+      "hi": [
+        "200 ग्राम पनीर",
+        "½ कप दूध",
+        "1 बड़ा चम्मच सरसों का तेल",
+        "½ छोटा चम्मच हल्दी",
+        "1 छोटा चम्मच सौंफ पाउडर",
+        "¼ छोटा चम्मच सोंठ",
+        "2 हरी इलायची",
+        "½ छोटा चम्मच नमक",
+        "¾ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Lightly fry thick paneer pieces and remove.",
+        "Simmer cardamom, turmeric, fennel and ginger in water for five minutes.",
+        "Add milk slowly, salt and paneer; simmer gently 6–8 minutes without a hard boil."
+      ],
+      "hi": [
+        "पनीर के मोटे टुकड़े हल्के तलकर निकालें।",
+        "इलायची, हल्दी, सौंफ और सोंठ पानी में पाँच मिनट उबालें।",
+        "धीरे दूध, नमक और पनीर डालकर 6–8 मिनट हल्की आँच पर पकाएँ।"
+      ]
+    },
+    "status": "REVIEW ONLY — not live; identity, pantry IDs and images pending review"
+  },
+  {
+    "name": "Kashmiri Al Yakhni",
+    "name_hi": "कश्मीरी अल यखनी",
+    "region": "Jammu & Kashmir",
+    "region_tags": [
+      "North Indian"
+    ],
+    "course": "Main",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 10,
+    "cook": 25,
+    "soak_minutes": 0,
+    "image_filename": "kashmiri-al-yakhni.webp",
+    "amounts": {
+      "en": [
+        "300 g bottle gourd",
+        "1 cup curd",
+        "1 tbsp mustard oil",
+        "1 tsp fennel powder",
+        "½ tsp dry ginger",
+        "½ tsp cumin",
+        "½ tsp salt",
+        "½ cup water"
+      ],
+      "hi": [
+        "300 ग्राम लौकी",
+        "1 कप दही",
+        "1 बड़ा चम्मच सरसों का तेल",
+        "1 छोटा चम्मच सौंफ पाउडर",
+        "½ छोटा चम्मच सोंठ",
+        "½ छोटा चम्मच जीरा",
+        "½ छोटा चम्मच नमक",
+        "½ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Peel and cut gourd; discard if bitter. Shallow-fry chunks.",
+        "Whisk yogurt with water. Temper cumin, add spices and stir yogurt in on low heat.",
+        "Add gourd and salt; simmer gently until tender; avoid hard boiling."
+      ],
+      "hi": [
+        "लौकी छीलकर काटें; कड़वी हो तो फेंकें। टुकड़े हल्के तलें।",
+        "दही-पानी फेंटें। जीरा और मसाले डालकर धीमी आँच पर दही मिलाएँ।",
+        "लौकी और नमक डालकर नरम होने तक पकाएँ, तेज उबाल न दें।"
+      ]
+    },
+    "status": "REVIEW ONLY — not live; identity, pantry IDs and images pending review"
+  },
+  {
+    "name": "Kashmiri Nadru Palak",
+    "name_hi": "कश्मीरी नदरू पालक",
+    "region": "Jammu & Kashmir",
+    "region_tags": [
+      "North Indian"
+    ],
+    "course": "Main",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 15,
+    "cook": 25,
+    "soak_minutes": 0,
+    "image_filename": "kashmiri-nadru-palak.webp",
+    "amounts": {
+      "en": [
+        "200 g lotus stem",
+        "200 g spinach",
+        "1 tbsp mustard oil",
+        "½ tsp fennel powder",
+        "¼ tsp dry ginger",
+        "¼ tsp chilli powder",
+        "½ tsp salt",
+        "¾ cup water"
+      ],
+      "hi": [
+        "200 ग्राम कमल ककड़ी",
+        "200 ग्राम पालक",
+        "1 बड़ा चम्मच सरसों का तेल",
+        "½ छोटा चम्मच सौंफ पाउडर",
+        "¼ छोटा चम्मच सोंठ",
+        "¼ छोटा चम्मच मिर्च",
+        "½ छोटा चम्मच नमक",
+        "¾ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Clean lotus stem holes, slice and boil until tender but firm.",
+        "Wash and chop spinach; heat oil with spices and a little water.",
+        "Add lotus stem, spinach, salt and remaining water; simmer 10–12 minutes until greens soften."
+      ],
+      "hi": [
+        "कमल ककड़ी के छेद साफ करें, काटकर नरम उबालें।",
+        "पालक धोकर काटें; तेल में मसाले और थोड़ा पानी डालें।",
+        "कमल ककड़ी, पालक, नमक और पानी डालकर 10–12 मिनट पकाएँ।"
+      ]
+    },
+    "status": "REVIEW ONLY — not live; identity, pantry IDs and images pending review"
+  },
+  {
+    "name": "Kashmiri Monji Rogan Josh",
+    "name_hi": "कश्मीरी मोंजी रोगन जोश",
+    "region": "Jammu & Kashmir",
+    "region_tags": [
+      "North Indian"
+    ],
+    "course": "Main",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 10,
+    "cook": 25,
+    "soak_minutes": 0,
+    "image_filename": "kashmiri-monji-rogan-josh.webp",
+    "amounts": {
+      "en": [
+        "300 g kohlrabi",
+        "1 tbsp mustard oil",
+        "1 tsp Kashmiri chilli",
+        "1 tsp fennel powder",
+        "½ tsp dry ginger",
+        "1 pinch asafoetida",
+        "½ tsp salt",
+        "1 cup water"
+      ],
+      "hi": [
+        "300 ग्राम गांठ गोभी",
+        "1 बड़ा चम्मच सरसों का तेल",
+        "1 छोटा चम्मच कश्मीरी मिर्च",
+        "1 छोटा चम्मच सौंफ पाउडर",
+        "½ छोटा चम्मच सोंठ",
+        "1 चुटकी हींग",
+        "½ छोटा चम्मच नमक",
+        "1 कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Peel fibrous skin off kohlrabi and cut wedges.",
+        "Sauté wedges until golden; add asafoetida, chilli mixed with water, fennel and ginger.",
+        "Add salt and water; cover and simmer 15–20 minutes until tender."
+      ],
+      "hi": [
+        "गांठ गोभी का रेशेदार छिलका हटाकर फाँकें काटें।",
+        "तेल में सुनहरी करें; हींग, पानी में घुली मिर्च, सौंफ और सोंठ डालें।",
+        "नमक और पानी डालकर ढकें, 15–20 मिनट नरम होने तक पकाएँ।"
+      ]
+    },
+    "status": "REVIEW ONLY — not live; identity, pantry IDs and images pending review"
+  },
+  {
+    "name": "Rajasthani Pithod ki Sabzi",
+    "name_hi": "राजस्थानी पिठोड़ की सब्जी",
+    "region": "Rajasthan",
+    "region_tags": [
+      "North Indian"
+    ],
+    "course": "Main",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 15,
+    "cook": 35,
+    "soak_minutes": 0,
+    "image_filename": "rajasthani-pithod-ki-sabzi.webp",
+    "amounts": {
+      "en": [
+        "½ cup besan",
+        "¾ cup curd",
+        "1 tbsp oil",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "¼ tsp chilli",
+        "½ tsp coriander powder",
+        "½ tsp salt",
+        "2 cups water"
+      ],
+      "hi": [
+        "½ कप बेसन",
+        "¾ कप दही",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच जीरा",
+        "¼ छोटा चम्मच हल्दी",
+        "¼ छोटा चम्मच मिर्च",
+        "½ छोटा चम्मच धनिया पाउडर",
+        "½ छोटा चम्मच नमक",
+        "2 कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Whisk besan with one cup water and half the turmeric and salt; stir over medium-low heat until fully cooked and thick, about ten minutes.",
+        "Spread in a greased plate, cool until firm and cut squares.",
+        "Temper cumin, add remaining spices and whisked curd with remaining water. Simmer gently, add squares and cook 5–7 minutes."
+      ],
+      "hi": [
+        "बेसन में एक कप पानी और आधी हल्दी-नमक फेंटें। धीमी-मध्यम आँच पर करीब दस मिनट पकाएँ।",
+        "चिकनी थाली पर फैलाकर जमाएँ और चौकोर काटें।",
+        "जीरा तड़काकर बाकी मसाले, दही और पानी मिलाएँ। हल्की आँच पर पिठोड़ डालकर 5–7 मिनट पकाएँ।"
+      ]
+    },
+    "status": "REVIEW ONLY — not live; identity, pantry IDs and images pending review"
+  },
+  {
+    "name": "Chane ka Saag",
+    "name_hi": "चने का साग",
+    "region": "North Indian",
+    "region_tags": [
+      "North Indian"
+    ],
+    "course": "Main",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 15,
+    "cook": 25,
+    "soak_minutes": 0,
+    "image_filename": "chane-ka-saag.webp",
+    "amounts": {
+      "en": [
+        "200 g tender chickpea greens",
+        "¼ cup yellow moong dal",
+        "1 tomato",
+        "1 tsp ginger",
+        "2 garlic cloves",
+        "1 tbsp ghee",
+        "½ tsp cumin",
+        "½ tsp salt",
+        "1½ cups water"
+      ],
+      "hi": [
+        "200 ग्राम चने का कोमल साग",
+        "¼ कप धुली मूंग दाल",
+        "1 टमाटर",
+        "1 छोटा चम्मच अदरक",
+        "2 कली लहसुन",
+        "1 बड़ा चम्मच घी",
+        "½ छोटा चम्मच जीरा",
+        "½ छोटा चम्मच नमक",
+        "1½ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Remove tough stems, wash and chop greens; rinse dal.",
+        "Cook greens, dal, tomato, ginger and water until lentils soften.",
+        "Mash lightly; add ghee tempering of cumin and garlic, season and simmer 3–5 minutes."
+      ],
+      "hi": [
+        "सख्त डंठल हटाकर साग धोएँ और काटें, दाल धोएँ।",
+        "साग, दाल, टमाटर, अदरक और पानी दाल नरम होने तक पकाएँ।",
+        "हल्का मसलें, घी में जीरा-लहसुन तड़काकर नमक मिलाएँ और 3–5 मिनट पकाएँ।"
+      ]
+    },
+    "status": "REVIEW ONLY — not live; identity, pantry IDs and images pending review"
+  },
+  {
+    "name": "Haryanvi Methi Gajar",
+    "name_hi": "हरियाणवी मेथी गाजर",
+    "region": "Haryana",
+    "region_tags": [
+      "North Indian"
+    ],
+    "course": "Main",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 10,
+    "cook": 15,
+    "soak_minutes": 0,
+    "image_filename": "haryanvi-methi-gajar.webp",
+    "amounts": {
+      "en": [
+        "250 g carrots",
+        "100 g methi leaves",
+        "1 tbsp mustard oil",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "1 green chilli",
+        "½ tsp salt"
+      ],
+      "hi": [
+        "250 ग्राम गाजर",
+        "100 ग्राम मेथी",
+        "1 बड़ा चम्मच सरसों का तेल",
+        "½ छोटा चम्मच जीरा",
+        "¼ छोटा चम्मच हल्दी",
+        "1 हरी मिर्च",
+        "½ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Dice carrots; pick, wash and chop methi.",
+        "Temper cumin and chilli; add carrots, turmeric and salt; cover 8–10 minutes, adding water if needed.",
+        "Add methi and cook uncovered 4–5 minutes until carrots are tender and moisture evaporates."
+      ],
+      "hi": [
+        "गाजर काटें और मेथी धोकर काटें।",
+        "जीरा-मिर्च तड़काकर गाजर, हल्दी, नमक डालें; ढककर 8–10 मिनट पकाएँ।",
+        "मेथी डालकर बिना ढके 4–5 मिनट नमी सूखने तक पकाएँ।"
+      ]
+    },
+    "status": "REVIEW ONLY — not live; identity, pantry IDs and images pending review"
+  },
+  {
+    "name": "Kachnar ki Sabzi",
+    "name_hi": "कचनार की कली की सब्जी",
+    "region": "Uttar Pradesh",
+    "region_tags": [
+      "North Indian"
+    ],
+    "course": "Main",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 15,
+    "cook": 25,
+    "soak_minutes": 0,
+    "image_filename": "kachnar-ki-sabzi.webp",
+    "amounts": {
+      "en": [
+        "250 g commercially sold edible kachnar buds",
+        "1 small onion",
+        "1 tomato",
+        "1 tbsp oil",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "½ tsp coriander powder",
+        "½ tsp salt",
+        "1 litre blanching water plus ¼ cup"
+      ],
+      "hi": [
+        "250 ग्राम बाजार की खाने योग्य कचनार कलियाँ",
+        "1 छोटा प्याज",
+        "1 टमाटर",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच जीरा",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच धनिया पाउडर",
+        "½ छोटा चम्मच नमक",
+        "1 लीटर उबालने का पानी और ¼ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Use only positively identified food-grade edible buds; never unidentified or ornamental flowers. Trim, rinse, boil ten minutes and discard water.",
+        "Fry cumin and onion; cook tomato and spices until soft.",
+        "Add buds, salt and fresh water; cover and cook 8–10 minutes."
+      ],
+      "hi": [
+        "केवल पहचान सुनिश्चित खाने योग्य बाजार की कलियाँ लें; अनजान या सजावटी फूल न लें। साफ करके दस मिनट उबालें और पानी फेंकें।",
+        "जीरा-प्याज भूनें; टमाटर और मसाले पकाएँ।",
+        "कलियाँ, नमक और ताजा पानी मिलाकर 8–10 मिनट ढककर पकाएँ।"
+      ]
+    },
+    "status": "REVIEW ONLY — not live; identity, pantry IDs and images pending review"
+  },
+  {
+    "name": "Singhare ki Sabzi",
+    "name_hi": "सिंघाड़े की सब्जी",
+    "region": "North Indian",
+    "region_tags": [
+      "North Indian"
+    ],
+    "course": "Main",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 15,
+    "cook": 20,
+    "soak_minutes": 0,
+    "image_filename": "singhare-ki-sabzi.webp",
+    "amounts": {
+      "en": [
+        "250 g fresh Indian water chestnuts",
+        "1 tomato",
+        "1 tbsp oil",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "½ tsp coriander powder",
+        "½ tsp salt",
+        "1 cup water"
+      ],
+      "hi": [
+        "250 ग्राम ताजे सिंघाड़े",
+        "1 टमाटर",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच जीरा",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच धनिया पाउडर",
+        "½ छोटा चम्मच नमक",
+        "1 कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash, peel and cut fresh water chestnuts.",
+        "Temper cumin; cook tomato and spices until soft.",
+        "Add chestnuts, salt and water; cover and simmer 12–15 minutes until fully cooked."
+      ],
+      "hi": [
+        "ताजे सिंघाड़े धोकर छीलें और काटें।",
+        "जीरा तड़काकर टमाटर और मसाले नरम पकाएँ।",
+        "सिंघाड़े, नमक और पानी डालकर ढकें और 12–15 मिनट पूरी तरह पकाएँ।"
+      ]
+    },
+    "status": "REVIEW ONLY — not live; identity, pantry IDs and images pending review"
+  },
+  {
+    "name": "Semal ki Sabzi",
+    "name_hi": "सेमल की सब्जी",
+    "region": "North Indian",
+    "region_tags": [
+      "North Indian"
+    ],
+    "course": "Main",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 15,
+    "cook": 25,
+    "soak_minutes": 0,
+    "image_filename": "semal-ki-sabzi.webp",
+    "amounts": {
+      "en": [
+        "250 g commercially sold edible semal buds",
+        "1 small onion",
+        "1 tomato",
+        "1 tbsp oil",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "¼ tsp chilli",
+        "½ tsp salt",
+        "1 litre blanching water plus ¼ cup"
+      ],
+      "hi": [
+        "250 ग्राम बाजार की खाने योग्य सेमल कलियाँ",
+        "1 छोटा प्याज",
+        "1 टमाटर",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच जीरा",
+        "¼ छोटा चम्मच हल्दी",
+        "¼ छोटा चम्मच मिर्च",
+        "½ छोटा चम्मच नमक",
+        "1 लीटर उबालने का पानी और ¼ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Use only correctly identified food-grade edible semal buds sold for cooking, never ornamental or foraged flowers. Trim, rinse and blanch until tender; discard water.",
+        "Fry cumin and onion, add tomato and spices and cook until soft.",
+        "Add buds and fresh water; cover and simmer until fully tender."
+      ],
+      "hi": [
+        "केवल पहचान सुनिश्चित खाने योग्य बाजार की कलियाँ लें; सजावटी या जंगली फूल न लें। साफ करके नरम उबालें और पानी फेंकें।",
+        "जीरा-प्याज भूनें, टमाटर और मसाले पकाएँ।",
+        "कलियाँ और ताजा पानी मिलाकर ढकें और पूरी तरह नरम पकाएँ।"
+      ]
+    },
+    "status": "REVIEW ONLY — not live; identity, pantry IDs and images pending review"
+  },
+  {
+    "name": "Chaulai ka Saag",
+    "name_hi": "चौलाई का साग",
+    "region": "Uttar Pradesh",
+    "region_tags": [
+      "North Indian"
+    ],
+    "course": "Main",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 10,
+    "cook": 20,
+    "soak_minutes": 0,
+    "image_filename": "chaulai-ka-saag.webp",
+    "amounts": {
+      "en": [
+        "300 g amaranth leaves",
+        "3 garlic cloves",
+        "1 green chilli",
+        "1 tbsp mustard oil",
+        "½ tsp cumin",
+        "½ tsp salt",
+        "¼ cup water"
+      ],
+      "hi": [
+        "300 ग्राम चौलाई के पत्ते",
+        "3 कली लहसुन",
+        "1 हरी मिर्च",
+        "1 बड़ा चम्मच सरसों का तेल",
+        "½ छोटा चम्मच जीरा",
+        "½ छोटा चम्मच नमक",
+        "¼ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Pick tender leaves, remove tough stems, wash and chop.",
+        "Temper cumin, garlic and chilli in oil.",
+        "Add leaves, salt and water; cover 10–12 minutes, mash lightly and cook uncovered until thick."
+      ],
+      "hi": [
+        "कोमल पत्ते चुनें, सख्त डंठल हटाकर धोएँ और काटें।",
+        "तेल में जीरा, लहसुन और मिर्च भूनें।",
+        "पत्ते, नमक और पानी डालकर 10–12 मिनट ढककर पकाएँ; मसलकर गाढ़ा करें।"
+      ]
+    },
+    "status": "REVIEW ONLY — not live; identity, pantry IDs and images pending review"
+  },
+  {
+    "name": "Kashmiri Hedar Yakhni",
+    "name_hi": "कश्मीरी हेदार यखनी",
+    "region": "Jammu & Kashmir",
+    "region_tags": [
+      "North Indian"
+    ],
+    "course": "Main",
+    "vegetarian": true,
+    "serves": 2,
+    "prep": 10,
+    "cook": 20,
+    "soak_minutes": 0,
+    "image_filename": "kashmiri-hedar-yakhni.webp",
+    "amounts": {
+      "en": [
+        "250 g cultivated button mushrooms",
+        "¾ cup curd",
+        "1 tbsp mustard oil",
+        "1 tsp fennel powder",
+        "¼ tsp dry ginger",
+        "½ tsp cumin",
+        "½ tsp salt",
+        "½ cup water"
+      ],
+      "hi": [
+        "250 ग्राम बाजार के बटन मशरूम",
+        "¾ कप दही",
+        "1 बड़ा चम्मच सरसों का तेल",
+        "1 छोटा चम्मच सौंफ पाउडर",
+        "¼ छोटा चम्मच सोंठ",
+        "½ छोटा चम्मच जीरा",
+        "½ छोटा चम्मच नमक",
+        "½ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Clean and quarter cultivated mushrooms; sauté until released liquid reduces.",
+        "Whisk yogurt and water; temper cumin, fennel and ginger, lower heat and stir in yogurt.",
+        "Return mushrooms, add salt and simmer gently 8–10 minutes until fully cooked."
+      ],
+      "hi": [
+        "बाजार के मशरूम साफ करके काटें और पानी सूखने तक भूनें।",
+        "दही-पानी फेंटें; जीरा, सौंफ और सोंठ डालकर धीमी आँच पर दही मिलाएँ।",
+        "मशरूम और नमक डालकर 8–10 मिनट पूरी तरह पकाएँ।"
+      ]
+    },
+    "status": "REVIEW ONLY — not live; identity, pantry IDs and images pending review"
+  }
+]
