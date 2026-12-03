@@ -13,7 +13,7 @@ globalThis.HatriPreferences = (() => {
   }
   const identity = {
     cartMeals: item => JSON.stringify([item.name, [...new Set(item.ingredients)].sort()]),
-    tableSelections: item => JSON.stringify(item.kind === 'meal' ? ['meal', item.names.slice().sort()] : ['dish', item.name])
+    tableSelections: item => item.tableEntryId || 'legacy:' + JSON.stringify(item.kind === 'meal' ? ['meal', item.names.slice().sort()] : ['dish', item.name])
   };
 
   function merge(before, changed, latest, field = '') {

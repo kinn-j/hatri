@@ -541,7 +541,15 @@ body[data-v="reels"] .reels-top{right:78px}
 @media(max-width:600px){.reels-create-dialog{width:100vw;height:100dvh;max-height:100dvh;margin:0;inset:0;border:0!important;border-radius:0}.reels-create-header{padding-top:calc(8px + env(safe-area-inset-top,0px))}.reels-create-details{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}}
 </style>
 <style id="hatri-table-styles">
-/* Table is a dedicated cooking shortlist, not another shopping cart. */
+/* Daily cooking table, independent of shopping cart. */
+.table-daybar,.table-date-row,.table-item-actions,.table-history-dates{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}.table-daybar .btn[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.table-date-row input,.table-move input,.table-move select,.table-feedback select{max-width:100%;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--surface);color:var(--text)}
+.table-progress{display:grid;gap:8px;margin-bottom:12px;padding:14px}.table-progress progress{width:100%;accent-color:var(--accent)}
+.table-session{margin-bottom:12px}.table-session>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 2px;cursor:pointer}.table-session>summary span{font-size:12px;color:var(--muted)}
+.table-dishes .table-dish{display:grid;gap:8px;align-content:start}.table-dish-top{display:flex;align-items:center;gap:8px;min-width:0}.table-dish-top>div{min-width:0}.table-dish-top small{display:block;font-size:11px;font-weight:500;color:var(--muted)}.table-status.cooked{color:var(--accent);font-weight:700}
+.table-item-actions{margin:6px 0 0}.table-item-actions .btn{white-space:normal;min-height:34px}.table-feedback,.table-move{font-size:12px;min-width:0;max-width:100%}.table-feedback summary,.table-move summary{cursor:pointer;color:var(--accent);padding:6px 0}.table-feedback label,.table-move label{display:block;margin:6px 0}.table-feedback select{display:block;width:100%}
+.table-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.table-stats>div{font-size:12px;color:var(--muted)}.table-stats strong{display:block;font-size:24px;color:var(--text)}.table-week{display:flex;justify-content:space-around;align-items:end;height:92px}.table-week>div{display:grid;justify-items:center;gap:3px;font-size:11px}.table-week i{display:block;width:18px;background:var(--accent);border-radius:4px}.table-reminder{padding:12px;margin-bottom:12px}.table-preferences{margin-top:14px}
+@media(max-width:440px){.table-dishes.table-meal{grid-template-columns:1fr}.table-daybar .btn{flex:1 1 auto}}
 body[data-v="table"] [data-vs="table"]{display:block}
 #tbadge:not(:empty){position:absolute;top:0;left:calc(50% + 5px);background:var(--accent);color:var(--on-accent);border-radius:9px;font-size:10px;padding:0 5px;min-width:16px;text-align:center}
 .table-add{border:1px solid var(--accent);background:var(--accent-bg);color:var(--accent);font-weight:700;white-space:normal;min-height:36px;cursor:pointer}
@@ -694,7 +702,7 @@ body[data-v="table"] [data-vs="table"]{display:block}
     </div>
   </section>
   <section data-vs="table" aria-labelledby="table-title">
-    <div class="table-page-head"><div><h1 id="table-title">🍽️ My Table</h1><p class="sub">Everything you've chosen to cook, in one place.</p></div><button class="btn sm" data-view="recipes">Browse dishes</button></div>
+    <div class="table-page-head"><div><h1 id="table-title">🍽️ My Table</h1><p class="sub">Plan meals and keep track of what you cook.</p></div><button class="btn sm" data-view="recipes">Browse dishes</button></div>
     <div id="table-list" aria-live="polite"></div>
   </section>
   <section data-vs="saved" class="saved-recipes" aria-labelledby="saved-title">
@@ -1561,6 +1569,7 @@ function renderResults(){
   document.body.classList.toggle("searching",!!rq);
   if(rq){renderSearch(r,rq);return}
   var vrat=vratOnly(),dishes=score(true),meals=sel.meal?buildMeals():[];
+  if(!shuffleActive&&!sel.all)dishes=tablePersonalize(dishes);
   if(shuffleActive){dishes=shuffledSuggestions(dishes);if(sel.meal)meals=shuffledMeals(meals)}
   var title=vrat?("Vrat dishes"):("Browse recipes");
   if(sel.meal&&!(vrat&&crs==="meal")&&!vrat&&crs==="meal")title="Meal dishes";
@@ -1634,7 +1643,8 @@ document.addEventListener("click",function(e){
   else if(t.dataset.loadMore!==undefined){dishPageLimit=Infinity;renderResults();e.preventDefault()}
   else if(t.dataset.tableDish!==undefined){e.preventDefault();var recipe=MEALS[Number(t.dataset.tableDish)];if(recipe)changeTableSelection({kind:"dish",name:recipe[0]})}
   else if(t.dataset.tableMeal!==undefined){e.preventDefault();var meal=MEALK[decodeURIComponent(t.dataset.tableMeal)];if(meal)changeTableSelection({kind:"meal",names:meal.items.map(function(item){return item.n}),theme:meal.theme})}
-  else if(t.dataset.tableRemove!==undefined){var index=Number(t.dataset.tableRemove);if(Number.isInteger(index)&&index>=0&&index<tableSelections.length){tableSelections.splice(index,1);renderTable();renderResults();save();toast("Removed from Table")}}
+  else if(handleTableAction(t)){e.preventDefault()}
+  else if(t.dataset.tableRemove!==undefined){var index=Number(t.dataset.tableRemove);if(Number.isInteger(index)&&index>=0&&index<tableSelections.length){tableSelections.splice(index,1);tableRefresh("Removed from Table")}}
   else if(t.dataset.occ){occ=t.dataset.occ;renderCuis();renderResults()}
   else if(t.dataset.tm!==undefined){tmax=+t.dataset.tm;renderCuis();renderResults()}
   else if(t.dataset.cu){cuis[t.dataset.cu]?delete cuis[t.dataset.cu]:cuis[t.dataset.cu]=1;renderCuis();renderResults();save()}
@@ -3882,8 +3892,98 @@ function requiredCartIngredients(ingredients){
 }
 // Table is the user's cooking shortlist, deliberately independent of the shopping cart.
 function tableMealIdentity(names){return JSON.stringify(names.slice().sort())}
-function tableHasDish(name){return tableSelections.some(function(item){return item.kind==="dish"&&item.name===name})}
-function tableHasMeal(names){var id=tableMealIdentity(names);return tableSelections.some(function(item){return item.kind==="meal"&&tableMealIdentity(item.names)===id})}
+var TABLE_SESSIONS=["Breakfast","Lunch","Evening snacks","Dinner","Late-night meals"],TABLE_REASONS=["Missing ingredients","Didn't have enough time","Cooked something else","Recipe was too complicated","Changed my mind"],tableViewDate=null,tableHistory=false;
+// English source; the shared translator localizes the DOM.
+function tableLabel(s){return escapeHTML(s)}
+function tableDay(date){var d=date||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function tableShift(day,offset){var p=day.split("-").map(Number);return tableDay(new Date(p[0],p[1]-1,p[2]+offset,12))}
+function tableValidDay(day){return typeof day==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(day)&&tableShift(day,0)===day}
+function tableSession(date){var h=(date||new Date()).getHours();return h>=5&&h<11?TABLE_SESSIONS[0]:h>=11&&h<15?TABLE_SESSIONS[1]:h>=15&&h<18?TABLE_SESSIONS[2]:h>=18&&h<23?TABLE_SESSIONS[3]:TABLE_SESSIONS[4]}
+function tableNames(item){return item.kind==="meal"?item.names:[item.name]}
+function tableIdentity(item){return JSON.stringify(item.kind==="meal"?["meal",item.names.slice().sort()]:["dish",item.name])}
+function tablePast(item,now){var d=now||new Date(),today=tableDay(d);if(item.plannedDate!==today)return item.plannedDate<today;var h=d.getHours(),s=item.mealSession;return s==="Breakfast"?h>=11:s==="Lunch"?h>=15:s==="Evening snacks"?h>=18:s==="Dinner"?h>=23:false}
+function tableStatus(item,i,now){var o=item.outcomes&&item.outcomes[i];return o?o.status:tablePast(item,now)?"unconfirmed":"planned"}
+function tableFinished(item){return tableNames(item).every(function(n,i){return ["cooked","skipped"].includes(tableStatus(item,i))})}
+function tableActive(item){return item.plannedDate===tableDay()&&item.mealSession===tableSession()&&!tableFinished(item)}
+function tableHasDish(name){return tableSelections.some(function(item){return tableActive(item)&&item.kind==="dish"&&item.name===name})}
+function tableHasMeal(names){return tableSelections.some(function(item){return tableActive(item)&&item.kind==="meal"&&tableMealIdentity(item.names)===tableMealIdentity(names)})}
+function normalizeTableSelections(value,now){
+  if(!Array.isArray(value))return [];
+  var unique=new Set(),d=now||new Date();
+  return value.flatMap(function(item){
+    if(!item||typeof item!=="object")return [];
+    var e;
+    if(item.kind==="dish"&&typeof item.name==="string"&&item.name.length>0&&item.name.length<=160)e={kind:"dish",name:item.name};
+    else if(item.kind==="meal"&&Array.isArray(item.names)&&item.names.length>=4&&item.names.length<=6&&item.names.every(function(n){return typeof n==="string"&&n.length>0&&n.length<=160})&&new Set(item.names).size===item.names.length)e={kind:"meal",names:item.names.slice(),theme:typeof item.theme==="string"?item.theme.slice(0,160):"Meal"};
+    else return [];
+    e.tableEntryId=typeof item.tableEntryId==="string"&&item.tableEntryId.length>0&&item.tableEntryId.length<=1200?item.tableEntryId:"legacy:"+tableIdentity(e);
+    if(unique.has(e.tableEntryId))return [];unique.add(e.tableEntryId);
+    e.addedAt=Number.isFinite(item.addedAt)&&item.addedAt>0&&item.addedAt<=8640000000000000?item.addedAt:null;
+    e.plannedDate=tableValidDay(item.plannedDate)?item.plannedDate:tableDay(d);
+    e.mealSession=TABLE_SESSIONS.includes(item.mealSession)?item.mealSession:tableSession(d);
+    e.source=["suggestion","search","saved","table","legacy"].includes(item.source)?item.source:"legacy";e.outcomes={};
+    tableNames(e).forEach(function(n,i){var o=item.outcomes&&item.outcomes[i];if(!o||!["cooked","skipped"].includes(o.status))return;var v={status:o.status,confirmedAt:Number.isFinite(o.confirmedAt)&&o.confirmedAt>0&&o.confirmedAt<=8640000000000000?o.confirmedAt:null};if(o.status==="skipped"&&TABLE_REASONS.includes(o.reason))v.reason=o.reason;e.outcomes[i]=v});
+    return [e];
+  });
+}
+function tableNew(item,now,source){var d=now||new Date(),id=typeof crypto!=="undefined"&&crypto.randomUUID?crypto.randomUUID():d.getTime()+"-"+Math.random().toString(36).slice(2);return normalizeTableSelections([{kind:item.kind,name:item.name,names:item.names,theme:item.theme,tableEntryId:id,addedAt:d.getTime(),plannedDate:tableDay(d),mealSession:tableSession(d),source:source||"suggestion"}],d)[0]}
+function tableRefresh(message){renderTable();renderResults();save();if(message)toast(message)}
+function changeTableSelection(item){
+  var i=tableSelections.findIndex(function(o){return tableActive(o)&&tableIdentity(o)===tableIdentity(item)});
+  if(i>=0){if(Object.keys(tableSelections[i].outcomes||{}).length){tableViewDate=null;tableHistory=false;renderTable();if(typeof setView==="function")setView("table");return}tableSelections.splice(i,1)}
+  else{var source=typeof document!=="undefined"&&document.body.dataset.v==="saved"?"saved":$("rq")&&$("rq").value.trim()?"search":"suggestion";var e=tableNew(item,null,source);if(!e)return;tableSelections.push(e)}
+  tableRefresh(i>=0?"Removed from Table":"Added to Table");
+}
+function tableOutcome(index,member,status,reason,now){
+  var item=tableSelections[index];if(!item||!["cooked","skipped","planned"].includes(status))return false;
+  var names=tableNames(item),indices=member==="all"?names.map(function(n,i){return i}):[Number(member)];
+  if(indices.some(function(i){return !Number.isInteger(i)||i<0||i>=names.length}))return false;
+  if(!item.outcomes)item.outcomes={};
+  indices.forEach(function(i){if(status==="planned"){delete item.outcomes[i];return}if(member==="all"&&item.outcomes[i]&&item.outcomes[i].status==="cooked")return;var o={status:status,confirmedAt:(now||new Date()).getTime()};if(status==="skipped"&&TABLE_REASONS.includes(reason))o.reason=reason;item.outcomes[i]=o});return true;
+}
+function tableMove(index,day,session){var item=tableSelections[index];if(!item||!tableValidDay(day)||!TABLE_SESSIONS.includes(session)||tableFinished(item)||Object.values(item.outcomes||{}).some(function(o){return o.status==="cooked"}))return false;item.plannedDate=day;item.mealSession=session;item.outcomes={};return true}
+function tableRepeat(index,member){var item=tableSelections[index];if(!item)return false;var name=member==="all"?null:tableNames(item)[Number(member)];if(member!=="all"&&!name)return false;var e=tableNew(name?{kind:"dish",name:name}:item,null,"table");if(!e)return false;tableSelections.push(e);tableViewDate=null;tableHistory=false;return true}
+function tableStats(now){
+  var today=tableDay(now||new Date()),week=tableShift(today,-6),counts=Object.create(null),recent=new Set(),days=new Set(),total=0,confirmed=0,planned=0,weekly=Array(7).fill(0);
+  tableSelections.forEach(function(item){tableNames(item).forEach(function(n,i){var o=item.outcomes&&item.outcomes[i];if(["suggestion","search"].includes(item.source)){planned++;if(o&&o.status==="cooked")confirmed++}if(!o||o.status!=="cooked")return;var day=o.confirmedAt?tableDay(new Date(o.confirmedAt)):item.plannedDate;if(day>=tableShift(today,-2)&&day<=today)recent.add(n);if(day<week||day>today)return;total++;days.add(day);counts[n]=(counts[n]||0)+1;for(var j=0;j<7;j++)if(day===tableShift(week,j))weekly[j]++})});
+  return {total:total,counts:counts,days:days.size,recent:recent,weekly:weekly,planned:planned,confirmed:confirmed};
+}
+function tablePersonalize(dishes){var stats=tableStats();if(typeof app!=="undefined"&&app.tableAvoidRecent)dishes=dishes.filter(function(d){return !stats.recent.has(d.n)});if(!stats.total)return dishes;return dishes.slice().sort(function(a,b){return a.x.length-b.x.length||(b.h.length/b.tot)-(a.h.length/a.tot)||((stats.counts[b.n]||0)-(stats.counts[a.n]||0))})}
+function tableWhen(t){return t?new Date(t).toLocaleTimeString(typeof LANG!=="undefined"&&LANG==="hi"?"hi-IN":undefined,{hour:"numeric",minute:"2-digit"}):"Time unknown"}
+function tableButton(a,v,l,extra){return "<button type='button' class='btn sm' data-table-"+a+"='"+escapeHTML(v)+"'"+(extra||"")+">"+tableLabel(l)+"</button>"}
+function renderTable(){
+  var target=$("table-list");if(!target)return;
+  var today=tableDay(),day=tableViewDate||today,current=tableSession(),entries=tableSelections.map(function(item,index){return {item:item,index:index}}),active=entries.filter(function(e){return e.item.plannedDate===today&&!tableFinished(e.item)}),badge=$("tbadge");if(badge)badge.textContent=active.length?String(active.length):"";
+  var rows=entries.filter(function(e){return e.item.plannedDate===day}),count=0,cooked=0;rows.forEach(function(e){tableNames(e.item).forEach(function(n,i){count++;if(tableStatus(e.item,i)==="cooked")cooked++})});
+  var dates=[tableShift(today,-1),today,tableShift(today,1)],prefs=typeof app!=="undefined"?app:{},stats=tableStats();
+  var controls="<div class='table-daybar'>"+["Yesterday","Today","Tomorrow"].map(function(l,i){return tableButton("day",dates[i],l," aria-pressed='"+(!tableHistory&&day===dates[i])+"'")}).join("")+tableButton("history","1","History"," aria-pressed='"+tableHistory+"'")+"</div><div class='table-date-row'><label>"+tableLabel("Planned date")+" <input type='date' data-table-date value='"+escapeHTML(day)+"'></label></div>";
+  var preferences="<div class='table-daybar table-preferences'>"+tableButton("preference","tableNoReminders","Cooking reminders"," aria-pressed='"+!prefs.tableNoReminders+"'")+tableButton("preference","tableAvoidRecent","Avoid recently cooked dishes"," aria-pressed='"+!!prefs.tableAvoidRecent+"'")+"</div>";
+  if(tableHistory){var top=Object.entries(stats.counts).sort(function(a,b){return b[1]-a[1]}).slice(0,5),historyDates=Array.from(new Set(entries.map(function(e){return e.item.plannedDate}))).sort().reverse();
+    renderHTML(target,controls+"<article class='card table-selection'><h2>"+tableLabel("My Cooking Journey")+"</h2><div class='table-stats'><div><strong>"+stats.total+"</strong>"+tableLabel("Dishes cooked")+"</div><div><strong>"+Object.keys(stats.counts).length+"</strong>"+tableLabel("Unique recipes")+"</div><div><strong>"+stats.days+"</strong>"+tableLabel("Cooking days")+"</div></div><p class='sub'>"+tableShift(today,-6)+" — "+today+"</p><div class='table-week'>"+stats.weekly.map(function(n,i){return "<div><span>"+n+"</span><i style='height:"+Math.max(3,n/Math.max(1,...stats.weekly)*52)+"px'></i><small>"+tableShift(today,i-6).slice(5)+"</small></div>"}).join("")+"</div><h3>"+tableLabel("Most cooked recipes")+"</h3>"+top.map(function(p){return "<p>"+escapeHTML(dn(p[0]))+" · "+p[1]+"</p>"}).join("")+"</article><div class='table-history-dates'>"+(historyDates.length?historyDates.map(function(d){return tableButton("day",d,d)}).join(""):"<p>"+tableLabel("No cooking history yet")+"</p>")+"</div>"+preferences);return}
+  function card(e){
+    var item=e.item,index=e.index,names=tableNames(item),dishes=names.map(function(n){return MEALS.find(function(r){return r[0]===n})}),needed=new Set(),done=tableFinished(item),hasCooked=Object.values(item.outcomes||{}).some(function(o){return o.status==="cooked"});
+    dishes.forEach(function(r){if(r)dishState(r).x.forEach(function(id){needed.add(id)})});
+    var title=item.kind==="dish"?dn(item.name):(item.theme||"Meal")+" · "+item.names.length+"-dish meal";
+    var photos=names.map(function(n,i){var recipe=dishes[i],photo=IMG[pslug(n)],ri=MEALS.indexOf(recipe),status=tableStatus(item,i),o=item.outcomes&&item.outcomes[i],label=status==="cooked"?"Cooked":status==="skipped"?"Not cooked":status==="unconfirmed"?"Unconfirmed":"To cook";
+      var action=["cooked","skipped"].includes(status)?tableButton("outcome",index+":"+i+":planned","Undo")+tableButton("repeat",index+":"+i,"Cook again"):tableButton("outcome",index+":"+i+":cooked","Yes, I cooked it")+"<details class='table-feedback'><summary>"+tableLabel("Confirm cooking")+"</summary><label>"+tableLabel("Optional reason")+"<select data-table-reason><option value=''>—</option>"+TABLE_REASONS.map(function(r){return "<option value='"+escapeHTML(r)+"'>"+tableLabel(r)+"</option>"}).join("")+"</select></label>"+tableButton("outcome",index+":"+i+":skipped","Didn't cook it")+"</details>";
+      return "<div class='table-dish'><div class='table-dish-top'>"+(ri<0?"<span class='table-photo table-no-photo'>"+emo(n)+"</span>":"<button type='button' class='table-photo' data-open-dish='"+ri+"' aria-label='"+escapeHTML("Start cooking "+n)+"'>"+(photo?recipeImage(photo):"<span>"+emo(n)+"</span>")+"</button>")+"<div><strong>"+escapeHTML(dn(n))+"</strong><small class='table-status "+status+"'>"+tableLabel(label)+"</small>"+(o&&o.confirmedAt?"<small>"+"<span>"+tableLabel("Confirmed at")+"</span> <span>"+escapeHTML(tableWhen(o.confirmedAt))+"</span>"+"</small>":"")+(o&&o.reason?"<small>"+tableLabel(o.reason)+"</small>":"")+"</div></div><div class='table-item-actions'>"+action+"</div></div>";
+    }).join("");
+    var move=!done&&!hasCooked?"<details class='table-move'><summary>"+tableLabel("Cook later / move")+"</summary><label>"+tableLabel("Planned date")+" <input type='date' data-table-move-date value='"+escapeHTML(item.plannedDate)+"'></label><label>"+tableLabel("Meal session")+" <select data-table-move-session>"+TABLE_SESSIONS.map(function(s){return "<option value='"+escapeHTML(s)+"'"+(s===item.mealSession?" selected":"")+">"+tableLabel(s)+"</option>"}).join("")+"</select></label>"+tableButton("move",index,"Move")+"</details>":"";
+    return "<article class='card table-selection' data-table-entry='"+escapeHTML(item.tableEntryId)+"'><div class='table-selection-head'><div><span class='table-kind'>"+tableLabel(item.kind==="meal"?"Complete meal":"Individual dish")+"</span><h2>"+escapeHTML(title)+"</h2><p class='sub'>"+"<span>"+tableLabel("Added")+"</span> <span>"+(item.addedAt?escapeHTML(tableDay(new Date(item.addedAt))+" · "+tableWhen(item.addedAt)):tableLabel("Time unknown"))+"</span>"+"</p>"+(!done?"<p class='sub'>"+(needed.size?needed.size+" ingredients still missing":tableLabel("All required ingredients at home"))+"</p>":"")+"</div>"+(!hasCooked?tableButton("remove",index,"Remove"):"")+"</div><div class='table-dishes"+(item.kind==="meal"?" table-meal":"")+"'>"+photos+"</div><div class='table-item-actions'>"+(item.kind==="meal"&&!done?tableButton("outcome",index+":all:cooked","Mark entire meal as cooked"):"")+(done&&item.kind==="meal"?tableButton("repeat",index+":all","Repeat meal"):"")+move+"</div></article>";
+  }
+  var groups=TABLE_SESSIONS.map(function(s){var group=rows.filter(function(e){return e.item.mealSession===s});if(!group.length)return "";var complete=group.every(function(e){return tableFinished(e.item)}),past=tablePast({plannedDate:day,mealSession:s}),open=!complete&&(!past||day!==today||s===current);return "<details class='table-session' data-table-section='"+day+":"+s+":"+complete+":"+past+"'"+(open?" open":"")+"><summary><strong>"+tableLabel(s)+"</strong><span>"+group.length+" · <span>"+tableLabel(complete?"Completed":past?"Did you cook this?":"To cook")+"</span>"+"</span></summary><div class='table-selections'>"+group.map(card).join("")+"</div></details>"}).join("");
+  var overdue=entries.find(function(e){return e.item.plannedDate<today&&!tableFinished(e.item)}),reminder=!prefs.tableNoReminders&&day===today&&overdue?"<div class='card table-reminder'>"+tableLabel("Did you cook this?")+" "+tableButton("day",overdue.item.plannedDate,"Review previous meals")+"</div>":"";
+  renderHTML(target,controls+"<div class='card table-progress'><strong>"+cooked+" / "+count+" <span>"+tableLabel("cooked")+"</span>"+"</strong><progress max='"+Math.max(1,count)+"' value='"+cooked+"'></progress></div>"+reminder+(groups||"<div class='card empty table-empty'><h2>"+tableLabel("Your table is empty")+"</h2><button class='btn primary' data-view='recipes'>"+tableLabel("Explore recipes")+"</button></div>")+preferences);
+}
+function handleTableAction(t){var d=t.dataset;
+  if(d.tableDay!==undefined){if(tableValidDay(d.tableDay)){tableViewDate=d.tableDay===tableDay()?null:d.tableDay;tableHistory=false;renderTable()}return true}
+  if(d.tableHistory!==undefined){tableHistory=true;renderTable();return true}
+  if(d.tablePreference!==undefined){if(["tableNoReminders","tableAvoidRecent"].includes(d.tablePreference)){app[d.tablePreference]?delete app[d.tablePreference]:app[d.tablePreference]=1;tableRefresh()}return true}
+  if(d.tableOutcome!==undefined){var p=d.tableOutcome.split(":"),scope=t.closest(".table-dish"),reason=scope&&scope.querySelector("[data-table-reason]");if(tableOutcome(Number(p[0]),p[1],p[2],reason&&reason.value))tableRefresh("Saved");return true}
+  if(d.tableRepeat!==undefined){var p=d.tableRepeat.split(":");if(tableRepeat(Number(p[0]),p[1]))tableRefresh("Added to Table");return true}
+  if(d.tableMove!==undefined){var scope=t.closest(".table-move");if(scope&&tableMove(Number(d.tableMove),scope.querySelector("[data-table-move-date]").value,scope.querySelector("[data-table-move-session]").value))tableRefresh("Saved");return true}
+  return false;
+}
 function savedText(en){return LANG==="hi"?(HatriTranslation.lookup(en)||en):en}
 function saveRecipeButton(recipe){
   var selected=!!(ME&&savedRecipes[recipe[0]]),index=MEALS.indexOf(recipe);
@@ -3899,45 +3999,6 @@ function tableDishButton(recipe){
 function tableMealButton(meal){
   var selected=tableHasMeal(meal.items.map(function(item){return item.n}));
   return "<button type='button' class='table-add btn sm"+(selected?" selected":"")+"' data-table-meal='"+encodeURIComponent(meal.key)+"' aria-pressed='"+selected+"'>"+(selected?"✓ On Table":"+ Add to Table")+"</button>";
-}
-function normalizeTableSelections(value){
-  if(!Array.isArray(value))return [];
-  var unique=new Set();
-  return value.filter(function(item){
-    if(!item||typeof item!=="object")return false;
-    var key;
-    if(item.kind==="dish"&&typeof item.name==="string"&&item.name.length<=160)key="dish:"+item.name;
-    else if(item.kind==="meal"&&Array.isArray(item.names)&&item.names.length>=4&&item.names.length<=6&&item.names.every(function(name){return typeof name==="string"&&name.length>0&&name.length<=160})&&new Set(item.names).size===item.names.length){
-      key="meal:"+tableMealIdentity(item.names);
-      if(typeof item.theme!=="string")item.theme="Meal";
-    }else return false;
-    if(unique.has(key))return false;
-    unique.add(key);return true;
-  });
-}
-function changeTableSelection(item){
-  var index=tableSelections.findIndex(function(old){return old.kind===item.kind&&(item.kind==="dish"?old.name===item.name:tableMealIdentity(old.names)===tableMealIdentity(item.names))});
-  if(index>=0)tableSelections.splice(index,1);else tableSelections.push(item);
-  renderTable();renderResults();save();
-  toast(index>=0?"Removed from Table":"Added to Table");
-}
-function renderTable(){
-  var target=$("table-list");if(!target)return;
-  var count=tableSelections.length,meals=tableSelections.filter(function(item){return item.kind==="meal"}).length;
-  var badge=$("tbadge");if(badge)badge.textContent=count?String(count):"";
-  if(!count){renderHTML(target,"<div class='card empty table-empty'><h2>Your table is empty</h2><p>Select Add to Table on a dish or a complete meal to plan what you'll cook.</p><button class='btn primary' data-view='recipes'>Explore recipes</button></div>");return}
-  var cards=tableSelections.map(function(item,index){
-    var names=item.kind==="dish"?[item.name]:item.names;
-    var dishes=names.map(function(name){return MEALS.find(function(recipe){return recipe[0]===name})});
-    var needed=new Set();dishes.forEach(function(recipe){if(recipe)dishState(recipe).x.forEach(function(id){needed.add(id)})});
-    var title=item.kind==="dish"?item.name:(item.theme||"Meal")+" · "+item.names.length+"-dish meal";
-    var photos=names.map(function(name,i){
-      var recipe=dishes[i],photo=IMG[pslug(name)],recipeIndex=MEALS.indexOf(recipe);
-      return "<div class='table-dish'>"+(recipeIndex<0?"<span class='table-photo table-no-photo'>"+emo(name)+"</span>":"<button type='button' class='table-photo' data-open-dish='"+recipeIndex+"' aria-label='View "+escapeHTML(name)+" recipe'>"+(photo?recipeImage(photo):"<span>"+emo(name)+"</span>")+"</button>")+"<span>"+escapeHTML(dn(name))+"</span></div>";
-    }).join("");
-    return "<article class='card table-selection'><div class='table-selection-head'><div><span class='table-kind'>"+(item.kind==="meal"?"Complete meal":"Individual dish")+"</span><h2>"+escapeHTML(title)+"</h2><p class='sub'>"+(needed.size?needed.size+" ingredients still missing":"All required ingredients at home")+"</p></div><button class='btn sm' data-table-remove='"+index+"' aria-label='Remove "+escapeHTML(title)+" from Table'>Remove</button></div><div class='table-dishes"+(item.kind==="meal"?" table-meal":"")+"'>"+photos+"</div></article>";
-  });
-  renderHTML(target,"<p class='table-summary'>"+count+" selections · "+meals+" complete meals · "+(count-meals)+" individual dishes</p><div class='table-selections'>"+cards.join("")+"</div>");
 }
 function renderSavedRecipes(){
   var target=$("saved-recipes-list");if(!target)return;
@@ -4175,7 +4236,7 @@ function setLang(value){
   });
   HatriTranslation.seedCatalog(MEALS);
   HatriTranslation.setLanguage(LANG);
-  renderSavedRecipes();
+  renderSavedRecipes();renderTable();
 }
 document.addEventListener("click",function(event){
   var button=event.target.closest("[data-recipe-language]");
@@ -6237,6 +6298,10 @@ document.addEventListener("click",function(event){
   if(viewport){viewport.addEventListener("resize",schedule);viewport.addEventListener("scroll",schedule)}
   update();
 })();
+document.addEventListener("change",function(e){if(e.target.matches("[data-table-date]")&&tableValidDay(e.target.value)){tableViewDate=e.target.value===tableDay()?null:e.target.value;tableHistory=false;renderTable()}});
+var tableClock=tableDay()+":"+tableSession();
+function refreshTableClock(){var key=tableDay()+":"+tableSession();if(key!==tableClock){tableClock=key;renderTable();renderResults()}}
+document.addEventListener("visibilitychange",function(){if(!document.hidden)refreshTableClock()});window.addEventListener("pageshow",refreshTableClock);setInterval(refreshTableClock,60000);
 // Register the already-bundled offline shell on HTTPS and localhost.
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){/* Online use still works if offline support is blocked. */})})}
 // All synchronous app initialization and the first Suggestions render are complete.

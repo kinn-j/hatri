@@ -98,3 +98,37 @@ test('Table persists valid four- and five-dish meals without requiring six recip
   assert.equal(ctx.tableHasMeal(four),true);
   assert.equal(ctx.tableHasMeal(five),true);
 });
+
+test('local session boundaries, date rollover and distinct cooking occurrences',()=>{
+  const {ctx}=setup();
+  for(const [hour,session] of [[0,'Late-night meals'],[5,'Breakfast'],[11,'Lunch'],[15,'Evening snacks'],[18,'Dinner'],[23,'Late-night meals']])assert.equal(ctx.tableSession(new Date(2026,11,3,hour)),session);
+  assert.equal(ctx.tableShift('2026-12-31',1),'2027-01-01');
+  assert.equal(ctx.tableValidDay('2026-02-30'),false);
+  const a=ctx.tableNew({kind:'dish',name:'Dal Tadka'},new Date(2026,11,3,8)),b=ctx.tableNew({kind:'dish',name:'Dal Tadka'},new Date(2026,11,4,8));
+  ctx.tableSelections=ctx.normalizeTableSelections([a,b]);
+  assert.equal(ctx.tableSelections.length,2);
+  assert.notEqual(a.tableEntryId,b.tableEntryId);
+  assert.equal(ctx.tableStatus(a,0,new Date(2026,11,3,12)),'unconfirmed');
+  assert.equal(ctx.tableOutcome(0,0,'cooked','',new Date(2026,11,3,9)),true);
+  assert.equal(ctx.tableMove(0,'2026-12-04','Dinner'),false);
+  assert.equal(ctx.tableMove(1,'2026-12-05','Dinner'),true);
+  assert.equal(ctx.tableSelections[1].addedAt,b.addedAt);
+  assert.equal(ctx.tableSelections[1].plannedDate,'2026-12-05');
+  assert.equal(ctx.tableStats(new Date(2026,11,3,12)).total,1);
+});
+test('whole meal confirmations, repeat and migration',()=>{
+  const {ctx,dishes}=setup();
+  ctx.tableSelections=[ctx.tableNew({kind:'meal',names:dishes.map(d=>d[0]),theme:'Punjabi'},new Date(2026,11,3,12))];
+  ctx.tableOutcome(0,0,'cooked','',new Date(2026,11,3,13));
+  ctx.tableOutcome(0,1,'skipped','Missing ingredients');
+  assert.equal(ctx.tableSelections[0].outcomes[1].reason,'Missing ingredients');
+  assert.equal(ctx.tableFinished(ctx.tableSelections[0]),false);
+  ctx.tableOutcome(0,'all','cooked','',new Date(2026,11,3,14));
+  assert.equal(ctx.tableFinished(ctx.tableSelections[0]),true);
+  assert.equal(ctx.tableSelections[0].outcomes[0].confirmedAt,new Date(2026,11,3,13).getTime());
+  assert.equal(ctx.tableRepeat(0,'all'),true);
+  assert.equal(Object.keys(ctx.tableSelections[1].outcomes).length,0);
+  const old=ctx.normalizeTableSelections([{kind:'dish',name:'Dal Tadka'}],new Date(2026,11,3,8))[0];
+  assert.equal(old.addedAt,null);
+  assert.equal(ctx.normalizeTableSelections([old],new Date(2026,11,4,8))[0].plannedDate,'2026-12-03');
+});

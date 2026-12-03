@@ -71,6 +71,55 @@ globalThis.HatriTranslation = (() => {
     "Add to Table":"खाने की योजना में जोड़ें", "+ Add to Table":"+ खाने की योजना में जोड़ें", "✓ On Table":"✓ योजना में है",
     "Added to Table":"खाने की योजना में जोड़ा", "Removed from Table":"योजना से हटाया",
     "Everything you've chosen to cook, in one place.":"जो व्यंजन बनाना चाहते हैं, वे सब एक जगह।",
+    // Daily Table and cooking history.
+    "Breakfast":"नाश्ता",
+    "Lunch":"दोपहर का खाना",
+    "Evening snacks":"शाम का नाश्ता",
+    "Dinner":"रात का खाना",
+    "Late-night meals":"देर रात का खाना",
+    "Today":"आज",
+    "Yesterday":"बीता कल",
+    "Tomorrow":"आने वाला कल",
+    "History":"इतिहास",
+    "My Cooking Journey":"मेरी पाक यात्रा",
+    "Cooked":"बनाया",
+    "To cook":"बनाना है",
+    "Not cooked":"नहीं बनाया",
+    "Unconfirmed":"पुष्टि नहीं हुई",
+    "Added":"जोड़ा",
+    "Time unknown":"समय अज्ञात",
+    "Did you cook this?":"क्या आपने यह बनाया?",
+    "Yes, I cooked it":"हाँ, मैंने बनाया",
+    "Didn't cook it":"नहीं बनाया",
+    "Cook later / move":"बाद में बनाएँ / बदलें",
+    "Mark entire meal as cooked":"पूरा भोजन बनाया",
+    "Undo":"पूर्ववत करें",
+    "Cook again":"फिर बनाएँ",
+    "Repeat meal":"भोजन दोहराएँ",
+    "Move":"बदलें",
+    "Optional reason":"वैकल्पिक कारण",
+    "Missing ingredients":"सामग्री कम थी",
+    "Didn't have enough time":"समय नहीं था",
+    "Cooked something else":"कुछ और बनाया",
+    "Recipe was too complicated":"विधि कठिन थी",
+    "Changed my mind":"मन बदल गया",
+    "Start cooking":"बनाना शुरू करें",
+    "Dishes cooked":"बनाए गए व्यंजन",
+    "Unique recipes":"अलग व्यंजन",
+    "Cooking days":"खाना बनाने के दिन",
+    "Most cooked recipes":"सबसे अधिक बनाए व्यंजन",
+    "Cooking reminders":"खाना बनाने की याद",
+    "Avoid recently cooked dishes":"हाल में बनाए व्यंजन न दिखाएँ",
+    "Planned date":"योजना की तारीख",
+    "Meal session":"भोजन का समय",
+    "No cooking history yet":"अभी कोई इतिहास नहीं है",
+    "Review previous meals":"पिछले भोजन की पुष्टि करें",
+    "Confirmed at":"पुष्टि का समय",
+    "cooked":"बनाए",
+    "Confirm cooking":"खाना बनाने की पुष्टि",
+    "Completed":"पूरा हुआ",
+    "Saved":"सहेजा",
+    "Plan meals and keep track of what you cook.":"भोजन की योजना बनाएँ और जो पकाएँ उसका हिसाब रखें।",
     "Browse dishes":"व्यंजन देखें", "Your table is empty":"आपकी खाने की योजना खाली है",
     "Select Add to Table on a dish or a complete meal to plan what you'll cook.":"जो बनाना चाहते हैं, उस व्यंजन या पूरे भोजन पर खाने की योजना में जोड़ें दबाएँ।",
     "Explore recipes":"व्यंजन खोजें", "Individual dish":"एक व्यंजन", "Complete meal":"पूरा भोजन",
@@ -269,6 +318,17 @@ globalThis.HatriTranslation = (() => {
   function builtIn(source) {
     if (offline.has(source)) return offline.get(source);
     if (packaged.has(source)) return packaged.get(source);
+    // Dynamic Table phrases preserve recipe identity and numeric values.
+    const tableMissing = /^(\d+) ingredients still missing$/.exec(source);
+    if (tableMissing) return tableMissing[1] + ' ज़रूरी सामग्री अभी कम है';
+    const tableMealSize = /^(?:(.+) · )?([456])-dish meal$/.exec(source);
+    if (tableMealSize) {
+      const theme = tableMealSize[1];
+      const size = tableMealSize[2] + ' व्यंजनों का भोजन';
+      return theme ? (builtIn(theme) || theme) + ' · ' + size : size;
+    }
+    const tableStart = /^Start cooking (.+)$/.exec(source);
+    if (tableStart) return (builtIn(tableStart[1]) || tableStart[1]) + ' बनाना शुरू करें';
     const serves = /^Serves (\d+)$/.exec(source);
     if (serves) return `${serves[1]} लोगों के लिए`;
     const regions = /^Regions \((\d+) of (\d+) on\)$/.exec(source);

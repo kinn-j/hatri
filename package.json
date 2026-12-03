@@ -5,7 +5,9 @@
     "test": "node --test --test-timeout=300000 tests/*.cjs",
     "test:webkit": "node scripts/test-webkit.cjs",
     "build": "node scripts/stage-site.cjs",
-    "test:firebase": "node scripts/test-firebase.cjs && node scripts/test-comment-rules.cjs"
+    "test:firebase": "node scripts/test-firebase.cjs && node scripts/test-comment-rules.cjs",
+    "test:preflight": "node --test tests/hindi-catalog.test.cjs tests/hindi-translation.test.cjs tests/table-state.test.cjs",
+    "pretest": "npm run test:preflight"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
