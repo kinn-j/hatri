@@ -1253,20 +1253,20 @@ test('meal photos are visible on first render with all full-size photos blocked'
     assert.equal(await cells.count(), 6);
     assert.equal((await previewResponse).ok(), true);
     const previews = await cells.evaluateAll(async elements => {
-      const source = new Image();
       const svgCells = elements.filter(el => el.querySelector('.meal-preview image'));
-      if (!svgCells.length) return false;
-      source.src = svgCells[0].querySelector('.meal-preview image').getAttribute('href');
-      await source.decode();
-      return svgCells.every(el => {
+      if (svgCells.length!==elements.length) return false;
+      return (await Promise.all(svgCells.map(async el => {
         const filename = new URL(el.querySelector('img').src).pathname.split('/').pop();
-        const index = mealPhotoPreviews['images/' + filename];
-        const box = el.querySelector('.meal-preview').viewBox.baseVal;
-        return box.width === 72 && box.height === 72 &&
-          box.x === (index % mealPreviewColumns) * 72 &&
-          box.y === Math.floor(index / mealPreviewColumns) * 72 &&
-          box.x + box.width <= source.naturalWidth && box.y + box.height <= source.naturalHeight;
-      });
+        const info=mealPreviewInfo('images/'+filename);
+        if(!info)return false;
+        const source=new Image();
+        const href=el.querySelector('.meal-preview image').getAttribute('href');
+        if(href!==info.asset)return false;
+        source.src=href;await source.decode();
+        const box=el.querySelector('.meal-preview').viewBox.baseVal;
+        return box.width===72&&box.height===72&&box.x===(info.index%info.columns)*72&&
+          box.y===Math.floor(info.index/info.columns)*72&&box.x+box.width<=source.naturalWidth&&box.y+box.height<=source.naturalHeight;
+      }))).every(Boolean);
     });
     assert.equal(previews, true);
   } finally { await context.close(); }
