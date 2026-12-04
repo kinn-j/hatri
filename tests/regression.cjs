@@ -1626,6 +1626,17 @@ test('the published mobile build loads its stylesheet and self-contained account
     assert.deepEqual(eagerGoogleScripts, [], 'guest startup must not initiate Google popup scripts');
     await context.unroute('https://fonts.googleapis.com/css2?**');
     disconnectOrigin = true;
+    // The origin socket is destroyed for every request. Do not additionally
+    // enable Playwright's WebKit offline override: it produced an internal
+    // navigation error before the document committed in the preceding run.
+    // Prove the origin is unreachable using an uncached URL outside SW scope.
+    const offlineProbe = await page.evaluate(async () => {
+      try {
+        await fetch('/offline-origin-probe-' + Date.now(), {cache:'no-store'});
+        return false;
+      } catch { return true; }
+    });
+    assert.equal(offlineProbe,true,'origin must be unreachable before reload');
     for (let reload = 1; reload <= 2; reload++) {
       const previousDocument = await page.evaluate(() => performance.timeOrigin);
       failedScripts.length = 0;
@@ -1639,6 +1650,13 @@ test('the published mobile build loads its stylesheet and self-contained account
         assert.deepEqual(failedScripts, [], 'no startup script may fail on offline reload');
         assert.deepEqual(eagerGoogleScripts, [], 'offline guest startup must not initiate Google popup scripts');
       } catch (error) {
+        const state = await page.evaluate(async () => ({
+          online:navigator.onLine, url:location.href,
+          controller:navigator.serviceWorker.controller?.state,
+          ready:window.MFREADY === true,
+          caches:await caches.keys(),
+        })).catch(() => ({unavailable:true}));
+        console.error('Staged offline navigation diagnostics:', JSON.stringify(state));
         throw new Error(`Staged offline reload ${reload}/2 failed: ${error.message}; failed scripts: ${failedScripts.join('; ') || 'none reported'}`, {cause:error});
       }
     }

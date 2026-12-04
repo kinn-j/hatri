@@ -1,5 +1,5 @@
 /* Hatri website shell. Increase cache version when shipping changes. */
-const CACHE = 'hatri-v122-profile-diagnostic';
+const CACHE = 'hatri-v123-offline-navigation';
 const MEAL_PREVIEW = './images/meal-previews.webp?v=acabad01e62a';
 const NORTH_INDIA_MEAL_PREVIEW = './images/meal-previews-north-india.webp?v=e34b7697a905';
 // Recipe photos retain their versioned URLs across app-shell releases.
@@ -148,8 +148,14 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       // Use the HTML installed alongside the scripts. A network-first HTML
       // update could otherwise mix two app versions inside one offline cache.
-      const saved = await cachedShellResponse(shellURL.href).catch(() => undefined);
-      return saved || fetch(req);
+      // Navigation must use the original installed response, including its
+      // URL and browser-managed response metadata. Reconstructing a large
+      // document response on each navigation adds an avoidable body copy.
+      // Script responses still use the byte-backed compatibility path.
+      const cache = await caches.open(CACHE).catch(() => undefined);
+      const saved = await cache?.match(shellURL.href, {ignoreVary:true}).catch(() => undefined);
+      if (saved?.ok) return saved;
+      return fetch(req);
     })());
     return;
   }
