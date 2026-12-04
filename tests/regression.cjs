@@ -2137,6 +2137,11 @@ test('mobile pantry category and drawer selections keep neighboring controls and
 test('existing pantry tabs group similar produce, grocery staples and dairy without revealing non-veg items', async () => {
   const {page, context} = await open({width:390,height:844}, {isMobile:true,hasTouch:true});
   try {
+    await page.evaluate(()=>{
+      localStorage.setItem(LS,JSON.stringify({have:{sugar:1,panchphoron:1,bread:1,tofu:1}}));
+    });
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>window.MFREADY===true&&!!document.querySelector('#pantrySlides .pantry-grid'));
     await page.locator('#homePantryExplorer > summary').tap();
     const picker=page.locator('#pantrySlides');
     const subtabs=picker.locator('.pantry-subtabs [data-pantry-sub]');
@@ -2173,23 +2178,47 @@ test('existing pantry tabs group similar produce, grocery staples and dairy with
     assert.equal(await picker.locator('.pantry-grid [data-i="rice"]').getAttribute('aria-pressed'),'false',
       'select all affects only the visible dal subcategory');
     await category('Oil, Ghee & Masala').click();
-    assert.deepEqual(await subtabs.allTextContents(),['Oil & Ghee','Ground Masala','Khada Masala','Kitchen Basics']);
-    for (const [sub,id] of [[0,'ghee'],[1,'redchillipowder'],[2,'cuminseeds'],[3,'sugar']]){
+    assert.deepEqual(await subtabs.allTextContents(),['Salt/Sugar/Oil/Ghee','Ground Masala','Khada Masala']);
+    const masalaItems=[
+      ['salt','blacksalt','rocksalt','sugar','brownsugar','icingsugar','jaggery','datejaggery','mishri','ghee','oil'],
+      ['redchillipowder','biryanimasala','paprika'],
+      ['cuminseeds','panchphoron','oregano','sabjaseeds']
+    ];
+    const visibleMasala=[];
+    for (const [sub,expected] of masalaItems.entries()){
       await subtabs.nth(sub).click();
-      assert.ok((await ids()).includes(id),`${id} in masala subcategory ${sub}`);
+      const visible=await ids();
+      visibleMasala.push(...visible);
+      for(const id of expected)assert.ok(visible.includes(id),`${id} in masala subcategory ${sub}`);
     }
+    assert.deepEqual(visibleMasala.sort(),await page.evaluate(()=>
+      CATS.find(([group])=>group==='Oil, Ghee & Masala')[1].map(([id])=>id).sort()));
+    assert.equal(await picker.locator('.pantry-grid [data-i="panchphoron"]').getAttribute('aria-pressed'),'true');
+    await subtabs.nth(0).click();
+    assert.equal(await picker.locator('.pantry-grid [data-i="sugar"]').getAttribute('aria-pressed'),'true');
+    await picker.locator('[data-pantry-bulk="none"]').click();
+    assert.equal(await picker.locator('.pantry-grid [data-i="salt"]').getAttribute('aria-pressed'),'true');
+    assert.equal(await picker.locator('.pantry-grid [data-i="sugar"]').getAttribute('aria-pressed'),'false');
+    await subtabs.nth(2).click();
+    assert.equal(await picker.locator('.pantry-grid [data-i="panchphoron"]').getAttribute('aria-pressed'),'true');
+
     await category('Dairy & Bread').click();
-    assert.deepEqual(await subtabs.allTextContents(),['Milk & Dairy','Paneer & Cheese','Bread & Flatbreads','Plant Proteins']);
-    for (const [sub,id] of [[0,'milk'],[1,'paneer'],[2,'bread'],[3,'tofu']]){
-      await subtabs.nth(sub).click();
-      assert.ok((await ids()).includes(id),`${id} in dairy subcategory ${sub}`);
+    assert.deepEqual(await subtabs.allTextContents(),['Milk and Bread','Paneer & Cheese']);
+    const milkAndBread=await ids();
+    for(const id of ['milk','bread','pav','kulcha','tortillas','preparedrotis','tofu','soyachaap']){
+      assert.ok(milkAndBread.includes(id),`${id} in Milk and Bread`);
     }
+    for(const id of ['bread','tofu']){
+      assert.equal(await picker.locator(`.pantry-grid [data-i="${id}"]`).getAttribute('aria-pressed'),'true');
+    }
+    await subtabs.nth(1).click();
+    assert.ok((await ids()).includes('paneer'));
     await page.evaluate(()=>{ nonveg=true;renderPantrySlides(); });
     const nonvegLabels=await picker.locator('.pantry-tabs .fl').allTextContents();
     assert.ok(nonvegLabels.includes('Dairy, Bread & Eggs'));
     assert.ok(nonvegLabels.includes('Meat & Fish'));
     await category('Dairy, Bread & Eggs').click();
-    assert.ok((await subtabs.allTextContents()).includes('Eggs'));
+    assert.deepEqual(await subtabs.allTextContents(),['Milk and Bread','Paneer & Cheese','Eggs']);
     await subtabs.filter({hasText:'Eggs'}).click();
     assert.equal(await picker.locator('.pantry-grid [data-i="eggs"]').count(),1);
   } finally { await context.close(); }

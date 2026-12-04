@@ -517,8 +517,8 @@ test('pantry retains the existing subcategory pills with four produce groups and
   const expected={
     'Vegetables & Fruits':['Fresh Vegetables','Fresh Fruits','Coriander & Others','Exotics'],
     'Atta, Rice & Dal':['Rice & Poha','Dal & Pulses','Atta & Flours','Grains & Staples','Noodles & Batters'],
-    'Oil, Ghee & Masala':['Oil & Ghee','Ground Masala','Khada Masala','Kitchen Basics'],
-    'Dairy & Bread':['Milk & Dairy','Paneer & Cheese','Bread & Flatbreads','Plant Proteins','Eggs']
+    'Oil, Ghee & Masala':['Salt/Sugar/Oil/Ghee','Ground Masala','Khada Masala'],
+    'Dairy & Bread':['Milk and Bread','Paneer & Cheese','Eggs']
   };
   const section=src.slice(src.indexOf('var PANTRY_SUBCATEGORIES='),src.indexOf('function pantrySubcategory('));
   for(const [category,subgroups] of Object.entries(expected)){
@@ -540,14 +540,16 @@ test('pantry mapping places essential groceries correctly and preserves unique i
     ['Herbs, chillies & aromatics', [['coriander','Coriander']]],
     ['Grains & flours', [['bajra','Bajra flour'], ['rice','Rice'], ['bread','Bread']]],
     ['Dairy', [['milk','Milk'], ['eggs','Eggs'], ['ghee','Ghee']]],
-    ['Kitchen basics & spices', [['greenchutney','Green chutney'], ['cumin','Cumin']]],
+    ['Kitchen basics & spices', [['greenchutney','Green chutney'], ['cumin','Cumin'],
+      ['bakingpowder','Baking powder'], ['cornflour','Cornflour'], ['water','Water']]],
+    ['Specialty & other', [['mishri','Rock sugar'], ['datejaggery','Date palm jaggery']]],
     ['Non-veg — eggs, meat & fish', [['chicken','Chicken'], ['fish','Fish']]]
   ];
   const c = fn('/* ===== Smart pantry groups ===== */','function pantryGroupLabel(', {
     CATS: example, NAME:{}, NV:['eggs','chicken','fish']
   });
   const lookup = Object.fromEntries(c.CATS.flatMap(group => group[1].map(item => [item[0],group[0]])));
-  assert.equal(Object.keys(lookup).length,16);
+  assert.equal(Object.keys(lookup).length,21);
   assert.equal(lookup.potato,'Vegetables & Fruits');
   assert.equal(lookup.apple,'Vegetables & Fruits');
   assert.equal(lookup.coriander,'Vegetables & Fruits');
@@ -555,6 +557,11 @@ test('pantry mapping places essential groceries correctly and preserves unique i
   assert.equal(lookup.bajra,'Atta, Rice & Dal');
   assert.equal(lookup.ghee,'Oil, Ghee & Masala');
   assert.equal(lookup.cumin,'Oil, Ghee & Masala');
+  assert.equal(lookup.mishri,'Oil, Ghee & Masala');
+  assert.equal(lookup.datejaggery,'Oil, Ghee & Masala');
+  assert.equal(lookup.bakingpowder,'Bakery & Snacks');
+  assert.equal(lookup.cornflour,'Atta, Rice & Dal');
+  assert.equal(lookup.water,'Drinks & Specialty');
   assert.equal(lookup.greenchutney,'Sauces & Spreads');
   assert.equal(lookup.milk,'Dairy & Bread');
   assert.equal(lookup.eggs,'Dairy & Bread');
@@ -583,12 +590,19 @@ test('every core pantry item maps to one relevant subcategory and similar produc
   assert.equal(sub('Atta, Rice & Dal','rice'),'Rice & Poha');
   assert.equal(sub('Atta, Rice & Dal','toor'),'Dal & Pulses');
   assert.equal(sub('Atta, Rice & Dal','bajra'),'Atta & Flours');
-  assert.equal(sub('Oil, Ghee & Masala','ghee'),'Oil & Ghee');
-  assert.equal(sub('Oil, Ghee & Masala','redchillipowder'),'Ground Masala');
-  assert.equal(sub('Oil, Ghee & Masala','cuminseeds'),'Khada Masala');
-  assert.equal(sub('Dairy & Bread','milk'),'Milk & Dairy');
+  for(const id of ['ghee','oil','salt','blacksalt','rocksalt','sugar','brownsugar','icingsugar','jaggery','datejaggery','mishri']){
+    assert.equal(sub('Oil, Ghee & Masala',id),'Salt/Sugar/Oil/Ghee',id);
+  }
+  for(const id of ['redchillipowder','biryanimasala','paprika','sambarpowder']){
+    assert.equal(sub('Oil, Ghee & Masala',id),'Ground Masala',id);
+  }
+  for(const id of ['cuminseeds','nutmeg','oregano','panchphoron','sabjaseeds']){
+    assert.equal(sub('Oil, Ghee & Masala',id),'Khada Masala',id);
+  }
+  for(const id of ['milk','bread','pav','kulcha','preparedrotis','tortillas','tofu','soyachaap']){
+    assert.equal(sub('Dairy & Bread',id),'Milk and Bread',id);
+  }
   assert.equal(sub('Dairy & Bread','paneer'),'Paneer & Cheese');
-  assert.equal(sub('Dairy & Bread','bread'),'Bread & Flatbreads');
   assert.equal(sub('Dairy & Bread','eggs'),'Eggs');
   const produce=ctx.CATS.find(g=>g[0]==='Vegetables & Fruits')[1];
   produce.push(['pearlonion','Pearl onions'],['springonion','Spring onions']);
