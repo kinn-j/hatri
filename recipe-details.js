@@ -329,7 +329,7 @@ const HATRI_RECIPE_DETAILS = {
     "serves": 2,
     "amounts": {
       "en": [
-        "4 broad mild green chillies",
+        "4 large mild green chillies",
         "¾ cup besan",
         "2 tbsp rice flour",
         "¼ tsp ajwain",
@@ -340,7 +340,7 @@ const HATRI_RECIPE_DETAILS = {
     },
     "steps": {
       "en": [
-        "Slit chillies lengthwise, scrape out the ribs and seeds and dry thoroughly. Whisk the flours, spices and water to a clinging batter.",
+        "Slit the large green chillies lengthwise, scrape out the ribs and seeds and dry thoroughly. Whisk the flours, spices and water to a clinging batter.",
         "Coat and fry in 170°C oil, turning until the coating is golden and the flesh softens, about 4–6 min.",
         "Drain on a rack and let the steam escape before serving."
       ]
@@ -1542,7 +1542,7 @@ const HATRI_RECIPE_DETAILS = {
     "serves": 2,
     "amounts": {
       "en": [
-        "6 mild long green chillies",
+        "6 large mild green chillies",
         "3 tbsp peanuts",
         "1 tbsp sesame",
         "1 tbsp desiccated coconut",
@@ -1556,7 +1556,7 @@ const HATRI_RECIPE_DETAILS = {
     },
     "steps": {
       "en": [
-        "Dry-toast peanuts, sesame and coconut separately. Grind with ½ cup water. Slit and dry chillies, then blister in 1 tbsp oil and set aside.",
+        "Dry-toast peanuts, sesame and coconut separately. Grind with ½ cup water. Slit and dry the large green chillies, then blister in 1 tbsp oil and set aside.",
         "Sizzle cumin and cook chopped onion in remaining oil until golden. Add nut paste and turmeric and stir on low for 4 min.",
         "Add ¾ cup water, tamarind, salt and chillies. Simmer 8–10 min until chillies soften and the sauce thickens."
       ]
@@ -1866,17 +1866,18 @@ const HATRI_RECIPE_DETAILS = {
     "serves": 4,
     "amounts": {
       "en": [
-        "6 mild green chillies",
+        "6 large mild green chillies",
         "1 tbsp lemon juice",
         "1 tbsp mustard oil",
         "1 tsp crushed mustard seeds",
-        "½ tsp each fennel and salt",
+        "½ tsp fennel seeds",
+        "½ tsp salt",
         "¼ tsp turmeric"
       ]
     },
     "steps": {
       "en": [
-        "Wash and thoroughly dry chillies, slit and scrape out some seeds.",
+        "Wash and thoroughly dry the large green chillies, slit them and scrape out some seeds.",
         "Mix mustard, fennel, turmeric, salt and juice into a paste. Fill the slits. Sear in oil on medium for about 2 min per side.",
         "Cool, refrigerate overnight in a covered container and use within 3 days."
       ]
@@ -2314,7 +2315,8 @@ const HATRI_RECIPE_DETAILS = {
         "10 cashews",
         "1 tsp ginger-garlic paste",
         "1 tbsp oil",
-        "½ tsp each Kashmiri chilli and garam masala",
+        "½ tsp Kashmiri red chilli powder",
+        "½ tsp garam masala",
         "½ tsp salt"
       ]
     },
@@ -4997,7 +4999,7 @@ const HATRI_RECIPE_DETAILS = {
     "amounts": {
       "en": [
         "500 g bone-in goat or lamb",
-        "8 dried Mathania or mild Kashmiri red chillies",
+        "8 dried red chillies (Mathania or mild Kashmiri)",
         "2 onions",
         "½ cup curd",
         "5 garlic cloves",
@@ -5097,8 +5099,10 @@ const HATRI_RECIPE_DETAILS = {
         "2 tomatoes",
         "1 tbsp ginger-garlic paste",
         "¼ cup grated coconut",
-        "1 tsp each coriander and fennel seed",
-        "½ tsp each cumin and peppercorns",
+        "1 tsp coriander seeds",
+        "1 tsp fennel seeds",
+        "½ tsp cumin seeds",
+        "½ tsp black peppercorns",
         "2 dried chillies",
         "8 curry leaves",
         "2 tbsp oil",
@@ -5451,17 +5455,19 @@ const HATRI_RECIPE_DETAILS = {
     "serves": 2,
     "amounts": {
       "en": [
-        "150 g mild broad green chillies",
+        "150 g large mild green chillies",
         "2 tbsp besan",
         "1½ tbsp oil",
-        "½ tsp each mustard seed, fennel and amchur",
+        "½ tsp mustard seeds",
+        "½ tsp fennel seeds",
+        "½ tsp amchur",
         "¼ tsp turmeric",
         "½ tsp salt"
       ]
     },
     "steps": {
       "en": [
-        "Dry chillies and cut into bite-size pieces. Remove some seeds for less heat.",
+        "Dry the large green chillies and cut into bite-size pieces. Remove some seeds for less heat.",
         "Sizzle mustard and fennel in oil, then stir-fry chilli with turmeric and salt 4–6 min until slightly tender.",
         "Add besan and stir over low heat until nutty and clinging, about 3–4 min. Finish with amchur."
       ]
@@ -5471,10 +5477,13 @@ const HATRI_RECIPE_DETAILS = {
     "serves": 2,
     "amounts": {
       "en": [
-        "4 broad mild green chillies",
+        "4 large mild green chillies",
         "250 g boiled potatoes",
         "¾ cup besan",
-        "½ tsp each cumin, amchur, ajwain and salt",
+        "½ tsp cumin seeds",
+        "½ tsp amchur",
+        "½ tsp ajwain",
+        "½ tsp salt",
         "1 tbsp coriander",
         "about ½ cup water",
         "frying oil"
@@ -5482,7 +5491,7 @@ const HATRI_RECIPE_DETAILS = {
     },
     "steps": {
       "en": [
-        "Dry chillies and slit lengthwise, removing seeds. Mash potato with cumin, amchur, coriander and half the salt. Fill each slit and press closed.",
+        "Dry the large green chillies and slit lengthwise, removing seeds. Mash potato with cumin, amchur, coriander and half the salt. Fill each slit and press closed.",
         "Whisk besan, ajwain, remaining salt and water to a clinging batter.",
         "Coat chillies and fry at 170–175°C in batches until crisp and golden, about 5–7 min. Drain and cool briefly before serving."
       ]
@@ -6826,7 +6835,7 @@ const HATRI_RECIPE_DETAILS = {
         "1 tbsp olive oil",
         "½ tsp dried oregano",
         "½ tsp salt",
-        "pinch chilli flakes, optional"
+        "pinch crushed dried red chilli (optional)"
       ]
     },
     "steps": {
@@ -6864,7 +6873,7 @@ const HATRI_RECIPE_DETAILS = {
         "1½ tbsp oil",
         "2 garlic cloves",
         "½ tsp each oregano and salt",
-        "¼ tsp chilli flakes"
+        "¼ tsp crushed dried red chilli"
       ]
     },
     "steps": {
@@ -8136,7 +8145,7 @@ const HATRI_RECIPE_DETAILS = {
         "¼ tsp salt",
         "120 g grated low-moisture cheese",
         "¼ tsp black pepper",
-        "pinch of chilli flakes, optional",
+        "pinch of crushed dried red chilli (optional)",
         "1 tbsp ghee"
       ]
     },
@@ -8225,7 +8234,7 @@ const HATRI_RECIPE_DETAILS = {
         "240 g raw peeled prawns",
         "4 garlic cloves",
         "2 tbsp olive oil",
-        "¼ tsp chilli flakes",
+        "¼ tsp crushed dried red chilli",
         "1 tbsp lemon juice",
         "1 tbsp parsley",
         "salt"
@@ -8250,7 +8259,7 @@ const HATRI_RECIPE_DETAILS = {
         "2 garlic cloves",
         "1½ tbsp oil",
         "½ tsp oregano",
-        "¼ tsp chilli flakes",
+        "¼ tsp crushed dried red chilli",
         "½ tsp salt"
       ]
     },
@@ -8628,7 +8637,7 @@ const HATRI_RECIPE_DETAILS = {
         "2 garlic cloves",
         "1 tbsp olive oil",
         "½ tsp dried oregano",
-        "¼ tsp chilli flakes",
+        "¼ tsp crushed dried red chilli",
         "salt and pepper",
         "basil and grated cheese, optional"
       ]
@@ -8700,7 +8709,7 @@ const HATRI_RECIPE_DETAILS = {
         "160 g spaghetti",
         "4 garlic cloves",
         "3 tbsp olive oil",
-        "¼ tsp chilli flakes",
+        "¼ tsp crushed dried red chilli",
         "2 tbsp chopped parsley",
         "1 tsp lemon juice, optional",
         "salt for pasta water"
@@ -8715,7 +8724,7 @@ const HATRI_RECIPE_DETAILS = {
         "350 g crushed tomatoes",
         "3 garlic cloves",
         "1½ tbsp olive oil",
-        "½ tsp chilli flakes",
+        "½ tsp crushed dried red chilli",
         "½ tsp salt",
         "basil, optional"
       ]
@@ -8947,7 +8956,7 @@ const HATRI_RECIPE_DETAILS = {
         "1½ tbsp butter",
         "2 garlic cloves",
         "½ tsp oregano",
-        "¼ tsp chilli flakes",
+        "¼ tsp crushed dried red chilli",
         "½ tsp salt",
         "25 g grated cheese, optional"
       ]
@@ -9348,7 +9357,7 @@ const HATRI_RECIPE_DETAILS = {
         "2 garlic cloves",
         "100 ml milk",
         "1½ tbsp olive oil",
-        "¼ tsp chilli flakes",
+        "¼ tsp crushed dried red chilli",
         "salt and pepper"
       ]
     }
@@ -12119,9 +12128,10 @@ const HATRI_RECIPE_DETAILS = {
     "serves": 2,
     "amounts": {
       "en": [
-        "6 mild long chillies",
+        "6 large mild green chillies",
         "3 tbsp peanuts",
-        "1 tbsp each sesame and dry coconut",
+        "1 tbsp sesame",
+        "1 tbsp desiccated coconut",
         "1 tbsp tamarind pulp",
         "2 tbsp oil",
         "½ tsp cumin",
@@ -13765,7 +13775,9 @@ const HATRI_RECIPE_DETAILS = {
         "1 tsp chaat masala",
         "1 tbsp lemon juice",
         "1 tsp oil",
-        "ginger, chilli and chopped coriander to taste"
+        "chopped ginger, to taste (optional)",
+        "chopped green chilli, to taste (optional)",
+        "chopped fresh coriander, to taste (optional)"
       ]
     }
   },

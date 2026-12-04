@@ -83,7 +83,7 @@ const RAJASTHANI_RECIPES = [
     pantry: ["karonda", "bigchilli", "fennel", "mustardoil"],
     source: ["Zayka Ka Tadka", "https://www.zaykakatadka.com/recipe/karonda-mirchi-sabzi/"],
     amounts: {
-      en: ["100 g fresh karonda berries and 2 mild long green chillies", "1 tbsp mustard oil and ½ tsp fennel seeds", "¼ tsp each turmeric and salt, and 1 tsp jaggery if very tart"]
+      en: ["100 g fresh karonda berries and 2 large mild green chillies", "1 tbsp mustard oil and ½ tsp fennel seeds", "¼ tsp each turmeric and salt, and 1 tsp jaggery if very tart"]
     },
     steps: {
       en: ["Halve the berries, remove any hard seeds and slice the chillies.", "Warm mustard oil, sizzle the fennel and stir-fry the chillies for 2 min. Add berries, turmeric and salt with a splash of water.", "Cover for 4–5 min until the berries soften but hold their shape. Taste and add jaggery if needed. Serve a small portion with roti."]
@@ -281,7 +281,7 @@ const RAJASTHANI_RECIPES = [
     pantry: ["panchkutamix", "mustardoil", "cuminseeds", "corianderpowder"],
     source: ["Sidhi Marwadi", "https://sidhimarwadi.com/blogs/rajasthani-rasoi/panchkuta-banane-ka-simple-tareeka"],
     amounts: {
-      en: ["¾ cup food-grade dried panchkuta blend (ker, sangri, kumatiya, dried kachri and dried mango)", "1 tbsp mustard oil, ½ tsp cumin seeds and ½ tsp ground coriander", "¼ tsp each turmeric, chilli powder and salt, and water for soaking and boiling"]
+      en: ["¾ cup food-grade dried panchkuta mix", "1 tbsp mustard oil", "½ tsp cumin seeds", "½ tsp ground coriander", "¼ tsp turmeric", "¼ tsp chilli powder", "¼ tsp salt", "water for soaking and boiling"]
     },
     steps: {
       en: ["Rinse away any grit and soak the dried mix overnight. Drain and pressure-cook in fresh water until tender, about 10 min at pressure plus natural release. Drain.", "Sizzle cumin in mustard oil. Add the ground spices with a tablespoon of water and then toss in the cooked mix and salt.", "Stir-fry uncovered for about 5 min until almost dry and evenly coated. Serve with roti."]
@@ -358,7 +358,7 @@ const RAJASTHANI_RECIPES = [
     pantry: ["moong", "atta", "curd", "ajwain", "ghee", "gchilli?"],
     source: ["Nisha Madhulika", "https://nishamadhulika.com/en/2140-churi_paratha_rajasthani_moong_churi_masala_paratha_recipe.html"],
     amounts: {
-      en: ["½ cup atta, ¼ cup split yellow moong dal and 2 tbsp curd", "¼ tsp each ajwain, turmeric and salt, water to knead and 1 tbsp ghee", "1 chopped chilli (optional)"]
+      en: ["½ cup atta, ¼ cup split yellow moong dal and 2 tbsp curd", "¼ tsp each ajwain, turmeric and salt, water to knead and 1 tbsp ghee", "1 chopped green chilli (optional)"]
     },
     steps: {
       en: ["Pulse the dry moong coarsely, soak it for 30 min and drain well.", "Mix with atta, curd, spices, salt and optional chilli. Add water by the spoon until soft enough to roll. Divide into three and roll thin.", "Cook on a medium-hot tawa. Flip when bubbles show, brush with ghee and turn until both sides are speckled and the dal is tender."]

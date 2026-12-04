@@ -122,7 +122,7 @@ const WINTER_RECIPES = WINTER_SOUPS.concat([
   winterRecipe("Methi Malai Matar", "Main", 15, 22, 4, "methi peas cream onion cashews ginger garlic",
     "2 packed cups chopped methi, 1 cup peas, 1 onion and 12 cashews | 1 tsp ginger, 2 garlic cloves, ⅓ cup cream, 1 tsp cumin and 1 tbsp ghee",
     "Soften onion, ginger, garlic and cashews in ghee and blend with ½ cup water. | Briefly sauté the chopped methi with cumin, then add the sauce and peas and simmer until the peas are tender. | Stir in cream and simmer gently for 2 minutes. Season and serve with roti.", { appliances: ["I"], region: "North Indian" }),
-  winterRecipe("Bathua Raita", "Side", 10, 8, 4, "bathua curd cumin",
+  winterRecipe("Bathua Raita", "Side", 10, 8, 4, "bathua curd roastedcuminpowder",
     "200 g bathua leaves, 2 cups plain yogurt, 1 tsp roasted ground cumin and salt",
     "Wash the bathua well, discard tough stems and blanch the leaves for 3 minutes. | Drain, cool, squeeze dry and chop finely. | Whisk the yogurt with salt and roasted cumin, then fold in the greens.", { appliances: ["I"], region: "North Indian" }),
   winterRecipe("Nadru Yakhni", "Main", 15, 35, 4, "lotusroot curd fennelpowder groundginger besan ghee",

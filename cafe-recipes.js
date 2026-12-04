@@ -15,7 +15,7 @@ const CAFE_RECIPES = [
       "bread",
       "paneer",
       "curd",
-      "redchilli",
+      "redchillipowder",
       "tandoorimasala",
       "basil",
       "garlic",
@@ -442,7 +442,7 @@ const CAFE_RECIPES = [
       "garlic",
       "vinegar",
       "sugar",
-      "redchilli"
+      "redchillipowder"
     ],
     "amounts": {
       "en": [
@@ -485,7 +485,7 @@ const CAFE_RECIPES = [
     "serves": 2,
     "pantry": [
       "potato",
-      "redchilli",
+      "redchillipowder",
       "garlic",
       "lemon",
       "oil"
@@ -574,7 +574,7 @@ const CAFE_RECIPES = [
       "maida",
       "breadcrumbs",
       "curd",
-      "redchilli",
+      "redchillipowder",
       "oil"
     ],
     "amounts": {
@@ -840,7 +840,7 @@ const CAFE_RECIPES = [
     "soak": 0,
     "serves": 2,
     "pantry": [
-      "gchilli",
+      "bigchilli",
       "cheese",
       "curd",
       "maida",
@@ -849,7 +849,7 @@ const CAFE_RECIPES = [
     ],
     "amounts": {
       "en": [
-        "1 green chilli",
+        "4 large mild green chillies",
         "40 g cheese",
         "3 tbsp plain curd",
         "1 cup refined wheat flour",
@@ -891,7 +891,7 @@ const CAFE_RECIPES = [
       "maida",
       "butter",
       "breadcrumbs",
-      "redchilli"
+      "redchillipowder"
     ],
     "amounts": {
       "en": [
@@ -934,7 +934,7 @@ const CAFE_RECIPES = [
     "pantry": [
       "paneer",
       "curd",
-      "redchilli",
+      "redchillipowder",
       "maida",
       "breadcrumbs",
       "oil"
@@ -1022,7 +1022,7 @@ const CAFE_RECIPES = [
     "pantry": [
       "potato",
       "oil",
-      "redchilli",
+      "redchillipowder",
       "cheese",
       "curd",
       "onion",
@@ -1069,7 +1069,7 @@ const CAFE_RECIPES = [
     "pantry": [
       "cauliflower",
       "curd",
-      "redchilli",
+      "redchillipowder",
       "turmeric",
       "maida",
       "oil"
@@ -1115,7 +1115,7 @@ const CAFE_RECIPES = [
       "sweetpotato",
       "oil",
       "amchur",
-      "redchilli"
+      "redchillipowder"
     ],
     "amounts": {
       "en": [

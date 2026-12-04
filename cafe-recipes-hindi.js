@@ -337,7 +337,7 @@ const CAFE_HINDI_ROWS = [
     "name": "Cheesy Stuffed Chilli Poppers",
     "title": "चीज़ भरी मिर्च पॉपर्स",
     "amounts": [
-      "1 हरी मिर्च",
+      "4 बड़ी कम तीखी हरी मिर्च",
       "40 ग्राम चीज़",
       "3 बड़े चम्मच सादा दही",
       "1 कप मैदा",

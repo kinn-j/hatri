@@ -958,6 +958,42 @@ test('a missing Hindi method stays labeled in English and is kept off the transl
   } finally { await context.close(); }
 });
 
+test('large green chillies keep their own pantry and cart identity in English and offline Hindi', async () => {
+  const {page, context} = await open();
+  try {
+    await context.route(translationPattern, route => route.abort());
+    await page.evaluate(() => {
+      have.gchilli = 1;
+      delete have.bigchilli;
+    });
+    await page.locator('#rq').fill('Mirchi Vada');
+    await page.locator('#results [data-recipe="Mirchi%20Vada"] > summary').click();
+    const ingredient = page.locator('#dtray .recipe-ingredient-list li').filter({
+      has: page.locator('[data-oi="bigchilli"]'),
+    });
+    await ingredient.waitFor();
+    assert.match(await ingredient.textContent(), /4 large mild green chillies/);
+    assert.equal(await page.evaluate(() => {
+      const recipe = MEALS.find(dish => dish[0] === 'Mirchi Vada');
+      return dishState(recipe).x.includes('bigchilli') && !recipeRequiredIds(recipe).includes('gchilli');
+    }), true);
+    await page.locator('#dish-detail-close').click();
+    await page.locator('#langBtn').click();
+    await page.locator('#results [data-recipe="Mirchi%20Vada"] > summary').click();
+    await page.waitForFunction(() => document.querySelector('#dtray [data-oi="bigchilli"]')
+      ?.closest('li').textContent.includes('4 बड़ी कम तीखी हरी मिर्च'));
+    await ingredient.locator('button').click();
+    assert.equal(await ingredient.locator('button').getAttribute('aria-pressed'), 'true');
+    await page.evaluate(() => {
+      delete have.gchilli;
+      have.bigchilli = 1;
+      renderDishDetails();
+    });
+    assert.equal(await page.locator('#dtray .recipe-ingredient-list li').first()
+      .locator('.recipe-ingredient-mark.available').count(), 1);
+  } finally { await context.close(); }
+});
+
 test('live pantry labels and elapsed soak time agree with recipe suggestions', async () => {
   const {page,context}=await open();
   try {
