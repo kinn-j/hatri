@@ -285,29 +285,58 @@ test('mobile keyboard does not carry the bottom navigator above the keypad', asy
 test('individual dish cards reserve two title lines and align Table actions', async () => {
   const {page,context}=await open({width:390,height:844},{isMobile:true,hasTouch:true});
   try {
-    await page.evaluate(()=>{
-      sel={all:1};crs='all';renderResults();
-      const grid=Array.from(document.querySelectorAll('#results .tgrid:not(.mealgrid)')).find(g=>g.children.length>=3);
-      grid.id='alignment-test-grid';
-      const names=grid.querySelectorAll('.dish-title-text');
-      names[0].textContent='Kheer';
-      names[1].textContent='Dry Fruit Ladoo';
-      names[2].textContent='Pistachio Coconut Kalakand';
-    });
-    await page.waitForFunction(()=>{
-      const names=document.querySelectorAll('#alignment-test-grid .dish-title-text');
-      return names[2]&&parseFloat(getComputedStyle(names[2]).fontSize)<parseFloat(getComputedStyle(names[0]).fontSize);
-    });
-    const values=await page.locator('#alignment-test-grid > .tile').evaluateAll(cards=>cards.slice(0,3).map(card=>{
-      const name=card.querySelector('.dish-title-text'),slot=name.parentElement,button=card.querySelector('.table-add');
-      return {nameSize:parseFloat(getComputedStyle(name).fontSize),slotSize:parseFloat(getComputedStyle(slot).fontSize),
-        slotHeight:slot.getBoundingClientRect().height,buttonBottom:button.getBoundingClientRect().bottom,
-        metaSize:getComputedStyle(card.querySelector('.dish-card-meta')).fontSize};
-    }));
-    assert.equal(values[0].nameSize,values[0].slotSize);
-    assert.equal(values[1].nameSize,values[1].slotSize);
-    assert.ok(values[2].nameSize<values[2].slotSize);
-    assert.ok(values.every(v=>Math.abs(v.slotHeight-values[0].slotHeight)<1&&Math.abs(v.buttonBottom-values[0].buttonBottom)<1&&v.metaSize===values[0].metaSize));
+    await page.evaluate(()=>{sel={all:1};crs='all';renderResults()});
+    for(const width of [320,390,430]){
+      await page.setViewportSize({width,height:844});
+      // Use actual rendered widths and loaded fonts. A fixed dish name can fit
+      // on two lines at one width and need shrinking at another.
+      const expected=await page.evaluate(async()=>{
+        if(document.fonts)await document.fonts.ready;
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        const grid=Array.from(document.querySelectorAll('#results .tgrid:not(.mealgrid)')).find(g=>g.children.length>=3);
+        grid.id='alignment-test-grid';
+        const names=grid.querySelectorAll('.dish-title-text');
+        const candidates=['Dry Fruit Ladoo','Fruit Ladoo','Ladoo'];
+        function measureAtBase(el,text){
+          const slot=el.parentElement,probe=el.cloneNode(false);
+          probe.textContent=text;
+          probe.classList.remove('title-overflow');
+          Object.assign(probe.style,{position:'absolute',visibility:'hidden',pointerEvents:'none',width:el.clientWidth+'px',fontSize:getComputedStyle(slot).fontSize,height:'auto',maxHeight:'none',overflow:'visible',display:'block'});
+          slot.appendChild(probe);
+          const lines=probe.getBoundingClientRect().height/parseFloat(getComputedStyle(probe).lineHeight);
+          probe.remove();
+          return lines;
+        }
+        const short='Kheer';
+        const medium=candidates.find(name=>measureAtBase(names[1],name)<=2.01);
+        const long=['Pistachio Coconut Kalakand','Pistachio Coconut Kalakand with Roasted Almonds','Pistachio Coconut Kalakand with Roasted Almonds and Saffron'].find(name=>measureAtBase(names[2],name)>2.01);
+        if(!medium||!long)throw new Error('Could not construct measured title fixtures at '+innerWidth+'px');
+        const texts=[short,medium,long];
+        const baseline=texts.map((text,i)=>measureAtBase(names[i],text));
+        texts.forEach((text,i)=>{names[i].textContent=text});
+        return {texts,baseline};
+      });
+      // Let the production mutation/resize/font observers finish, rather than
+      // waiting for a guessed specific name to shrink.
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const values=await page.locator('#alignment-test-grid > .tile').evaluateAll(cards=>cards.slice(0,3).map(card=>{
+        const name=card.querySelector('.dish-title-text'),slot=name.parentElement,button=card.querySelector('.table-add');
+        return {text:name.textContent,nameSize:parseFloat(getComputedStyle(name).fontSize),slotSize:parseFloat(getComputedStyle(slot).fontSize),
+          slotHeight:slot.getBoundingClientRect().height,buttonBottom:button.getBoundingClientRect().bottom,
+          nameHeight:name.getBoundingClientRect().height,lineHeight:parseFloat(getComputedStyle(name).lineHeight),
+          scrollHeight:name.scrollHeight,clientHeight:name.clientHeight,clipped:name.classList.contains('title-overflow'),
+          metaSize:getComputedStyle(card.querySelector('.dish-card-meta')).fontSize};
+      }));
+      const details=JSON.stringify({width,expected,values});
+      assert.deepEqual(values.map(v=>v.text),expected.texts,details);
+      assert.ok(expected.baseline[0]<=2.01&&expected.baseline[1]<=2.01&&expected.baseline[2]>2.01,details);
+      assert.equal(values[0].nameSize,values[0].slotSize,details);
+      assert.equal(values[1].nameSize,values[1].slotSize,details);
+      assert.ok(values[2].nameSize<values[2].slotSize,details);
+      assert.ok(values.every(v=>v.nameHeight<=2*v.lineHeight+1),details);
+      assert.ok(values[2].scrollHeight<=values[2].clientHeight+1||(values[2].clipped&&values[2].nameSize===9),details);
+      assert.ok(values.every(v=>Math.abs(v.slotHeight-values[0].slotHeight)<1&&Math.abs(v.buttonBottom-values[0].buttonBottom)<1&&v.metaSize===values[0].metaSize),details);
+    }
   } finally {await context.close()}
 });
 
@@ -2715,4 +2744,32 @@ test('minimal Table separates Earlier, confirms only earlier dishes, and leaves 
     await page.locator('[data-table-day="today"]').click();
     assert.equal(await page.locator('#table-list .table-selection').count(),2);
   } finally {await context.close()}
+});
+
+
+test('unified Cook search scopes and compact pantry retain selection', async () => {
+  const {page,context}=await open({width:390,height:844},{isMobile:true,hasTouch:true});
+  try{
+    const pantry=page.locator('#homePantryExplorer');
+    await pantry.locator('summary').tap();
+    await pantry.locator('.pantry-tabs button').filter({hasText:'Dairy & Bread'}).tap();
+    const grid=pantry.locator('.pantry-grid');
+    assert.ok(await grid.evaluate(el=>el.getBoundingClientRect().height<232),'pantry should not reserve 232px');
+    assert.equal(await grid.locator('[data-i="khoya"]').count(),0);
+    await pantry.locator('.pantry-search-shortcut').tap();
+    const search=page.locator('#rq');
+    await search.fill('paneer');
+    assert.equal(await page.locator('[data-smart-scope="ingredients"]').getAttribute('aria-pressed'),'true');
+    const paneer=page.locator('.smart-ingredients [data-i="paneer"]');
+    if(await paneer.getAttribute('aria-pressed')==='false')await paneer.tap();
+    assert.equal(await paneer.getAttribute('aria-pressed'),'true');
+    await page.locator('[data-smart-scope="all"]').tap();
+    assert.ok(await page.locator('.smart-ingredients').isVisible());
+    assert.ok(await page.locator('#results .tgrid [data-recipe]').count());
+    await page.locator('[data-smart-scope="recipes"]').tap();
+    assert.equal(await page.locator('.smart-ingredients').count(),0);
+    await search.fill('');
+    assert.equal(await page.locator('.smart-search-scopes').count(),0);
+    assert.ok(await pantry.isVisible());
+  }finally{await context.close()}
 });

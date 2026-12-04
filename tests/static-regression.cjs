@@ -959,20 +959,24 @@ test('meal shuffle preserves entire sets and stays stable until another roll', (
 });
 
 test('homepage pantry search matches every visible category and preserves ingredient identity', () => {
-  const c=fn('function pantrySearchItems(', 'function renderPantrySlides(', {
+  const c=fn('function smartQueryTokens(', 'function smartScopeHTML(', {});
+  const pantry=fn('function pantrySearchItems(', 'function renderPantrySlides(', {
+    smartTokenMatch:c.smartTokenMatch,smartQueryTokens:c.smartQueryTokens,
     searchText: name => (name+' '+({Potato:'आलू', 'Pearl Onion':'प्याज'}[name]||'')).toLowerCase()
   });
   const cats=[['Produce',[['potato','Potato'],['pearlonion','Pearl Onion']]],['Grains',[['basmatirice','Basmati Rice']]]];
-  const ids=q=>Array.from(c.pantrySearchItems(cats,q),item=>item[0]);
+  const ids=q=>Array.from(pantry.pantrySearchItems(cats,q),item=>item[0]);
   assert.deepEqual(ids('RICE'),['basmatirice']);
   assert.deepEqual(ids(' pearl onion '),['pearlonion']);
   assert.deepEqual(ids('आलू'),['potato']);
   assert.deepEqual(ids('missing'),[]);
   assert.deepEqual(ids(''),['potato','pearlonion','basmatirice']);
-  assert.match(src,/id="home-pantry-search"/);
-  assert.match(src,/data-clear-for="home-pantry-search"/);
-  assert.match(src,/\$\("home-pantry-search"\)\.addEventListener\("input",renderPantrySlides\)/);
-  assert.match(src,/query\?pantrySearchItems\(cats,query\)/);
+  assert.deepEqual(ids('aloo'),['potato']);
+  assert.deepEqual(ids('potto'),['potato']);
+  assert.doesNotMatch(src,/id="home-pantry-search"/);
+  assert.match(src,/data-clear-for="rq"/);
+  assert.match(src,/smartIngredientHTML\(q\)/);
+  assert.match(src,/pantry-search-shortcut/);
 });
 
 test('dish shuffle keeps its order when pantry changes rerank the same eligible dishes', () => {
