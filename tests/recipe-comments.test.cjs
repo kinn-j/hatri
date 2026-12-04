@@ -168,3 +168,14 @@ test('live auth diagnostic is opt-in, uses a fixed endpoint and no credential ou
   assert.match(build,/connect-src 'self' https:\/\/hatri-api\.kinjangid09\.workers\.dev/);
   for(const label of ['Test backend connection','Testing connection…','Backend authentication passed.','Backend authentication failed.']) assert.ok(translations.includes('"'+label+'":'));
 });
+
+
+test('diagnostic is attached to visible profile drawer rather than legacy account panel',()=>{
+  const auth=read('auth.js'),html=read('index.html');
+  const drawer=auth.slice(auth.indexOf('function renderProfileDrawer()'),auth.indexOf('function status(message)'));
+  assert.match(drawer,/document\.getElementById\('rr-drawer-auth-diagnostic'\)\?\.remove\(\)/);
+  assert.match(drawer,/document\.getElementById\('rr-drawer-status'\)\.after\(container\)/);
+  assert.match(drawer,/container\.append\(button, result\)/);
+  assert.match(html,/id="rr-drawer-status"/);
+  assert.doesNotMatch(auth.slice(auth.indexOf('function renderAccount()'),auth.indexOf('function localSnapshot()')), /Test backend connection/);
+});
