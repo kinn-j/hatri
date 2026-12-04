@@ -5224,6 +5224,9 @@ document.addEventListener("error",function(e){
   },750);
 },true);
 /* ===== Smart pantry groups ===== */
+function pantrySaltSugarOilGhee(id){
+  return /^(salt|blacksalt|rocksalt|sugar|brownsugar|icingsugar|jaggery|datejaggery|mishri|ghee|mustardoil|oliveoil|coconutoil|sesameoil|chillioil|fryingoil|oil|truffleoil|vegetableoil|sunfloweroil|canolaoil)$/.test(id);
+}
 (function(){
   // Reorganize ingredient data only. The existing category rail, subcategory
   // pills, photo cards and selection interactions are intentionally unchanged.
@@ -5240,9 +5243,8 @@ document.addEventListener("error",function(e){
   var nuts=ids("dryfruit cashews almonds walnuts pistachios peanut roastedpeanuts dates raisins figs apricots makhana oats cornflakes muesli granola sesame poppy almondslices pumpkinseeds melonseeds flaxseeds sunflowerseeds chia chiaa seeds blackseshame blacksesame bhujia");
   var sauces=ids("greenchutney tamarindchutney tomatosauce pizzasauce tomatopassata tomatopaste soysauce hoisinsauce mustardpaste peanutbutter egglessmayonnaise misopaste honey maplesyrup rosesyrup nannarisyrup gulkand jam jelly pickle sauce ketchup vinegar ricevinegar");
   var snacks=ids("papdi golgappashells rajkachorishells khakhra khichiya gathiya fafda farsan namakpare chanajorgaram bhujia sev kachori namkeenboondi plainboondi biscuits digestivebiscuits cookies crackers puffpastry wontonwrappers dumplingwrappers pizzabaseordough ricepaper");
-  var drinks=ids("coffee espressocoffee tealeaves greentea cocoa drinkingchocolate orangejuice applejuice guavajuice cranberryjuice lemonlimesoda soda tonicwater waterorvegetablestock vegetablestock coconutwater coconutmilk ice nannarisyrup preparedkanji rosewater kewrawater");
-  var baking=ids("yeast bakingpowder bakingsoda enofruitsaltorbakingsoda agaragar vanillaextract vanillaessence chocolate darkchocolate chocolatechips redfoodcolour cocoa cornflour breadcrumbs icingsugar tuttifrutti caramel");
-  var oils=ids("ghee mustardoil oliveoil coconutoil sesameoil chillioil fryingoil oil truffleoil vegetableoil sunfloweroil canolaoil");
+  var drinks=ids("coffee espressocoffee tealeaves greentea cocoa drinkingchocolate orangejuice applejuice guavajuice cranberryjuice lemonlimesoda soda tonicwater waterorvegetablestock vegetablestock coconutwater coconutmilk ice nannarisyrup preparedkanji rosewater kewrawater water vegstock foodgradeslakedlime");
+  var baking=ids("yeast bakingpowder bakingsoda enofruitsaltorbakingsoda agaragar vanillaextract vanillaessence chocolate darkchocolate chocolatechips redfoodcolour cocoa breadcrumbs tuttifrutti caramel");
   var processedFruit=ids("pineapplerings passionfruitpulp baelfruitpulp tendercoconutmalai");
   CATS.forEach(function(c){c[1].forEach(function(item){var id=item[0],k;
     if(id==="gratedcoconut"||id==="tulsileaves"||id==="samosa"||id==="readymadesamosa"||id==="khoya")return;
@@ -5250,7 +5252,7 @@ document.addEventListener("error",function(e){
     // tile. Samosa variants belong in recipes, never the shopping pantry.
     if(seen[id])return;seen[id]=1;
     if(meat[id]||(/chicken|fish|mutton|prawn|shrimp|beef|pork|crab|seafood/.test(id)&&id!=="fishsauce"))k="Meat & Fish";
-    else if(oils[id])k="Oil, Ghee & Masala";
+    else if(pantrySaltSugarOilGhee(id))k="Oil, Ghee & Masala";
     else if(dairy[id]||/^Dairy/.test(c[0]))k="Dairy & Bread";
     else if(snacks[id]||/biscuit|cookie|cracker|namkeen|prepared.*shell/.test(id))k="Bakery & Snacks";
     else if(nuts[id]||/nuts|cereal|oats|raisin|almond|cashew|pistachio/.test(id))k="Dry Fruits & Cereals";
@@ -5259,7 +5261,9 @@ document.addEventListener("error",function(e){
     else if(sauces[id]||/chutney|sauce|spread|jam|syrup|paste/.test(id)&&!/gingergarlicpaste|rawpapayapaste/.test(id))k="Sauces & Spreads";
     else if(processedFruit[id])k="Drinks & Specialty";
     else if(drinks[id]||/coffee|tea|juice|soda|tonic|sherbet|sharbat/.test(id))k="Drinks & Specialty";
-    else if(id==="foodgradeslakedlime"||id==="lemonzest"||id==="orangezest")k="Oil, Ghee & Masala";
+    else if(/^(lemonzest|orangezest)$/.test(id))k="Oil, Ghee & Masala";
+    else if(/^(bakingpowder|vanillaessence|redfoodcolour)$/.test(id))k="Bakery & Snacks";
+    else if(id==="cornflour")k="Atta, Rice & Dal";
     else if((herb[id]&&!/^(kasurimethi|italianherbs)$/.test(id))||veg[id]||fruit[id]||/^Daily vegetables|^Seasonal|^Herbs|^Fruits & coconut/.test(c[0])&&!/^(kasurimethi|italianherbs)$/.test(id))k="Vegetables & Fruits";
     else if(cond[id]||/^Kitchen basics/.test(c[0]))k="Oil, Ghee & Masala";
     else if(grains[id]||/^Grains|^Dals|^Vrat ingredients/.test(c[0])||/dal|rice|flour|beans|chana|wheat|millet/.test(id))k="Atta, Rice & Dal";
@@ -5277,8 +5281,8 @@ function pantryGroupLabel(k){return k==="Dairy & Bread"&&nonveg?"Dairy, Bread & 
 var PANTRY_SUBCATEGORIES={
   "Vegetables & Fruits":["Fresh Vegetables","Fresh Fruits","Coriander & Others","Exotics"],
   "Atta, Rice & Dal":["Rice & Poha","Dal & Pulses","Atta & Flours","Grains & Staples","Noodles & Batters"],
-  "Oil, Ghee & Masala":["Oil & Ghee","Ground Masala","Khada Masala","Kitchen Basics"],
-  "Dairy & Bread":["Milk & Dairy","Paneer & Cheese","Bread & Flatbreads","Plant Proteins","Eggs"]
+  "Oil, Ghee & Masala":["Salt/Sugar/Oil/Ghee","Ground Masala","Khada Masala"],
+  "Dairy & Bread":["Milk and Bread","Paneer & Cheese","Eggs"]
 };
 function pantrySubcategory(group,id){
   if(group==="Vegetables & Fruits"){
@@ -5290,22 +5294,19 @@ function pantrySubcategory(group,id){
   if(group==="Atta, Rice & Dal"){
     if(/^(rice|basmatirice|blackrice|arborio|arboriorice|shortgrainrice|samak|poha|murmura|ricenoodlerolls)$/.test(id))return "Rice & Poha";
     if(/^(toor|moong|chickpea|rajma|urad|chanadal|matki|lobia|masoor|masoorwhole|kabulichana|blackchickpeas|driedblackchickpeas|whitebeans|splitpeas|cookedwhitebeans|cookedfavabeans|cookedchickpeas|cookedmothbeans|cookedblackchickpeas|greenchickpeas|sprouts|kumatiya|kadalacurry|wholeblackurad|spliturad|horsegram|blacksoybeans)$/.test(id))return "Dal & Pulses";
-    if(/^(atta|besan|suji|bajra|makki|kuttu|singhara|jowar|maida|sattu|ragi|riceflour|barleyflour|mothflour|sproutedwheatflour|rajgira|polenta)$/.test(id))return "Atta & Flours";
+    if(/^(atta|besan|suji|bajra|makki|kuttu|singhara|jowar|maida|sattu|ragi|riceflour|cornflour|barleyflour|mothflour|sproutedwheatflour|rajgira|polenta)$/.test(id))return "Atta & Flours";
     if(/^(vermicelli|noodles|wheatnoodles|glassnoodles|pasta|lasagnasheets|cannellonipastatubes|jumbopastashells|batter|fermentedricebatter|cookedidlis)$/.test(id))return "Noodles & Batters";
     return "Grains & Staples";
   }
   if(group==="Oil, Ghee & Masala"){
-    if(/^(ghee|mustardoil|oliveoil|coconutoil|sesameoil|chillioil|fryingoil|oil|truffleoil|vegetableoil|sunfloweroil|canolaoil)$/.test(id))return "Oil & Ghee";
-    if(/^(chaatmasala|pavbhajimasala|currypowder|turmeric|kolhapurimasalaordriedredchillies|cumin|roastedcuminpowder|redchillipowder|jeeravanmasala|garammasala|picklemasala|corianderpowder|cholemasala|tandoorimasala|fennelpowder|drygingerpowder|groundginger|gingergarlicpaste|rawpapayapaste|asafoetida)$/.test(id))return "Ground Masala";
-    if(/^(blackpepper|cuminseeds|cardamom|cinnamon|mustardseeds|cloves|ajwain|fennel|fenugreekseeds|wholespices|redchilli|dryredchilli|corianderseeds|anardana|saffron|kasurimethi|italianherbs|bayleaf)$/.test(id))return "Khada Masala";
-    return "Kitchen Basics";
+    if(pantrySaltSugarOilGhee(id))return "Salt/Sugar/Oil/Ghee";
+    if(/^(blackpepper|cuminseeds|cardamom|cinnamon|mustardseeds|cloves|ajwain|fennel|fenugreekseeds|wholespices|redchilli|dryredchilli|corianderseeds|anardana|saffron|kasurimethi|italianherbs|bayleaf|tamarind|lemonzest|orangezest|driedhibiscuspetals|nutmeg|oregano|panchphoron|sabjaseeds)$/.test(id))return "Khada Masala";
+    return "Ground Masala";
   }
   if(group==="Dairy & Bread"){
     if(id==="eggs")return "Eggs";
-    if(/^(bread|pav|kulcha|tortillas|preparedrotis)$/.test(id))return "Bread & Flatbreads";
-    if(/^(tofu|soyachaap)$/.test(id))return "Plant Proteins";
     if(/^(paneer|cheese|mozzarella|creamcheese|ricottacheese|parmesanstylevegetariancheese|feta|cheddar|gruyere|kaladi|chhena)$/.test(id))return "Paneer & Cheese";
-    return "Milk & Dairy";
+    return "Milk and Bread";
   }
   return "";
 }
@@ -5318,16 +5319,16 @@ var PANTRY_ITEM_ORDER={
     "mushroom shiitake broccoli brusselssprouts kale collardgreens zucchini asparagus artichoke leek parsnip celery lotusstem lemongrass galangal avocado").split(" "),
   "Atta, Rice & Dal":("rice basmatirice blackrice shortgrainrice arborio arboriorice samak poha murmura ricenoodlerolls " +
     "toor moong urad chanadal masoor masoorwhole chickpea kabulichana cookedchickpeas greenchickpeas blackchickpeas driedblackchickpeas cookedblackchickpeas rajma lobia matki cookedmothbeans whitebeans cookedwhitebeans splitpeas cookedfavabeans sprouts kumatiya kadalacurry " +
-    "atta maida besan bajra jowar ragi makki kuttu singhara rajgira riceflour barleyflour sproutedwheatflour mothflour sattu suji polenta " +
+    "atta maida besan bajra jowar ragi makki kuttu singhara rajgira riceflour cornflour barleyflour sproutedwheatflour mothflour sattu suji polenta " +
     "millet pearlbarley daliya sabudana rajgiraseeds puffedrajgira sangri soya crackedmaize couscous " +
     "vermicelli noodles wheatnoodles glassnoodles pasta cannellonipastatubes jumbopastashells batter fermentedricebatter").split(" "),
-  "Oil, Ghee & Masala":("ghee mustardoil oliveoil coconutoil sesameoil chillioil truffleoil fryingoil oil " +
+  "Oil, Ghee & Masala":("salt blacksalt rocksalt sugar jaggery brownsugar icingsugar mishri datejaggery ghee mustardoil oliveoil coconutoil sesameoil chillioil truffleoil fryingoil oil " +
     "turmeric redchillipowder corianderpowder cumin roastedcuminpowder drygingerpowder groundginger fennelpowder chaatmasala garammasala cholemasala pavbhajimasala jeeravanmasala picklemasala tandoorimasala currypowder asafoetida gingergarlicpaste rawpapayapaste " +
     "cuminseeds corianderseeds mustardseeds fenugreekseeds fennel ajwain blackpepper cardamom cinnamon cloves bayleaf wholespices dryredchilli redchilli anardana saffron kasurimethi italianherbs " +
-    "sugar brownsugar icingsugar jaggery tamarind lemonzest orangezest bakingpowder cornflour vanillaessence vegstock").split(" "),
+    "tamarind lemonzest orangezest").split(" "),
   "Dairy & Bread":("milk condensedmilk curd buttermilk cream malai butter mawa khoya icecream " +
     "paneer chhena cheese creamcheese cheddar gruyere feta ricottacheese parmesanstylevegetariancheese kaladi " +
-    "bread pav kulcha tortillas tofu soyachaap eggs").split(" ")
+    "bread pav kulcha preparedrotis tortillas tofu soyachaap eggs").split(" ")
 };
 // Importance within an existing category/subcategory, not a change to the
 // category or subcategory itself. Common Indian groceries precede specialty
@@ -5335,10 +5336,10 @@ var PANTRY_ITEM_ORDER={
 var PANTRY_COMMON_FIRST={
   "Vegetables & Fruits":"onion pearlonion springonion potato tomato coriander mint ginger garlic gchilli",
   "Atta, Rice & Dal":"rice poha basmatirice toor moong chanadal urad masoor rajma atta besan suji maida daliya",
-  "Oil, Ghee & Masala":"oil ghee mustardoil sunfloweroil vegetableoil turmeric redchillipowder corianderpowder cumin cuminseeds mustardseeds garammasala blackpepper cinnamon cardamom salt sugar jaggery",
-  "Dairy & Bread":"milk curd paneer ghee butter buttermilk bread pav cheese",
+  "Oil, Ghee & Masala":"oil ghee mustardoil sunfloweroil vegetableoil salt sugar jaggery turmeric redchillipowder corianderpowder cumin cuminseeds mustardseeds garammasala blackpepper cinnamon cardamom",
+  "Dairy & Bread":"milk curd paneer butter buttermilk bread pav cheese",
   "Dry Fruits & Cereals":"peanut roastedpeanuts cashews almonds dryfruit raisins dates makhana oats walnuts pistachios sesame",
-  "Sauces & Spreads":"greenchutney tamarindchutney pickle ketchup tomatosauce honey jaggery peanutbutter soysauce",
+  "Sauces & Spreads":"greenchutney tamarindchutney pickle ketchup tomatosauce honey peanutbutter soysauce",
   "Bakery & Snacks":"papad sev bhujia biscuits papdi khakhra namkeenboondi plainboondi bakingpowder bakingsoda breadcrumbs",
   "Drinks & Specialty":"tealeaves coffee coconutwater tendercoconut water ice soda orangejuice guavajuice",
   "Meat & Fish":"chicken fish mutton eggs prawn seafood"
