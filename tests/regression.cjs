@@ -1618,7 +1618,9 @@ test('the published mobile build loads its stylesheet and self-contained account
     await page.goto(new URL(releasePrefix, url).href, {waitUntil:'load'});
     await waitForRelease(null);
     await accountPanel.waitFor({state:'attached', timeout:15_000});
-    assert.deepEqual(await page.locator('script[type="module"][src]').evaluateAll(elements=>elements.map(el=>el.getAttribute('src'))), ['./auth.js'], 'published shell has one account entry point');
+    assert.deepEqual(await page.locator('script#authScript[src]').evaluateAll(elements=>elements.map(el=>({src:el.getAttribute('src'),defer:el.defer,type:el.type}))), [{src:'./auth.js',defer:true,type:''}], 'published shell has one deferred classic account entry point');
+    assert.equal(await page.locator('script[type="module"][src]').count(),0,'published shell must not invoke the external module loader');
+    assert.equal(await page.locator('script[src="./auth.js"]').count(),1,'account bundle is loaded exactly once');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement)
       .getPropertyValue('--hatri-font-stylesheet').trim()), 'loaded', 'release policy permits the configured font stylesheet');
     assert.deepEqual(eagerGoogleScripts, [], 'guest startup must not initiate Google popup scripts');
