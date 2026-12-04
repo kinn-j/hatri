@@ -17,6 +17,7 @@ globalThis.HatriTranslation = (() => {
   // JSON. Keep essential navigation, filters and pantry labels usable without it.
   // English remains the canonical source; these are authored Hindi translations.
   const offline = new Map(Object.entries({
+    "Test backend connection":"बैकएंड कनेक्शन जाँचें", "Testing connection…":"कनेक्शन जाँच रहे हैं…", "Backend authentication passed.":"बैकएंड प्रमाणीकरण सफल।", "Backend authentication failed.":"बैकएंड प्रमाणीकरण विफल।",
     "⌕ Search ingredients":"⌕ सामग्री खोजें", "Search ingredients":"सामग्री खोजें", "Search type":"खोज का प्रकार", "Ingredient results":"सामग्री के नतीजे", "No ingredients match.":"कोई सामग्री नहीं मिली।", "Recipes":"व्यंजन",
 
     'While cooking:':'पकाते समय:',
