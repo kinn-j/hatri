@@ -51,6 +51,7 @@ function renderProfileDrawer() {
   const signin = document.getElementById('rr-drawer-signin');
   const logout = document.getElementById('rr-drawer-logout');
   const saved = document.getElementById('rr-drawer-saved');
+  document.getElementById('rr-drawer-auth-diagnostic')?.remove();
   trigger.replaceChildren();
   content.replaceChildren();
   content.hidden = !currentUser;
@@ -96,6 +97,44 @@ function renderProfileDrawer() {
   identity.append(name, email);
   card.append(identity);
   content.append(card);
+  // Temporary opt-in diagnostic: never sends a token during normal startup.
+  if (currentUser && location.origin === 'https://kinn-j.github.io' &&
+      new URLSearchParams(location.search).get('authDiagnostic') === '1') {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn sm';
+    button.textContent = 'Test backend connection';
+    const result = document.createElement('p');
+    result.setAttribute('role', 'status');
+    button.addEventListener('click', async () => {
+      const user = auth?.currentUser;
+      if (!user || user.isAnonymous || user.uid !== currentUser?.uid) return;
+      button.disabled = true;
+      result.textContent = 'Testing connection…';
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 10000);
+      try {
+        const token = await user.getIdToken();
+        if (auth.currentUser !== user || !button.isConnected) return;
+        const response = await fetch('https://hatri-api.kinjangid09.workers.dev/auth/check', {
+          method: 'GET', headers: {Authorization: 'Bearer ' + token},
+          credentials: 'omit', cache: 'no-store', redirect: 'error', signal: controller.signal
+        });
+        const data = await response.json();
+        if (auth.currentUser === user && button.isConnected)
+          result.textContent = response.ok && data.ok === true ? 'Backend authentication passed.' : 'Backend authentication failed.';
+      } catch {
+        if (auth.currentUser === user && button.isConnected) result.textContent = 'Backend authentication failed.';
+      } finally {
+        clearTimeout(timer);
+        button.disabled = false;
+      }
+    });
+    const container = document.createElement('div');
+    container.id = 'rr-drawer-auth-diagnostic';
+    container.append(button, result);
+    document.getElementById('rr-drawer-status').after(container);
+  }
 }
 
 function status(message) {
@@ -144,41 +183,7 @@ function renderAccount() {
       safeText(currentUser.email)].filter(Boolean).join(' · ') || 'Signed in';
   }
   status(syncMessage);
-  // Temporary opt-in diagnostic: never sends a token during normal startup.
-  if (currentUser && location.origin === 'https://kinn-j.github.io' &&
-      new URLSearchParams(location.search).get('authDiagnostic') === '1') {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'btn sm';
-    button.textContent = 'Test backend connection';
-    const result = document.createElement('p');
-    result.setAttribute('role', 'status');
-    button.addEventListener('click', async () => {
-      const user = auth?.currentUser;
-      if (!user || user.isAnonymous || user.uid !== currentUser?.uid) return;
-      button.disabled = true;
-      result.textContent = 'Testing connection…';
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 10000);
-      try {
-        const token = await user.getIdToken();
-        if (auth.currentUser !== user || !button.isConnected) return;
-        const response = await fetch('https://hatri-api.kinjangid09.workers.dev/auth/check', {
-          method: 'GET', headers: {Authorization: 'Bearer ' + token},
-          credentials: 'omit', cache: 'no-store', redirect: 'error', signal: controller.signal
-        });
-        const data = await response.json();
-        if (auth.currentUser === user && button.isConnected)
-          result.textContent = response.ok && data.ok === true ? 'Backend authentication passed.' : 'Backend authentication failed.';
-      } catch {
-        if (auth.currentUser === user && button.isConnected) result.textContent = 'Backend authentication failed.';
-      } finally {
-        clearTimeout(timer);
-        button.disabled = false;
-      }
-    });
-    panel.append(button, result);
-  }
+
 }
 
 // The existing account UI also contains the backup-code controls. Keep them intact.
