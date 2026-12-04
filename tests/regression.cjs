@@ -1626,6 +1626,11 @@ test('the published mobile build loads its stylesheet and self-contained account
     assert.deepEqual(eagerGoogleScripts, [], 'guest startup must not initiate Google popup scripts');
     await context.unroute('https://fonts.googleapis.com/css2?**');
     disconnectOrigin = true;
+    // Simulate a device losing connectivity, not just a TCP reset from the
+    // origin. Keep the origin disconnected as an independent safeguard.
+    await context.setOffline(true);
+    assert.equal(await page.evaluate(() => navigator.onLine), false,
+      'staged release is genuinely offline');
     for (let reload = 1; reload <= 2; reload++) {
       const previousDocument = await page.evaluate(() => performance.timeOrigin);
       failedScripts.length = 0;
@@ -1639,6 +1644,13 @@ test('the published mobile build loads its stylesheet and self-contained account
         assert.deepEqual(failedScripts, [], 'no startup script may fail on offline reload');
         assert.deepEqual(eagerGoogleScripts, [], 'offline guest startup must not initiate Google popup scripts');
       } catch (error) {
+        const state = await page.evaluate(async () => ({
+          online:navigator.onLine, url:location.href,
+          controller:navigator.serviceWorker.controller?.state,
+          ready:window.MFREADY === true,
+          caches:await caches.keys(),
+        })).catch(() => ({unavailable:true}));
+        console.error('Staged offline navigation diagnostics:', JSON.stringify(state));
         throw new Error(`Staged offline reload ${reload}/2 failed: ${error.message}; failed scripts: ${failedScripts.join('; ') || 'none reported'}`, {cause:error});
       }
     }
