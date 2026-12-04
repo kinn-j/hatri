@@ -155,3 +155,16 @@ test('production account bundle builds and parses as a classic script during pre
     fs.rmSync(destination,{recursive:true,force:true});
   }
 });
+
+test('live auth diagnostic is opt-in, uses a fixed endpoint and no credential output',()=>{
+  const auth=read('auth.js'),build=read('scripts/stage-site.cjs'),translations=read('translation.js');
+  assert.match(auth,/currentUser && location\.origin === 'https:\/\/kinn-j\.github\.io'/);
+  assert.match(auth,/new URLSearchParams\(location\.search\)\.get\('authDiagnostic'\) === '1'/);
+  assert.match(auth,/button\.addEventListener\('click', async \(\) => \{/);
+  assert.match(auth,/user\.isAnonymous \|\| user\.uid !== currentUser\?\.uid/);
+  assert.match(auth,/const token = await user\.getIdToken\(\)/);
+  assert.match(auth,/fetch\('https:\/\/hatri-api\.kinjangid09\.workers\.dev\/auth\/check'/);
+  assert.match(auth,/credentials: 'omit', cache: 'no-store', redirect: 'error'/);
+  assert.match(build,/connect-src 'self' https:\/\/hatri-api\.kinjangid09\.workers\.dev/);
+  for(const label of ['Test backend connection','Testing connection…','Backend authentication passed.','Backend authentication failed.']) assert.ok(translations.includes('"'+label+'":'));
+});

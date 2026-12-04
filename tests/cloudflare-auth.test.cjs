@@ -35,3 +35,23 @@ test('auth probe denies guests and writes and never accesses D1',async()=>{
     if(status===200)assert.deepEqual(await response.json(),{ok:true});
   }
 });
+
+test('browser probe CORS permits only the Hatri origin and authorization GET',async()=>{
+  const {createWorker}=await import('../cloudflare/worker.mjs');
+  const worker=createWorker(lookup);
+  const origin='https://kinn-j.github.io';
+  const preflight=(o,m='GET',h='authorization')=>new Request('https://example.test/auth/check',{method:'OPTIONS',headers:{Origin:o,'Access-Control-Request-Method':m,'Access-Control-Request-Headers':h}});
+  const good=await worker.fetch(preflight(origin),{});
+  assert.equal(good.status,204);
+  assert.equal(good.headers.get('access-control-allow-origin'),origin);
+  assert.equal(good.headers.get('access-control-allow-headers'),'Authorization');
+  for(const req of [preflight('https://evil.example'),preflight(origin,'POST'),preflight(origin,'authorization','x-other')]){
+    assert.equal((await worker.fetch(req,{})).status,403);
+  }
+  for(const o of [origin,'https://evil.example']){
+    const response=await worker.fetch(new Request('https://example.test/auth/check',{headers:{Origin:o,Authorization:'Bearer '+token()}}),{});
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get('access-control-allow-origin'),o===origin?origin:null);
+    assert.equal(response.headers.get('vary'),'Origin');
+  }
+});
