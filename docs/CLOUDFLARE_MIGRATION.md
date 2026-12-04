@@ -1,0 +1,34 @@
+# Hatri migration — approved architecture and gates
+
+GitHub retains source, GitHub Pages remains the web host, Firebase Auth retains existing identities (including anonymous like-only identities), and Cloudflare becomes the backend and public content host. Stay on free plans; no R2 or paid upgrade without owner approval. Free quotas are not an uptime guarantee. This phase changes no production client, deployed rules, existing assets or offline shell.
+
+## Setup (owner)
+1. Create a free Cloudflare account, enable MFA, and create a D1 database named hatri-db in the dashboard. Do not enable paid services.
+2. Use a local checkout of this branch. Copy cloudflare/wrangler.example.toml to a private local configuration outside tracked files or use it locally with the actual database ID (never commit credentials). Run Wrangler commands from cloudflare using --config pointing at that configuration; if outside cloudflare adjust main and migrations_dir paths accordingly.
+3. Authenticate Wrangler locally using npx wrangler login. Apply migrations locally first: npx wrangler d1 migrations apply hatri-db --local --config wrangler.example.toml (after substituting the real database ID in a local copy; use that copy's filename). Run npx wrangler dev --config <local-config> and check GET /health. Only after review, use --remote to apply to the new empty D1 database and deploy the Worker with npx wrangler deploy --config <local-config>.
+4. Report the public Worker URL and D1 database name, not tokens or passwords. The health endpoint is the only exposed API at this stage. No Firebase service should be disabled.
+
+## Twenty-step roadmap
+1. Audit dependencies and baseline performance.
+2. Create free Cloudflare account.
+3. Configure D1.
+4. Create schema and migration scripts (initial catalogue schema in this PR).
+5. Configure Workers API (health endpoint only in this PR).
+6. Verify Firebase ID tokens at backend: signature, issuer, audience, expiry, UID and anonymous restrictions. Deny by default.
+7. Migrate dish and ingredient images to static assets, verify exact mappings and decodability.
+8. Export/import full recipes, measured ingredients, Hindi translations, stable legacy names, all tags and metadata; extend schema based on inventory before import.
+9. Publish versioned static catalogue and incremental updates, atomic validation and rollback.
+10. Migrate preferences and bookmarks with owner-scoped access.
+11. Migrate comments, likes, reports, replies, cascade deletion and realtime behavior.
+12. Migrate pantry, Table, cart, activity consent and reels. Existing video binaries require a separately approved storage solution; do not silently disable uploads.
+13. Build private admin portal, authenticated publishing and workbook export.
+14. Verify all browser, offline, security, Firebase and regression contracts.
+15. Disconnect Firestore and other non-auth Firebase services only after verified cutover, backup and rollback rehearsal.
+16. Remove redundant GitHub assets only after successful cutover; do not rewrite history.
+17. Optimize images, preserve existing minimum dimensions and correct photo identity.
+18. Lazy-load images, render progressively without limiting suggestions, cache locally.
+19. Benchmark cold/warm startup, search, pantry, scrolling, slow/offline devices and free quota consumption.
+20. Compare with baseline and document results in rulebook; reject unacceptable regressions.
+
+## Transition contract
+Existing rulebook requirements remain active until each corresponding replacement is implemented and tested. The schema is a draft foundation, not a complete catalogue representation; no import or user data movement in this PR. Keep stable English recipe identity and Firebase UID, preserve bilingual offline content and all existing features. Do not fetch database rows for every pantry or search action. Never store image binaries in D1. Do not expose admin credentials in GitHub or browser code. Use explicit authorization and parameterized SQL. All existing regression gates remain mandatory. No production cutover until tests pass and rollback is verified.
