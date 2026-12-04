@@ -307,7 +307,7 @@ test('every changed offline shell release increments its cache version relative 
   };
   const changed=new Set(git(['diff','--name-only',base,'--']).split('\n').filter(Boolean));
   const bundledDependencies=source=>Object.fromEntries(Object.entries(JSON.parse(source).packages)
-    .filter(([name])=>/^node_modules\/(?:firebase$|@firebase\/|esbuild$)/.test(name)));
+    .filter(([name])=>/^node_modules\/(?:firebase$|@firebase\/|esbuild$|mediabunny$)/.test(name)));
   const firebaseSDKChanged=changed.has('package-lock.json')&&JSON.stringify(bundledDependencies(git(['show',base+':package-lock.json'])))!==
     JSON.stringify(bundledDependencies(fs.readFileSync(path.join(cwd,'package-lock.json'),'utf8')));
   const shellChanged=firebaseSDKChanged||['index.html','sw.js','scripts/stage-site.cjs',...assets(oldSW),...assets(sw)].some(name=>changed.has(name));
@@ -732,6 +732,8 @@ test('community video feed keeps media out of Firestore and enforces its upload 
   assert.match(src, /id="reels-back" aria-label="Back to suggestions"/);
   assert.doesNotMatch(src, /id="reels-title-input"|id="reel-edit-title"/);
   assert.match(src, /id="reels-preview-video"/);
+  assert.match(src, /id="reels-video-record"/);
+  assert.match(reels, /MAX_REEL_SECONDS = 15/);
   assert.match(src, /id="reels-upload-next"/);
   assert.match(src, /id="reels-map-recipe-open"/);
   assert.match(reels, /title:recipe\.name\.slice\(0,80\)/);
@@ -741,7 +743,8 @@ test('community video feed keeps media out of Firestore and enforces its upload 
   assert.match(src, /input\.dispatchEvent\(new Event\("input",\{bubbles:true\}\)\)/);
   assert.match(src, /body\[data-v="reels"\]:not\(\[class\*="sh-"\]\)>\.tabbar\{display:flex!important/);
   assert.match(reels, /tile\.dataset\.openDish = String\(recipe\.index\)/);
-  assert.match(reels, /document\.getElementById\('dtray'\)\.addEventListener\('close'/);
+  assert.match(reels, /const recipeTray = document\.getElementById\('dtray'\)/);
+  assert.match(reels, /recipeTray\.addEventListener\('close',resumeReels\)/);
   const backend = fs.readFileSync(path.resolve(__dirname,'../functions/index.cjs'),'utf8');
   assert.match(backend,/title,recipeName,caption,credit,subtitles,subtitleLanguage/);
   assert.match(backend,/validated\(reelRecipe,request\.data\)/);

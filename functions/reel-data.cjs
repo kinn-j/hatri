@@ -1,4 +1,6 @@
 const MAX_BYTES = 100 * 1024 * 1024;
+const MAX_REEL_SECONDS = 15;
+const REEL_DURATION_ERROR = 'Choose a video that is 15 seconds or shorter.';
 const TYPES = new Set(['video/mp4', 'video/webm', 'video/quicktime']);
 const REEL_ID = /^[A-Za-z0-9_-]{16,80}$/;
 
@@ -44,4 +46,5 @@ function matchesVideoHeader(data, type) {
     brands.some(brand => /^(?:iso[m2-9]|mp4[12]|avc1|dash|M4V |MSNV|cmf[cs])$/.test(brand));
 }
 
-module.exports = {MAX_BYTES, REEL_ID, reelText, reelRecipe, reelDraft, matchesVideoHeader};
+module.exports = {MAX_BYTES, MAX_REEL_SECONDS, REEL_DURATION_ERROR, REEL_ID, reelText, reelRecipe, reelDraft,
+  matchesVideoHeader};

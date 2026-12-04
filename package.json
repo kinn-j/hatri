@@ -12,6 +12,7 @@
   "devDependencies": {
     "esbuild": "0.28.2",
     "firebase": "13.4.0",
+    "mediabunny": "1.66.5",
     "playwright": "1.56.1"
   },
   "overrides": {

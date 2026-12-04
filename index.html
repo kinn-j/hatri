@@ -445,45 +445,63 @@ img.recipe-photo:not([hidden])+.recipe-photo-fallback{display:none}
 @media(max-width:600px){#mealTray{inset:auto 0 0;width:100%;max-width:none;max-height:87dvh;margin:0;border-radius:24px 24px 0 0}.meal-tray-scroll{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}}
 </style>
 <style id="hatri-reels-styles">
-body[data-v="reels"]{background:#09120e;overflow:hidden}body[data-v="reels"]>.hero,body[data-v="reels"]>.sect,body[data-v="reels"]>#planner,body[data-v="reels"]>#christmas-page,body[data-v="reels"]>#winter-page,body[data-v="reels"]>#kitchen,body[data-v="reels"]>#features,body[data-v="reels"]>.foot,body[data-v="reels"]>.fab,body[data-v="reels"]>.install,body[data-v="reels"]>.tabbar{display:none!important}body[data-v="reels"]>.nav{position:fixed;top:0;left:0;right:0;background:linear-gradient(#07100ddd,transparent);border:0;color:#fff;z-index:20}body[data-v="reels"]>.nav .logo,body[data-v="reels"]>.nav .logo span{color:#fff!important}#reels-page{display:none}body[data-v="reels"]>#reels-page{display:block;position:fixed;inset:0;z-index:10;background:#09120e;color:#fff}.reels-feed{height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior-y:contain}.reel-card{position:relative;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;background:#15241d;isolation:isolate}.reel-card video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#15241d}.reel-card:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.78));z-index:-0;pointer-events:none}.reel-copy{position:absolute;z-index:1;left:clamp(18px,5vw,64px);right:88px;bottom:clamp(30px,8vh,82px);text-shadow:0 2px 10px #000}.reel-copy h2{margin:0 0 8px;font-size:clamp(23px,4vw,38px);color:#fff}.reel-copy p{margin:0;color:#fff;max-width:620px;line-height:1.45}.reel-author{font-weight:800;margin-bottom:8px}.reel-meta{opacity:.8;font-size:12px;margin-top:10px}.reel-actions{position:absolute;right:18px;bottom:clamp(35px,10vh,100px);z-index:2;display:grid;gap:12px}.reel-actions button,.reels-plus{width:52px;height:52px;border-radius:50%;border:1px solid #ffffff55;background:#10251dcc;color:#fff;font-size:23px;cursor:pointer;box-shadow:0 6px 20px #0005}.reels-plus{position:fixed;right:18px;top:78px;z-index:25;font-size:32px;background:#f6a23a;color:#281707;border:0}.reels-top{position:absolute;z-index:2;top:74px;left:18px;right:82px}.reels-top h1{font-size:19px;margin:0;color:#fff}.reels-top p{margin:0;font-size:12px;opacity:.78}.reels-empty{height:100%;display:grid;place-items:center;padding:24px;text-align:center}.reels-empty .card{max-width:460px;background:#12251c;color:#fff;border-color:#315440}.reels-empty h1{color:#fff}.reels-dialog{width:min(560px,calc(100% - 28px));border:0;border-radius:24px;background:var(--surface);color:var(--text);padding:0}.reels-dialog::backdrop{background:#001008aa}.reels-form{padding:22px}.reels-form h2{margin-top:0}.reels-form label{display:block;font-weight:700;margin:14px 0 6px}.reels-form input,.reels-form textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:11px;background:var(--surface);color:var(--text);font:inherit}.reels-form textarea{min-height:84px;resize:vertical}.reels-form .row{justify-content:flex-end;margin-top:16px}.reels-progress{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:12px}.reels-progress b{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}@media(min-width:760px){.reels-feed{margin:0 auto;width:min(100%,720px);box-shadow:0 0 80px #0008}.reels-plus{right:max(24px,calc(50% - 330px))}}
-</style>
-<style id="hatri-reels-styles">
-body[data-v="reels"]{background:#09120e;overflow:hidden}body[data-v="reels"]>.hero,body[data-v="reels"]>.sect,body[data-v="reels"]>#planner,body[data-v="reels"]>#christmas-page,body[data-v="reels"]>#winter-page,body[data-v="reels"]>#kitchen,body[data-v="reels"]>#features,body[data-v="reels"]>.foot,body[data-v="reels"]>.fab,body[data-v="reels"]>.install,body[data-v="reels"]>.tabbar{display:none!important}body[data-v="reels"]>.nav{position:fixed;top:0;left:0;right:0;background:linear-gradient(#07100ddd,transparent);border:0;color:#fff;z-index:20}#reels-page{display:none}body[data-v="reels"]>#reels-page{display:block;position:fixed;inset:0;z-index:10;background:#09120e;color:#fff}.reels-feed{height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior-y:contain}.reel-card{position:relative;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;background:#15241d;isolation:isolate}.reel-card video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#15241d}.reel-card:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.78));z-index:-0;pointer-events:none}.reel-copy{position:absolute;z-index:1;left:clamp(18px,5vw,64px);right:88px;bottom:clamp(30px,8vh,82px);text-shadow:0 2px 10px #000}.reel-copy h2{margin:0 0 8px;font-size:clamp(23px,4vw,38px);color:#fff}.reel-copy p{margin:0;color:#fff;max-width:620px;line-height:1.45}.reel-author{font-weight:800;margin-bottom:8px}.reel-meta{opacity:.8;font-size:12px;margin-top:10px}.reel-actions{position:absolute;right:18px;bottom:clamp(35px,10vh,100px);z-index:2;display:grid;gap:12px}.reel-actions button,.reels-plus{width:52px;height:52px;border-radius:50%;border:1px solid #ffffff55;background:#10251dcc;color:#fff;font-size:23px;cursor:pointer;box-shadow:0 6px 20px #0005}.reels-plus{position:fixed;right:18px;top:78px;z-index:25;font-size:32px;background:#f6a23a;color:#281707;border:0}.reels-top{position:absolute;z-index:2;top:74px;left:18px;right:82px}.reels-top h1{font-size:19px;margin:0;color:#fff}.reels-top p{margin:0;font-size:12px;opacity:.78}.reels-empty{height:100%;display:grid;place-items:center;padding:24px;text-align:center}.reels-empty .card{max-width:460px;background:#12251c;color:#fff;border-color:#315440}.reels-empty h1{color:#fff}.reels-dialog{width:min(560px,calc(100% - 28px));border:0;border-radius:24px;background:var(--surface);color:var(--text);padding:0}.reels-dialog::backdrop{background:#001008aa}.reels-form{padding:22px}.reels-form h2{margin-top:0}.reels-form label{display:block;font-weight:700;margin:14px 0 6px}.reels-form input,.reels-form textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:11px;background:var(--surface);color:var(--text);font:inherit}.reels-form textarea{min-height:84px;resize:vertical}.reels-form .row{justify-content:flex-end;margin-top:16px}.reels-progress{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:12px}.reels-progress b{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}@media(min-width:760px){.reels-feed{margin:0 auto;width:min(100%,720px);box-shadow:0 0 80px #0008}.reels-plus{right:max(24px,calc(50% - 330px))}}
-</style>
-<style>
-body[data-v="reels"]>#reels-page{z-index:30;max-width:none;padding:0}
-.reels-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-inline:12px 64px}
-.reels-top h1{font-size:16px}
-.reel-card .reel-copy{bottom:calc(92px + var(--safe-bottom,0px));pointer-events:none}
-.reel-card .reel-actions{bottom:calc(92px + var(--safe-bottom,0px));display:flex;flex-direction:column;gap:8px}
-.reel-card .reel-actions .btn{width:auto;height:auto;min-height:36px;padding:5px 9px}
+html:has(>body[data-v="reels"]),body[data-v="reels"]{background:#0b100e!important;overflow:hidden}
+body[data-v="reels"]{--reels-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+body[data-v="reels"]>.hero,body[data-v="reels"]>.sect,body[data-v="reels"]>#planner,
+body[data-v="reels"]>#christmas-page,body[data-v="reels"]>#winter-page,body[data-v="reels"]>#kitchen,
+body[data-v="reels"]>#features,body[data-v="reels"]>.foot,body[data-v="reels"]>.fab,
+body[data-v="reels"]>.install,body[data-v="reels"]>.nav,body[data-v="reels"]>.tabbar{display:none!important}
+body[data-v="reels"]:not([class*="sh-"])>.tabbar{display:flex!important;z-index:65;background:#1a211d!important;border-color:#343f37!important;box-shadow:0 8px 30px #0007!important}
+#reels-page{display:none}
+body[data-v="reels"]>#reels-page{display:block;position:fixed;inset:0 0 var(--reels-bottom);width:min(100%,520px);max-width:none;margin:0 auto;padding:0;z-index:30;background:#101613;color:#f8faf7;box-shadow:0 0 80px #0006}
+#reels-page [hidden],.reels-form [hidden]{display:none!important}
+.reels-top{position:absolute;inset:0 0 auto;z-index:3;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 22px;background:linear-gradient(#080d0cdf,#080d0c80 72%,transparent);pointer-events:none}
+.reels-top h1{margin:0;color:#fff;font-size:clamp(18px,5vw,23px);font-weight:750;letter-spacing:-.03em;text-align:center}
+.reels-tools{display:flex;justify-content:flex-end;gap:5px}
+.reels-top button,.reel-action,.reel-menu>summary{display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid #ffffff36;border-radius:50%;background:#18221ee8;color:#fff;cursor:pointer;touch-action:manipulation}
+.reels-top button{pointer-events:auto}
+.reels-top button svg,.reel-action svg,.reel-menu svg,.reels-source-actions svg,.reels-preview-empty svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.reels-top .reels-plus{background:#ade6b1;color:#13281a;border-color:#ade6b1}
+.reels-top button[aria-pressed="true"]{background:#375b42;border-color:#ade6b1}
+.reels-top button:disabled{opacity:.5;cursor:default}
+.reels-top button:focus-visible,.reel-action:focus-visible,.reel-menu>summary:focus-visible,.reel-recipe-tile:focus-visible,.reels-feed:focus-visible{outline:2px solid #b8efbf;outline-offset:2px}
+.reels-feed{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;scrollbar-width:none}
+.reels-feed::-webkit-scrollbar{display:none}
+.reel-card{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;background:#101613;isolation:isolate}
+.reel-card video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#101613}
+.reel-card::after{content:"";position:absolute;inset:48% 0 0;background:linear-gradient(transparent,#080d0d69 50%,#080d0df0);pointer-events:none}
+.reel-copy{position:absolute;z-index:1;left:16px;right:70px;bottom:72px;pointer-events:none;text-shadow:0 1px 8px #000}
+.reel-copy p{margin:4px 0 0;color:#f8faf7;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.reel-author{color:#fff;font-size:13px;font-weight:750}
+.reel-actions{position:absolute;z-index:2;right:13px;bottom:73px;display:grid;justify-items:end;gap:8px}
+.reel-actions .btn{background:#23342b;color:#fff;border-color:#ffffff4d}
+.reel-menu{position:relative}
+.reel-menu>summary{list-style:none}
+.reel-menu>summary::-webkit-details-marker{display:none}
+.reel-menu-items{position:absolute;bottom:48px;right:0;display:grid;min-width:140px;padding:5px;border:1px solid #ffffff30;border-radius:13px;background:#202b24;box-shadow:0 8px 24px #0008}
+.reel-menu-items .btn{justify-content:flex-start;border:0;background:transparent;text-align:left;white-space:nowrap}
+.reel-menu-items .btn:hover,.reel-menu-items .btn:focus-visible{background:#35463a}
+.reel-recipe-tile{pointer-events:auto;display:flex;align-items:center;gap:9px;width:fit-content;max-width:100%;margin-top:10px;padding:5px 10px 5px 5px;border:1px solid #ffffff45;border-radius:12px;background:#18251ee8;color:#fff;text-align:left;cursor:pointer;font:inherit;text-shadow:none}
+.reel-recipe-tile img,.reel-recipe-fallback{flex:none;width:42px;height:42px;object-fit:cover;border-radius:7px;background:#314736}
+.reel-recipe-fallback{display:grid;place-items:center;font-size:22px}
+.reel-recipe-tile strong{display:block;font-size:13px;line-height:1.25}
+.reel-recipe-tile::after{content:"";flex:none;width:6px;height:6px;border-top:1.5px solid;border-right:1.5px solid;transform:rotate(45deg);margin-left:3px}
+.reel-copy .reel-recipe-missing{font-size:12px}
+.reels-empty{min-height:100%;display:grid;place-items:center;padding:82px 24px 32px;text-align:center}
+.reels-empty>div{display:grid;justify-items:center;gap:14px;width:min(100%,280px)}
+.reels-empty svg{width:48px;height:48px;color:#ade6b1;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.reels-empty p{margin:0;color:#dce6de;font-size:16px}
+.reels-empty .btn{background:#ade6b1;color:#13281a;border-color:#ade6b1;border-radius:999px;font-weight:750}
+.reels-dialog{width:min(560px,calc(100% - 28px));border:0;border-radius:20px;background:var(--surface);color:var(--text);padding:0}
+.reels-dialog::backdrop{background:#001008aa}
+.reels-form{padding:22px}
+.reels-form h2{margin-top:0}
+.reels-form label{display:block;font-weight:700;margin:14px 0 6px}
+.reels-form input,.reels-form textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:11px;background:var(--surface);color:var(--text);font:inherit}
+.reels-form textarea{min-height:84px;resize:vertical}
+.reels-form .row{justify-content:flex-end;margin-top:16px}
 .reels-form progress{width:100%;accent-color:var(--accent)}
-.reels-form [hidden],.reel-card [hidden]{display:none}
-</style>
-<style id="hatri-reel-recipe-navigation">
-/* Keep the same four bottom destinations visible throughout the app, including Reels. */
-body[data-v="reels"]>.nav{display:none!important}
-body[data-v="reels"]:not([class*="sh-"])>.tabbar{display:flex!important;z-index:65}
-body[data-v="reels"]>#reels-page{height:calc(100dvh - var(--reels-bottom));bottom:auto;--safe-bottom:0px}
-body[data-v="reels"]{--reels-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
-body[data-v="reels"] .reels-feed,body[data-v="reels"] .reel-card{height:calc(100dvh - var(--reels-bottom))}
-body[data-v="reels"] .reels-top{top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:76px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0}
-body[data-v="reels"] .reels-top .btn{min-height:36px;background:#173c2ee8;color:#fff;border:1px solid #ffffff66}
-body[data-v="reels"] .reels-plus{top:calc(8px + env(safe-area-inset-top,0px));width:42px;height:42px;right:14px;font-size:26px}
-body[data-v="reels"] .reel-copy{bottom:20px;right:94px;pointer-events:none}
-body[data-v="reels"] .reel-actions{bottom:24px;right:10px;max-width:80px}
-body[data-v="reels"] .reel-actions .btn{background:#153829e8;color:#fff;border:1px solid #ffffff70;white-space:normal;overflow-wrap:anywhere;font-size:12px}
-.reel-recipe-tile{pointer-events:auto;display:flex;align-items:center;gap:10px;width:min(100%,340px);margin-top:14px;padding:8px;border:1px solid #ffffff70;border-radius:15px;background:#10291de8;color:#fff;text-align:left;box-shadow:0 8px 24px #0006;cursor:pointer;font:inherit;text-shadow:none}
-.reel-recipe-tile img,.reel-recipe-fallback{flex:none;width:64px;height:64px;object-fit:cover;border-radius:10px;background:#314736}
-.reel-recipe-fallback{display:grid;place-items:center;font-size:30px}
-.reel-recipe-tile strong{display:block;line-height:1.25;font-size:14px}
-.reel-recipe-tile small{display:block;opacity:.86;font-size:12px;margin-top:3px}
-.reel-recipe-tile:focus-visible,.reels-top button:focus-visible,.reel-actions button:focus-visible{outline:3px solid #ffd58e;outline-offset:3px}
-.reel-recipe-missing{margin:10px 0 0!important;color:#fff;font-size:12px;max-width:310px}
-.reels-swipe-hint{font-size:12px;opacity:.85;margin:9px 0 0}
-.reels-form input[list]{width:100%}
 .reels-form .reel-recipe-help{margin:5px 0 10px;font-size:12px;color:var(--muted)}
-@media(max-width:360px){body[data-v="reels"] .reels-top h1{display:none}.reel-recipe-tile img,.reel-recipe-fallback{width:50px;height:50px}.reel-recipe-tile strong{font-size:12px}}
 </style>
 <style id="hatri-reels-create-and-search">
 /* An explicit, single-tap clear action works consistently across desktop and mobile search fields. */
@@ -496,10 +514,6 @@ input:placeholder-shown+.search-clear{display:none!important}
 input[type="search"]::-webkit-search-cancel-button{display:none}
 .header-search>.search-clear{color:var(--search-pill-text)}
 .mf-search>.search-clear{color:var(--muted)}
-body[data-v="reels"] .reels-top h1{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-body[data-v="reels"] .reels-top{right:78px}
-.reels-back-arrow{display:grid;place-items:center;flex:none;width:42px;height:42px;border:1px solid #ffffff70;border-radius:50%;background:#142b23c9;color:#fff;cursor:pointer}
-.reels-back-arrow:focus-visible{outline:3px solid #ffd58e;outline-offset:3px}
 .reels-create-dialog{width:min(480px,100%);max-width:100vw;max-height:min(92dvh,900px);padding:0!important;background:#0c1713!important;color:#fff!important;border:1px solid #ffffff28!important;border-radius:18px;overflow-y:auto}
 .reels-create-dialog::backdrop{background:#000c}
 .reels-create-form{padding:0!important;color:#fff}
@@ -509,18 +523,20 @@ body[data-v="reels"] .reels-top{right:78px}
 .reels-create-close{font-size:30px;line-height:1}
 .reels-create-next{color:#7eddb0;font-weight:750}
 .reels-create-next:disabled{opacity:.38;cursor:default}
-.reels-preview-stage{display:grid;place-items:center;position:relative;height:min(58dvh,510px);margin:12px auto 8px;aspect-ratio:9/16;max-width:calc(100% - 24px);overflow:hidden;border-radius:14px;background:#020605}
-.reels-preview-stage video{width:100%;height:100%;object-fit:contain;background:#000}
-.reels-preview-empty{display:grid;justify-items:center;gap:10px;padding:16px;text-align:center;color:#e0e9e3}
-.reels-preview-empty>span{display:grid;place-items:center;width:64px;height:64px;border:2px solid #ffffff4f;border-radius:18px;font-size:38px}
-.reels-preview-empty small{color:#b2c8bb}
-.reels-gallery-controls{display:grid;gap:12px;padding:12px 18px 22px}
-.reels-gallery-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.reels-gallery-heading strong{font-size:17px}
-.reels-gallery-heading span{font-size:11px;color:#b5c7bb;text-align:right}
-.reels-gallery-pick{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:16px;border:1px dashed #74aa8c;border-radius:14px;background:#173a2b;color:#fff;font:700 15px var(--font-body);cursor:pointer}
-.reels-gallery-pick span{font-size:24px}
-#reels-video-name{font-size:12px;color:#aecabb;overflow-wrap:anywhere}
+.reels-preview-stage{display:grid;place-items:center;position:relative;height:min(47dvh,440px);margin:12px auto 8px;aspect-ratio:9/16;max-width:calc(100% - 24px);overflow:hidden;border-radius:15px;background:#0a100d;border:1px solid #ffffff1c}
+.reels-preview-stage video{width:100%;height:100%;object-fit:contain;background:#0a100d;position:absolute;inset:0}
+.reels-preview-empty{display:grid;justify-items:center;gap:12px;padding:16px;text-align:center;color:#b9cabe;font-size:13px}
+.reels-preview-empty svg{width:38px;height:38px;color:#ade6b1}
+.reels-record-time{position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:5px 9px;border-radius:999px;background:#821f31;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:13px}
+.reels-gallery-controls{display:grid;gap:10px;padding:10px 16px 18px}
+.reels-source-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.reels-gallery-pick{display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:8px;border:1px solid #588269;border-radius:12px;background:#18352a;color:#fff;font:700 13px var(--font-body);cursor:pointer}
+.reels-gallery-pick:disabled{opacity:.55;cursor:default}
+.reels-gallery-pick[aria-pressed="true"]{background:#7f2335;border-color:#d77c8d}
+.reels-source-actions svg{flex:none;width:18px;height:18px}
+.reels-file-hint,#reels-video-name{margin:0;text-align:center;font-size:12px;color:#bdcec1;overflow-wrap:anywhere}
+#reels-video-name:empty{display:none}
+#reels-video-name[data-error]{color:#ffb8b4}
 .reels-create-dialog.is-details .reels-preview-stage{height:150px;width:96px;aspect-ratio:9/16;margin:14px auto 8px}
 .reels-create-details{padding:0 18px 24px}
 .reels-create-details label{display:block;margin:12px 0 5px;font-size:13px;color:#c9ded0}
@@ -748,14 +764,16 @@ body[data-v="table"] [data-vs="table"]{display:block}
     <div id="results" style="margin-top:8px"></div></section>
 </main>
 <main id="reels-page" aria-labelledby="reels-title">
-  <div class="reels-top">
+  <header class="reels-top">
     <button class="reels-back-arrow" type="button" id="reels-back" aria-label="Back to suggestions" title="Back to suggestions"><svg viewBox="0 0 24 24" aria-hidden="true" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
-    <h1 id="reels-title">Hatri Reels</h1>
-    <button class="btn sm" type="button" id="reels-explore" hidden>All reels</button>
-    <button class="btn sm" type="button" id="reels-mine">My videos</button>
-  </div>
-  <button class="reels-plus" id="reels-upload-open" type="button" aria-label="Upload a recipe video">+</button>
-  <div class="reels-feed" id="reels-feed"></div>
+    <h1 id="reels-title">Reels</h1>
+    <div class="reels-tools">
+      <button class="reels-icon" type="button" id="reels-explore" aria-label="All reels" title="All reels" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></button>
+      <button class="reels-icon" type="button" id="reels-mine" aria-label="My videos" title="My videos" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20v-1a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5v1"/></svg></button>
+      <button class="reels-plus" id="reels-upload-open" type="button" aria-label="Create a reel" title="Create a reel" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+  </header>
+  <div class="reels-feed" id="reels-feed" role="region" aria-label="Reels feed" tabindex="0"></div>
 </main>
 <dialog id="reels-upload-dialog" class="reels-dialog reels-create-dialog" aria-labelledby="reels-upload-title">
   <form class="reels-form reels-create-form" id="reels-upload-form">
@@ -766,12 +784,16 @@ body[data-v="table"] [data-vs="table"]{display:block}
     </div>
     <div class="reels-preview-stage" id="reels-preview-stage">
       <video id="reels-preview-video" muted playsinline controls preload="metadata" hidden aria-label="Selected video preview"></video>
-      <div id="reels-preview-empty" class="reels-preview-empty"><span aria-hidden="true">▣</span><strong>Your reel preview</strong><small>Select a video from your gallery</small></div>
+      <div id="reels-preview-empty" class="reels-preview-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="4"/><path d="m10 8 6 4-6 4z"/></svg><strong id="reels-preview-label">Your reel preview</strong></div>
+      <output id="reels-record-time" class="reels-record-time" aria-hidden="true" hidden>0:00 / 0:15</output>
     </div>
     <div class="reels-gallery-controls" id="reels-gallery-controls">
-      <div class="reels-gallery-heading"><strong>Gallery</strong><span>MP4, WebM or MOV · up to 100 MB</span></div>
-      <button class="reels-gallery-pick" type="button" id="reels-video-pick" aria-describedby="reels-video-name"><span aria-hidden="true">＋</span> Choose from gallery</button>
-      <span id="reels-video-name" role="status">No video selected</span>
+      <div class="reels-source-actions">
+        <button class="reels-gallery-pick" type="button" id="reels-video-record"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="3"/><path d="m15 10 6-4v12l-6-4"/></svg><span>Record video</span></button>
+        <button class="reels-gallery-pick" type="button" id="reels-video-pick"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8" cy="9" r="1.3"/><path d="m4 17 4-4 3 3 4-5 5 6"/></svg><span>Choose from gallery</span></button>
+      </div>
+      <p class="reels-file-hint">Up to 15 seconds · MP4, WebM or MOV · 100 MB max</p>
+      <span id="reels-video-name" role="status"></span>
       <input id="reels-video-input" name="video" type="file" accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime" hidden>
     </div>
     <div class="reels-create-details" id="reels-create-details" hidden>
@@ -783,8 +805,8 @@ body[data-v="table"] [data-vs="table"]{display:block}
         <datalist id="reels-recipe-options"></datalist>
         <p id="reels-recipe-help" class="reel-recipe-help">Choose an exact recipe from Hatri.</p>
       </div>
-      <label for="reels-credit-input">Public display name (optional)</label><input id="reels-credit-input" name="credit" maxlength="40" placeholder="Hatri cook">
       <details class="reels-create-options"><summary>More options</summary>
+        <label for="reels-credit-input">Public display name (optional)</label><input id="reels-credit-input" name="credit" maxlength="40" placeholder="Hatri cook">
         <label for="reels-subtitles-input">Timed captions (optional WebVTT file)</label><input id="reels-subtitles-input" name="subtitles" type="file" accept=".vtt,text/vtt">
         <label for="reels-subtitle-language">Caption language</label><select id="reels-subtitle-language" name="subtitleLanguage"><option value="en">English</option><option value="hi">Hindi</option></select>
       </details>
@@ -5945,7 +5967,6 @@ body.searching .sh,body.searching [data-shuffle]{display:none!important}
   .tabbar button:focus-visible{outline:3px solid #79eab1;outline-offset:-3px}
   .tabbar #cbadge:not(:empty),.tabbar #tbadge:not(:empty){top:2px;right:5px;left:auto;line-height:16px;background:#42c785;color:#092515}
   .fab,.suggestions-up{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
-  body[data-v="reels"]{--reels-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
 }
 @media(max-width:360px){.tabbar{gap:0;padding:4px}.tabbar button{gap:4px;padding:7px 2px;min-height:52px}.tabbar button svg{width:20px;height:20px}}
 @media(prefers-reduced-motion:reduce){.tabbar button{transition:none}}
@@ -6089,8 +6110,6 @@ body[data-v="recipes"]:not(.searching):not(.collection-open):not(.sh-pantry,.sh-
 .tabbar button.on{background:#343c36!important;box-shadow:none!important}
 .tabbar button.on svg{color:#8ce5a5;filter:none}
 .tabbar button{color:#f2f5f0}
-body[data-v="reels"]>.nav{background:linear-gradient(#07100ddd,transparent)!important}
-body[data-v="reels"]>.nav .logo,body[data-v="reels"]>.nav .logo span{color:#fff!important}
 body.searching .home-pantry-card,body.searching .home-pantry-explorer{display:none}
 @media(min-width:701px){
   .nav{padding-left:max(20px,calc(50% - 486px))!important;padding-right:max(20px,calc(50% - 486px))!important}
@@ -6258,10 +6277,15 @@ body:is(.searching,.keyboard-open,.collection-open,[class*="sh-"]) .shuffle-fab{
   if(!button||!search)return;
   var nav=document.querySelector(".nav"),themeMeta=document.querySelector('meta[name="theme-color"]');
   function measureHeader(){document.documentElement.style.setProperty("--nav-height",Math.ceil(nav.getBoundingClientRect().height)+"px")}
-  function syncThemeMeta(){if(themeMeta)themeMeta.content=document.documentElement.dataset.theme==="dark"?"#24543a":"#4caf50"}
+  function syncThemeMeta(){
+    if(!themeMeta)return;
+    if(document.body.dataset.v==="reels")themeMeta.content="#0b100e";
+    else themeMeta.content=document.documentElement.dataset.theme==="dark"?"#24543a":"#4caf50";
+  }
   measureHeader();syncThemeMeta();
   if(window.ResizeObserver)new ResizeObserver(measureHeader).observe(nav);
   window.addEventListener("resize",measureHeader);
+  document.addEventListener("hatri:view-change",syncThemeMeta);
   new MutationObserver(syncThemeMeta).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
   button.addEventListener("click",async function(){
     var Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -6316,16 +6340,19 @@ body:is(.searching,.keyboard-open,.collection-open,[class*="sh-"]) .shuffle-fab{
     }
     if(reelsLoad)return;
     var feed=$("reels-feed"),upload=$("reels-upload-open");
-    feed.textContent=("Loading community videos…");
+    var loading=document.createElement("div"),copy=document.createElement("div"),feedback=document.createElement("p");
+    loading.className="reels-empty";feedback.setAttribute("role","status");
+    feedback.textContent="Loading community videos…";
+    copy.append(feedback);loading.append(copy);feed.replaceChildren(loading);
     upload.disabled=true;
     reelsLoad=authReady.then(function(){return import("./recipe-reels.js")}).then(function(){
       upload.disabled=false;
     }).catch(function(){
-      feed.textContent=("Could not load community videos.");
+      feedback.textContent="Could not load community videos.";
       var retry=document.createElement("button");
       retry.className="btn";retry.type="button";retry.textContent="Retry";
       retry.addEventListener("click",function(){location.reload()});
-      feed.append(retry);
+      copy.append(retry);
       reelsLoad=null;
     });
   }

@@ -3,14 +3,15 @@ const {getFirestore, Timestamp, FieldValue} = require('firebase-admin/firestore'
 const {getStorage} = require('firebase-admin/storage');
 const {onCall, HttpsError} = require('firebase-functions/v2/https');
 const {onDocumentDeleted} = require('firebase-functions/v2/firestore');
-const {MAX_BYTES, REEL_ID, reelText, reelRecipe, reelDraft, matchesVideoHeader} = require('./reel-data.cjs');
+const {MAX_BYTES, MAX_REEL_SECONDS, REEL_DURATION_ERROR, REEL_ID, reelText, reelRecipe, reelDraft,
+  matchesVideoHeader} = require('./reel-data.cjs');
 const {removeDeletedMessageBranch} = require('./comment-cascade.cjs');
 
 initializeApp();
 const db = getFirestore();
 const bucket = () => getStorage().bucket();
-function callable(handler) {
-  return onCall({maxInstances:10},request => {
+function callable(handler, options = {}) {
+  return onCall({maxInstances:10,...options},request => {
     if (process.env.HATRI_REQUIRE_APP_CHECK === 'true' && !request.app) {
       throw new HttpsError('unauthenticated','This request needs a valid app verification token.');
     }
@@ -120,6 +121,15 @@ exports.publishReel = callable(async request => {
     await clean(staged);
     throw new HttpsError('invalid-argument','The uploaded file does not match the selected video format.');
   }
+  const {readReelDuration} = await import('./reel-duration.mjs');
+  const duration = await readReelDuration(draft.sizeBytes, async (start, end) => {
+    const [bytes] = await staged.download({start, end:end - 1});
+    return bytes;
+  });
+  if (duration === null || duration > MAX_REEL_SECONDS) {
+    await clean(staged);
+    throw new HttpsError('invalid-argument',duration === null ? 'Could not read this video.' : REEL_DURATION_ERROR);
+  }
   const final = outgoing(id);
   try {
     await staged.copy(final,{preconditionOpts:{ifGenerationMatch:0}});
@@ -146,7 +156,7 @@ exports.publishReel = callable(async request => {
   }
   await clean(staged);
   return {id};
-});
+}, {concurrency:4});
 
 exports.playReel = callable(async request => {
   const id = reelId(request);

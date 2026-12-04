@@ -10,8 +10,13 @@ const dialog = document.getElementById('reels-upload-dialog');
 const form = document.getElementById('reels-upload-form');
 const videoInput = document.getElementById('reels-video-input');
 const videoName = document.getElementById('reels-video-name');
+const videoPick = document.getElementById('reels-video-pick');
+const recordButton = document.getElementById('reels-video-record');
+const recordLabel = recordButton.querySelector('span');
+const recordTime = document.getElementById('reels-record-time');
 const previewVideo = document.getElementById('reels-preview-video');
 const previewEmpty = document.getElementById('reels-preview-empty');
+const previewLabel = document.getElementById('reels-preview-label');
 const next = document.getElementById('reels-upload-next');
 const galleryControls = document.getElementById('reels-gallery-controls');
 const detailsPanel = document.getElementById('reels-create-details');
@@ -25,14 +30,18 @@ const cancel = document.getElementById('reels-upload-cancel');
 const publish = document.getElementById('reels-upload-submit');
 const mine = document.getElementById('reels-mine');
 const explore = document.getElementById('reels-explore');
+const feedTitle = document.getElementById('reels-title');
 const manageDialog = document.getElementById('reels-manage-dialog');
 const manageForm = manageDialog.querySelector('form');
+const recipeTray = document.getElementById('dtray');
 const recipeInput = document.getElementById('reels-recipe-input');
 const editRecipeInput = document.getElementById('reel-edit-recipe');
 const MAX_BYTES = 100 * 1024 * 1024;
+const MAX_REEL_SECONDS = 15;
+const REEL_DURATION_ERROR = 'Choose a video that is 15 seconds or shorter.';
 const extensions = {mp4:'video/mp4', webm:'video/webm', mov:'video/quicktime'};
 const cards = new Map();
-let signedInUser, activeUpload, unsubscribe, wantedFeed, managing, previewURL, generation = 0;
+let signedInUser, activeUpload, unsubscribe, wantedFeed, managing, selection, capture, generation = 0;
 let ownFeed = false;
 
 // Recipe names are the stable catalog identities used by the rest of Hatri.
@@ -73,22 +82,32 @@ function action(label, handler) {
   button.addEventListener('click', handler);
   return button;
 }
+function icon(pathData) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('aria-hidden','true');
+  const path = document.createElementNS(svg.namespaceURI,'path');
+  path.setAttribute('d',pathData);
+  svg.append(path);
+  return svg;
+}
 function storageURL(value) {
   const url = new URL(value);
   if (url.origin !== 'https://storage.googleapis.com' || url.username || url.password) throw Error('Video host is unavailable.');
   return url.href;
 }
-function message(text, retry) {
+function message(text, retry, invite = false) {
   render([]);
   const wrap = document.createElement('div');
   wrap.className = 'reels-empty';
   const card = document.createElement('div');
-  card.className = 'card';
   const copy = document.createElement('p');
   copy.setAttribute('role', 'status');
   copy.textContent = text;
+  if (invite) card.append(icon('M8 3h8a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Zm2 5 6 4-6 4Z'));
   card.append(copy);
   if (retry) card.append(action('Retry', retry));
+  if (invite) card.append(action('Create a reel',() => openUpload.click()));
   wrap.append(card);
   feed.replaceChildren(wrap);
 }
@@ -112,6 +131,7 @@ function openManagement(kind, entry) {
     editRecipeInput.value = entry.item.recipeName || linkedRecipe(entry.item)?.name || '';
   }
   manageDialog.showModal();
+  pauseReels();
 }
 manageForm.addEventListener('submit', async event => {
   event.preventDefault();
@@ -138,14 +158,18 @@ manageForm.addEventListener('submit', async event => {
   } finally { submit.disabled = false; }
 });
 manageDialog.querySelector('[data-reel-manage-cancel]').addEventListener('click', () => manageDialog.close());
+manageDialog.addEventListener('close',resumeReels);
 
 function refreshActions(entry, isOwner) {
-  for (const button of entry.actions.querySelectorAll('[data-reel-owner]')) button.remove();
+  for (const button of entry.menuItems.querySelectorAll('[data-reel-owner]')) button.remove();
   if (!isOwner) return;
   for (const [key,label] of [['edit','Edit'],['delete','Remove']]) {
-    const button = action(label, () => openManagement(key,entry));
+    const button = action(label, () => {
+      entry.menu.open = false;
+      openManagement(key,entry);
+    });
     button.dataset.reelOwner = '';
-    entry.actions.append(button);
+    entry.menuItems.append(button);
   }
 }
 function renderRecipeLink(entry, item) {
@@ -181,13 +205,9 @@ function renderRecipeLink(entry, item) {
     img.addEventListener('error', () => img.replaceWith(fallback()), {once:true});
     tile.append(img);
   } else tile.append(fallback());
-  const label = document.createElement('span');
   const name = document.createElement('strong');
   name.textContent = window.dn?.(recipe.name) || recipe.name;
-  const instruction = document.createElement('small');
-  instruction.textContent = 'View ingredients & full recipe ↗';
-  label.append(name,instruction);
-  tile.append(label);
+  tile.append(name);
   area.append(tile);
 }
 function makeCard(item) {
@@ -209,13 +229,26 @@ function makeCard(item) {
   playError.setAttribute('role','status');
   playError.hidden = true;
   const recipeArea = document.createElement('div');
-  const hint = document.createElement('p');
-  hint.className = 'reels-swipe-hint';
-  hint.textContent = 'Swipe up for the next recipe video ↑';
-  copy.append(author,caption,playError,recipeArea,hint);
+  copy.append(author,caption,playError,recipeArea);
   const actions = document.createElement('div');
   actions.className = 'reel-actions';
-  const entry = {card,video,author,caption,playError,recipeArea,actions,item};
+  const menu = document.createElement('details');
+  menu.className = 'reel-menu';
+  const menuToggle = document.createElement('summary');
+  menuToggle.setAttribute('aria-label','Reel options');
+  menuToggle.title = 'Reel options';
+  menuToggle.append(icon('M5 12h1m5.5 0h1m5.5 0h1'));
+  const menuItems = document.createElement('div');
+  menuItems.className = 'reel-menu-items';
+  menu.append(menuToggle,menuItems);
+  menu.addEventListener('keydown',event => {
+    if (event.key === 'Escape' && menu.open) {
+      event.preventDefault();
+      menu.open = false;
+      menuToggle.focus();
+    }
+  });
+  const entry = {card,video,author,caption,playError,recipeArea,menu,menuItems,item};
   const share = action('Share', async () => {
     const url = new URL(location.href);
     url.searchParams.delete('reels');
@@ -229,8 +262,15 @@ function makeCard(item) {
       if (error.name !== 'AbortError') window.prompt('Copy this video link',url.href);
     }
   });
-  share.setAttribute('aria-label','Share recipe');
-  actions.append(share, action('Report', () => openManagement('report',entry)));
+  share.className = 'reel-action';
+  share.setAttribute('aria-label','Share reel');
+  share.title = 'Share reel';
+  share.replaceChildren(icon('M7 13v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-5M12 15V4m-4 4 4-4 4 4'));
+  menuItems.append(action('Report', () => {
+    menu.open = false;
+    openManagement('report',entry);
+  }));
+  actions.append(share,menu);
   const retry = action('Retry video', () => {
     entry.expires = 0;
     playVisible(entry);
@@ -252,6 +292,7 @@ function updateCard(entry, item) {
   entry.item = item;
   author.textContent = item.credit || 'Hatri cook';
   caption.textContent = item.caption || '';
+  caption.hidden = !item.caption;
   renderRecipeLink(entry,item);
   video.setAttribute('aria-label',`Recipe reel: ${linkedRecipe(item)?.name || 'unlinked recipe'}`);
   if (entry.subtitles === item.subtitles && entry.subtitleLanguage === item.subtitleLanguage) return;
@@ -289,14 +330,14 @@ async function playVisible(entry) {
       return;
     } finally { entry.loading = false; }
   }
-  if (entry.visible) await entry.video.play().catch(() => {});
+  if (entry.visible && !dialog.open && !manageDialog.open && !recipeTray.open) await entry.video.play().catch(() => {});
 }
 const observer = new IntersectionObserver(entries => entries.forEach(({target,isIntersecting}) => {
   const entry = cards.get(target.dataset.videoId);
   if (!entry) return;
   entry.visible = isIntersecting;
   if (isIntersecting) playVisible(entry);
-  else entry.video.pause();
+  else { entry.video.pause(); entry.menu.open = false; }
 }),{root:feed,threshold:0.65});
 
 function render(items) {
@@ -335,6 +376,7 @@ function loadFeed() {
   const link = new URL(location.href).searchParams.get('reel');
   const linkId = link && /^[A-Za-z0-9_-]{16,80}$/.test(link) ? link : null;
   explore.hidden = !linkId || ownFeed;
+  mine.hidden = !signedInUser || !explore.hidden;
   const scope = linkId && !ownFeed ? 'post:' + linkId : ownFeed ? 'own:' + signedInUser?.uid : 'public';
   if (wantedFeed !== scope) { render([]); feed.scrollTop = 0; }
   wantedFeed = scope;
@@ -354,14 +396,14 @@ function loadFeed() {
     : [collection(db,'publicRecipeVideos'),where('version','==',2)];
   unsubscribe = onSnapshot(query(...queries,where('status','==','published'),orderBy('publishedAt','desc'),limit(30)), snapshot => {
     if (generation !== token) return;
-    if (snapshot.empty) message(ownFeed ? 'You have no published videos.' : 'No community videos yet.');
+    if (snapshot.empty) message(ownFeed ? 'You have no published videos.' : 'No community videos yet.',undefined,true);
     else render(snapshot.docs.map(record => ({...record.data(),id:record.id})));
   },failed);
 }
 mine.addEventListener('click', () => {
   if (!signedInUser) return profile();
   ownFeed = !ownFeed;
-  mine.textContent = ownFeed ? 'Community feed' : 'My videos';
+  updateFeedHeader();
   loadFeed();
 });
 explore.addEventListener('click', () => {
@@ -370,23 +412,26 @@ explore.addEventListener('click', () => {
   url.searchParams.set('reels','1');
   history.replaceState({hatriReels:true},'',url);
   ownFeed = false;
-  mine.textContent = 'My videos';
+  updateFeedHeader();
   loadFeed();
 });
 // The existing Hatri recipe dialog supplies photos, quantities, methods, Hindi
 // content and its normal close button. Keep the reel position behind the dialog.
-document.addEventListener('hatri:recipe-open', () => {
+function pauseReels() {
   if (document.body.dataset.v === 'reels') for (const entry of cards.values()) entry.video.pause();
-});
-document.getElementById('dtray').addEventListener('close', () => {
+}
+function resumeReels() {
   if (document.body.dataset.v === 'reels') for (const entry of cards.values()) if (entry.visible) playVisible(entry);
-});
+}
+document.addEventListener('hatri:recipe-open',pauseReels);
+recipeTray.addEventListener('close',resumeReels);
 function syncFeed() {
   if (document.body.dataset.v === 'reels') loadFeed();
   else {
     ++generation;
     unsubscribe?.();
     unsubscribe = null;
+    if (dialog.open && stopUpload()) dialog.close();
     for (const entry of cards.values()) { entry.visible = false; entry.video.pause(); }
   }
 }
@@ -404,39 +449,174 @@ onAuthStateChanged(auth,user => {
   const cook = user?.isAnonymous ? null : user;
   if (signedInUser?.uid !== cook?.uid) {
     stopUpload();
+    if (dialog.open && !activeUpload?.publishing) dialog.close();
     if (manageDialog.open) manageDialog.close();
     for (const entry of cards.values()) refreshActions(entry,false);
   }
   signedInUser = cook;
-  if (!cook && ownFeed) { ownFeed = false; mine.textContent = 'My videos'; }
+  if (!cook) ownFeed = false;
+  updateFeedHeader();
   if (document.body.dataset.v === 'reels') {
     if (wantedFeed) syncFeed();
     for (const entry of cards.values()) if (entry.visible) playVisible(entry);
   }
 });
 
+function updateFeedHeader() {
+  mine.title = ownFeed ? 'Community feed' : 'My videos';
+  mine.setAttribute('aria-label',mine.title);
+  mine.setAttribute('aria-pressed',String(ownFeed));
+  feedTitle.textContent = ownFeed ? 'My videos' : 'Reels';
+}
+
 function clearPreview() {
+  if (selection?.url) URL.revokeObjectURL(selection.url);
+  selection = null;
   previewVideo.pause();
   previewVideo.removeAttribute('src');
   previewVideo.load();
-  if (previewURL) URL.revokeObjectURL(previewURL);
-  previewURL = null;
   previewVideo.hidden = true;
   previewEmpty.hidden = false;
+  previewLabel.textContent = 'Your reel preview';
+  next.disabled = true;
 }
-function showVideoName() {
+function videoStatus(text, {error = false, fileName = false} = {}) {
+  videoName.translate = !fileName;
+  videoName.toggleAttribute('data-error',error);
+  videoName.textContent = text;
+}
+function rejectSelection(message) {
   clearPreview();
-  const file = videoInput.files[0];
-  const mime = file && (Object.values(extensions).includes(file.type) ? file.type : extensions[file.name.split('.').pop().toLowerCase()]);
-  const valid = !!(file && mime && file.size > 0 && file.size <= MAX_BYTES);
-  videoName.translate = !file;
-  videoName.textContent = !file ? 'No video selected' : valid ? file.name : 'Choose an MP4, WebM, or MOV video up to 100 MB.';
-  next.disabled = !valid;
-  if (valid) {
-    previewURL = URL.createObjectURL(file);
-    previewVideo.src = previewURL;
+  videoInput.value = '';
+  videoStatus(message,{error:true});
+}
+async function selectVideo(file, recorded = false) {
+  clearPreview();
+  videoStatus('');
+  if (!file) return;
+  const mime = file.type.split(';')[0];
+  const type = Object.values(extensions).includes(mime) ? mime : extensions[file.name.split('.').pop().toLowerCase()];
+  if (!type || !file.size || file.size > MAX_BYTES) {
+    rejectSelection('Choose an MP4, WebM, or MOV video up to 100 MB.');
+    return;
+  }
+  const clip = selection = {file,type,url:URL.createObjectURL(file)};
+  videoStatus('Checking video length…');
+  previewVideo.src = clip.url;
+  previewVideo.hidden = false;
+  previewEmpty.hidden = true;
+  try {
+    const {readReelDuration} = await import('./reel-duration.js');
+    const duration = await readReelDuration(file.size, async (start,end) => {
+      if (selection !== clip) throw new DOMException('Video selection changed.','AbortError');
+      return new Uint8Array(await file.slice(start,end).arrayBuffer());
+    },'fileSystem');
+    if (selection !== clip) return;
+    if (duration === null) return rejectSelection('Could not read this video.');
+    if (duration > MAX_REEL_SECONDS) return rejectSelection(REEL_DURATION_ERROR);
+    clip.ready = true;
+    next.disabled = !!capture;
+    videoStatus(recorded ? 'Recording ready' : file.name,{fileName:!recorded});
+  } catch {
+    if (selection === clip) rejectSelection('Could not read this video.');
+  }
+}
+previewVideo.addEventListener('error',() => {
+  if (!selection || previewVideo.getAttribute('src') !== selection.url) return;
+  previewVideo.hidden = true;
+  previewEmpty.hidden = false;
+  previewLabel.textContent = 'Preview unavailable on this device';
+});
+
+function resetCapture() {
+  const session = capture;
+  if (!session) return;
+  capture = null;
+  clearTimeout(session.stopTimer);
+  clearInterval(session.clock);
+  if (session.recorder?.state === 'recording') session.recorder.stop();
+  for (const track of session.stream?.getTracks() || []) track.stop();
+  previewVideo.srcObject = null;
+  previewVideo.controls = true;
+  recordTime.hidden = true;
+  recordButton.removeAttribute('aria-pressed');
+  recordButton.disabled = videoPick.disabled = false;
+  recordLabel.textContent = 'Record video';
+  next.disabled = !selection?.ready;
+}
+function stopRecording() {
+  if (capture?.recorder?.state !== 'recording') return;
+  recordButton.disabled = true;
+  capture.recorder.stop();
+}
+async function recordVideo() {
+  if (capture) return stopRecording();
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    videoStatus('Camera recording is unavailable in this browser. Choose a video instead.',{error:true});
+    return;
+  }
+  const session = capture = {};
+  videoPick.disabled = recordButton.disabled = next.disabled = true;
+  videoStatus('Opening camera…');
+  const video = {facingMode:{ideal:'environment'},width:{ideal:720},height:{ideal:1280},frameRate:{ideal:30,max:30}};
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({video,audio:true}).catch(error => {
+      if (capture !== session || !['NotFoundError','NotAllowedError'].includes(error.name)) throw error;
+      return navigator.mediaDevices.getUserMedia({video,audio:false});
+    });
+    if (capture !== session || !dialog.open) {
+      for (const track of stream.getTracks()) track.stop();
+      return;
+    }
+    session.stream = stream;
+    const mimeType = ['video/mp4;codecs=avc1.42001f,mp4a.40.2','video/webm;codecs=vp8,opus','video/mp4','video/webm']
+      .find(type => MediaRecorder.isTypeSupported(type));
+    const recorder = session.recorder = new MediaRecorder(stream,{...(mimeType && {mimeType}),videoBitsPerSecond:2500000});
+    const chunks = [];
+    recorder.addEventListener('dataavailable',event => { if (event.data.size) chunks.push(event.data); });
+    recorder.addEventListener('error',() => {
+      if (capture !== session) return;
+      resetCapture();
+      clearPreview();
+      videoStatus('Could not record a video. Choose a video instead.',{error:true});
+    });
+    recorder.addEventListener('stop',() => {
+      if (capture !== session) return;
+      const type = (recorder.mimeType || chunks[0]?.type || mimeType || '').split(';')[0];
+      resetCapture();
+      if (!chunks.length || !Object.values(extensions).includes(type)) {
+        clearPreview();
+        videoStatus('Could not record a video. Choose a video instead.',{error:true});
+        return;
+      }
+      selectVideo(new File(chunks,type === 'video/mp4' ? 'reel.mp4' : 'reel.webm',{type}),true);
+    });
+
+    clearPreview();
+    videoInput.value = '';
+    previewVideo.controls = false;
+    previewVideo.srcObject = stream;
     previewVideo.hidden = false;
     previewEmpty.hidden = true;
+    previewVideo.play().catch(() => {});
+    recorder.start();
+    const started = performance.now();
+    recordTime.textContent = '0:00 / 0:15';
+    recordTime.hidden = false;
+    recordButton.setAttribute('aria-pressed','true');
+    recordButton.disabled = false;
+    recordLabel.textContent = 'Stop recording';
+    videoStatus('Recording');
+    session.clock = setInterval(() => {
+      const seconds = Math.min(MAX_REEL_SECONDS,Math.floor((performance.now() - started) / 1000));
+      recordTime.textContent = '0:' + String(seconds).padStart(2,'0') + ' / 0:15';
+    },200);
+    // Leave room for the last frame and audio packet when the recorder finishes.
+    session.stopTimer = setTimeout(stopRecording,MAX_REEL_SECONDS * 1000 - 200);
+  } catch {
+    if (capture !== session) return;
+    resetCapture();
+    videoStatus('Could not access the camera. Choose a video instead.',{error:true});
   }
 }
 function setUploadStage(details) {
@@ -459,8 +639,10 @@ mapRecipeButton.addEventListener('click',() => {
   else { recipeSearchRow.hidden = true; mapRecipeButton.setAttribute('aria-expanded','false'); }
 });
 recipeInput.addEventListener('input',syncMappedRecipe);
-videoInput.addEventListener('change',showVideoName);
-document.getElementById('reels-video-pick').addEventListener('click',() => videoInput.click());
+videoInput.addEventListener('change',() => selectVideo(videoInput.files[0]));
+videoPick.addEventListener('click',() => videoInput.click());
+recordButton.addEventListener('click',recordVideo);
+document.addEventListener('visibilitychange',() => { if (document.hidden) stopRecording(); });
 next.addEventListener('click',() => {
   if (activeUpload) return;
   if (detailsPanel.hidden) { if (!next.disabled) setUploadStage(true); }
@@ -470,8 +652,10 @@ openUpload.addEventListener('click',() => {
   if (!signedInUser) return profile();
   if (activeUpload) return;
   form.reset();
+  clearPreview();
+  videoStatus('');
+  form.querySelector('details').open = false;
   recipeInput.setCustomValidity('');
-  showVideoName();
   syncMappedRecipe();
   recipeSearchRow.hidden = true;
   mapRecipeButton.setAttribute('aria-expanded','false');
@@ -479,10 +663,15 @@ openUpload.addEventListener('click',() => {
   status.textContent = '';
   progress.value = 0;
   dialog.showModal();
+  pauseReels();
 });
 cancel.addEventListener('click',() => { if (stopUpload()) dialog.close(); });
 dialog.addEventListener('cancel',event => { if (!stopUpload()) event.preventDefault(); });
-dialog.addEventListener('close',clearPreview);
+dialog.addEventListener('close',() => {
+  resetCapture();
+  clearPreview();
+  resumeReels();
+});
 
 function transfer(job, policy, file) {
   return new Promise((resolve,reject) => {
@@ -500,16 +689,12 @@ function transfer(job, policy, file) {
 }
 form.addEventListener('submit',async event => {
   event.preventDefault();
-  if (!signedInUser || activeUpload) return;
-  const data = new FormData(form), file = videoInput.files[0], captionFile = form.elements.namedItem('subtitles').files[0];
+  if (!signedInUser || activeUpload || !selection?.ready || detailsPanel.hidden) return;
+  const {file,type:contentType} = selection;
+  const data = new FormData(form), captionFile = form.elements.namedItem('subtitles').files[0];
   if (recipeSearchRow.hidden && !exactRecipe(recipeInput.value)) showRecipeSearch();
   const recipe = selectedRecipe(recipeInput,status);
   if (!recipe) return;
-  const contentType = file && (Object.values(extensions).includes(file.type) ? file.type : extensions[file.name.split('.').pop().toLowerCase()]);
-  if (!file || !contentType || !file.size || file.size > MAX_BYTES) {
-    status.textContent = 'Choose a non-empty MP4, WebM, or MOV video up to 100 MB.';
-    return;
-  }
   if (captionFile && captionFile.size > 24_576) { status.textContent = 'Choose a WebVTT caption file up to 24 KB.'; return; }
   const job = activeUpload = {uid:signedInUser.uid};
   publish.disabled = openUpload.disabled = next.disabled = true;
@@ -536,7 +721,7 @@ form.addEventListener('submit',async event => {
     if (job.id && !job.done && job.uid === signedInUser?.uid) await call('cancelReel',{id:job.id}).catch(() => {});
     if (activeUpload === job) activeUpload = null;
     openUpload.disabled = publish.disabled = cancel.disabled = false;
-    next.disabled = !videoInput.files[0];
+    next.disabled = !selection?.ready;
   }
 });
 syncFeed();

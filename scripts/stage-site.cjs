@@ -59,6 +59,8 @@ try {
     const content = read(name).replace(/https:\/\/www\.gstatic\.com\/firebasejs\/13\.4\.0\/firebase-([a-z-]+)\.js/g,'firebase/$1');
     fs.writeFileSync(path.join(bundleInputs,name),content);
   }
+  // Compile the same duration reader used by the publishing function into the lazy Reels code.
+  fs.copyFileSync(path.join(root,'functions','reel-duration.mjs'),path.join(bundleInputs,'reel-duration.js'));
   const result = buildSync({
     stdin:{contents:[
       "import './auth.js';",
