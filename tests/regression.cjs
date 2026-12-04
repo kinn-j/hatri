@@ -1590,7 +1590,16 @@ test('the published mobile build loads its stylesheet and self-contained account
   // ephemeral WebKit data store or the source-suite server's outage flag.
   const engine = process.env.HATRI_BROWSER === 'webkit' ? webkit : chromium;
   const profile = await fs.mkdtemp(path.join(os.tmpdir(),'hatri-release-'));
-  const releaseServer = http.createServer(server.listeners('request')[0]);
+  const serveRelease = server.listeners('request')[0];
+  const releaseServer = http.createServer((req,res) => {
+    // Independent, app-free CacheStorage capability check, outside SW scope.
+    if (req.url === '/browser-cache-probe') {
+      res.writeHead(200,{'Content-Type':'text/html','Cache-Control':'no-store'});
+      res.end('<!doctype html><title>Browser storage probe</title>');
+      return;
+    }
+    return serveRelease(req,res);
+  });
   let context, shutdown, offline = false;
   const stopOrigin = () => shutdown ??= new Promise((resolve,reject) => {
     if (!releaseServer.listening) { resolve(); return; }
@@ -1614,6 +1623,22 @@ test('the published mobile build loads its stylesheet and self-contained account
       ? route.abort()
       : route.fulfill({contentType:'text/css',body:':root { --hatri-font-stylesheet: loaded; }'}));
     const page = context.pages()[0] || await context.newPage();
+    // Playwright #41618: persistent WebKit CacheStorage could lose entries
+    // on reload without any app code. Detect the engine defect separately.
+    await page.goto(releaseOrigin + '/browser-cache-probe');
+    await page.evaluate(async () => {
+      const cache = await caches.open('hatri-browser-capability-probe');
+      await cache.put('/browser-cache-value',new Response('persisted'));
+    });
+    await page.reload({waitUntil:'load'});
+    const retained = await page.evaluate(async () => {
+      const cache = await caches.open('hatri-browser-capability-probe');
+      const entry = await cache.match('/browser-cache-value');
+      const value = entry ? await entry.text() : null;
+      await caches.delete('hatri-browser-capability-probe');
+      return value;
+    });
+    assert.equal(retained,'persisted','browser CacheStorage must survive reload without Hatri code (Playwright #41618)');
     const failedScripts = [];
     const eagerGoogleScripts = [];
     page.on('request', request => {
@@ -1633,7 +1658,21 @@ test('the published mobile build loads its stylesheet and self-contained account
     );
 
     await page.goto(new URL(releasePrefix, releaseOrigin).href, {waitUntil:'load'});
-    await waitForRelease(null);
+    try {
+      await waitForRelease(null);
+    } catch (error) {
+      const startup = await page.evaluate(async () => ({
+        url:location.href, ready:window.MFREADY === true,
+        accountBundle:typeof window.HatriLoadReels,
+        controller:navigator.serviceWorker.controller?.state || null,
+        registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({
+          scope:r.scope, installing:r.installing?.state, waiting:r.waiting?.state, active:r.active?.state,
+        })),
+        caches:await caches.keys(),
+      })).catch(() => ({unavailable:true}));
+      throw new Error('Published ONLINE boot failed: ' + JSON.stringify(startup) +
+        '; scripts: ' + (failedScripts.join('; ') || 'none') + '; ' + error.message,{cause:error});
+    }
     await accountPanel.waitFor({state:'attached', timeout:15_000});
     assert.deepEqual(await page.locator('script#authScript[src]').evaluateAll(elements=>elements.map(el=>({src:el.getAttribute('src'),defer:el.defer,type:el.type}))), [{src:'./auth.js',defer:true,type:''}], 'published shell has one deferred classic account entry point');
     assert.equal(await page.locator('script[type="module"][src]').count(),0,'published shell must not invoke the external module loader');
