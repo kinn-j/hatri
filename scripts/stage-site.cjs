@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {buildSync} = require('esbuild');
+const {Script} = require('node:vm');
 
 const root = path.resolve(__dirname,'..');
 const output = path.resolve(process.argv[2] || path.join(root,'dist'));
@@ -21,6 +22,9 @@ function replaceRequired(source, before, after) {
   return source.replace(before, after);
 }
 html = replaceRequired(html, '<script type="module" src="./recipe-comments.js"></script>', '');
+// The closed bundle has no external imports; a deferred classic entry avoids
+// WebKit module-loader revalidation during disconnected document reloads.
+html = replaceRequired(html, '<script type="module" id="authScript" src="./auth.js"></script>', '<script defer id="authScript" src="./auth.js"></script>');
 html = replaceRequired(html, 'import("./recipe-reels.js")', 'window.HatriLoadReels()');
 const hashes = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
   .map(match => match[1]).filter(Boolean)
@@ -72,9 +76,15 @@ try {
     outfile:path.join(output,'auth.js')
   });
   const outputs = Object.values(result.metafile.outputs);
-  if (result.outputFiles.length !== 1 || outputs.length !== 1 || outputs[0].imports.length)
+  if (result.outputFiles.length !== 1 || outputs.length !== 1 || outputs[0].imports.length || outputs[0].exports.length)
     throw Error('Offline account entry must be one self-contained JavaScript bundle with no external imports.');
-  write('auth.js',result.outputFiles[0].text);
+  // esbuild's ESM output preserves top-level await and dependency evaluation
+  // order. With zero external imports/exports it can run inside a strict
+  // async function as a classic script, without WebKit's module loader.
+  const classicEntry = '(async function () {\n"use strict";\n' + result.outputFiles[0].text + '\n})();\n';
+  // Fail the build if the emitted bundle still contains module-only syntax.
+  new Script(classicEntry, {filename:'auth.js'});
+  write('auth.js',classicEntry);
 } finally {
   fs.rmSync(bundleInputs,{recursive:true,force:true});
 }

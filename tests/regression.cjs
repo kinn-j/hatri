@@ -1584,8 +1584,14 @@ test('the published mobile build loads its stylesheet and self-contained account
   skip: !stagedSite && 'Set HATRI_STAGED_SITE to the output of npm run build',
 }, async () => {
   const device = process.env.HATRI_BROWSER === 'webkit' ? devices['iPhone 13'] : devices['Pixel 7'];
-  const context = await browser.newContext({...device, serviceWorkers:'allow'});
+  // Use a dedicated browser process for the staged release. The preceding
+  // offline tests exercise service workers and large cached catalogues; a
+  // fresh process avoids carrying their network-process state into this test.
+  const engine = process.env.HATRI_BROWSER === 'webkit' ? webkit : chromium;
+  const releaseBrowser = await engine.launch({headless:true, executablePath:process.env.HATRI_BROWSER_PATH || undefined});
+  let context;
   try {
+    context = await releaseBrowser.newContext({...device, serviceWorkers:'allow'});
     await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort());
     await context.route('https://fonts.googleapis.com/css2?**', route => route.fulfill({
       contentType:'text/css', body:':root { --hatri-font-stylesheet: loaded; }',
@@ -1612,7 +1618,9 @@ test('the published mobile build loads its stylesheet and self-contained account
     await page.goto(new URL(releasePrefix, url).href, {waitUntil:'load'});
     await waitForRelease(null);
     await accountPanel.waitFor({state:'attached', timeout:15_000});
-    assert.deepEqual(await page.locator('script[type="module"][src]').evaluateAll(elements=>elements.map(el=>el.getAttribute('src'))), ['./auth.js'], 'published shell has one account entry point');
+    assert.deepEqual(await page.locator('script#authScript[src]').evaluateAll(elements=>elements.map(el=>({src:el.getAttribute('src'),defer:el.defer,type:el.type}))), [{src:'./auth.js',defer:true,type:''}], 'published shell has one deferred classic account entry point');
+    assert.equal(await page.locator('script[type="module"][src]').count(),0,'published shell must not invoke the external module loader');
+    assert.equal(await page.locator('script[src="./auth.js"]').count(),1,'account bundle is loaded exactly once');
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement)
       .getPropertyValue('--hatri-font-stylesheet').trim()), 'loaded', 'release policy permits the configured font stylesheet');
     assert.deepEqual(eagerGoogleScripts, [], 'guest startup must not initiate Google popup scripts');
@@ -1625,6 +1633,9 @@ test('the published mobile build loads its stylesheet and self-contained account
         await page.reload({waitUntil:'commit', timeout:20_000});
         await waitForRelease(previousDocument);
         await accountPanel.waitFor({state:'attached', timeout:15_000});
+        // Let this navigation finish before initiating the next reload.
+        // The origin stays disconnected; no retry or online recovery occurs.
+        await page.waitForLoadState('load', {timeout:20_000});
         assert.deepEqual(failedScripts, [], 'no startup script may fail on offline reload');
         assert.deepEqual(eagerGoogleScripts, [], 'offline guest startup must not initiate Google popup scripts');
       } catch (error) {
@@ -1640,7 +1651,10 @@ test('the published mobile build loads its stylesheet and self-contained account
     assert.deepEqual(failedScripts, [], 'initializing Reels offline must not request an uncached module');
     await page.locator('#rq').fill('gajar halwa');
     assert.equal(await page.locator('#results details.tile[data-recipe="Gajar%20Halwa"]').count(), 1);
-  } finally { await context.close(); }
+  } finally {
+    disconnectOrigin = false;
+    try { await context?.close(); } finally { await releaseBrowser.close(); }
+  }
 });
 
 test('closed browse cards render full recipe content only when opened', async () => {

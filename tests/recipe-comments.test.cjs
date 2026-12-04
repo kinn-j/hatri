@@ -133,3 +133,25 @@ test('Google popup resolver is supplied only by explicit sign-in, never guest bo
   assert.doesNotMatch(code,/\bgetAuth\(app\)|popupRedirectResolver\s*:/);
   assert.match(code,/if \(action === 'google'\) \{\s*await signInWithPopup\(auth, new GoogleAuthProvider\(\), browserPopupRedirectResolver\);/);
 });
+
+
+test('production account bundle builds and parses as a classic script during preflight',()=>{
+  const os=require('node:os');
+  const {execFileSync}=require('node:child_process');
+  const {Script}=require('node:vm');
+  const root=path.resolve(__dirname,'..');
+  const destination=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-release-preflight-'));
+  try {
+    execFileSync(process.execPath,[path.join(root,'scripts/stage-site.cjs'),destination],{
+      cwd:root,timeout:120000,stdio:'pipe',
+    });
+    const html=fs.readFileSync(path.join(destination,'index.html'),'utf8');
+    const bundle=fs.readFileSync(path.join(destination,'auth.js'),'utf8');
+    assert.equal((html.match(/<script defer id="authScript" src="\.\/auth\.js"><\/script>/g)||[]).length,1);
+    assert.doesNotMatch(html,/<script\b[^>]*type="module"[^>]*src=/);
+    assert.ok(bundle.length>0);
+    assert.doesNotThrow(()=>new Script(bundle,{filename:'auth.js'}));
+  } finally {
+    fs.rmSync(destination,{recursive:true,force:true});
+  }
+});
