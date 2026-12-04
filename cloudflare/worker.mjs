@@ -55,7 +55,24 @@ export function createWorker(lookup=googleKey) {
     async fetch(request, env) {
       const url = new URL(request.url);
       const headers = {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
+      // Only the published GitHub Pages origin may read the browser auth probe.
+      // CORS is not authentication; non-browser clients still require a token.
+      const origin=request.headers.get("Origin");
+      const probe=url.pathname==="/auth/check";
+      if (probe) {
+        headers["Vary"]="Origin";
+        if (origin==="https://kinn-j.github.io") headers["Access-Control-Allow-Origin"]=origin;
+      }
       const reply = (data,status)=>new Response(JSON.stringify(data),{status,headers});
+      if (probe && request.method==="OPTIONS") {
+        if (origin!=="https://kinn-j.github.io" ||
+            request.headers.get("Access-Control-Request-Method")!=="GET" ||
+            (request.headers.get("Access-Control-Request-Headers")||"").trim().toLowerCase()!=="authorization")
+          return reply({error:"forbidden"},403);
+        return new Response(null,{status:204,headers:{...headers,
+          "Access-Control-Allow-Methods":"GET","Access-Control-Allow-Headers":"Authorization",
+          "Access-Control-Max-Age":"300"}});
+      }
       if (url.pathname!=="/health" && url.pathname!=="/auth/check") return reply({error:"not_found"},404);
       if (request.method!=="GET") return reply({error:"method_not_allowed"},405);
       if (url.pathname==="/auth/check") {
