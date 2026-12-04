@@ -1,16 +1,77 @@
-// Phase 1: deliberately exposes no recipe or user data and performs no writes.
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
-    const reply = (data, status) => new Response(JSON.stringify(data), { status, headers });
-    if (url.pathname !== "/health") return reply({error:"not_found"},404);
-    if (request.method !== "GET") return reply({error:"method_not_allowed"},405);
-    try {
-      const row = await env.DB.prepare("SELECT 1 AS ok FROM catalogue_versions LIMIT 1").first();
-      return reply({ok:true, catalogueInitialized: row !== null},200);
-    } catch {
-      return reply({ok:false},503);
+// Phase 2: read-only health and authenticated identity probe; no user data access.
+const PROJECT = "hatri-5b44d";
+const KEYS = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+const algorithm = {name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"};
+function decode(part) {
+  if (!/^[A-Za-z0-9_-]+$/.test(part) || part.length % 4 === 1) throw Error("invalid encoding");
+  return Uint8Array.from(atob(part.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(part.length/4)*4,"=")), c=>c.charCodeAt(0));
+}
+function json(part) { return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(decode(part))); }
+
+// A fixed Google endpoint is used; token-supplied key URLs are never trusted.
+// Cache only public keys, for no longer than Google's advertised lifetime.
+let keyCache = {until:0, keys:new Map()};
+async function googleKey(kid) {
+  if (Date.now() >= keyCache.until) {
+    const response = await fetch(KEYS,{redirect:"error"});
+    if (!response.ok) throw Error("key service unavailable");
+    const body = await response.json();
+    if (!Array.isArray(body.keys)) throw Error("invalid key set");
+    const keys = new Map();
+    for (const key of body.keys) {
+      if (key.kty==="RSA" && typeof key.kid==="string" && (!key.alg || key.alg==="RS256") && (!key.use || key.use==="sig"))
+        keys.set(key.kid,key);
     }
+    const maxAge = /(?:^|,)\s*max-age=(\d+)/i.exec(response.headers.get("Cache-Control")||"");
+    const seconds = maxAge ? Math.min(Number(maxAge[1]),3600) : 0;
+    keyCache = {keys,until:Date.now()+seconds*1000};
   }
-};
+  return keyCache.keys.get(kid);
+}
+
+export async function verifyFirebaseToken(token, lookup=googleKey, now=Math.floor(Date.now()/1000)) {
+  if (typeof token!=="string" || token.length>8192) throw Error("invalid token");
+  const parts=token.split(".");
+  if (parts.length!==3) throw Error("invalid token");
+  const header=json(parts[0]), claims=json(parts[1]);
+  if (header.alg!=="RS256" || typeof header.kid!=="string" || !header.kid || header.kid.length>128 || header.crit!==undefined) throw Error("invalid header");
+  if (claims.aud!==PROJECT || claims.iss!=="https://securetoken.google.com/"+PROJECT ||
+      typeof claims.sub!=="string" || !claims.sub || claims.sub.length>128 ||
+      !Number.isSafeInteger(claims.exp) || claims.exp<=now ||
+      !Number.isSafeInteger(claims.iat) || claims.iat>now ||
+      !Number.isSafeInteger(claims.auth_time) || claims.auth_time>claims.iat ||
+      claims.exp<=claims.iat ||
+      typeof claims.firebase?.sign_in_provider!=="string" || !claims.firebase.sign_in_provider ||
+      claims.firebase.tenant!==undefined) throw Error("invalid claims");
+  const jwk=await lookup(header.kid);
+  if (!jwk) throw Error("unknown signing key");
+  const key=await crypto.subtle.importKey("jwk",jwk,algorithm,false,["verify"]);
+  if (!await crypto.subtle.verify(algorithm,key,decode(parts[2]),new TextEncoder().encode(parts[0]+"."+parts[1]))) throw Error("invalid signature");
+  return {uid:claims.sub,provider:claims.firebase.sign_in_provider};
+}
+
+export function createWorker(lookup=googleKey) {
+  return {
+    async fetch(request, env) {
+      const url = new URL(request.url);
+      const headers = {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
+      const reply = (data,status)=>new Response(JSON.stringify(data),{status,headers});
+      if (url.pathname!=="/health" && url.pathname!=="/auth/check") return reply({error:"not_found"},404);
+      if (request.method!=="GET") return reply({error:"method_not_allowed"},405);
+      if (url.pathname==="/auth/check") {
+        const token=/^Bearer ([A-Za-z0-9_.-]+)$/i.exec(request.headers.get("Authorization")||"")?.[1];
+        if (!token) return reply({error:"unauthorized"},401);
+        try {
+          const identity=await verifyFirebaseToken(token,lookup);
+          if (identity.provider==="anonymous") return reply({error:"registered_account_required"},403);
+          return reply({ok:true},200);
+        } catch { return reply({error:"unauthorized"},401); }
+      }
+      try {
+        const row=await env.DB.prepare("SELECT 1 AS ok FROM catalogue_versions LIMIT 1").first();
+        return reply({ok:true,catalogueInitialized:row!==null},200);
+      } catch { return reply({ok:false},503); }
+    }
+  };
+}
+export default createWorker();

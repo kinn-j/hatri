@@ -1,0 +1,37 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {generateKeyPairSync,sign}=require('node:crypto');
+const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+const jwk=publicKey.export({format:'jwk'});
+const b64=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
+const now=Math.floor(Date.now()/1000);
+const claims={aud:'hatri-5b44d',iss:'https://securetoken.google.com/hatri-5b44d',sub:'cook-123',iat:now-10,auth_time:now-20,exp:now+3600,firebase:{sign_in_provider:'google.com'}};
+function token(overrides={},headerOverrides={}){
+  const input=b64({alg:'RS256',kid:'test-key',...headerOverrides})+'.'+b64({...claims,...overrides});
+  return input+'.'+sign('RSA-SHA256',Buffer.from(input),privateKey).toString('base64url');
+}
+const lookup=async kid=>kid==='test-key'?jwk:undefined;
+test('Firebase token verification checks real RSA signatures and claims',async()=>{
+  const {verifyFirebaseToken}=await import('../cloudflare/worker.mjs');
+  assert.deepEqual(await verifyFirebaseToken(token(),lookup,now),{uid:'cook-123',provider:'google.com'});
+  for(const change of [{aud:'wrong'},{iss:'wrong'},{sub:''},{exp:now},{iat:now+1},{auth_time:now+1},{firebase:{sign_in_provider:'google.com',tenant:'other'}}]){
+    await assert.rejects(verifyFirebaseToken(token(change),lookup,now));
+  }
+  for(const header of [{alg:'none'},{alg:'HS256'},{kid:'unknown'},{crit:['unknown']}]) await assert.rejects(verifyFirebaseToken(token({},header),lookup,now));
+  const [head,body,sig]=token().split('.');
+  await assert.rejects(verifyFirebaseToken(head+'.'+b64({...claims,sub:'forged'})+'.'+sig,lookup,now));
+  await assert.rejects(verifyFirebaseToken('not-a-token',lookup,now));
+  await assert.rejects(verifyFirebaseToken(token(),async()=>{throw Error('unavailable')},now));
+});
+test('auth probe denies guests and writes and never accesses D1',async()=>{
+  const {createWorker}=await import('../cloudflare/worker.mjs');
+  const worker=createWorker(lookup);
+  const request=(value,method='GET')=>new Request('https://example.test/auth/check',{method,headers:value?{Authorization:'Bearer '+value}:{}});
+  const env={get DB(){throw Error('auth probe must not access database')}};
+  for(const [value,method,status] of [[null,'GET',401],['invalid','GET',401],[token({firebase:{sign_in_provider:'anonymous'}}),'GET',403],[token(),'POST',405],[token(),'GET',200]]){
+    const response=await worker.fetch(request(value,method),env);
+    assert.equal(response.status,status);
+    assert.equal(response.headers.get('cache-control'),'no-store');
+    if(status===200)assert.deepEqual(await response.json(),{ok:true});
+  }
+});
