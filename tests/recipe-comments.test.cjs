@@ -83,11 +83,12 @@ test('comments use safe text, localized controls and explicit public-data notice
   const code=read('recipe-comments.js');
   assert.match(code,/node\.textContent=content/);
   assert.match(code,/document\.documentElement\.lang==='hi'/);
-  assert.match(code,/Your name, photo and message will be public/);
-  assert.match(code,/आपका नाम, फ़ोटो और संदेश/);
+  assert.match(code,/Your message will be public/);
+  assert.match(code,/आपका संदेश सभी को दिखाई देगा/);
   assert.match(code,/new MutationObserver\(\(\)=>\{for\(const state of active\.values\(\)\)state\.applyLocale\(\);/);
   assert.match(code,/input\.maxLength=1000/);
-  assert.match(code,/photo\|\|''/);
+  assert.match(code,/uid:user\.uid,name:'',photo:''/);
+  assert.doesNotMatch(code,/data\.(name|photo)\b|user\.(displayName|photoURL)\b/);
 });
 test('new script participates in versioned offline shell',()=>{
   assert.match(read('sw.js'),/'\.\/recipe-comments\.js'/);
