@@ -17,10 +17,8 @@ globalThis.HatriTranslation = (() => {
   // JSON. Keep essential navigation, filters and pantry labels usable without it.
   // English remains the canonical source; these are authored Hindi translations.
   const offline = new Map(Object.entries({
-    'Before you begin:':'शुरू करने से पहले:',
     'While cooking:':'पकाते समय:',
     'Keep raw meat, fish and eggs away from ready-to-eat ingredients; wash hands, utensils and boards after handling.':'कच्चे मांस, मछली और अंडों को तैयार खाने से अलग रखें। छूने के बाद हाथ, बर्तन और कटिंग बोर्ड धोएँ।',
-    'Read the complete method and measure all ingredients before starting. Wash and chop produce, and finish any required soaking first.':'पहले पूरी विधि पढ़ें और सामग्री नापें। सब्ज़ियाँ धोकर काटें और ज़रूरी भिगोने का काम पूरा करें।',
     'Fry in small batches, turning each piece until evenly golden and cooked through; drain before serving.':'थोड़ी-थोड़ी मात्रा में तलें। टुकड़े पलटकर समान सुनहरे और अंदर तक पकने पर तेल निकालें।',
     'Tip: Fry one small test piece first. If its outside browns before the centre cooks, lower the heat.':'सुझाव: पहले छोटा टुकड़ा तलकर देखें। अंदर पकने से पहले बाहर भूरा हो तो आँच घटाएँ।',
     'Keep dough covered between portions. Cook on a properly heated surface and check for raw patches before serving.':'आटे को ढककर रखें। पर्याप्त गरम तवे पर पकाएँ और परोसने से पहले कच्चे हिस्से जाँचें।',
@@ -265,8 +263,7 @@ globalThis.HatriTranslation = (() => {
     "Serves":"परोसने की मात्रा", "Cook time":"पकाने का समय", "Prep time":"तैयारी का समय",
     "Sign in to rate this recipe and save photos of your creation.":"इस व्यंजन को रेटिंग देने और अपनी तस्वीरें सहेजने के लिए साइन इन करें।",
     "Your rating:":"आपकी रेटिंग:", "Add your photo":"अपनी तस्वीर जोड़ें",
-    "AI-generated dish image":"एआई से बनाई गई व्यंजन की तस्वीर",
-    "Watch on Instagram":"इंस्टाग्राम पर देखें", "Written recipe":"लिखित विधि", "Recipe reference":"व्यंजन का स्रोत",
+    "Watch on Instagram":"इंस्टाग्राम पर देखें",
     "Use sendha namak and ingredients permitted by your household’s fasting practice.":"व्रत में सेंधा नमक और अपने घर की परंपरा के अनुसार मान्य सामग्री इस्तेमाल करें।",
     "The method is currently unavailable.":"बनाने की विधि अभी उपलब्ध नहीं है।",
     "Sign in to keep your ratings and photos.":"अपनी रेटिंग और तस्वीरें सहेजने के लिए साइन इन करें।",

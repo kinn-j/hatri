@@ -1386,6 +1386,7 @@ test('dish photo and text open the same full recipe on mobile and desktop', asyn
       await page.locator('#rq').fill('gobi pakora');
       const summary = page.locator('#results details.tile[data-recipe="Gobi%20Pakora"] > summary');
       const thumbnail = summary.locator('img');
+      await thumbnail.scrollIntoViewIfNeeded();
       await thumbnail.evaluate(img => img.decode());
       const thumbWidth = (await thumbnail.boundingBox()).width;
       const modal = page.getByRole('dialog', {name: 'Gobi Pakora'});
@@ -1458,13 +1459,16 @@ test('offline service worker installs and controls subsequent navigation', async
     for (let reload=1;reload<=3;reload++) {
       let phase='navigation';
       try {
-        await page.reload({waitUntil:'domcontentloaded'});
+        const previousDocument = await page.evaluate(() => performance.timeOrigin);
+        await page.reload({waitUntil:'commit', timeout:20_000});
         phase='service worker control';
-        await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated', null, {timeout:10_000,polling:100});
+        await page.waitForFunction(previous => performance.timeOrigin !== previous &&
+          navigator.serviceWorker.controller?.state === 'activated', previousDocument, {timeout:10_000,polling:100});
         phase='application boot';
         // Timer polling is independent of WebKit's animation-frame scheduling.
         await page.waitForFunction(() => window.MFREADY === true && typeof window.HatriPreferences === 'object', null, {timeout:15_000,polling:100});
         phase='state restoration';
+        await page.waitForFunction(() => localStorage.getItem(LS) !== null, null, {timeout:10_000,polling:100});
         const restored = await page.evaluate(() => ({
           pantry:have.carrot,cart:cart.milk,table:tableSelections,
           saved:JSON.parse(localStorage.getItem(LS)),
@@ -1600,6 +1604,77 @@ test('recipe tray has live pantry markers and no Google photo, reference or dupl
     assert.equal(await rows.nth(1).locator('.recipe-ingredient-mark').getAttribute('aria-label'),'Available in pantry');
     assert.equal(await rows.nth(6).locator('.recipe-ingredient-mark').getAttribute('aria-label'),'Available in pantry');
     assert.equal(await rows.count(),7,'pantry changes must not duplicate the measured list');
+  } finally { await context.close(); }
+});
+
+test('mobile recipe shows a compact comment section without profile details or recipe credits', async () => {
+  const context = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+  const modules = {
+    'firebase-app.js':'export const getApp=()=>({});',
+    'firebase-auth.js':`
+      const cook={uid:'cook',displayName:'Signed-in Test Cook',photoURL:'https://lh3.googleusercontent.com/viewer'};
+      export const getAuth=()=>({currentUser:cook}), signInAnonymously=async()=>{};
+      export const onAuthStateChanged=(_,callback)=>callback(cook);
+    `,
+    'firebase-firestore.js':`
+      export const getFirestore=()=>({}), collection=()=>({}), doc=()=>({}), query=()=>({});
+      export const limit=()=>{},orderBy=()=>{},serverTimestamp=()=>0;
+      export const addDoc=async (_,data)=>{window.commentWrite=data;};
+      export const setDoc=async()=>{},deleteDoc=async()=>{},updateDoc=async()=>{};
+      export const getDoc=async()=>({exists:()=>false}),getCountFromServer=async()=>({data:()=>({count:0})});
+      export const onSnapshot=(_,callback)=>{
+        const showEntries=entries=>callback({size:entries.length,forEach:fn=>entries.forEach(fn)});
+        window.showLegacyComment=()=>{
+          const data={uid:'old-cook',name:'Legacy Test Cook',photo:'https://lh3.googleusercontent.com/legacy',text:'My cooking note'};
+          showEntries([{id:'old',ref:{path:'old'},data:()=>data}]);
+        };
+        queueMicrotask(()=>showEntries([]));
+        return ()=>{};
+      };
+    `,
+  };
+  try {
+    await context.route(/^https?:\/\/(?!127\.0\.0\.1)/,route=>route.abort());
+    await context.route('**/auth.js',route=>route.fulfill({contentType:'text/javascript',body:''}));
+    await context.route('https://www.gstatic.com/firebasejs/**',route=>{
+      const file=new URL(route.request().url()).pathname.split('/').at(-1);
+      return route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:modules[file]});
+    });
+    const page=await context.newPage();
+    await page.goto(url,{waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>window.MFREADY===true);
+    const openRecipe=name=>page.evaluate(recipeName=>showDishDetails(document.body,MEALS.find(recipe=>recipe[0]===recipeName)),name);
+
+    await openRecipe('Stuffed Tomato');
+    const tray=page.locator('#dtray[open]');
+    const comments=tray.locator('.dish-comments');
+    const empty=comments.locator('.dish-comment-list > .dish-comment-hint');
+    await empty.waitFor();
+    assert.match(await empty.textContent(),/^No comments yet/);
+    const gap=await empty.evaluate(node=>node.getBoundingClientRect().top-
+      node.closest('.dish-comments').querySelector('.dish-comment-heading').getBoundingClientRect().bottom);
+    assert.ok(gap>=0 && gap<=8,'comments empty state should sit directly below the sort row');
+    assert.doesNotMatch(await tray.textContent(),/Before you begin|AI.generated dish image/i);
+    assert.match(await tray.locator('.recipe-guidance').textContent(),/While cooking/);
+    assert.ok(await tray.locator('.steps ol li').count()>0);
+    assert.ok(await comments.getByText('Your message will be public.',{exact:true}).isVisible());
+    const composer=comments.getByRole('textbox',{name:'Join the conversation…'});
+    await composer.fill('This turned out well.');
+    await comments.getByRole('button',{name:'Post',exact:true}).click();
+    assert.deepEqual(await page.evaluate(()=>window.commentWrite),
+      {uid:'cook',name:'',photo:'',text:'This turned out well.',createdAt:0});
+    await page.evaluate(()=>window.showLegacyComment());
+    const legacy=comments.locator('article').filter({hasText:'My cooking note'});
+    await legacy.waitFor();
+    assert.equal(await legacy.locator('img').count(),0);
+    assert.doesNotMatch(await legacy.ariaSnapshot(),/Legacy Test Cook/);
+    assert.doesNotMatch(await legacy.textContent(),/Legacy Test Cook/);
+
+    await tray.locator('#dish-detail-close').click();
+    await openRecipe('Kala Chana Chaat');
+    await tray.getByRole('link',{name:'Watch on Instagram'}).waitFor();
+    assert.doesNotMatch(await tray.textContent(),/Kunal Kapur|Written recipe|AI.generated dish image/i);
+    assert.equal(await tray.locator('a[href*="chefkunalkapur.com"]').count(),0);
   } finally { await context.close(); }
 });
 

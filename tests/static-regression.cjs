@@ -183,7 +183,10 @@ test('recipe detail ingredients reflect the real pantry without extra links or r
   assert.doesNotMatch(cards,/google\.com\/search|📷 photos/);
   assert.match(cards,/expanded\?"":/,'the duplicate chips are omitted inside recipe pop-ups');
   const panel=src.slice(src.indexOf('function recipePanel(m,expanded){'),src.indexOf('function renderKitchen(){'));
-  assert.doesNotMatch(panel,/Recipe reference|measured\.source/);
+  assert.doesNotMatch(panel,/Recipe reference|measured\.source|reel\.creator|reel\.written|AI-generated dish image/);
+  const guide=src.slice(src.indexOf('function recipeCookingGuide('),src.indexOf('function recipePanel('));
+  assert.doesNotMatch(guide,/Before you begin/);
+  assert.match(guide,/While cooking/);
 });
 
 test('category cards report catalog totals, not truncated suggestions or hidden advanced filters', () => {

@@ -18,7 +18,7 @@ test('reviewed recipes have four or more substantive English and Hindi steps',()
 });
 test('reviewed methods and technique guidance are wired into offline recipe panels',()=>{
   assert.match(read('index.html'),/reviewed\.map\(function\(pair\)/);
-  assert.match(read('index.html'),/recipeCookingGuide\(m,st\)\+steps/);
+  assert.match(read('index.html'),/recipeCookingGuide\(st\)\+steps/);
   assert.match(read('translation.js'),/packaged\.set\(english, hindi\)/);
   assert.match(read('sw.js'),/'\.\/recipe-method-reviews\.js'/);
 });

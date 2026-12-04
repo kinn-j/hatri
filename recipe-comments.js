@@ -16,7 +16,7 @@ const STRINGS={
     replies:'Replies',hideReplies:'Hide replies',more:'Show more comments',moreReplies:'Show more replies',retryReplies:'Retry replies',
     empty:'No comments yet. Start the conversation!',emptyReplies:'No replies yet.',
     signIn:'Sign in with Google',signInHint:'Sign in with Google to comment or reply. Anyone can read and like.',
-    publicHint:'Your name, photo and message will be public.',write:'Join the conversation…',
+    publicHint:'Your message will be public.',write:'Join the conversation…',
     writeReply:'Write a reply…',edit:'Edit',save:'Save',cancel:'Cancel',remove:'Delete',
     confirmDelete:'Delete this comment and all its replies? This cannot be undone.',
     confirmDeleteReply:'Delete your reply? This cannot be undone.',deleted:'This message was deleted.',
@@ -31,14 +31,14 @@ const STRINGS={
     replyPermission:'Replies are unavailable because Firestore denied access. The site owner must publish the current comment rules.',
     replyPostPermission:'Reply not posted. The site owner must check the published Firestore comment rules.',
     actionError:'Action failed. Check your connection or Firestore permissions.',
-    remaining:'characters remaining',like:'Like',unlike:'Unlike',replyTo:'Reply to'
+    remaining:'characters remaining',like:'Like',unlike:'Unlike'
   },
   hi:{
     title:'टिप्पणियाँ',sortLabel:'टिप्पणियाँ क्रमबद्ध करें',newest:'नई पहले',oldest:'पुरानी पहले',post:'पोस्ट करें',reply:'जवाब दें',
     replies:'जवाब',hideReplies:'जवाब छिपाएँ',more:'और टिप्पणियाँ दिखाएँ',moreReplies:'और जवाब दिखाएँ',retryReplies:'जवाब फिर से खोलें',
     empty:'अभी कोई टिप्पणी नहीं है। पहली टिप्पणी लिखें!',emptyReplies:'अभी कोई जवाब नहीं है।',
     signIn:'Google से साइन इन करें',signInHint:'टिप्पणी या जवाब देने के लिए Google से साइन इन करें। कोई भी पढ़ और लाइक कर सकता है।',
-    publicHint:'आपका नाम, फ़ोटो और संदेश सभी को दिखाई देंगे।',write:'अपनी टिप्पणी लिखें…',
+    publicHint:'आपका संदेश सभी को दिखाई देगा।',write:'अपनी टिप्पणी लिखें…',
     writeReply:'अपना जवाब लिखें…',edit:'संपादित करें',save:'सहेजें',cancel:'रद्द करें',remove:'हटाएँ',
     confirmDelete:'यह टिप्पणी और इसके सभी जवाब हटाएँ? इन्हें वापस नहीं लाया जा सकेगा।',
     confirmDeleteReply:'अपना जवाब हटाएँ? इसे वापस नहीं लाया जा सकेगा।',deleted:'यह संदेश हटा दिया गया है।',
@@ -53,7 +53,7 @@ const STRINGS={
     replyPermission:'Firestore ने जवाब देखने की अनुमति नहीं दी। साइट मालिक को नए टिप्पणी नियम प्रकाशित करने होंगे।',
     replyPostPermission:'जवाब पोस्ट नहीं हुआ। साइट मालिक को प्रकाशित Firestore टिप्पणी नियम जाँचने होंगे।',
     actionError:'काम पूरा नहीं हुआ। इंटरनेट या Firestore अनुमति जाँचें।',
-    remaining:'अक्षर बाकी',like:'लाइक करें',unlike:'लाइक हटाएँ',replyTo:'जवाब दें'
+    remaining:'अक्षर बाकी',like:'लाइक करें',unlike:'लाइक हटाएँ'
   }
 };
 function t(key){return STRINGS[document.documentElement.lang==='hi'?'hi':'en'][key];}
@@ -66,17 +66,6 @@ function el(tag,cls,content){
 function button(label,cls,action){
   const node=el('button',cls,label);node.type='button';node.onclick=action;return node;
 }
-function avatar(data){
-  const address=String(data.photo||'');
-  try{
-    const url=new URL(address);
-    if(url.protocol==='https:' && (url.hostname==='googleusercontent.com' || url.hostname.endsWith('.googleusercontent.com'))){
-      const picture=el('img','dish-comment-avatar');picture.src=url.href;
-      picture.alt='';picture.referrerPolicy='no-referrer';picture.loading='lazy';return picture;
-    }
-  }catch{}
-  return el('span','dish-comment-avatar dish-comment-initial',(data.name||'H')[0].toUpperCase());
-}
 function age(value){
   if(!value?.toDate)return '';
   const minutes=Math.max(0,Math.floor((Date.now()-value.toDate().getTime())/60000));
@@ -85,14 +74,12 @@ function age(value){
 const style=el('style');
 style.textContent=[
   '.dish-comments{margin:22px 0 8px;padding:16px 0;border-top:1px solid #9995;color:inherit}',
-  '.dish-comment-heading{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}',
-  '.dish-comments h3{margin:0 0 12px;font-size:20px}.dish-comment-sort{font:inherit;font-size:13px;padding:7px;border-radius:10px;color:inherit;background:transparent}',
+  '.dish-comment-heading{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;align-items:center}',
+  '.dish-comments h3{margin:0;font-size:20px}.dish-comment-sort{font:inherit;font-size:13px;padding:7px;border-radius:10px;color:inherit;background:transparent}',
   '.dish-comment-list{max-height:440px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px}',
-  '.dish-comment{display:flex;gap:10px;align-items:flex-start;margin:0 0 16px;min-height:52px}',
-  '.dish-comment-avatar{width:38px;height:38px;flex:0 0 38px;border-radius:50%;object-fit:cover;background:#d7ece1}',
-  '.dish-comment-initial{display:grid;place-items:center;color:#19623e;font-weight:700}',
-  '.dish-comment-body{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere}',
-  '.dish-comment-body strong{margin-right:8px}.dish-comment-time{opacity:.65;font-size:12px}',
+  '.dish-comment{margin:0 0 16px}',
+  '.dish-comment-body{font-size:14px;overflow-wrap:anywhere}',
+  '.dish-comment-time{opacity:.65;font-size:12px}',
   '.dish-comment-text{white-space:pre-wrap;margin:4px 0 0;line-height:1.5}',
   '.dish-comment-actions{display:flex;align-items:center;flex-wrap:wrap;gap:3px;margin-top:5px}',
   '.dish-comment-actions button{border:0;background:transparent;color:inherit;cursor:pointer;min-height:40px;padding:7px 9px;border-radius:9px;font:inherit;font-size:12px}',
@@ -101,7 +88,6 @@ style.textContent=[
   '.dish-comment-actions .dish-comment-like[aria-pressed=true]{color:#d52e60;font-weight:700}',
   '.dish-comment-like span{font-size:inherit;padding:0}',
   '.dish-comment-replies{margin:8px 0 0 7px;padding-left:12px;border-left:2px solid #81bca488}',
-  '.dish-comment-replies .dish-comment-avatar{width:30px;height:30px;flex-basis:30px}',
   '.dish-comment-compose{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:10px 0}',
   '.dish-comment-compose textarea,.dish-comment-edit textarea{width:100%;box-sizing:border-box;border:1px solid #99a8a0;border-radius:12px;padding:10px;background:transparent;color:inherit;font:inherit;font-size:14px;resize:vertical;min-height:64px}',
   '.dish-comment-compose-actions,.dish-comment-edit-actions{display:flex;justify-content:flex-end;gap:8px;align-items:center}',
@@ -109,13 +95,14 @@ style.textContent=[
   '.dish-comment-compose button[type=submit],.dish-comment-edit button[type=submit],.dish-comment-report button[type=submit],.dish-comment-more{background:#208457;color:white}',
   '.dish-comment-compose button:disabled,.dish-comment-edit button:disabled{opacity:.5;cursor:default}',
   '.dish-comment-hint,.dish-comment-count{font-size:12px;opacity:.78}',
+  '.dish-comment-list > .dish-comment-hint,.dish-comment-hint:empty{margin:0}',
   '.dish-comment-report{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:7px}',
   '.dish-comment-report select{font:inherit;font-size:13px;padding:7px;background:transparent;color:inherit}',
   '.dish-comment-signin{align-self:flex-start;background:transparent;color:inherit;border:1px solid #208457;border-radius:20px;padding:9px 13px;cursor:pointer}',
   '.dish-comment-deleted{opacity:.7;font-style:italic}',
   '.dish-comments{touch-action:manipulation}',
   '@supports (-webkit-touch-callout:none){.dish-comments textarea,.dish-comments select{font-size:16px}}',
-  '@media(max-width:480px){.dish-comment{gap:7px}.dish-comments{padding-left:0;padding-right:0}.dish-comment-actions button{padding:7px 6px}}'
+  '@media(max-width:480px){.dish-comments{padding-left:0;padding-right:0}.dish-comment-actions button{padding:7px 6px}}'
 ].join('');
 document.head.append(style);
 
@@ -141,11 +128,8 @@ function createComposer(state,reference,placeholder,thread){
     if(!user||!message||form.dataset.busy)return;
     form.dataset.busy='true';refresh();
     try{
-      await addDoc(reference,{
-        uid:user.uid,name:(user.displayName||'Hatri cook').slice(0,100),
-        photo:(user.photoURL||'').slice(0,2048),
-        text:message,createdAt:serverTimestamp()
-      });
+      // Published Firestore rules still require these two string fields.
+      await addDoc(reference,{uid:user.uid,name:'',photo:'',text:message,createdAt:serverTimestamp()});
       input.value='';if(thread)thread.draft='';
       showNotice(state,'posted');
     }catch(error){
@@ -157,7 +141,7 @@ function createComposer(state,reference,placeholder,thread){
   return {form,input,refresh};
 }
 
-async function attachLike(ref,actions,data,state){
+async function attachLike(ref,actions,state){
   const like=button('♡','dish-comment-like',null),heart=el('span','', '♡'),count=el('span','', '…');
   like.replaceChildren(heart,count);like.setAttribute('aria-pressed','false');
   actions.append(like);
@@ -175,7 +159,7 @@ async function attachLike(ref,actions,data,state){
       count.textContent=String(total.data().count);
       heart.textContent=selected?'♥':'♡';
       like.setAttribute('aria-pressed',String(selected));
-      like.setAttribute('aria-label',t(selected?'unlike':'like')+' '+(data.name||'Hatri cook'));
+      like.setAttribute('aria-label',t(selected?'unlike':'like'));
     }catch(error){
       if(like.isConnected){count.textContent='–';like.setAttribute('aria-label',t('like'));}
     }
@@ -204,15 +188,13 @@ function renderEntry(item,state,replyTo){
   const data=item.data(),ref=item.ref,key=ref.path;
   const deleted=!!data.deletedAt,owner=!deleted&&viewer?.uid===data.uid;
   const article=el('article','dish-comment'+(replyTo?' dish-comment-reply':''));
-  const body=el('div','dish-comment-body'),header=el('div'),content=el('div');
-  const name=el('strong','',deleted?t('deleted'):(data.name||'Hatri cook'));name.translate=false;
+  const body=el('div','dish-comment-body'),content=el('div');
   const time=el('span','dish-comment-time',age(data.createdAt)+(data.editedAt?' · '+t('edited'):''));
-  header.append(name,time);
   const message=el('p','dish-comment-text'+(deleted?' dish-comment-deleted':''),deleted?t('deleted'):(data.text||''));
   message.translate=false;content.append(message);
   const actions=el('div','dish-comment-actions');
   if(!deleted){
-    attachLike(ref,actions,data,state);
+    attachLike(ref,actions,state);
     if(owner){
       const editButton=button(t('edit'),'dish-comment-edit-action',()=>{
         state.edits.set(key,data.text||'');state.render();
@@ -232,7 +214,7 @@ function renderEntry(item,state,replyTo){
     }else{
       actions.append(button(t('report'),'dish-comment-report-action',()=>openReport(ref,body,state)));
     }
-    if(replyTo)actions.append(button(t('reply'),'dish-comment-reply-action',()=>replyTo(data.name||'Hatri cook')));
+    if(replyTo)actions.append(button(t('reply'),'dish-comment-reply-action',replyTo));
   }
   if(owner&&state.edits.has(key)){
     const editor=el('form','dish-comment-edit'),textarea=el('textarea');
@@ -254,8 +236,8 @@ function renderEntry(item,state,replyTo){
     };
     content.replaceChildren(editor);
   }
-  body.append(header,content,actions);
-  article.append(deleted?el('span','dish-comment-avatar dish-comment-initial','•'):avatar(data),body);
+  body.append(time,content,actions);
+  article.append(body);
   return {article,body,actions,deleted,data};
 }
 
@@ -294,11 +276,9 @@ function renderThread(parent,state,container,thread,trigger){
   const more=button(t('moreReplies'),'dish-comment-more',()=>{if(!failed)thread.pageSize+=20;subscribe();});
   more.hidden=true;
   const composer=createComposer(state,replies,'writeReply',thread);
-  const focusReply=name=>{
+  const focusReply=()=>{
     if(!viewer){showNotice(state,'needSignIn');return;}
-    const mention='@'+name+' ';
-    composer.input.value=mention+(thread.draft||'');
-    thread.draft=composer.input.value;composer.refresh();composer.input.focus();
+    composer.input.focus();
   };
   container.replaceChildren(list,more,composer.form);
   thread.composer=composer;
@@ -332,6 +312,7 @@ function mount(section){
   const heading=el('div','dish-comment-heading'),title=el('h3','',t('title')),sort=el('select','dish-comment-sort');
   const list=el('div','dish-comment-list',t('empty'));list.setAttribute('aria-live','polite');
   const more=button(t('more'),'dish-comment-more',()=>{state.pageSize+=30;subscribe();});
+  more.hidden=true;
   const notice=el('p','dish-comment-hint');notice.setAttribute('role','status');
   const hint=el('p','dish-comment-hint');
   const signIn=button(t('signIn'),'dish-comment-signin',null);signIn.dataset.rrAuth='google';

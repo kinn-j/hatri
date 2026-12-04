@@ -3235,11 +3235,8 @@ function recipeSafety(m){
   if(raw.includes("eggs"))return ("Cook eggs until whites and yolks are firm. For mixed egg dishes, check for 71°C (160°F) in the centre.");
   return "";
 }
-function recipeCookingGuide(m,st){
-  var method=st.join(' ').toLowerCase(),raw=(m.ing||[]).join(' ');
-  var intro=/chicken|fish|prawn|mutton|eggs/.test(raw)?
-    'Keep raw meat, fish and eggs away from ready-to-eat ingredients; wash hands, utensils and boards after handling.':
-    'Read the complete method and measure all ingredients before starting. Wash and chop produce, and finish any required soaking first.';
+function recipeCookingGuide(st){
+  var method=st.join(' ').toLowerCase();
   var guidance,tip;
   if(/deep.fry|fry until (golden|crisp)/.test(method)){
     guidance='Fry in small batches, turning each piece until evenly golden and cooked through; drain before serving.';
@@ -3260,7 +3257,7 @@ function recipeCookingGuide(m,st){
     guidance='Use the stated cooking times as a guide, but check the texture and appearance described in each step.';
     tip='Tip: Taste before serving and adjust seasoning gradually.';
   }
-  return "<div class='recipe-guidance' data-localized lang='en'><p><b>Before you begin:</b> "+intro+"</p><p><b>While cooking:</b> "+guidance+"</p><p class='note'>"+tip+"</p></div>";
+  return "<div class='recipe-guidance' data-localized lang='en'><p><b>While cooking:</b> "+guidance+"</p><p class='note'>"+tip+"</p></div>";
 }
 function recipePanel(m,expanded){
   var name=m.n,sl=slug(name),details=typeof HATRI_RECIPE_DETAILS==="undefined"?null:HATRI_RECIPE_DETAILS[name];
@@ -3269,18 +3266,15 @@ function recipePanel(m,expanded){
   var st=reviewed?reviewed.map(function(pair){return pair[0]}):(method?.en||[]);
   if(st.length===1)st=st[0].split(/(?<=[.!?])\s+(?=[A-Z])/);
   var reel=RECIPE_REELS[name];
-  var credit="";
-  var watch="";
-  if(reel){
-    watch='<div class="row"><a class="btn sm" href="'+reel.reel+'" target="_blank" rel="noopener">'+("Watch on Instagram")+"</a></div>";
-    credit+='<p class="note">'+reel.creator+' · <a href="'+reel.written+'" target="_blank" rel="noopener">'+("Written recipe")+"</a></p>";
-  }
+  var watch=reel?'<div class="row"><a class="btn sm" href="'+reel.reel+'" target="_blank" rel="noopener">Watch on Instagram</a></div>':"";
   var ingredients=measured?"<p>Serves "+measured.serves+"</p>"+
     "<div data-localized lang='en'>"+recipeIngredientList(measured.amounts.en,name,m.ing)+"</div>":
     recipeIngredientList(m.ing.map(function(id){return nmx(id.replace(/\?$/,""))||id.replace(/\?$/,'')}),name,m.ing);
   var ingredientTitle="Ingredients",methodTitle="Method";
   var fasting=isV(m)?"<p class='note'>"+("Use sendha namak and ingredients permitted by your household’s fasting practice.")+"</p>":"";
   var safety=recipeSafety(m);
+  var handling=m.ing.some(function(id){return /^(chicken|fish|prawn|mutton|eggs)\??$/.test(id)})?
+    "<p class='note'>Keep raw meat, fish and eggs away from ready-to-eat ingredients; wash hands, utensils and boards after handling.</p>":"";
   var steps=st.length?"<div data-localized lang='en'>"+recipeList("ol",st)+
     "<p class='note' data-translation-fallback hidden>Some instructions are in English while Hindi translation is unavailable.</p></div>":
     "<p class='note'>"+("The method is currently unavailable.")+"</p>";
@@ -3288,8 +3282,8 @@ function recipePanel(m,expanded){
   var switcher="<button type='button' class='btn sm recipe-language' translate='no' lang='"+otherLanguage+"' data-recipe-language='"+otherLanguage+"'>"+languageName(otherLanguage)+"</button>";
   return watch+(expanded?"<div class='recipe-controls'>"+switcher:"")+"<details class='steps' data-sl='"+sl+"'"+(expanded||openR[sl]?" open":"")+"><summary>📖 Recipe</summary>"+
     "<p class='recipe-section'><b>"+ingredientTitle+"</b></p>"+ingredients+fasting+
-    "<p class='recipe-section'><b>"+methodTitle+"</b></p>"+recipeCookingGuide(m,st)+steps+
-    (safety?"<p class='note'>"+safety+"</p>":"")+credit+rateRow(m)+"</details>"+(expanded?"<section class='dish-comments' data-recipe-comments='"+escapeHTML(encodeURIComponent(name))+"' aria-label='Public comments for "+escapeHTML(name)+"'><h3>Comments</h3><p class='note'>Loading comments…</p></section></div>":"");
+    "<p class='recipe-section'><b>"+methodTitle+"</b></p>"+recipeCookingGuide(st)+steps+handling+
+    (safety?"<p class='note'>"+safety+"</p>":"")+rateRow(m)+"</details>"+(expanded?"<section class='dish-comments' data-recipe-comments='"+escapeHTML(encodeURIComponent(name))+"' aria-label='Public comments for "+escapeHTML(name)+"'><h3>Comments</h3><p class='note'>Loading comments…</p></section></div>":"");
 }
 function renderKitchen(){var k=$("mykit");if(!k)return;
  if(!ME){k.textContent=asx?"Sign in to keep your ratings and photos.":"Sign in to keep your ratings.";return}
