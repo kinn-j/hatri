@@ -21,6 +21,9 @@ function replaceRequired(source, before, after) {
   return source.replace(before, after);
 }
 html = replaceRequired(html, '<script type="module" src="./recipe-comments.js"></script>', '');
+// The closed bundle has no external imports; a deferred classic entry avoids
+// WebKit module-loader revalidation during disconnected document reloads.
+html = replaceRequired(html, '<script type="module" id="authScript" src="./auth.js"></script>', '<script defer id="authScript" src="./auth.js"></script>');
 html = replaceRequired(html, 'import("./recipe-reels.js")', 'window.HatriLoadReels()');
 const hashes = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
   .map(match => match[1]).filter(Boolean)
@@ -67,7 +70,7 @@ try {
       "import './recipe-comments.js';",
       "window.HatriLoadReels = () => import('./recipe-reels.js');"
     ].join('\n'),resolveDir:bundleInputs,sourcefile:'hatri-account-entry.js'},
-    absWorkingDir:root,platform:'browser',format:'esm',target:['es2022'],
+    absWorkingDir:root,platform:'browser',format:'iife',target:['es2022'],
     bundle:true,splitting:false,minify:true,write:false,metafile:true,
     outfile:path.join(output,'auth.js')
   });
