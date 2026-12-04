@@ -2716,3 +2716,31 @@ test('minimal Table separates Earlier, confirms only earlier dishes, and leaves 
     assert.equal(await page.locator('#table-list .table-selection').count(),2);
   } finally {await context.close()}
 });
+
+
+test('unified Cook search scopes and compact pantry retain selection', async () => {
+  const {page,context}=await open({width:390,height:844},{isMobile:true,hasTouch:true});
+  try{
+    const pantry=page.locator('#homePantryExplorer');
+    await pantry.locator('summary').tap();
+    await pantry.locator('.pantry-tabs button').filter({hasText:'Dairy & Bread'}).tap();
+    const grid=pantry.locator('.pantry-grid');
+    assert.ok(await grid.evaluate(el=>el.getBoundingClientRect().height<232),'pantry should not reserve 232px');
+    assert.equal(await grid.locator('[data-i="khoya"]').count(),0);
+    await pantry.locator('.pantry-search-shortcut').tap();
+    const search=page.locator('#rq');
+    await search.fill('paneer');
+    assert.equal(await page.locator('[data-smart-scope="ingredients"]').getAttribute('aria-pressed'),'true');
+    const paneer=page.locator('.smart-ingredients [data-i="paneer"]');
+    if(await paneer.getAttribute('aria-pressed')==='false')await paneer.tap();
+    assert.equal(await paneer.getAttribute('aria-pressed'),'true');
+    await page.locator('[data-smart-scope="all"]').tap();
+    assert.ok(await page.locator('.smart-ingredients').isVisible());
+    assert.ok(await page.locator('#results .tgrid [data-recipe]').count());
+    await page.locator('[data-smart-scope="recipes"]').tap();
+    assert.equal(await page.locator('.smart-ingredients').count(),0);
+    await search.fill('');
+    assert.equal(await page.locator('.smart-search-scopes').count(),0);
+    assert.ok(await pantry.isVisible());
+  }finally{await context.close()}
+});
