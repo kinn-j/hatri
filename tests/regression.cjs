@@ -2081,7 +2081,9 @@ test('cancelling an in-flight Reel upload never invokes publication and Back ret
       await pending;
       await route.fulfill({status:204,headers}).catch(()=>{});
     });
-    const shortVideo = (await fs.readFile(path.join(__dirname,'fixtures/test-reel.webm'))).toString('base64');
+    const shortClip = await fs.readFile(path.join(__dirname,'fixtures/test-reel.webm'));
+    const longClip = await fs.readFile(path.join(__dirname,'fixtures/long-reel.webm'));
+    const shortVideo = shortClip.toString('base64');
     await context.addInitScript(encoded => {
       window.cameraTracksStopped = 0;
       const stream = {getTracks:() => [{stop:() => window.cameraTracksStopped++}]};
@@ -2119,8 +2121,32 @@ test('cancelling an in-flight Reel upload never invokes publication and Back ret
     assert.equal(await page.locator('#reels-title-input').count(),0,'creation has no video-title field');
     assert.equal(await page.locator('#reel-edit-title').count(),0,'editing has no video-title field');
     assert.equal(await page.locator('#reels-upload-next').isDisabled(),true);
-    await page.locator('#reels-video-input').setInputFiles(path.join(__dirname,'fixtures/long-reel.webm'));
-    await page.getByText('Choose a video that is 15 seconds or shorter.').waitFor();
+    // Supply the actual fixture bytes with an explicit MIME type rather than
+    // relying on the browser container's file-path/MIME transfer. This still
+    // dispatches a real input change and runs the unmocked media parser.
+    const selectFixture = async (name,buffer,expected) => {
+      await page.locator('#reels-video-input').setInputFiles({name,mimeType:'video/webm',buffer});
+      const label = page.locator('#reels-video-name');
+      try {
+        await page.waitForFunction(({expected}) =>
+          document.getElementById('reels-video-name').textContent === expected,
+          {expected},{timeout:12_000,polling:100});
+        assert.equal(await label.isVisible(),true);
+      } catch (error) {
+        const state = await page.evaluate(() => {
+          const input=document.getElementById('reels-video-input');
+          const status=document.getElementById('reels-video-name');
+          const video=document.getElementById('reels-preview-video');
+          return {status:status.textContent,error:status.hasAttribute('data-error'),
+            files:Array.from(input.files,f=>({name:f.name,size:f.size,type:f.type})),
+            nextDisabled:document.getElementById('reels-upload-next').disabled,
+            mediaError:video.error?.code ?? null};
+        }).catch(()=>({unavailable:true}));
+        throw new Error('Gallery fixture '+name+' ('+buffer.length+' bytes) expected '+expected+
+          '; actual '+JSON.stringify(state)+'; '+error.message,{cause:error});
+      }
+    };
+    await selectFixture('long-reel.webm',longClip,'Choose a video that is 15 seconds or shorter.');
     assert.equal(await page.locator('#reels-upload-next').isDisabled(),true);
     assert.deepEqual(await page.evaluate(()=>window.uploadCalls),[],'long videos are rejected before starting an upload');
     await page.clock.install();
@@ -2130,8 +2156,7 @@ test('cancelling an in-flight Reel upload never invokes publication and Back ret
     await page.getByText('Recording ready').waitFor();
     assert.equal(await page.evaluate(()=>window.cameraTracksStopped),1,'the timed stop releases camera tracks');
     assert.equal(await page.locator('#reels-upload-next').isEnabled(),true);
-    await page.locator('#reels-video-input').setInputFiles(path.join(__dirname,'fixtures/test-reel.webm'));
-    await page.getByText('test-reel.webm',{exact:true}).waitFor();
+    await selectFixture('test-reel.webm',shortClip,'test-reel.webm');
     if (await page.locator('#reels-preview-video').evaluate(video=>!!video.error)) {
       await page.getByText('Preview unavailable on this device').waitFor();
     } else {
