@@ -1626,11 +1626,17 @@ test('the published mobile build loads its stylesheet and self-contained account
     assert.deepEqual(eagerGoogleScripts, [], 'guest startup must not initiate Google popup scripts');
     await context.unroute('https://fonts.googleapis.com/css2?**');
     disconnectOrigin = true;
-    // Simulate a device losing connectivity, not just a TCP reset from the
-    // origin. Keep the origin disconnected as an independent safeguard.
-    await context.setOffline(true);
-    assert.equal(await page.evaluate(() => navigator.onLine), false,
-      'staged release is genuinely offline');
+    // The origin socket is destroyed for every request. Do not additionally
+    // enable Playwright's WebKit offline override: it produced an internal
+    // navigation error before the document committed in the preceding run.
+    // Prove the origin is unreachable using an uncached URL outside SW scope.
+    const offlineProbe = await page.evaluate(async () => {
+      try {
+        await fetch('/offline-origin-probe-' + Date.now(), {cache:'no-store'});
+        return false;
+      } catch { return true; }
+    });
+    assert.equal(offlineProbe,true,'origin must be unreachable before reload');
     for (let reload = 1; reload <= 2; reload++) {
       const previousDocument = await page.evaluate(() => performance.timeOrigin);
       failedScripts.length = 0;
