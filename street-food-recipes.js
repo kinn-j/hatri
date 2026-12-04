@@ -16,7 +16,7 @@ const STREET_FOOD_RECIPES = [
     pantry: ["spinach", "besan", "riceflour", "curd", "greenchutney", "tamarindchutney", "chaatmasala", "sev?"],
     source: ["Chef Kunal Kapur", "https://www.chefkunalkapur.com/recipe/palak-patta-chaat/"],
     amounts: {
-      en: ["8 large spinach leaves", "½ cup besan, 1 tbsp rice flour and ⅓ cup water, plus a little extra as needed", "¼ tsp salt, a pinch of chilli powder and about ½ cup neutral oil for shallow-frying", "⅓ cup whisked curd, 2 tbsp each green and tamarind chutney and ½ tsp chaat masala", "2 tbsp sev (optional)"]
+      en: ["8 large spinach leaves", "½ cup besan", "1 tbsp rice flour", "⅓ cup water (more as needed)", "¼ tsp salt", "a pinch of chilli powder", "about ½ cup neutral oil for shallow-frying", "⅓ cup whisked curd", "2 tbsp green chutney", "2 tbsp tamarind chutney", "½ tsp chaat masala", "2 tbsp sev (optional)"]
     },
     steps: {
       en: ["Rinse the spinach and pat each leaf completely dry. Whisk the flours, salt, chilli and water into a thin batter that lightly coats the back of a spoon.", "Heat a shallow layer of oil over medium-high heat. Dip one leaf at a time, let the excess batter drip off, then lay it flat in the oil. Fry in batches for 2–3 min per batch, turning once, until crisp on both sides. Drain on a rack.", "Spread the leaves in a single layer. Just before serving, drizzle with the curd and chutneys. Scatter over chaat masala and optional sev."]

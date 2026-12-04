@@ -295,7 +295,7 @@ const NORTH_CHAAT_RECIPES = [
       "curd",
       "tamarindchutney"
     ],
-    "2 large mild chillies; 1 boiled potato; ½ cup besan; ¼ cup curd; 2 tbsp tamarind chutney",
+    "2 large mild green chillies; 1 boiled potato; ½ cup besan; ¼ cup curd; 2 tbsp tamarind chutney",
     "Slit and deseed chillies, stuff with spiced mashed potato and dip in besan batter. Deep-fry until the batter is fully cooked; slice and dress with curd and chutney."
   ],
   [
