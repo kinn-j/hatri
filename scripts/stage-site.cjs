@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {buildSync} = require('esbuild');
+const {Script} = require('node:vm');
 
 const root = path.resolve(__dirname,'..');
 const output = path.resolve(process.argv[2] || path.join(root,'dist'));
@@ -70,14 +71,20 @@ try {
       "import './recipe-comments.js';",
       "window.HatriLoadReels = () => import('./recipe-reels.js');"
     ].join('\n'),resolveDir:bundleInputs,sourcefile:'hatri-account-entry.js'},
-    absWorkingDir:root,platform:'browser',format:'iife',target:['es2022'],
+    absWorkingDir:root,platform:'browser',format:'esm',target:['es2022'],
     bundle:true,splitting:false,minify:true,write:false,metafile:true,
     outfile:path.join(output,'auth.js')
   });
   const outputs = Object.values(result.metafile.outputs);
-  if (result.outputFiles.length !== 1 || outputs.length !== 1 || outputs[0].imports.length)
+  if (result.outputFiles.length !== 1 || outputs.length !== 1 || outputs[0].imports.length || outputs[0].exports.length)
     throw Error('Offline account entry must be one self-contained JavaScript bundle with no external imports.');
-  write('auth.js',result.outputFiles[0].text);
+  // esbuild's ESM output preserves top-level await and dependency evaluation
+  // order. With zero external imports/exports it can run inside a strict
+  // async function as a classic script, without WebKit's module loader.
+  const classicEntry = '(async function () {\\n"use strict";\\n' + result.outputFiles[0].text + '\\n})();\\n';
+  // Fail the build if the emitted bundle still contains module-only syntax.
+  new Script(classicEntry, {filename:'auth.js'});
+  write('auth.js',classicEntry);
 } finally {
   fs.rmSync(bundleInputs,{recursive:true,force:true});
 }
