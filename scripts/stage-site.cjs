@@ -81,7 +81,7 @@ try {
   // esbuild's ESM output preserves top-level await and dependency evaluation
   // order. With zero external imports/exports it can run inside a strict
   // async function as a classic script, without WebKit's module loader.
-  const classicEntry = '(async function () {\\n"use strict";\\n' + result.outputFiles[0].text + '\\n})();\\n';
+  const classicEntry = '(async function () {\n"use strict";\n' + result.outputFiles[0].text + '\n})();\n';
   // Fail the build if the emitted bundle still contains module-only syntax.
   new Script(classicEntry, {filename:'auth.js'});
   write('auth.js',classicEntry);
