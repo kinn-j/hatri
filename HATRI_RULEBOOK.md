@@ -149,3 +149,7 @@ Keep one visible Cook-page search input for recipes and ingredients. Show All, I
 ### Responsive card regression gate
 
 For individual dish cards, measure the title at its actual card width and loaded font before deciding whether it needs shrinking. Preserve two reserved title lines, unchanged font sizes for titles that fit, unchanged metadata sizes, and aligned Add to Table controls. Refit on font loading, viewport changes and container resizing. Browser regression fixtures must prove baseline overflow at each tested width (320, 390 and 430 CSS pixels), then verify the actual fitted title and button geometry. Do not use a fixed recipe name as a proxy for overflow, disable existing tests, or extend timeouts to mask failures. All browser, Firebase, static and offline checks must pass before merging.
+
+### Staged offline browser isolation
+
+Run the published mobile account-bundle smoke test in a dedicated browser process, not the process reused by the other catalogue and service-worker tests. Keep the same browser context and service worker for both disconnected reloads, require each navigation to finish before the next, and restore the test origin and close browser resources in finally blocks. Preserve all existing assertions, both browser engines, and the actual disconnected origin. Do not retry or skip failed offline reloads. A browser connection termination remains a failed check; diagnose rather than declare it a product or infrastructure fault without evidence.
