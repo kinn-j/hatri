@@ -17,6 +17,8 @@ globalThis.HatriTranslation = (() => {
   // JSON. Keep essential navigation, filters and pantry labels usable without it.
   // English remains the canonical source; these are authored Hindi translations.
   const offline = new Map(Object.entries({
+    "⌕ Search ingredients":"⌕ सामग्री खोजें", "Search ingredients":"सामग्री खोजें", "Search type":"खोज का प्रकार", "Ingredient results":"सामग्री के नतीजे", "No ingredients match.":"कोई सामग्री नहीं मिली।", "Recipes":"व्यंजन",
+
     'While cooking:':'पकाते समय:',
     'Keep raw meat, fish and eggs away from ready-to-eat ingredients; wash hands, utensils and boards after handling.':'कच्चे मांस, मछली और अंडों को तैयार खाने से अलग रखें। छूने के बाद हाथ, बर्तन और कटिंग बोर्ड धोएँ।',
     'Fry in small batches, turning each piece until evenly golden and cooked through; drain before serving.':'थोड़ी-थोड़ी मात्रा में तलें। टुकड़े पलटकर समान सुनहरे और अंदर तक पकने पर तेल निकालें।',
