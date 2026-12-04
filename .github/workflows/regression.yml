@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  merge_group:
+    types: [checks_requested]
 permissions:
   contents: read
 jobs:
@@ -31,7 +33,7 @@ jobs:
       - run: npm run test:preflight
       - name: Validate source and offline release against the base
         env:
-          HATRI_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HATRI_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: node --test tests/static-regression.cjs
       - run: npm run build
       # Match the exact Playwright package installed by npm ci. The official
@@ -58,7 +60,7 @@ jobs:
         timeout-minutes: 18
         shell: bash
         env:
-          HATRI_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HATRI_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
           HATRI_TEST_SCRIPT: ${{ matrix.script }}
         run: |
           docker run --rm --init --ipc=host \
@@ -78,6 +80,12 @@ jobs:
               fi
               node --version
               python3 --version
+              # Fail fast on the previously failing browser contracts before
+              # spending minutes on the full suite. Both checks remain in
+              # the full suite and independent WebKit repetitions below.
+              engine=chromium
+              if [ "$HATRI_TEST_SCRIPT" = test:webkit ]; then engine=webkit; fi
+              HATRI_BROWSER="$engine" node --test --test-timeout=120000 --test-name-pattern="the published mobile build loads its stylesheet|cancelling an in-flight Reel upload" tests/regression.cjs
               npm run "$HATRI_TEST_SCRIPT"
               if [ "$HATRI_TEST_SCRIPT" = test:webkit ]; then
                 # Independent repetitions, all must pass; never retry a failure.

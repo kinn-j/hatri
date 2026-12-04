@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const os = require('node:os');
 const {build} = require('esbuild');
 const { chromium, webkit, devices } = require('playwright');
 const {execFile, spawnSync} = require('node:child_process');
@@ -1584,19 +1585,60 @@ test('the published mobile build loads its stylesheet and self-contained account
   skip: !stagedSite && 'Set HATRI_STAGED_SITE to the output of npm run build',
 }, async () => {
   const device = process.env.HATRI_BROWSER === 'webkit' ? devices['iPhone 13'] : devices['Pixel 7'];
-  // Use a dedicated browser process for the staged release. The preceding
-  // offline tests exercise service workers and large cached catalogues; a
-  // fresh process avoids carrying their network-process state into this test.
+  // An installed PWA uses a persistent storage partition. Give the staged
+  // release its own fresh, disk-backed profile AND origin; do not share an
+  // ephemeral WebKit data store or the source-suite server's outage flag.
   const engine = process.env.HATRI_BROWSER === 'webkit' ? webkit : chromium;
-  const releaseBrowser = await engine.launch({headless:true, executablePath:process.env.HATRI_BROWSER_PATH || undefined});
-  let context;
+  const profile = await fs.mkdtemp(path.join(os.tmpdir(),'hatri-release-'));
+  const serveRelease = server.listeners('request')[0];
+  const releaseServer = http.createServer((req,res) => {
+    // Independent, app-free CacheStorage capability check, outside SW scope.
+    if (req.url === '/browser-cache-probe') {
+      res.writeHead(200,{'Content-Type':'text/html','Cache-Control':'no-store'});
+      res.end('<!doctype html><title>Browser storage probe</title>');
+      return;
+    }
+    return serveRelease(req,res);
+  });
+  let context, shutdown, offline = false;
+  const stopOrigin = () => shutdown ??= new Promise((resolve,reject) => {
+    if (!releaseServer.listening) { resolve(); return; }
+    releaseServer.close(error => error ? reject(error) : resolve());
+    releaseServer.closeAllConnections();
+  });
   try {
-    context = await releaseBrowser.newContext({...device, serviceWorkers:'allow'});
+    await new Promise((resolve,reject) => {
+      releaseServer.once('error',reject);
+      releaseServer.listen(0,'127.0.0.1',resolve);
+    });
+    const releaseOrigin = `http://127.0.0.1:${releaseServer.address().port}`;
+    context = await engine.launchPersistentContext(profile,{
+      ...device, headless:true, serviceWorkers:'allow',
+      executablePath:process.env.HATRI_BROWSER_PATH || undefined,
+    });
+    // Keep interception unchanged during both navigations. The font fixture
+    // stops responding when offline, without changing browser routing state.
     await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort());
-    await context.route('https://fonts.googleapis.com/css2?**', route => route.fulfill({
-      contentType:'text/css', body:':root { --hatri-font-stylesheet: loaded; }',
-    }));
-    const page = await context.newPage();
+    await context.route('https://fonts.googleapis.com/css2?**', route => offline
+      ? route.abort()
+      : route.fulfill({contentType:'text/css',body:':root { --hatri-font-stylesheet: loaded; }'}));
+    const page = context.pages()[0] || await context.newPage();
+    // Playwright #41618: persistent WebKit CacheStorage could lose entries
+    // on reload without any app code. Detect the engine defect separately.
+    await page.goto(releaseOrigin + '/browser-cache-probe');
+    await page.evaluate(async () => {
+      const cache = await caches.open('hatri-browser-capability-probe');
+      await cache.put('/browser-cache-value',new Response('persisted'));
+    });
+    await page.reload({waitUntil:'load'});
+    const retained = await page.evaluate(async () => {
+      const cache = await caches.open('hatri-browser-capability-probe');
+      const entry = await cache.match('/browser-cache-value');
+      const value = entry ? await entry.text() : null;
+      await caches.delete('hatri-browser-capability-probe');
+      return value;
+    });
+    assert.equal(retained,'persisted','browser CacheStorage must survive reload without Hatri code (Playwright #41618)');
     const failedScripts = [];
     const eagerGoogleScripts = [];
     page.on('request', request => {
@@ -1615,8 +1657,22 @@ test('the published mobile build loads its stylesheet and self-contained account
       previousDocument, {timeout:20_000, polling:100},
     );
 
-    await page.goto(new URL(releasePrefix, url).href, {waitUntil:'load'});
-    await waitForRelease(null);
+    await page.goto(new URL(releasePrefix, releaseOrigin).href, {waitUntil:'load'});
+    try {
+      await waitForRelease(null);
+    } catch (error) {
+      const startup = await page.evaluate(async () => ({
+        url:location.href, ready:window.MFREADY === true,
+        accountBundle:typeof window.HatriLoadReels,
+        controller:navigator.serviceWorker.controller?.state || null,
+        registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({
+          scope:r.scope, installing:r.installing?.state, waiting:r.waiting?.state, active:r.active?.state,
+        })),
+        caches:await caches.keys(),
+      })).catch(() => ({unavailable:true}));
+      throw new Error('Published ONLINE boot failed: ' + JSON.stringify(startup) +
+        '; scripts: ' + (failedScripts.join('; ') || 'none') + '; ' + error.message,{cause:error});
+    }
     await accountPanel.waitFor({state:'attached', timeout:15_000});
     assert.deepEqual(await page.locator('script#authScript[src]').evaluateAll(elements=>elements.map(el=>({src:el.getAttribute('src'),defer:el.defer,type:el.type}))), [{src:'./auth.js',defer:true,type:''}], 'published shell has one deferred classic account entry point');
     assert.equal(await page.locator('script[type="module"][src]').count(),0,'published shell must not invoke the external module loader');
@@ -1624,18 +1680,37 @@ test('the published mobile build loads its stylesheet and self-contained account
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement)
       .getPropertyValue('--hatri-font-stylesheet').trim()), 'loaded', 'release policy permits the configured font stylesheet');
     assert.deepEqual(eagerGoogleScripts, [], 'guest startup must not initiate Google popup scripts');
-    await context.unroute('https://fonts.googleapis.com/css2?**');
-    disconnectOrigin = true;
-    // The origin socket is destroyed for every request. Do not additionally
-    // enable Playwright's WebKit offline override: it produced an internal
-    // navigation error before the document committed in the preceding run.
-    // Prove the origin is unreachable using an uncached URL outside SW scope.
-    const offlineProbe = await page.evaluate(async () => {
+    // Inspect the installed storage before the outage so a missing shell
+    // cannot be mistaken for a navigation-only issue. Do not use the HTTP
+    // cache as a substitute: the staged server still sends no-store.
+    const installed = await page.evaluate(async () => {
+      const keys = await caches.keys();
+      const shell = keys.find(name => name.startsWith('hatri-v'));
+      if (!shell) return {keys, missing:['versioned shell cache']};
+      const cache = await caches.open(shell);
+      const urls = [new URL('index.html',location.href).href,
+        ...Array.from(document.querySelectorAll('script[src]'), script => script.src)
+          .filter(src => new URL(src).origin === location.origin)];
+      const missing = [];
+      for (const asset of urls) {
+        if (!(await cache.match(asset,{ignoreVary:true}))?.ok) missing.push(asset);
+      }
+      return {keys,missing};
+    });
+    assert.deepEqual(installed.missing, [], 'all startup scripts and HTML must be installed: ' + JSON.stringify(installed));
+    // Shut down the independent TCP listener and existing connections, not
+    // just individual requests. Both browser and Node must prove the origin
+    // is inaccessible. No Playwright offline toggle or test retries.
+    offline = true;
+    await stopOrigin();
+    const probe = new URL('/offline-origin-probe-' + Date.now(),releaseOrigin).href;
+    await assert.rejects(fetch(probe,{cache:'no-store'}), 'origin listener must be closed');
+    const offlineProbe = await page.evaluate(async source => {
       try {
-        await fetch('/offline-origin-probe-' + Date.now(), {cache:'no-store'});
+        await fetch(source, {cache:'no-store'});
         return false;
       } catch { return true; }
-    });
+    },probe);
     assert.equal(offlineProbe,true,'origin must be unreachable before reload');
     for (let reload = 1; reload <= 2; reload++) {
       const previousDocument = await page.evaluate(() => performance.timeOrigin);
@@ -1654,9 +1729,10 @@ test('the published mobile build loads its stylesheet and self-contained account
           online:navigator.onLine, url:location.href,
           controller:navigator.serviceWorker.controller?.state,
           ready:window.MFREADY === true,
+          accountBundle:typeof window.HatriLoadReels,
           caches:await caches.keys(),
         })).catch(() => ({unavailable:true}));
-        console.error('Staged offline navigation diagnostics:', JSON.stringify(state));
+        console.error('Staged offline navigation diagnostics:', JSON.stringify({installed,state}));
         throw new Error(`Staged offline reload ${reload}/2 failed: ${error.message}; failed scripts: ${failedScripts.join('; ') || 'none reported'}`, {cause:error});
       }
     }
@@ -1670,8 +1746,9 @@ test('the published mobile build loads its stylesheet and self-contained account
     await page.locator('#rq').fill('gajar halwa');
     assert.equal(await page.locator('#results details.tile[data-recipe="Gajar%20Halwa"]').count(), 1);
   } finally {
-    disconnectOrigin = false;
-    try { await context?.close(); } finally { await releaseBrowser.close(); }
+    try { await context?.close(); } finally {
+      try { await stopOrigin(); } finally { await fs.rm(profile,{recursive:true,force:true}); }
+    }
   }
 });
 
@@ -2004,7 +2081,9 @@ test('cancelling an in-flight Reel upload never invokes publication and Back ret
       await pending;
       await route.fulfill({status:204,headers}).catch(()=>{});
     });
-    const shortVideo = (await fs.readFile(path.join(__dirname,'fixtures/test-reel.webm'))).toString('base64');
+    const shortClip = await fs.readFile(path.join(__dirname,'fixtures/test-reel.webm'));
+    const longClip = await fs.readFile(path.join(__dirname,'fixtures/long-reel.webm'));
+    const shortVideo = shortClip.toString('base64');
     await context.addInitScript(encoded => {
       window.cameraTracksStopped = 0;
       const stream = {getTracks:() => [{stop:() => window.cameraTracksStopped++}]};
@@ -2042,8 +2121,32 @@ test('cancelling an in-flight Reel upload never invokes publication and Back ret
     assert.equal(await page.locator('#reels-title-input').count(),0,'creation has no video-title field');
     assert.equal(await page.locator('#reel-edit-title').count(),0,'editing has no video-title field');
     assert.equal(await page.locator('#reels-upload-next').isDisabled(),true);
-    await page.locator('#reels-video-input').setInputFiles(path.join(__dirname,'fixtures/long-reel.webm'));
-    await page.getByText('Choose a video that is 15 seconds or shorter.').waitFor();
+    // Supply the actual fixture bytes with an explicit MIME type rather than
+    // relying on the browser container's file-path/MIME transfer. This still
+    // dispatches a real input change and runs the unmocked media parser.
+    const selectFixture = async (name,buffer,expected) => {
+      await page.locator('#reels-video-input').setInputFiles({name,mimeType:'video/webm',buffer});
+      const label = page.locator('#reels-video-name');
+      try {
+        await page.waitForFunction(({expected}) =>
+          document.getElementById('reels-video-name').textContent === expected,
+          {expected},{timeout:12_000,polling:100});
+        assert.equal(await label.isVisible(),true);
+      } catch (error) {
+        const state = await page.evaluate(() => {
+          const input=document.getElementById('reels-video-input');
+          const status=document.getElementById('reels-video-name');
+          const video=document.getElementById('reels-preview-video');
+          return {status:status.textContent,error:status.hasAttribute('data-error'),
+            files:Array.from(input.files,f=>({name:f.name,size:f.size,type:f.type})),
+            nextDisabled:document.getElementById('reels-upload-next').disabled,
+            mediaError:video.error?.code ?? null};
+        }).catch(()=>({unavailable:true}));
+        throw new Error('Gallery fixture '+name+' ('+buffer.length+' bytes) expected '+expected+
+          '; actual '+JSON.stringify(state)+'; '+error.message,{cause:error});
+      }
+    };
+    await selectFixture('long-reel.webm',longClip,'Choose a video that is 15 seconds or shorter.');
     assert.equal(await page.locator('#reels-upload-next').isDisabled(),true);
     assert.deepEqual(await page.evaluate(()=>window.uploadCalls),[],'long videos are rejected before starting an upload');
     await page.clock.install();
@@ -2053,8 +2156,7 @@ test('cancelling an in-flight Reel upload never invokes publication and Back ret
     await page.getByText('Recording ready').waitFor();
     assert.equal(await page.evaluate(()=>window.cameraTracksStopped),1,'the timed stop releases camera tracks');
     assert.equal(await page.locator('#reels-upload-next').isEnabled(),true);
-    await page.locator('#reels-video-input').setInputFiles(path.join(__dirname,'fixtures/test-reel.webm'));
-    await page.getByText('test-reel.webm',{exact:true}).waitFor();
+    await selectFixture('test-reel.webm',shortClip,'test-reel.webm');
     if (await page.locator('#reels-preview-video').evaluate(video=>!!video.error)) {
       await page.getByText('Preview unavailable on this device').waitFor();
     } else {
