@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const os = require('node:os');
 const {build} = require('esbuild');
 const { chromium, webkit, devices } = require('playwright');
 const {execFile, spawnSync} = require('node:child_process');
@@ -1584,19 +1585,35 @@ test('the published mobile build loads its stylesheet and self-contained account
   skip: !stagedSite && 'Set HATRI_STAGED_SITE to the output of npm run build',
 }, async () => {
   const device = process.env.HATRI_BROWSER === 'webkit' ? devices['iPhone 13'] : devices['Pixel 7'];
-  // Use a dedicated browser process for the staged release. The preceding
-  // offline tests exercise service workers and large cached catalogues; a
-  // fresh process avoids carrying their network-process state into this test.
+  // An installed PWA uses a persistent storage partition. Give the staged
+  // release its own fresh, disk-backed profile AND origin; do not share an
+  // ephemeral WebKit data store or the source-suite server's outage flag.
   const engine = process.env.HATRI_BROWSER === 'webkit' ? webkit : chromium;
-  const releaseBrowser = await engine.launch({headless:true, executablePath:process.env.HATRI_BROWSER_PATH || undefined});
-  let context;
+  const profile = await fs.mkdtemp(path.join(os.tmpdir(),'hatri-release-'));
+  const releaseServer = http.createServer(server.listeners('request')[0]);
+  let context, shutdown, offline = false;
+  const stopOrigin = () => shutdown ??= new Promise((resolve,reject) => {
+    if (!releaseServer.listening) { resolve(); return; }
+    releaseServer.close(error => error ? reject(error) : resolve());
+    releaseServer.closeAllConnections();
+  });
   try {
-    context = await releaseBrowser.newContext({...device, serviceWorkers:'allow'});
+    await new Promise((resolve,reject) => {
+      releaseServer.once('error',reject);
+      releaseServer.listen(0,'127.0.0.1',resolve);
+    });
+    const releaseOrigin = `http://127.0.0.1:${releaseServer.address().port}`;
+    context = await engine.launchPersistentContext(profile,{
+      ...device, headless:true, serviceWorkers:'allow',
+      executablePath:process.env.HATRI_BROWSER_PATH || undefined,
+    });
+    // Keep interception unchanged during both navigations. The font fixture
+    // stops responding when offline, without changing browser routing state.
     await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort());
-    await context.route('https://fonts.googleapis.com/css2?**', route => route.fulfill({
-      contentType:'text/css', body:':root { --hatri-font-stylesheet: loaded; }',
-    }));
-    const page = await context.newPage();
+    await context.route('https://fonts.googleapis.com/css2?**', route => offline
+      ? route.abort()
+      : route.fulfill({contentType:'text/css',body:':root { --hatri-font-stylesheet: loaded; }'}));
+    const page = context.pages()[0] || await context.newPage();
     const failedScripts = [];
     const eagerGoogleScripts = [];
     page.on('request', request => {
@@ -1615,7 +1632,7 @@ test('the published mobile build loads its stylesheet and self-contained account
       previousDocument, {timeout:20_000, polling:100},
     );
 
-    await page.goto(new URL(releasePrefix, url).href, {waitUntil:'load'});
+    await page.goto(new URL(releasePrefix, releaseOrigin).href, {waitUntil:'load'});
     await waitForRelease(null);
     await accountPanel.waitFor({state:'attached', timeout:15_000});
     assert.deepEqual(await page.locator('script#authScript[src]').evaluateAll(elements=>elements.map(el=>({src:el.getAttribute('src'),defer:el.defer,type:el.type}))), [{src:'./auth.js',defer:true,type:''}], 'published shell has one deferred classic account entry point');
@@ -1624,18 +1641,37 @@ test('the published mobile build loads its stylesheet and self-contained account
     assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement)
       .getPropertyValue('--hatri-font-stylesheet').trim()), 'loaded', 'release policy permits the configured font stylesheet');
     assert.deepEqual(eagerGoogleScripts, [], 'guest startup must not initiate Google popup scripts');
-    await context.unroute('https://fonts.googleapis.com/css2?**');
-    disconnectOrigin = true;
-    // The origin socket is destroyed for every request. Do not additionally
-    // enable Playwright's WebKit offline override: it produced an internal
-    // navigation error before the document committed in the preceding run.
-    // Prove the origin is unreachable using an uncached URL outside SW scope.
-    const offlineProbe = await page.evaluate(async () => {
+    // Inspect the installed storage before the outage so a missing shell
+    // cannot be mistaken for a navigation-only issue. Do not use the HTTP
+    // cache as a substitute: the staged server still sends no-store.
+    const installed = await page.evaluate(async () => {
+      const keys = await caches.keys();
+      const shell = keys.find(name => name.startsWith('hatri-v'));
+      if (!shell) return {keys, missing:['versioned shell cache']};
+      const cache = await caches.open(shell);
+      const urls = [new URL('index.html',location.href).href,
+        ...Array.from(document.querySelectorAll('script[src]'), script => script.src)
+          .filter(src => new URL(src).origin === location.origin)];
+      const missing = [];
+      for (const asset of urls) {
+        if (!(await cache.match(asset,{ignoreVary:true}))?.ok) missing.push(asset);
+      }
+      return {keys,missing};
+    });
+    assert.deepEqual(installed.missing, [], 'all startup scripts and HTML must be installed: ' + JSON.stringify(installed));
+    // Shut down the independent TCP listener and existing connections, not
+    // just individual requests. Both browser and Node must prove the origin
+    // is inaccessible. No Playwright offline toggle or test retries.
+    offline = true;
+    await stopOrigin();
+    const probe = new URL('/offline-origin-probe-' + Date.now(),releaseOrigin).href;
+    await assert.rejects(fetch(probe,{cache:'no-store'}), 'origin listener must be closed');
+    const offlineProbe = await page.evaluate(async source => {
       try {
-        await fetch('/offline-origin-probe-' + Date.now(), {cache:'no-store'});
+        await fetch(source, {cache:'no-store'});
         return false;
       } catch { return true; }
-    });
+    },probe);
     assert.equal(offlineProbe,true,'origin must be unreachable before reload');
     for (let reload = 1; reload <= 2; reload++) {
       const previousDocument = await page.evaluate(() => performance.timeOrigin);
@@ -1654,9 +1690,10 @@ test('the published mobile build loads its stylesheet and self-contained account
           online:navigator.onLine, url:location.href,
           controller:navigator.serviceWorker.controller?.state,
           ready:window.MFREADY === true,
+          accountBundle:typeof window.HatriLoadReels,
           caches:await caches.keys(),
         })).catch(() => ({unavailable:true}));
-        console.error('Staged offline navigation diagnostics:', JSON.stringify(state));
+        console.error('Staged offline navigation diagnostics:', JSON.stringify({installed,state}));
         throw new Error(`Staged offline reload ${reload}/2 failed: ${error.message}; failed scripts: ${failedScripts.join('; ') || 'none reported'}`, {cause:error});
       }
     }
@@ -1670,8 +1707,9 @@ test('the published mobile build loads its stylesheet and self-contained account
     await page.locator('#rq').fill('gajar halwa');
     assert.equal(await page.locator('#results details.tile[data-recipe="Gajar%20Halwa"]').count(), 1);
   } finally {
-    disconnectOrigin = false;
-    try { await context?.close(); } finally { await releaseBrowser.close(); }
+    try { await context?.close(); } finally {
+      try { await stopOrigin(); } finally { await fs.rm(profile,{recursive:true,force:true}); }
+    }
   }
 });
 
