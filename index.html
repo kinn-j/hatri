@@ -6375,7 +6375,18 @@ document.addEventListener("click",function(event){
   // Incremental rendering, language changes, saved/meal trays and orientation changes.
   new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["style","class","open","data-v"]});
   window.addEventListener("resize",schedule);
-  if(document.fonts)document.fonts.ready.then(function(){measured=new WeakMap();schedule()});
+  // Layout can change without a window resize (pantry/search scope, grid or tray).
+  if(typeof ResizeObserver==="function"){
+    var titleLayoutObserver=new ResizeObserver(schedule);
+    ["planner","results","dtray","christmas-recipes","winter-recipes","saved-recipes-list"].forEach(function(id){
+      var region=document.getElementById(id);if(region)titleLayoutObserver.observe(region);
+    });
+  }
+  if(document.fonts){
+    function refitAfterFonts(){measured=new WeakMap();schedule()}
+    document.fonts.ready.then(refitAfterFonts);
+    document.fonts.addEventListener("loadingdone",refitAfterFonts);
+  }
   schedule();
 })();
 // Track the actual visible viewport, including iOS Safari/PWA keyboard resizing.
