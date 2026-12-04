@@ -39,7 +39,7 @@ const policy = [
   "img-src 'self' data: blob: https://*.googleusercontent.com https://huggingface.co https://*.huggingface.co https://*.hf.co",
   "media-src 'self' blob: https://storage.googleapis.com",
   "frame-src https://*.firebaseapp.com https://accounts.google.com https://www.google.com/recaptcha/ https://recaptcha.google.com",
-  "connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://*.cloudfunctions.net https://*.run.app https://www.google.com/recaptcha/ https://www.gstatic.com https://huggingface.co http://localhost:9099 http://localhost:8080 http://localhost:5001 http://127.0.0.1:9099 http://127.0.0.1:8080 http://127.0.0.1:5001",
+  "connect-src 'self' https://hatri-api.kinjangid09.workers.dev https://*.googleapis.com https://*.firebaseapp.com https://*.cloudfunctions.net https://*.run.app https://www.google.com/recaptcha/ https://www.gstatic.com https://huggingface.co http://localhost:9099 http://localhost:8080 http://localhost:5001 http://127.0.0.1:9099 http://127.0.0.1:8080 http://127.0.0.1:5001",
   "form-action 'self' https://storage.googleapis.com"
 ].join('; ');
 const siteKey = process.env.HATRI_APP_CHECK_SITE_KEY;
