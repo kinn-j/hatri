@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const {build} = require('esbuild');
 const { chromium, webkit, devices } = require('playwright');
 const {execFile, spawnSync} = require('node:child_process');
 const git = require('node:util').promisify(execFile);
@@ -19,6 +20,7 @@ const root = path.resolve(__dirname, '..');
 const stagedSite = process.env.HATRI_STAGED_SITE && path.resolve(root, process.env.HATRI_STAGED_SITE);
 const releasePrefix = '/published/';
 let server, browser, url;
+let reelDurationModule;
 const previousReleaseFiles = new Map();
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.png': 'image/png', '.ico': 'image/x-icon', '.avif': 'image/avif', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' };
 
@@ -41,6 +43,10 @@ test.before(async () => {
           }).then(result => result.stdout));
         }
         data = await previousReleaseFiles.get(relative);
+      } else if (!staged && asset === '/reel-duration.js') {
+        reelDurationModule ??= build({entryPoints:[path.join(root,'functions','reel-duration.mjs')],
+          platform:'browser',format:'esm',bundle:true,write:false});
+        data = (await reelDurationModule).outputFiles[0].contents;
       } else data = await fs.readFile(filename);
       // The staged smoke must get offline assets from the worker's cache.
       res.writeHead(200, {
@@ -1625,6 +1631,13 @@ test('the published mobile build loads its stylesheet and self-contained account
         throw new Error(`Staged offline reload ${reload}/2 failed: ${error.message}; failed scripts: ${failedScripts.join('; ') || 'none reported'}`, {cause:error});
       }
     }
+    assert.ok(await page.evaluate(async () => {
+      const recipes = document.getElementById('reels-recipe-options');
+      if (recipes.options.length) return false;
+      await window.HatriLoadReels();
+      return recipes.options.length > 0;
+    }), 'Reels initializes lazily from the disconnected account bundle');
+    assert.deepEqual(failedScripts, [], 'initializing Reels offline must not request an uncached module');
     await page.locator('#rq').fill('gajar halwa');
     assert.equal(await page.locator('#results details.tile[data-recipe="Gajar%20Halwa"]').count(), 1);
   } finally { await context.close(); }
@@ -1959,18 +1972,62 @@ test('cancelling an in-flight Reel upload never invokes publication and Back ret
       await pending;
       await route.fulfill({status:204,headers}).catch(()=>{});
     });
+    const shortVideo = (await fs.readFile(path.join(__dirname,'fixtures/test-reel.webm'))).toString('base64');
+    await context.addInitScript(encoded => {
+      window.cameraTracksStopped = 0;
+      const stream = {getTracks:() => [{stop:() => window.cameraTracksStopped++}]};
+      Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async () => stream}});
+      const simulatedStreams = new WeakMap();
+      Object.defineProperty(HTMLMediaElement.prototype,'srcObject',{
+        configurable:true,get() { return simulatedStreams.get(this) ?? null; },
+        set(value) { simulatedStreams.set(this,value); },
+      });
+      window.MediaRecorder = class extends EventTarget {
+        static isTypeSupported(type) { return type.startsWith('video/webm'); }
+        state = 'inactive';
+        mimeType = 'video/webm';
+        start() { this.state = 'recording'; }
+        stop() {
+          this.state = 'inactive';
+          const bytes = Uint8Array.from(atob(encoded),character => character.charCodeAt(0));
+          this.dispatchEvent(Object.assign(new Event('dataavailable'),{data:new Blob([bytes],{type:this.mimeType})}));
+          this.dispatchEvent(new Event('stop'));
+        }
+      };
+    },shortVideo);
     const page=await context.newPage();
+    page.setDefaultTimeout(12_000);
     await page.goto(url,{waitUntil:'domcontentloaded'});
     await page.locator('.tabbar [data-view="reels"]').click();
     await page.getByText('No community videos yet.').waitFor();
     assert.equal(await page.locator('#reels-back').innerText(),'','Reels uses an arrow-only back control');
     assert.equal(await page.locator('#reels-back').getAttribute('aria-label'),'Back to suggestions');
+    assert.equal(await page.locator('.tabbar').evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(26, 33, 29)');
+    assert.deepEqual(await page.evaluate(()=>[document.documentElement,document.body].map(node=>getComputedStyle(node).backgroundColor)),
+      ['rgb(11, 16, 14)','rgb(11, 16, 14)'],'the safe area behind the floating tabs stays dark');
+    assert.equal(await page.locator('#reels-mine').textContent().then(text=>text.trim()),'','My videos stays icon-only in the toolbar');
     await page.locator('#reels-upload-open').click();
     assert.equal(await page.locator('#reels-title-input').count(),0,'creation has no video-title field');
     assert.equal(await page.locator('#reel-edit-title').count(),0,'editing has no video-title field');
     assert.equal(await page.locator('#reels-upload-next').isDisabled(),true);
+    await page.locator('#reels-video-input').setInputFiles(path.join(__dirname,'fixtures/long-reel.webm'));
+    await page.getByText('Choose a video that is 15 seconds or shorter.').waitFor();
+    assert.equal(await page.locator('#reels-upload-next').isDisabled(),true);
+    assert.deepEqual(await page.evaluate(()=>window.uploadCalls),[],'long videos are rejected before starting an upload');
+    await page.clock.install();
+    await page.getByRole('button',{name:'Record video'}).click();
+    await page.getByRole('button',{name:'Stop recording'}).waitFor();
+    await page.clock.fastForward(15_000);
+    await page.getByText('Recording ready').waitFor();
+    assert.equal(await page.evaluate(()=>window.cameraTracksStopped),1,'the timed stop releases camera tracks');
+    assert.equal(await page.locator('#reels-upload-next').isEnabled(),true);
     await page.locator('#reels-video-input').setInputFiles(path.join(__dirname,'fixtures/test-reel.webm'));
-    assert.equal(await page.locator('#reels-preview-video').isVisible(),true,'selected gallery video has a preview');
+    await page.getByText('test-reel.webm',{exact:true}).waitFor();
+    if (await page.locator('#reels-preview-video').evaluate(video=>!!video.error)) {
+      await page.getByText('Preview unavailable on this device').waitFor();
+    } else {
+      assert.equal(await page.locator('#reels-preview-video').isVisible(),true,'selected gallery video has a preview');
+    }
     await page.locator('#reels-upload-next').click();
     assert.equal(await page.locator('#reels-create-details').isVisible(),true);
     await page.locator('#reels-caption-input').fill('Fresh from the tawa');

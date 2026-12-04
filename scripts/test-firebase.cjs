@@ -77,6 +77,18 @@ async function main() {
   await call('manageReel',{id:ref.id,action:'delete'},owner.idToken);
   await request(docs+'/'+ref.path,403);
 
+  const longReel = db.collection('reelDrafts').doc();
+  const longVideo = await fs.readFile(path.join(__dirname,'../tests/fixtures/long-reel.webm'));
+  await longReel.set({ownerUid:owner.localId,status:'uploading',title:'Long clip',recipeName:'Aloo Paratha',caption:'',
+    credit:'',subtitles:'',subtitleLanguage:'en',contentType:'video/webm',sizeBytes:longVideo.length,
+    validUntil:Timestamp.fromMillis(Date.now()+120_000)});
+  const longStagingFile = bucket.file('incoming-reels/'+longReel.id);
+  await longStagingFile.save(longVideo,{contentType:'video/webm'});
+  const rejected = await call('publishReel',{id:longReel.id},owner.idToken,400);
+  assert.match(rejected.error.message,/15 seconds or shorter/);
+  assert.equal((await db.collection('publicRecipeVideos').doc(longReel.id).get()).exists,false);
+  assert.equal((await longStagingFile.exists())[0],false);
+
   const cancel = db.collection('reelDrafts').doc();
   await cancel.set({ownerUid:owner.localId,status:'uploading',validUntil:Timestamp.fromMillis(Date.now()+120_000)});
   await call('cancelReel',{id:cancel.id},owner.idToken);
