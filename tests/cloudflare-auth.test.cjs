@@ -55,3 +55,18 @@ test('browser probe CORS permits only the Hatri origin and authorization GET',as
     assert.equal(response.headers.get('vary'),'Origin');
   }
 });
+
+ test('auth rejection diagnostics expose only fixed codes and preserve generic responses',async()=>{
+  const {createWorker}=await import('../cloudflare/worker.mjs');
+  const events=[];
+  const worker=createWorker(lookup,code=>events.push(code));
+  for(const [value,code] of [[null,'missing_or_malformed_bearer'],['invalid','token_format'],[token({aud:'wrong'}),'claims'],[token({}, {kid:'unknown'}),'unknown_key']]){
+    const response=await worker.fetch(new Request('https://example.test/auth/check',{headers:value?{Authorization:'Bearer '+value}:{}}),{});
+    assert.equal(response.status,401);
+    assert.deepEqual(await response.json(),{error:'unauthorized'});
+    assert.equal(events.at(-1),code);
+  }
+  const failed=createWorker(async()=>{throw Error('private upstream detail')},code=>events.push(code));
+  assert.equal((await failed.fetch(new Request('https://example.test/auth/check',{headers:{Authorization:'Bearer '+token()}}),{})).status,401);
+  assert.equal(events.at(-1),'verification_runtime');
+});
