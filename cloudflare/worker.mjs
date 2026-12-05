@@ -1,6 +1,9 @@
 // Phase 2: read-only health and authenticated identity probe; no user data access.
 const PROJECT = "hatri-5b44d";
-const KEYS = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
+const KEY_ENDPOINTS = [
+  "https://www.googleapis.com/service_accounts/v1/metadata/jwk/securetoken@system.gserviceaccount.com",
+  "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"
+];
 const algorithm = {name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"};
 function decode(part) {
   if (!/^[A-Za-z0-9_-]+$/.test(part) || part.length % 4 === 1) throw Error("invalid encoding");
@@ -8,30 +11,41 @@ function decode(part) {
 }
 function json(part) { return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(decode(part))); }
 
-// A fixed Google endpoint is used; token-supplied key URLs are never trusted.
-// Cache only public keys, for no longer than Google's advertised lifetime.
-let keyCache = {until:0, keys:new Map()};
-async function googleKey(kid) {
-  if (Date.now() >= keyCache.until) {
-    let response;
-    try { response = await fetch(KEYS,{redirect:"error"}); }
-    catch { throw Error("key fetch failed"); }
-    if (!response.ok) throw Error("key service unavailable");
-    let body;
-    try { body = await response.json(); }
-    catch { throw Error("key response parse failed"); }
-    if (!Array.isArray(body.keys)) throw Error("invalid key set");
-    const keys = new Map();
-    for (const key of body.keys) {
-      if (key.kty==="RSA" && typeof key.kid==="string" && (!key.alg || key.alg==="RS256") && (!key.use || key.use==="sig"))
-        keys.set(key.kid,key);
+// Only fixed Google endpoints; never follow redirects or forward user credentials.
+// "manual" works on older Workers compatibility dates, unlike "error".
+export function createGoogleKeyLookup(fetcher=(...args)=>fetch(...args), clock=()=>Date.now()) {
+  let cache={until:0,keys:new Map()};
+  return async function lookup(kid) {
+    if (clock()<cache.until) return cache.keys.get(kid);
+    let failure;
+    for (const endpoint of KEY_ENDPOINTS) {
+      try {
+        let response;
+        try { response=await fetcher(endpoint,{redirect:"manual",signal:AbortSignal.timeout(3000)}); }
+        catch { throw Error("key fetch failed"); }
+        if (!response.ok) throw Error("key service unavailable");
+        let body;
+        try { body=await response.json(); }
+        catch { throw Error("key response parse failed"); }
+        if (!Array.isArray(body?.keys)) throw Error("invalid key set");
+        const keys=new Map();
+        for (const key of body.keys) {
+          if (key?.kty==="RSA" && typeof key.kid==="string" && typeof key.n==="string" && typeof key.e==="string" && (!key.alg || key.alg==="RS256") && (!key.use || key.use==="sig"))
+            keys.set(key.kid,key);
+        }
+        if (!keys.size) throw Error("invalid key set");
+        const control=response.headers.get("Cache-Control")||"";
+        const maxAge=/(?:^|,)\s*max-age=(\d+)/i.exec(control);
+        const age=Number(response.headers.get("Age")||0);
+        const seconds=maxAge && Number.isFinite(age) && age>=0 && !/(?:^|,)\s*(?:no-store|no-cache)\b/i.test(control) ? Math.max(0,Math.min(Number(maxAge[1])-age,3600)) : 0;
+        cache={keys,until:clock()+seconds*1000};
+        return keys.get(kid);
+      } catch(error) { failure=error; }
     }
-    const maxAge = /(?:^|,)\s*max-age=(\d+)/i.exec(response.headers.get("Cache-Control")||"");
-    const seconds = maxAge ? Math.min(Number(maxAge[1]),3600) : 0;
-    keyCache = {keys,until:Date.now()+seconds*1000};
-  }
-  return keyCache.keys.get(kid);
+    throw failure;
+  };
 }
+const googleKey=createGoogleKeyLookup();
 
 export async function verifyFirebaseToken(token, lookup=googleKey, now=Math.floor(Date.now()/1000)) {
   if (typeof token!=="string" || token.length>8192) throw Error("invalid token");
