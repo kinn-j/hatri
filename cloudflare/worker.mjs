@@ -50,7 +50,7 @@ export async function verifyFirebaseToken(token, lookup=googleKey, now=Math.floo
   return {uid:claims.sub,provider:claims.firebase.sign_in_provider};
 }
 
-export function createWorker(lookup=googleKey) {
+export function createWorker(lookup=googleKey, report=reason=>console.warn("hatri_auth_rejected",reason)) {
   return {
     async fetch(request, env) {
       const url = new URL(request.url);
@@ -77,12 +77,18 @@ export function createWorker(lookup=googleKey) {
       if (request.method!=="GET") return reply({error:"method_not_allowed"},405);
       if (url.pathname==="/auth/check") {
         const token=/^Bearer ([A-Za-z0-9_.-]+)$/i.exec(request.headers.get("Authorization")||"")?.[1];
-        if (!token) return reply({error:"unauthorized"},401);
+        if (!token) { report("missing_or_malformed_bearer"); return reply({error:"unauthorized"},401); }
         try {
           const identity=await verifyFirebaseToken(token,lookup);
           if (identity.provider==="anonymous") return reply({error:"registered_account_required"},403);
           return reply({ok:true},200);
-        } catch { return reply({error:"unauthorized"},401); }
+        } catch (error) {
+          // Only fixed, allowlisted reason codes; never log credentials or claims.
+          const reasons = {"invalid encoding":"encoding","invalid token":"token_format","invalid header":"header","invalid claims":"claims","unknown signing key":"unknown_key","invalid signature":"signature","key service unavailable":"key_service","invalid key set":"key_set"};
+          const message = error instanceof Error ? error.message : "";
+          report(Object.hasOwn(reasons,message) ? reasons[message] : "verification_runtime");
+          return reply({error:"unauthorized"},401);
+        }
       }
       try {
         const row=await env.DB.prepare("SELECT 1 AS ok FROM catalogue_versions LIMIT 1").first();
