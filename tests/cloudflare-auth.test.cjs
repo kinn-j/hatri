@@ -70,3 +70,27 @@ test('browser probe CORS permits only the Hatri origin and authorization GET',as
   assert.equal((await failed.fetch(new Request('https://example.test/auth/check',{headers:{Authorization:'Bearer '+token()}}),{})).status,401);
   assert.equal(events.at(-1),'verification_runtime');
 });
+
+ test('default Google key retrieval exercises production path and classifies runtime failures',async()=>{
+  const {createWorker}=await import('../cloudflare/worker.mjs');
+  const events=[];
+  const worker=createWorker(undefined,code=>events.push(code));
+  const request=()=>new Request('https://example.test/auth/check',{headers:{Authorization:'Bearer '+token()}});
+  const original=globalThis.fetch;
+  try {
+    globalThis.fetch=async()=>{throw Error('private network detail')};
+    assert.equal((await worker.fetch(request(),{})).status,401);
+    assert.equal(events.at(-1),'key_fetch');
+    globalThis.fetch=async()=>new Response('not JSON');
+    assert.equal((await worker.fetch(request(),{})).status,401);
+    assert.equal(events.at(-1),'key_response_parse');
+    globalThis.fetch=async url=>{
+      assert.equal(url,'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com');
+      return Response.json({keys:[{...jwk,kid:'test-key',alg:'RS256',use:'sig'}]});
+    };
+    assert.equal((await worker.fetch(request(),{})).status,200);
+    const bad=createWorker(async()=>({kty:'RSA',n:'invalid'}),code=>events.push(code));
+    assert.equal((await bad.fetch(request(),{})).status,401);
+    assert.equal(events.at(-1),'key_import');
+  } finally { globalThis.fetch=original; }
+});

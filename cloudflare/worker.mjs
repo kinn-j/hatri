@@ -13,9 +13,13 @@ function json(part) { return JSON.parse(new TextDecoder("utf-8",{fatal:true}).de
 let keyCache = {until:0, keys:new Map()};
 async function googleKey(kid) {
   if (Date.now() >= keyCache.until) {
-    const response = await fetch(KEYS,{redirect:"error"});
+    let response;
+    try { response = await fetch(KEYS,{redirect:"error"}); }
+    catch { throw Error("key fetch failed"); }
     if (!response.ok) throw Error("key service unavailable");
-    const body = await response.json();
+    let body;
+    try { body = await response.json(); }
+    catch { throw Error("key response parse failed"); }
     if (!Array.isArray(body.keys)) throw Error("invalid key set");
     const keys = new Map();
     for (const key of body.keys) {
@@ -33,7 +37,10 @@ export async function verifyFirebaseToken(token, lookup=googleKey, now=Math.floo
   if (typeof token!=="string" || token.length>8192) throw Error("invalid token");
   const parts=token.split(".");
   if (parts.length!==3) throw Error("invalid token");
-  const header=json(parts[0]), claims=json(parts[1]);
+  let header, claims;
+  try { header=json(parts[0]); claims=json(parts[1]); }
+  catch { throw Error("token decode failed"); }
+  if (!header || !claims || typeof header!=="object" || typeof claims!=="object") throw Error("invalid token");
   if (header.alg!=="RS256" || typeof header.kid!=="string" || !header.kid || header.kid.length>128 || header.crit!==undefined) throw Error("invalid header");
   if (claims.aud!==PROJECT || claims.iss!=="https://securetoken.google.com/"+PROJECT ||
       typeof claims.sub!=="string" || !claims.sub || claims.sub.length>128 ||
@@ -45,8 +52,12 @@ export async function verifyFirebaseToken(token, lookup=googleKey, now=Math.floo
       claims.firebase.tenant!==undefined) throw Error("invalid claims");
   const jwk=await lookup(header.kid);
   if (!jwk) throw Error("unknown signing key");
-  const key=await crypto.subtle.importKey("jwk",jwk,algorithm,false,["verify"]);
-  if (!await crypto.subtle.verify(algorithm,key,decode(parts[2]),new TextEncoder().encode(parts[0]+"."+parts[1]))) throw Error("invalid signature");
+  let key, valid;
+  try { key=await crypto.subtle.importKey("jwk",jwk,algorithm,false,["verify"]); }
+  catch { throw Error("key import failed"); }
+  try { valid=await crypto.subtle.verify(algorithm,key,decode(parts[2]),new TextEncoder().encode(parts[0]+"."+parts[1])); }
+  catch { throw Error("signature operation failed"); }
+  if (!valid) throw Error("invalid signature");
   return {uid:claims.sub,provider:claims.firebase.sign_in_provider};
 }
 
@@ -84,7 +95,7 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
           return reply({ok:true},200);
         } catch (error) {
           // Only fixed, allowlisted reason codes; never log credentials or claims.
-          const reasons = {"invalid encoding":"encoding","invalid token":"token_format","invalid header":"header","invalid claims":"claims","unknown signing key":"unknown_key","invalid signature":"signature","key service unavailable":"key_service","invalid key set":"key_set"};
+          const reasons = {"invalid encoding":"encoding","invalid token":"token_format","invalid header":"header","invalid claims":"claims","unknown signing key":"unknown_key","invalid signature":"signature","key service unavailable":"key_service","invalid key set":"key_set","key fetch failed":"key_fetch","key response parse failed":"key_response_parse","token decode failed":"token_decode","key import failed":"key_import","signature operation failed":"signature_operation"};
           const message = error instanceof Error ? error.message : "";
           report(Object.hasOwn(reasons,message) ? reasons[message] : "verification_runtime");
           return reply({error:"unauthorized"},401);
