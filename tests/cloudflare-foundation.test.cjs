@@ -154,3 +154,23 @@ test('full catalogue activation rejects metadata, recipe and ingredient drift at
     const changed=copy();mutate(changed);assert.throws(()=>prepare(changed,local));
   }
 });
+
+test('default rollout activates verified cache before network and never switches active session',async()=>{
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+  const ctx={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../catalogue-preview.js'),'utf8'),ctx);
+  const api=ctx.HatriCataloguePreview,events=[];
+  const client={loadCache:async()=>({status:'cached_preview',snapshot:'old'}),sync:async()=>{events.push('network');return {status:'verified',snapshot:'new'}},getVerifiedCatalogue:()=>({})};
+  const result=await api.rollout(client,()=>{events.push('activate');return 1351;},{shouldCheck:()=>true});
+  assert.deepEqual(events,['activate','network']);assert.equal(result.source,'cached_preview');
+  events.length=0;
+  assert.equal((await api.rollout(client,()=>1,{shouldCheck:()=>false})).status,'active');
+  assert.deepEqual(events,[]);
+  const unavailable={loadCache:async()=>({status:'bundled_fallback'}),sync:async()=>({status:'bundled_fallback'})};
+  assert.equal((await api.rollout(unavailable,()=>{throw Error('must not activate')},{force:true})).status,'bundled_fallback');
+  assert.equal((await api.rollout(client,()=>{throw Error('parity mismatch')},{force:true})).status,'bundled_fallback');
+  const data=new Map(),storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+  assert.equal(api.claimCheck(storage,1000000),true);
+  assert.equal(api.claimCheck(storage,1000001),false);
+  assert.equal(api.claimCheck(storage,1000000+6*60*60*1000),true);
+  assert.equal(api.claimCheck({getItem(){throw Error('denied')}},1000000),false);
+});
