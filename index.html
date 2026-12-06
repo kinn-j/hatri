@@ -1421,7 +1421,7 @@ function toast(t){var e=$("toast");e.textContent=t;e.classList.add("show");setTi
 
 var curCat=0;
 function pantryChip(item){
-  var id=item[0],on=!!have[id],url=typeof ingredientPhotoUrl==="function"&&ingredientPhotoUrl(id);
+  var id=item[0],on=!!have[id],url=typeof ingredientDisplayPhotoUrl==="function"&&ingredientDisplayPhotoUrl(id);
   return "<button class='chip"+(on?" on":"")+"' data-i='"+id+"' aria-pressed='"+on+"'>"+(on?"✓ ":"")+
     "<span class='ic'>"+(url?"<img class='ic-photo' src='"+escapeHTML(url)+"' alt='' loading='lazy' decoding='async'>":"")+"</span>"+item[1]+"</button>";
 }
@@ -4292,7 +4292,7 @@ function cartItemRow(id,groupIndex,shared){
     "<button type='button' data-cart-quantity='1' aria-label='"+increase+"'>+</button></div>":
     "<button type='button' class='cart-add-item' data-cart-add-listed='"+escapeHTML(id)+"' data-cart-group='"+groupIndex+"'>+ "+("Add")+"</button>";
   return "<li "+(quantity?"data-cart-item='"+escapeHTML(id)+"'":"class='cart-item-missing'")+">"+
-    cartThumbnail(ingredientPhotoUrl(id),icoOf(id))+"<span class='cart-item-name'>"+escapeHTML(name)+
+    cartThumbnail(ingredientDisplayPhotoUrl(id),icoOf(id))+"<span class='cart-item-name'>"+escapeHTML(name)+
     (shared?"<small class='cart-shared'>"+("Shared between dishes")+"</small>":"")+"</span>"+controls+"</li>";
 }
 function allowedCartDish(group){
@@ -5247,8 +5247,12 @@ function ingredientPhotoUrl(id){
   var p=typeof INGREDIENT_IMAGES!=="undefined"&&INGREDIENT_IMAGES[id];
   return p?INGREDIENT_IMAGE_BASE+p:"";
 }
+function ingredientDisplayPhotoUrl(id){
+  var original=ingredientPhotoUrl(id);
+  return typeof HATRI_STATIC_ATLAS!=='undefined'&&Object.prototype.hasOwnProperty.call(HATRI_STATIC_ATLAS,original)?HATRI_STATIC_ATLAS[original]:original;
+}
 function ingredientTileHTML(id,label,on){
-  var url=ingredientPhotoUrl(id);
+  var url=ingredientDisplayPhotoUrl(id);
   return "<button type='button' class='sl pantry-photo"+(on?" on":"")+"' data-i='"+escapeHTML(id)+"' aria-label='"+escapeHTML(label)+"' aria-pressed='"+!!on+"'>"+
     "<span class='pantry-fallback' aria-hidden='true'>"+(ICO[id]||"🥣")+"</span>"+
     (url?"<img class='pantry-photo-image' src='"+escapeHTML(url)+"' alt='' loading='lazy' decoding='async'>":"")+
@@ -5266,6 +5270,12 @@ window.addEventListener("pageshow",function(event){if(event.persisted)retryVisib
 document.addEventListener("error",function(e){
   var img=e.target;
   if(!img.matches||!img.matches(".pantry-photo-image,.ic-photo,.cart-thumbnail img,.recipe-photo"))return;
+  // Fall back to the original licensed source once if a static copy fails.
+  if(typeof HATRI_STATIC_ATLAS!=='undefined'&&!img.dataset.atlasFallback){
+    const current=img.getAttribute("src");
+    const original=Object.keys(HATRI_STATIC_ATLAS).find(key=>HATRI_STATIC_ATLAS[key]===current);
+    if(original){img.dataset.atlasFallback="1";img.hidden=false;img.src=original;return;}
+  }
   img.hidden=true;
   if(!img.matches(".recipe-photo,.cart-thumbnail img")||img.dataset.photoRetried||!navigator.onLine)return;
   var src=img.getAttribute("src");
@@ -5479,7 +5489,7 @@ function renderHomePantry(){
   var preferred=["tomato","onion","rice","potato"];
   ids.sort(function(a,b){var pa=preferred.indexOf(a),pb=preferred.indexOf(b);return (pa<0?99:pa)-(pb<0?99:pb)||a.localeCompare(b)});
   avatars.innerHTML=ids.slice(0,4).map(function(id){
-    var url=ingredientPhotoUrl(id),label=NAME[id]||id;
+    var url=ingredientDisplayPhotoUrl(id),label=NAME[id]||id;
     return '<span class="home-pantry-avatar" title="'+escapeHTML(label)+'"><span aria-hidden="true">'+icoOf(id)+'</span>'+(url?'<img src="'+escapeHTML(url)+'" alt="" loading="lazy" decoding="async">':'')+'</span>';
   }).join("");
   avatars.querySelectorAll("img").forEach(function(img){img.addEventListener("error",function(){img.remove()},{once:true})});
