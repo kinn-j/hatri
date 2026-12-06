@@ -141,3 +141,16 @@ test('live recipe detail pilot rejects any mismatch and detached records cannot 
   assert.equal(api.matchesDetails({measured:{...measured,serves:4},steps},measured,steps),false);
   assert.equal(api.create().getVerifiedRecipes(),null);
 });
+
+test('full catalogue activation rejects metadata, recipe and ingredient drift atomically',()=>{
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+  const ctx={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../catalogue-preview.js'),'utf8'),ctx);
+  const prepare=ctx.HatriCataloguePreview.prepareCatalogue;
+  const local={recipes:[{name:'A',required:['salt'],categories:['Main'],regions:['North Indian']},{name:'B'}],ingredients:[{id:'salt',name:'Salt'}],pantryGroups:[['Basics',[['salt','Salt']]]]};
+  const copy=()=>JSON.parse(JSON.stringify(local));
+  const reordered=copy();reordered.recipes.reverse();
+  assert.equal(prepare(reordered,local).recipes.size,2);
+  for(const mutate of [r=>r.recipes[0].required.push('oil'),r=>r.ingredients[0].name='Sugar',r=>r.pantryGroups=[],r=>r.recipes[1].name='A',r=>r.recipes.pop()]){
+    const changed=copy();mutate(changed);assert.throws(()=>prepare(changed,local));
+  }
+});
