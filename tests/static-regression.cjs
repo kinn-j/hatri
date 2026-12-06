@@ -1071,3 +1071,21 @@ test('navigation recovers from alternate same-version shell and cold offline mis
   rootAvailable=false;
   const fallback=await nav();assert.equal(fallback.status,503);assert.match(await fallback.text(),/Your saved kitchen has not been cleared/);
 });
+
+test('external ingredient cache survives repeated visits and storage failures',async()=>{
+  const scope='https://example.test/hatri/',handlers={},records=new Map();
+  const url='https://huggingface.co/datasets/ionicam/ingredient-atlas/resolve/main/images/webp/512/produce/onion.webp';
+  let downloads=0,denied=false,offline=false;
+  const cache={match:async req=>records.get(typeof req==='string'?req:req.url)?.clone(),
+    put:async(req,res)=>records.set(typeof req==='string'?req:req.url,res.clone()),
+    keys:async()=>[...records.keys()].map(key=>new Request(key)),delete:async key=>records.delete(key)};
+  vm.runInNewContext(sw,{URL,Request,Response,Headers,self:{registration:{scope},location:new URL(scope),addEventListener:(n,cb)=>handlers[n]=cb},
+    caches:{open:async name=>{assert.equal(name,'hatri-ingredient-photos-v1');if(denied)throw Error('storage denied');return cache;}},
+    fetch:async()=>{downloads++;if(offline)throw Error('offline');return new Response('image',{headers:{'Content-Type':'image/webp'}});}});
+  function request(value=url){let p;handlers.fetch({request:new Request(value),respondWith:v=>p=v});return p;}
+  assert.equal(await (await request()).text(),'image');
+  assert.equal(await (await request()).text(),'image');assert.equal(downloads,1);
+  offline=true;assert.equal(await (await request()).text(),'image');assert.equal(downloads,1);
+  assert.equal((await request(url+'?missing=1')).type,'error');
+  offline=false;denied=true;assert.equal(await (await request()).text(),'image');
+});
