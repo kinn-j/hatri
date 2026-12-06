@@ -1,5 +1,5 @@
 /* Hatri website shell. Increase cache version when shipping changes. */
-const CACHE = 'hatri-v127-offline-navigation';
+const CACHE = 'hatri-v128-offline-navigation';
 const MEAL_PREVIEW = './images/meal-previews.webp?v=acabad01e62a';
 const NORTH_INDIA_MEAL_PREVIEW = './images/meal-previews-north-india.webp?v=e34b7697a905';
 // Recipe photos retain their versioned URLs across app-shell releases.
@@ -153,9 +153,16 @@ self.addEventListener('fetch', event => {
       // document response on each navigation adds an avoidable body copy.
       // Script responses still use the byte-backed compatibility path.
       const cache = await caches.open(CACHE).catch(() => undefined);
-      const saved = await cache?.match(shellURL.href, {ignoreVary:true}).catch(() => undefined);
-      if (saved?.ok) return saved;
-      try {return await fetch(req);}catch{return Response.error();}
+      for (const entry of [shellURL.href, scope.href]) {
+        const saved = await cache?.match(entry, {ignoreVary:true}).catch(() => undefined);
+        if (saved?.ok) return saved;
+      }
+      try {
+        const response=await fetch(req);
+        if(response.ok)return response;
+      }catch{}
+      return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hatri offline</title><h1>Hatri is temporarily unavailable</h1><p>Reconnect to the internet and reload this page. Your saved kitchen has not been cleared.</p><p><a href="./">Try again</a></p></html>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+
     })());
     return;
   }
