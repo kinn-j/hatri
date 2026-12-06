@@ -115,6 +115,8 @@ jobs:
           python3 scripts/normalize-d1-catalogue.py .hatri-catalogue-export
           node scripts/test-catalogue-package.cjs .hatri-catalogue-export
           python3 scripts/rehearse-remote-verification.py .hatri-catalogue-export
+          python3 scripts/test-catalogue-release.py
+          python3 scripts/prepare-catalogue-release.py .hatri-catalogue-export
       - name: Upload verified staging package and audit
         if: ${{ matrix.browser == 'Chromium' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
