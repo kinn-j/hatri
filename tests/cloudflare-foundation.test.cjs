@@ -130,3 +130,14 @@ test('persistent catalogue fallback rejects corrupt cache and tolerates storage 
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../catalogue-preview.js'),'utf8'),context);
   for(const store of [{read:async()=>{throw Error('denied')}},{read:async()=>({manifest:{snapshot:'bad'}})}])assert.equal((await context.HatriCataloguePreview.create(undefined,store).sync()).status,'bundled_fallback');
 });
+
+test('live recipe detail pilot rejects any mismatch and detached records cannot alter cache',async()=>{
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
+  const ctx={crypto:crypto.webcrypto,TextEncoder,AbortSignal,fetch:async()=>{throw Error('offline')}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../catalogue-preview.js'),'utf8'),ctx);
+  const api=ctx.HatriCataloguePreview,measured={serves:2,amounts:{en:['salt'],hi:['नमक']}},steps=['Cook.'];
+  assert.equal(api.matchesDetails({measured,steps},measured,steps),true);
+  assert.equal(api.matchesDetails({measured,steps:['Different']},measured,steps),false);
+  assert.equal(api.matchesDetails({measured:{...measured,serves:4},steps},measured,steps),false);
+  assert.equal(api.create().getVerifiedRecipes(),null);
+});
