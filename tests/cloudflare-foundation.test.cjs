@@ -65,3 +65,21 @@ test('offline pantry dictionary covers the four audited labels',()=>{
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../recipe-pantry-hindi.js'),'utf8'),context);
   for(const label of ['Sage','Collard greens (haak)','Fennel powder','Green chutney'])assert.match(context.HATRI_HINDI_CATALOG.ingredients[label],/\p{Script=Devanagari}/u);
 });
+
+test('versioned catalogue import preserves foreign keys, component links and rollback',()=>{
+  const {spawnSync}=require('node:child_process');
+  const path=require('node:path'),fs=require('node:fs'),os=require('node:os');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-normalized-'));
+  const python=process.platform==='win32'?'python':'python3';
+  const run=(name,input)=>spawnSync(python,[path.join(__dirname,'../scripts',name),dir],{encoding:'utf8',input});
+  const base={nameHi:'व्यंजन',diet:'vegetarian',categories:['Snack'],regions:['North Indian'],amounts:['1 cup'],steps:['Cook.'],image:'images/test.webp',pantry:['salt?'],required:[],ingredientRows:[{line:'salt',ids:['salt']}]};
+  try {
+    const data={recipes:[{...base,name:'Samosa'},{...base,name:'Chaat',pantry:['samosa'],required:['samosa'],ingredientRows:[{line:'samosa',ids:['samosa'],componentRecipes:['Samosa']}]}],ingredients:[{id:'salt',name:'Salt'}]};
+    const stage=run('stage-d1-catalogue.py',JSON.stringify(data));assert.equal(stage.status,0,stage.stderr);
+    const result=run('normalize-d1-catalogue.py');assert.equal(result.status,0,result.stderr);
+    const report=JSON.parse(fs.readFileSync(path.join(dir,'normalized-verification.json'),'utf8'));
+    assert.equal(report.counts.catalog_v_recipes,2);assert.equal(report.counts.catalog_v_links,5);
+    assert.equal(report.sqliteVerified,true);assert.equal(report.activationReady,false);
+    assert.notEqual(run('normalize-d1-catalogue.py').status,0,'refuse overwrite');
+  } finally {fs.rmSync(dir,{recursive:true,force:true});}
+});
