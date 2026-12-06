@@ -1,5 +1,5 @@
 /* Hatri website shell. Increase cache version when shipping changes. */
-const CACHE = 'hatri-v124-offline-navigation';
+const CACHE = 'hatri-v125-offline-navigation';
 const MEAL_PREVIEW = './images/meal-previews.webp?v=acabad01e62a';
 const NORTH_INDIA_MEAL_PREVIEW = './images/meal-previews-north-india.webp?v=e34b7697a905';
 // Recipe photos retain their versioned URLs across app-shell releases.
@@ -44,7 +44,7 @@ function isBundledPhoto(url) {
     /[.](webp|png|jpe?g|avif)$/i.test(url.pathname);
 }
 const SHELL = ['./', './index.html', './preferences.js', './auth.js', './recipe-comments.js', './recipe-reels.js', './vrat-recipes.js', './instagram-recipes.js', './quick-north-recipes.js', './desi-recipes.js', './additional-recipes.js', './street-food-recipes.js', './north-chaat-recipes.js', './north-chaat-hindi.js', './no-cook-recipes.js', './no-cook-hindi.js', './indian-flatbreads.js', './indian-flatbreads-hindi.js', './cafe-recipes.js', './cafe-recipes-hindi.js', './north-india-recipes.js', './north-india-hindi.js', './rajasthani-recipes.js', './seasonal-recipes.js', './winter-recipes.js', './activity.js', './international-recipes.js', './hero-carousel.js', './ingredient-images.js', './recipe-details.js', './recipe-method-reviews.js', './manifest.webmanifest',
-  './hindi-catalog.js', './recipe-pantry-hindi.js', './translation.js', './icons/icon-192x192.png', './icons/icon-512x512.png',
+  './hindi-catalog.js', './recipe-pantry-hindi.js', './translation.js', './catalogue-preview.js', './icons/icon-192x192.png', './icons/icon-512x512.png',
   './icons/apple-touch-icon.png', './icons/favicon.png', './images/hatri-pantry-header.webp', './images/hatri-dinner-header.webp', './images/hatri-christmas-header.webp', './images/mushroom-barley-soup.webp', MEAL_PREVIEW, NORTH_INDIA_MEAL_PREVIEW];
 // Keep one coherent, versioned app shell. These core assets are served from the
 // installed cache even when the network is unstable (notably on iOS/WebKit).
