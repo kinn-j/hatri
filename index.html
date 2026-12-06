@@ -4292,7 +4292,7 @@ function cartItemRow(id,groupIndex,shared){
     "<button type='button' data-cart-quantity='1' aria-label='"+increase+"'>+</button></div>":
     "<button type='button' class='cart-add-item' data-cart-add-listed='"+escapeHTML(id)+"' data-cart-group='"+groupIndex+"'>+ "+("Add")+"</button>";
   return "<li "+(quantity?"data-cart-item='"+escapeHTML(id)+"'":"class='cart-item-missing'")+">"+
-    cartThumbnail(ingredientDisplayPhotoUrl(id),icoOf(id))+"<span class='cart-item-name'>"+escapeHTML(name)+
+    cartThumbnail(typeof ingredientDisplayPhotoUrl==="function"?ingredientDisplayPhotoUrl(id):ingredientPhotoUrl(id),icoOf(id))+"<span class='cart-item-name'>"+escapeHTML(name)+
     (shared?"<small class='cart-shared'>"+("Shared between dishes")+"</small>":"")+"</span>"+controls+"</li>";
 }
 function allowedCartDish(group){
