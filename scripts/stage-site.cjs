@@ -113,4 +113,21 @@ for (const directory of ['images','icons']) {
   }
   copyMedia(directory);
 }
+// Optional reviewed static atlas bundle. Keep canonical catalogue URLs unchanged.
+const atlasManifest=path.join(root,'ingredient-atlas-static.json');
+if(fs.existsSync(atlasManifest)){
+  const atlas=JSON.parse(fs.readFileSync(atlasManifest,'utf8'));
+  if(atlas.license!=='CC0-1.0'||!/^[a-f0-9]{40}$/.test(atlas.upstreamRevision)||!atlas.urls||typeof atlas.urls!=='object')throw Error('Invalid static atlas manifest');
+  const unique=new Set(Object.values(atlas.urls));let bytes=0;
+  for(const [source,target] of Object.entries(atlas.urls)){
+    if(!/^https:\/\/huggingface\.co\/datasets\/ionicam\/ingredient-atlas\/resolve\/main\/images\/webp\/512\/[a-z0-9-]+\/[a-z0-9-]+\.webp$/.test(source)||!/^images\/ingredient-atlas\/[a-f0-9]{64}\.webp$/.test(target))throw Error('Invalid atlas mapping');
+    if(!/^[a-f0-9]{64}$/.test(atlas.sourceHashes?.[source]||''))throw Error('Missing reviewed source hash');
+  }
+  for(const target of unique){
+    const content=fs.readFileSync(path.join(output,target));bytes+=content.length;
+    if(createHash('sha256').update(content).digest('hex')!==path.basename(target,'.webp'))throw Error('Static atlas checksum mismatch');
+  }
+  if(bytes>32*1024*1024||bytes!==atlas.bytes||unique.size!==atlas.uniqueFiles)throw Error('Static atlas budget or inventory mismatch');
+  fs.appendFileSync(path.join(output,'ingredient-images.js'),'\nvar HATRI_STATIC_ATLAS='+JSON.stringify(atlas.urls)+';\n');
+}
 console.log('Hatri site staged at',output);
