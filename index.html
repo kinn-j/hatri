@@ -5215,7 +5215,7 @@ function catsRaw(m){var n=m[0],l=n.toLowerCase(),a=[course(n)],c=a[0];
   return a}
 function buildCats(){CATC={};MBY={};MEALS.forEach(function(m){CATC[m[0]]=catsRaw(m);MBY[m[0]]=m})}
 function cats(m){var remote=typeof hatriVerifiedCatalogue==="undefined"?null:hatriVerifiedCatalogue?.recipes.get(m[0]);if(remote)return remote.categories.slice();if(!MFREADY)return catsRaw(m);if(!CATC)buildCats();return CATC[m[0]]||catsRaw(m)}
-function catsN(n){var remote=typeof hatriVerifiedCatalogue==="undefined"?null:hatriVerifiedCatalogue?.recipes.get(n);if(remote)return remote.categories.slice();if(!MFREADY)||!CATC)buildCats();return CATC[n]||[]}
+function catsN(n){var remote=typeof hatriVerifiedCatalogue==="undefined"?null:hatriVerifiedCatalogue?.recipes.get(n);if(remote)return remote.categories.slice();if(!MFREADY||!CATC)buildCats();return CATC[n]||[]}
 inSel=function(m){return (!!sel.meal&&wholeMealDish(m[0]))||cats(m).some(function(k){return !!sel[k]})};
 function categoryCounts(){
   // Category tiles describe the catalog, not the current recommendation slice.
