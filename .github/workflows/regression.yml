@@ -63,6 +63,11 @@ jobs:
           HATRI_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
           HATRI_TEST_SCRIPT: ${{ matrix.script }}
         run: |
+          # Create the export directory as the runner before the root container writes files.
+          # The host-side verifier must be able to create its report there.
+          if [ "$HATRI_TEST_SCRIPT" = test ]; then
+            mkdir -m 0755 "$GITHUB_WORKSPACE/.hatri-catalogue-export"
+          fi
           docker run --rm --init --ipc=host \
             --volume "$GITHUB_WORKSPACE:/work" \
             --workdir /work \
@@ -103,7 +108,10 @@ jobs:
         if: ${{ matrix.browser == 'Chromium' }}
         env:
           HATRI_EXPORT_COMMIT: ${{ github.sha }}
-        run: python3 scripts/verify-d1-catalogue.py .hatri-catalogue-export
+        run: |
+          test -O .hatri-catalogue-export
+          test -w .hatri-catalogue-export
+          python3 scripts/verify-d1-catalogue.py .hatri-catalogue-export
       - name: Upload verified staging package and audit
         if: ${{ matrix.browser == 'Chromium' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
