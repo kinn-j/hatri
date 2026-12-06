@@ -3335,11 +3335,15 @@ function recipeCookingGuide(st){
   }
   return "<div class='recipe-guidance' data-localized lang='en'><p><b>While cooking:</b> "+guidance+"</p><p class='note'>"+tip+"</p></div>";
 }
+// Opt-in pilot supplies only exact-parity recipe details; all other runtime state stays bundled.
+var hatriLiveRecipeDetails=null;
 function recipePanel(m,expanded){
   var name=m.n,sl=slug(name),details=typeof HATRI_RECIPE_DETAILS==="undefined"?null:HATRI_RECIPE_DETAILS[name];
   var method=details?.steps||STEPS[name],measured=details||MEASURED_RECIPES[name];
   var reviewed=typeof HATRI_REVIEWED_METHODS==='undefined'?null:HATRI_REVIEWED_METHODS[name];
   var st=reviewed?reviewed.map(function(pair){return pair[0]}):(method?.en||[]);
+  var live=hatriLiveRecipeDetails?.get(name);
+  if(live){measured=live.measured;st=live.steps.slice();}
   if(st.length===1)st=st[0].split(/(?<=[.!?])\s+(?=[A-Z])/);
   var reel=RECIPE_REELS[name];
   var watch=reel?'<div class="row"><a class="btn sm" href="'+reel.reel+'" target="_blank" rel="noopener">Watch on Instagram</a></div>':"";
@@ -5492,9 +5496,31 @@ all();setLang(LANG);
 </script>
 <script src="./catalogue-preview.js"></script>
 <script>
-// Explicit diagnostic only; never block startup or replace bundled content.
-if(location.origin==='https://kinn-j.github.io'&&new URLSearchParams(location.search).get('catalogueDiagnostic')==='1'){
-  window.HatriCataloguePreview.create(undefined,window.HatriCataloguePreview.browserStore()).sync().then(result=>{window.HatriCatalogueDiagnostic=result;});
+// Explicit pilot only. No network requests in ordinary startup.
+if(location.origin==='https://kinn-j.github.io'){
+  const flags=new URLSearchParams(location.search);
+  const pilot=flags.get('cataloguePilot')==='1';
+  if(pilot||flags.get('catalogueDiagnostic')==='1'){
+    const client=window.HatriCataloguePreview.create(undefined,window.HatriCataloguePreview.browserStore());
+    client.sync().then(result=>{
+      window.HatriCatalogueDiagnostic=result;
+      if(!pilot)return;
+      try{
+        const records=client.getVerifiedRecipes();
+        if(!records||records.length!==MEALS.length)throw Error('catalogue count mismatch');
+        const map=new Map(records.map(r=>[r.name,r]));
+        if(map.size!==MEALS.length)throw Error('duplicate identity');
+        for(const m of MEALS){
+          const name=m[0],r=map.get(name),detail=HATRI_RECIPE_DETAILS[name],measured=detail||MEASURED_RECIPES[name];
+          const reviewed=typeof HATRI_REVIEWED_METHODS==='undefined'?null:HATRI_REVIEWED_METHODS[name];
+          const steps=reviewed?reviewed.map(pair=>pair[0]):(detail?.steps||STEPS[name])?.en||[];
+          if(!r||!HatriCataloguePreview.matchesDetails(r,measured,steps))throw Error('recipe detail mismatch');
+        }
+        hatriLiveRecipeDetails=map;
+        window.HatriCataloguePilot={status:'active',recipes:map.size,source:result.status};
+      }catch{hatriLiveRecipeDetails=null;window.HatriCataloguePilot={status:'bundled_fallback'};}
+    }).catch(()=>{hatriLiveRecipeDetails=null;});
+  }
 }
 </script>
 <style>
