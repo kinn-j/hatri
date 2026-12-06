@@ -104,7 +104,7 @@ const VRAT_RECIPES = [
     "dassana", ["Toast chopped nuts in ghee and set them aside. Soften pitted, chopped dates in the same pan over low heat.", "Mix the dates with the toasted nuts and shape the warm mixture into balls. Roll in optional grated coconut."]],
   ["Makhana Ladoo", "Sweet", "North Indian", 10, 12, 0, ["makhana","jaggery","ghee","dryfruit?"],
     "maayeka", ["Roast 2 cups makhana in a little ghee until crisp, cool, then grind with ¼ cup grated jaggery and optional toasted nuts.", "Mix in warm ghee a little at a time until a handful holds together, then roll into ladoos."]],
-  ["Panchamrit", "Drink", "North Indian", 5, 0, 0, ["milk","curd","honey","sugar","ghee","tulsileaves?"],
+  ["Panchamrit", "Drink", "North Indian", 5, 0, 0, ["milk","curd","honey","sugar","ghee","tulsi?"],
     ["hebbar", "https://hebbarskitchen.com/panchamrit-recipe-panchamrut-recipe/"], ["Whisk ½ cup milk with 2 tbsp plain curd until smooth.", "Mix in 1 tsp each of honey, sugar and melted ghee. Add a clean tulsi leaf if customary and serve fresh."]],
   ["Kesar Badam Doodh", "Drink", "North Indian", 5, 10, 0, ["milk","almonds","saffron","sugar?"],
     "whisk", ["Grind 2 tbsp almonds to a fine paste with a splash of milk. Steep saffron strands in a little warm milk.", "Simmer 2 cups milk with the almond paste for 5–7 min, stirring often. Add the saffron milk and sugar if desired."]]
