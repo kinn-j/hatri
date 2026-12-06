@@ -32,6 +32,9 @@ const fetcher=async url=>{
   const create=context.HatriCataloguePreview.create;
   const client=create(fetcher,store);
   const result=await client.sync();assert.equal(result.status,'verified');assert.equal(result.recipes,manifest.recipes);
+  const prepared=context.HatriCataloguePreview.prepareCatalogue(client.getVerifiedCatalogue(),data);
+  assert.equal(prepared.recipes.size,manifest.recipes);assert.equal(prepared.ingredients.size,manifest.ingredients);
+  const changed=client.getVerifiedCatalogue();changed.recipes[0].categories=['bad'];assert.throws(()=>context.HatriCataloguePreview.prepareCatalogue(changed,data));
   const total=calls;assert.equal((await create(fetcher,store).sync()).status,'verified');assert.equal(calls,total+1);
   offline=true;assert.equal((await create(fetcher,store).sync()).status,'cached_preview');
   cached.recipes[0].value.name+=' corrupted';

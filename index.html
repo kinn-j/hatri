@@ -2963,7 +2963,9 @@ function isEggDish(m){
   return (m[5]||[]).some(function(id){return /^eggs?(?:white|yolk)?$/i.test(id.replace(/\?$/, ""))})||
     (/\b(?:eggs?|omelettes?|omelets?|frittata|shakshuka)\b/i.test(m[0])&&!/\b(?:eggless|egg-free)\b/i.test(m[0]));
 }
+var hatriVerifiedCatalogue=null;
 function isVegetarianDish(m){
+  var remote=typeof hatriVerifiedCatalogue==="undefined"?null:hatriVerifiedCatalogue?.recipes.get(m[0]);if(remote)return remote.diet==="vegetarian";
   return !!m[1]&&!isEggDish(m)&&!(m[5]||[]).some(function(id){
     return NV.indexOf(id.replace(/\?$/, ""))>=0||id.replace(/\?$/, "")==="gelatin";
   });
@@ -2999,6 +3001,7 @@ function rtype(n){var t=n.toLowerCase();
  if(/paratha|thepla|chilla|roti|thalipeeth|dosa|bhakar|omelette|naan|sandwich|uttapam|bhakri|kulcha|appam|pesarattu|cheela/.test(t))return"flat";if(/rice|pulao|khichdi|khichuri|bhaat|bath|biryani|daliya/.test(t))return"rice";
  if(/dal|sambar|rasam|rajma|chana|chole|lobia|usal|misal|dalna/.test(t))return"dal";return"curry"}
 function nmx(i){
+  var remote=typeof hatriVerifiedCatalogue==="undefined"?null:hatriVerifiedCatalogue?.ingredients.get(i);if(remote)return remote.name;
   if(NAME[i])return NAME[i];
   if(i==="oil")return "Cooking oil";
   if(i==="salt")return "Salt";
@@ -3258,6 +3261,7 @@ function recipeExtraIngredientId(line){
 }
 var recipeRequiredCache=new WeakMap();
 function recipeRequiredIds(recipe){
+  var remote=typeof hatriVerifiedCatalogue==="undefined"?null:hatriVerifiedCatalogue?.recipes.get(recipe[0]);if(remote)return remote.required.slice();
   if(recipeRequiredCache.has(recipe))return recipeRequiredCache.get(recipe);
   var details=typeof HATRI_RECIPE_DETAILS==="undefined"?null:HATRI_RECIPE_DETAILS[recipe[0]];
   var measured=details||MEASURED_RECIPES[recipe[0]];
@@ -4680,6 +4684,7 @@ var REGION_ALIASES={"Andhra":"Andhra Pradesh","Hyderabadi":"Telangana","Tamil":"
 var PAN_INDIAN_SHELVES=["Street & chaat","Chutneys & sides","Indian Coolers","Chai & Kadha","Regional drinks"];
 var INDIAN_DISH_WORDS=/\b(?:aam panna|chai|kadha|doodh|lassi|chaas|chhach|aloo|sabzi|kofta|chutney|raita|dal|khichdi|pulao|biryani|roti|paratha|pakora|bhaji|chilla|cheela|poha|kheer|halwa|barfi|ladoo|laddu|dahi|chana|matar|methi|bhindi|paneer|kuttu|singhara|makhana|atta|sattu|seviyan|puri|poori|tikka|shahi tukda|tandoori|masala|palak|tadka|chaat|rasam|idli|dosa|vada|upma|khichuri)\b/i;
 function regionTags(m){
+ var remote=typeof hatriVerifiedCatalogue==="undefined"?null:hatriVerifiedCatalogue?.recipes.get(m[0]);if(remote)return remote.regions.slice();
  var tags=[],name=m[0];
  function add(label){
    var canonical=REGION_ALIASES[label]||label;
@@ -5209,8 +5214,8 @@ function catsRaw(m){var n=m[0],l=n.toLowerCase(),a=[course(n)],c=a[0];
   if(typeof MEASURED_RECIPES!=="undefined")(MEASURED_RECIPES[n]?.extraCategories||[]).forEach(add);
   return a}
 function buildCats(){CATC={};MBY={};MEALS.forEach(function(m){CATC[m[0]]=catsRaw(m);MBY[m[0]]=m})}
-function cats(m){if(!MFREADY)return catsRaw(m);if(!CATC)buildCats();return CATC[m[0]]||catsRaw(m)}
-function catsN(n){if(!MFREADY||!CATC)buildCats();return CATC[n]||[]}
+function cats(m){var remote=typeof hatriVerifiedCatalogue==="undefined"?null:hatriVerifiedCatalogue?.recipes.get(m[0]);if(remote)return remote.categories.slice();if(!MFREADY)return catsRaw(m);if(!CATC)buildCats();return CATC[m[0]]||catsRaw(m)}
+function catsN(n){var remote=typeof hatriVerifiedCatalogue==="undefined"?null:hatriVerifiedCatalogue?.recipes.get(n);if(remote)return remote.categories.slice();if(!MFREADY||!CATC)buildCats();return CATC[n]||[]}
 inSel=function(m){return (!!sel.meal&&wholeMealDish(m[0]))||cats(m).some(function(k){return !!sel[k]})};
 function categoryCounts(){
   // Category tiles describe the catalog, not the current recommendation slice.
@@ -5237,6 +5242,7 @@ var ICO={"onion": "🧅", "tomato": "🍅", "potato": "🥔", "capsicum": "🫑"
 ICO.salt="🧂";ICO.water="💧";
 function icoOf(id){if(ICO[id])return ICO[id];for(var i=0;i<CATS.length;i++){if(CATS[i][1].some(function(x){return x[0]===id}))return ICFB[i]||"🍽️"}return "🍽️"}
 function ingredientPhotoUrl(id){
+  var remote=typeof hatriVerifiedCatalogue==="undefined"?null:hatriVerifiedCatalogue?.ingredients.get(id);if(remote)return remote.image||"";
   if(typeof INGREDIENT_LOCAL_IMAGES!=="undefined"&&INGREDIENT_LOCAL_IMAGES[id])return INGREDIENT_LOCAL_IMAGES[id];
   var p=typeof INGREDIENT_IMAGES!=="undefined"&&INGREDIENT_IMAGES[id];
   return p?INGREDIENT_IMAGE_BASE+p:"";
@@ -5496,30 +5502,54 @@ all();setLang(LANG);
 </script>
 <script src="./catalogue-preview.js"></script>
 <script>
-// Explicit pilot only. No network requests in ordinary startup.
+function hatriRuntimeCatalogue(){
+      const pack=HATRI_HINDI_CATALOG;
+      const recipes=MEALS.map(m=>{
+        const name=m[0], detail=HATRI_RECIPE_DETAILS[name], measured=detail||MEASURED_RECIPES[name];
+        const reviewed=typeof HATRI_REVIEWED_METHODS==='undefined'?null:HATRI_REVIEWED_METHODS[name];
+        const steps=reviewed?reviewed.map(pair=>pair[0]):(detail?.steps||STEPS[name])?.en||[];
+        const amounts=measured?.amounts?.en||[];
+        return {
+          name,nameHi:pack.titles[name]||null, diet:isVegetarianDish(m)?'vegetarian':'nonvegetarian',
+          categories:cats(m),regions:regionTags(m),legacyRow:Array.from(m),labels:recipeLabels(m),
+          pantry:m[5],required:recipeRequiredIds(m),hostel:HOSTEL[name]||[],
+          amounts,amountsHi:amounts.map(line=>pack.amounts[line]||null),
+          steps,stepsHi:reviewed?reviewed.map(pair=>pair[1]):steps.map(line=>pack.steps[line]||null),
+          measured,reviewed:reviewed||null,
+          image:bundledPhotoPath(pslug(name)),
+          ingredientRows:recipeIngredientRows(amounts,m[5]).map(line=>{
+            const ids=recipeIngredientIds(line,m[5]);
+            return {line,ids,componentRecipes:ids.filter(id=>id==='samosa'||id==='readymadesamosa').map(()=> 'Samosa')};
+          }),
+        };
+      });
+      const ingredients=Object.entries(NAME).map(([id,name])=>({
+        id,name,nameHi:pack.ingredients[name]||null,image:ingredientPhotoUrl(id)||null,
+      }));
+      return {recipes,ingredients,pantryGroups:CATS};
+}
+// Broader opt-in rollout with explicit bundled rollback.
+function hatriActivateCatalogue(remote){
+  if(hatriVerifiedCatalogue)throw Error("catalogue already active");
+  const prepared=HatriCataloguePreview.prepareCatalogue(remote,hatriRuntimeCatalogue());
+  hatriVerifiedCatalogue=prepared;
+  hatriLiveRecipeDetails=prepared.recipes;
+  return prepared.recipes.size;
+}
 if(location.origin==='https://kinn-j.github.io'){
   const flags=new URLSearchParams(location.search);
   const pilot=flags.get('cataloguePilot')==='1';
-  if(pilot||flags.get('catalogueDiagnostic')==='1'){
+  if(flags.get('catalogueBundled')!=='1'&&(pilot||flags.get('catalogueDiagnostic')==='1')){
     const client=window.HatriCataloguePreview.create(undefined,window.HatriCataloguePreview.browserStore());
+    const started=performance.now();
     client.sync().then(result=>{
       window.HatriCatalogueDiagnostic=result;
       if(!pilot)return;
       try{
-        const records=client.getVerifiedRecipes();
-        if(!records||records.length!==MEALS.length)throw Error('catalogue count mismatch');
-        const map=new Map(records.map(r=>[r.name,r]));
-        if(map.size!==MEALS.length)throw Error('duplicate identity');
-        for(const m of MEALS){
-          const name=m[0],r=map.get(name),detail=HATRI_RECIPE_DETAILS[name],measured=detail||MEASURED_RECIPES[name];
-          const reviewed=typeof HATRI_REVIEWED_METHODS==='undefined'?null:HATRI_REVIEWED_METHODS[name];
-          const steps=reviewed?reviewed.map(pair=>pair[0]):(detail?.steps||STEPS[name])?.en||[];
-          if(!r||!HatriCataloguePreview.matchesDetails(r,measured,steps))throw Error('recipe detail mismatch');
-        }
-        hatriLiveRecipeDetails=map;
-        window.HatriCataloguePilot={status:'active',recipes:map.size,source:result.status};
-      }catch{hatriLiveRecipeDetails=null;window.HatriCataloguePilot={status:'bundled_fallback'};}
-    }).catch(()=>{hatriLiveRecipeDetails=null;});
+        const count=hatriActivateCatalogue(client.getVerifiedCatalogue());
+        window.HatriCataloguePilot={status:'active',recipes:count,source:result.status,scope:'catalogue_parity',syncMs:Math.round(performance.now()-started)};
+      }catch{hatriVerifiedCatalogue=null;hatriLiveRecipeDetails=null;window.HatriCataloguePilot={status:'bundled_fallback'};}
+    }).catch(()=>{hatriVerifiedCatalogue=null;hatriLiveRecipeDetails=null;});
   }
 }
 </script>

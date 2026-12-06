@@ -79,7 +79,8 @@
     }
     return {sync(){if(!pending)pending=sync().finally(()=>{pending=null});return pending;},
       // Consumers receive a detached copy; diagnostic data cannot mutate the cache.
-      getVerifiedRecipes(){return verified?JSON.parse(JSON.stringify(verified.recipes.map(item=>item.value))):null;}
+      getVerifiedRecipes(){return verified?JSON.parse(JSON.stringify(verified.recipes.map(item=>item.value))):null;},
+      getVerifiedCatalogue(){return verified?JSON.parse(JSON.stringify({recipes:verified.recipes.map(i=>i.value),ingredients:verified.ingredients.map(i=>i.value),pantryGroups:verified.manifest.pantryGroups})):null;}
     };
   }
   // A deliberately narrow first live consumer: methods and measured ingredients.
@@ -89,5 +90,17 @@
       canonical(record.measured??null)===canonical(measured??null) &&
       canonical(record.steps)===canonical(steps);
   }
-  root.HatriCataloguePreview={create,browserStore,matchesDetails};
+  function prepareCatalogue(remote,local){
+    if(!remote||!local||!Array.isArray(remote.recipes)||!Array.isArray(remote.ingredients)||
+       remote.recipes.length!==local.recipes.length||remote.ingredients.length!==local.ingredients.length||
+       canonical(remote.pantryGroups)!==canonical(local.pantryGroups))throw Error("catalogue shape mismatch");
+    function match(rows,baseline,key){
+      const map=new Map(rows.map(row=>[row[key],row]));
+      if(map.size!==rows.length)throw Error("duplicate catalogue identity");
+      for(const row of baseline)if(!map.has(row[key])||canonical(map.get(row[key]))!==canonical(row))throw Error("catalogue parity mismatch: "+row[key]);
+      return map;
+    }
+    return {recipes:match(remote.recipes,local.recipes,"name"),ingredients:match(remote.ingredients,local.ingredients,"id"),pantryGroups:remote.pantryGroups};
+  }
+  root.HatriCataloguePreview={create,browserStore,matchesDetails,prepareCatalogue};
 })(globalThis);
