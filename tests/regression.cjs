@@ -586,32 +586,7 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
     assert.equal(checker.status,0,(checker.stderr||'')+'\n'+(checker.stdout||''));
 
     // Capture the consolidated runtime catalogue, not the pre-merge source arrays.
-    const snapshot = await page.evaluate(() => {
-      const pack=HATRI_HINDI_CATALOG;
-      const recipes=MEALS.map(m=>{
-        const name=m[0], detail=HATRI_RECIPE_DETAILS[name], measured=detail||MEASURED_RECIPES[name];
-        const reviewed=typeof HATRI_REVIEWED_METHODS==='undefined'?null:HATRI_REVIEWED_METHODS[name];
-        const steps=reviewed?reviewed.map(pair=>pair[0]):(detail?.steps||STEPS[name])?.en||[];
-        const amounts=measured?.amounts?.en||[];
-        return {
-          name,nameHi:pack.titles[name]||null, diet:isVegetarianDish(m)?'vegetarian':'nonvegetarian',
-          categories:cats(m),regions:regionTags(m),legacyRow:Array.from(m),labels:recipeLabels(m),
-          pantry:m[5],required:recipeRequiredIds(m),hostel:HOSTEL[name]||[],
-          amounts,amountsHi:amounts.map(line=>pack.amounts[line]||null),
-          steps,stepsHi:reviewed?reviewed.map(pair=>pair[1]):steps.map(line=>pack.steps[line]||null),
-          measured,reviewed:reviewed||null,
-          image:bundledPhotoPath(pslug(name)),
-          ingredientRows:recipeIngredientRows(amounts,m[5]).map(line=>{
-            const ids=recipeIngredientIds(line,m[5]);
-            return {line,ids,componentRecipes:ids.filter(id=>id==='samosa'||id==='readymadesamosa').map(()=> 'Samosa')};
-          }),
-        };
-      });
-      const ingredients=Object.entries(NAME).map(([id,name])=>({
-        id,name,nameHi:pack.ingredients[name]||null,image:ingredientPhotoUrl(id)||null,
-      }));
-      return {recipes,ingredients,pantryGroups:CATS};
-    });
+    const snapshot = await page.evaluate(() => hatriRuntimeCatalogue());
     assert.deepEqual(snapshot.recipes.map(({name,categories,regions})=>({name,categories,regions})),audit.catalog);
     for(const ingredient of snapshot.ingredients)assert.match(ingredient.nameHi||'',/\p{Script=Devanagari}/u,ingredient.id+' needs offline Hindi');
     const panchamrit=snapshot.recipes.find(r=>r.name==='Panchamrit');
@@ -621,6 +596,17 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
     assert.deepEqual(chaat.ingredientRows.flatMap(r=>r.componentRecipes),['Samosa']);
     assert.ok(snapshot.recipes.some(r=>r.name==='Samosa'));
     assert.ok(!snapshot.ingredients.some(i=>['samosa','readymadesamosa'].includes(i.id)&&snapshot.pantryGroups.some(g=>g[1].some(item=>item[0]===i.id))));
+    const parity=await page.evaluate(()=>{
+      const baseline=hatriRuntimeCatalogue();
+      const remote=JSON.parse(JSON.stringify(baseline));remote.recipes.reverse();
+      const count=hatriActivateCatalogue(remote);
+      try{
+        const after=hatriRuntimeCatalogue();
+        return {count,matches:JSON.stringify(after)===JSON.stringify(baseline)};
+      }finally{hatriVerifiedCatalogue=null;hatriLiveRecipeDetails=null;}
+    });
+    assert.equal(parity.count,snapshot.recipes.length);
+    assert.equal(parity.matches,true,'active catalogue preserves full runtime export');
     const exportArgs=[path.join(root,'scripts/stage-d1-catalogue.py')];
     if(process.env.HATRI_CATALOGUE_EXPORT_DIR)exportArgs.push(path.resolve(process.env.HATRI_CATALOGUE_EXPORT_DIR));
     const staging=spawnSync(python,exportArgs,{input:JSON.stringify(snapshot),encoding:'utf8',maxBuffer:16*1024*1024});
