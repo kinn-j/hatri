@@ -58,3 +58,10 @@ test('migration package verification detects tampering and reports gaps without 
     assert.notEqual(run('verify-d1-catalogue.py',[dir]).status,0);
   } finally {fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('offline pantry dictionary covers the four audited labels',()=>{
+  const fs=require('node:fs');const path=require('node:path');const vm=require('node:vm');
+  const context={HATRI_HINDI_CATALOG:{ingredients:{}}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../recipe-pantry-hindi.js'),'utf8'),context);
+  for(const label of ['Sage','Collard greens (haak)','Fennel powder','Green chutney'])assert.match(context.HATRI_HINDI_CATALOG.ingredients[label],/\p{Script=Devanagari}/u);
+});
