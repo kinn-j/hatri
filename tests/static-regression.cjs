@@ -1053,3 +1053,12 @@ test('North Indian batch records are bilingual, unique and fully mapped',()=>{
   assert.match(src,/regionalFlatbreads,cafeRecipes,northIndia\)\.forEach/);
   assert.ok(sw.includes("'./north-india-recipes.js'")&&sw.includes("'./north-india-hindi.js'"));
 });
+
+test('offline resource misses return a Response error instead of undefined',async()=>{
+  const scope='https://example.test/hatri/',handlers={};
+  vm.runInNewContext(sw,{URL,Response,Headers,self:{registration:{scope},location:new URL(scope),addEventListener:(n,cb)=>handlers[n]=cb},caches:{open:async()=>({match:async()=>undefined}),match:async()=>undefined},fetch:async()=>{throw Error('offline')}});
+  for(const [relative,mode] of [['missing.txt','same-origin'],['icons/missing.png','same-origin'],['?catalogueDiagnostic=1&utm_source=test','navigate'],['catalogue-preview.js','same-origin']]){
+    let promise;handlers.fetch({request:{method:'GET',mode,url:new URL(relative,scope).href},respondWith:p=>promise=p});
+    const result=await promise;assert.ok(result instanceof Response);assert.equal(result.type,'error');
+  }
+});

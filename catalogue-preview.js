@@ -77,7 +77,17 @@
         return status("verified",verified);
       }catch{return verified?status("cached_preview",verified):{status:"bundled_fallback"};}
     }
-    return {sync(){if(!pending)pending=sync().finally(()=>{pending=null});return pending;}};
+    return {sync(){if(!pending)pending=sync().finally(()=>{pending=null});return pending;},
+      // Consumers receive a detached copy; diagnostic data cannot mutate the cache.
+      getVerifiedRecipes(){return verified?JSON.parse(JSON.stringify(verified.recipes.map(item=>item.value))):null;}
+    };
   }
-  root.HatriCataloguePreview={create,browserStore};
+  // A deliberately narrow first live consumer: methods and measured ingredients.
+  // Reject catalogue/version drift rather than mixing incompatible releases.
+  function matchesDetails(record,measured,steps){
+    return !!record && Array.isArray(record.steps) &&
+      canonical(record.measured??null)===canonical(measured??null) &&
+      canonical(record.steps)===canonical(steps);
+  }
+  root.HatriCataloguePreview={create,browserStore,matchesDetails};
 })(globalThis);
