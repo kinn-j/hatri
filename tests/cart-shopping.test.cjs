@@ -46,6 +46,10 @@ function setup() {
     save: () => {},
   });
   context.all = () => context.renderCart();
+  const displayStart=html.indexOf('function ingredientDisplayPhotoUrl(id){');
+  const displayEnd=html.indexOf('function ingredientTileHTML(id,label,on){',displayStart);
+  assert.ok(displayStart>=0&&displayEnd>displayStart);
+  vm.runInContext(html.slice(displayStart,displayEnd),context);
   vm.runInContext(html.slice(cartStart, cartEnd), context);
   vm.runInContext(html.slice(clickStart, clickEnd), context);
   function click(dataset, options = {}) {
@@ -270,4 +274,16 @@ test('selecting a fully supplied recipe or meal preserves another dish’s purch
   click({addm: 'combo'});
   assert.equal(context.cartQuantity('milk'), 3);
   assert.deepEqual(Array.from(context.cartMeals, group => group.name), ['Breakfast']);
+});
+
+test('cart renders static image copies and retains original URL when mapping is absent',()=>{
+  const {context,elements}=setup();
+  const original='https://example.test/tomato.webp';
+  context.ingredientPhotoUrl=()=>original;
+  context.HATRI_STATIC_ATLAS={[original]:'images/ingredient-atlas/tomato.webp'};
+  context.renderCart();assert.match(elements.cart.innerHTML,/images\/ingredient-atlas\/tomato\.webp/);
+  delete context.HATRI_STATIC_ATLAS;
+  context.renderCart();assert.ok(elements.cart.innerHTML.includes(original));
+  delete context.ingredientDisplayPhotoUrl;
+  context.renderCart();assert.ok(elements.cart.innerHTML.includes(original));
 });

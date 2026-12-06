@@ -1,11 +1,12 @@
 /* Hatri website shell. Increase cache version when shipping changes. */
-const CACHE = 'hatri-v129-offline-navigation';
+const CACHE = 'hatri-v131-offline-navigation';
 const MEAL_PREVIEW = './images/meal-previews.webp?v=acabad01e62a';
 const NORTH_INDIA_MEAL_PREVIEW = './images/meal-previews-north-india.webp?v=e34b7697a905';
 // Recipe photos retain their versioned URLs across app-shell releases.
 const PHOTO_CACHE = 'hatri-recipe-photos';
 const PHOTO_LIMIT = 240;
-const REMOTE_PHOTO_LIMIT = 60;
+const INGREDIENT_CACHE = 'hatri-ingredient-photos-v1';
+const REMOTE_PHOTO_LIMIT = 224;
 const scope = new URL(self.registration.scope);
 const shellURL = new URL('index.html', scope);
 const isShellNavigation = url => url.pathname === scope.pathname || url.pathname === shellURL.pathname;
@@ -104,14 +105,23 @@ self.addEventListener('fetch', event => {
   const url=new URL(req.url);
   // Keep already-viewed ingredient photos available when the device is offline.
   if(isRemoteIngredient(url)) {
-    event.respondWith(caches.open(CACHE).then(async cache => {
-      const saved=await cache.match(req);
+    event.respondWith((async () => {
+      // Independent persistent cache survives app-shell upgrades. Use the
+      // exact source URL so multiple ingredient aliases share one download.
+      let cache;
+      try {
+        cache=await caches.open(INGREDIENT_CACHE);
+        const saved=await cache.match(req);
+        if(saved && (saved.ok || saved.type==='opaque'))return saved;
+      } catch { /* Storage denial must not prevent online image delivery. */ }
       try {
         const res=await fetch(req);
-        if(res.ok || res.type==='opaque') await storePhoto(cache,req,res.clone(),REMOTE_PHOTO_LIMIT,isRemoteIngredient).catch(() => {});
+        if(cache && (res.ok || res.type==='opaque')){
+          await storePhoto(cache,req,res.clone(),REMOTE_PHOTO_LIMIT,isRemoteIngredient).catch(() => {});
+        }
         return res;
-      } catch(e) { if(saved)return saved; throw e; }
-    }));
+      }catch{return Response.error();}
+    })());
     return;
   }
   if(url.origin !== self.location.origin) return;
