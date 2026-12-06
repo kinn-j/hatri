@@ -5528,7 +5528,7 @@ function hatriRuntimeCatalogue(){
       }));
       return {recipes,ingredients,pantryGroups:CATS};
 }
-// Broader opt-in rollout with explicit bundled rollback.
+// Compatibility-gated default rollout with explicit bundled rollback.
 function hatriActivateCatalogue(remote){
   if(hatriVerifiedCatalogue)throw Error("catalogue already active");
   const prepared=HatriCataloguePreview.prepareCatalogue(remote,hatriRuntimeCatalogue());
@@ -5538,18 +5538,28 @@ function hatriActivateCatalogue(remote){
 }
 if(location.origin==='https://kinn-j.github.io'){
   const flags=new URLSearchParams(location.search);
-  const pilot=flags.get('cataloguePilot')==='1';
-  if(flags.get('catalogueBundled')!=='1'&&(pilot||flags.get('catalogueDiagnostic')==='1')){
-    const client=window.HatriCataloguePreview.create(undefined,window.HatriCataloguePreview.browserStore());
-    const started=performance.now();
-    client.sync().then(result=>{
-      window.HatriCatalogueDiagnostic=result;
-      if(!pilot)return;
+  if(flags.get('catalogueBundled')!=='1'){
+    const explicit=flags.get('cataloguePilot')==='1'||flags.get('catalogueDiagnostic')==='1';
+    const launch=()=>{
+      if(!window.HatriCataloguePreview)return;
       try{
-        const count=hatriActivateCatalogue(client.getVerifiedCatalogue());
-        window.HatriCataloguePilot={status:'active',recipes:count,source:result.status,scope:'catalogue_parity',syncMs:Math.round(performance.now()-started)};
-      }catch{hatriVerifiedCatalogue=null;hatriLiveRecipeDetails=null;window.HatriCataloguePilot={status:'bundled_fallback'};}
-    }).catch(()=>{hatriVerifiedCatalogue=null;hatriLiveRecipeDetails=null;});
+        const api=window.HatriCataloguePreview;
+        const client=api.create(undefined,api.browserStore());
+        api.rollout(client,hatriActivateCatalogue,{
+          force:explicit,
+          shouldCheck:()=>{try{return navigator.onLine!==false&&api.claimCheck(localStorage);}catch{return false;}},
+          now:()=>performance.now(),
+          onActive:result=>{window.HatriCataloguePilot=result;},
+          onDiagnostic:result=>{window.HatriCatalogueDiagnostic=result;}
+        }).then(result=>{window.HatriCataloguePilot=result;}).catch(()=>{
+          if(!hatriVerifiedCatalogue)window.HatriCataloguePilot={status:'bundled_fallback'};
+        });
+      }catch{window.HatriCataloguePilot={status:'bundled_fallback'};}
+    };
+    // Start after first render. No user action waits for the network.
+    if(explicit)launch();
+    else if(typeof requestIdleCallback==='function')requestIdleCallback(launch,{timeout:2000});
+    else setTimeout(launch,500);
   }
 }
 </script>
