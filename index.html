@@ -5490,6 +5490,13 @@ IMG=Object.assign({},bundledPhotos,uploadedPhotos);
 MFREADY=true;syncT();
 all();setLang(LANG);
 </script>
+<script src="./catalogue-preview.js"></script>
+<script>
+// Explicit diagnostic only; never block startup or replace bundled content.
+if(location.origin==='https://kinn-j.github.io'&&new URLSearchParams(location.search).get('catalogueDiagnostic')==='1'){
+  window.HatriCataloguePreview.create().sync().then(result=>{window.HatriCatalogueDiagnostic=result;});
+}
+</script>
 <style>
 /* Planner surfaces and accents share the current appearance palette. */
 @media(min-width:0px){

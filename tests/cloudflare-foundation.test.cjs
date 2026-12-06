@@ -83,3 +83,43 @@ test('versioned catalogue import preserves foreign keys, component links and rol
     assert.notEqual(run('normalize-d1-catalogue.py').status,0,'refuse overwrite');
   } finally {fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('catalogue preview defaults closed and uses bounded parameterized reads',async()=>{
+  const {createWorker}=await import('../cloudflare/worker.mjs');
+  const worker=createWorker(),snapshot='a'.repeat(64),calls=[];
+  const request=(path,options)=>new Request('https://example.test/catalogue/'+path,options);
+  assert.equal((await worker.fetch(request('manifest'),{})).status,503);
+  const env={CATALOGUE_PREVIEW_SNAPSHOT:snapshot,DB:{prepare(sql){return {bind(...args){calls.push({sql,args});return {first:async()=>({manifest:JSON.stringify({manifest:{snapshot,published:false,recipes:1,ingredients:1},pantryGroups:[]})}),all:async()=>({results:[{id:'salt',payload:'{"id":"salt"}'}]})};}};}}};
+  const manifest=await worker.fetch(request('manifest'),env);
+  assert.equal(manifest.status,200);assert.equal((await manifest.json()).snapshot,snapshot);
+  assert.equal((await worker.fetch(request('ingredients?snapshot='+snapshot),env)).status,200);
+  assert.match(calls.at(-1).sql,/LIMIT 51/);assert.deepEqual(calls.at(-1).args,[snapshot,'']);
+  const before=calls.length;
+  assert.equal((await worker.fetch(request('ingredients?snapshot='+'b'.repeat(64)),env)).status,409);
+  assert.equal((await worker.fetch(request('manifest',{method:'POST'}),env)).status,405);
+  assert.equal((await worker.fetch(request('manifest',{headers:{Origin:'https://evil.test'}}),env)).status,403);
+  assert.equal(calls.length,before);
+  assert.equal((await worker.fetch(request('manifest'),{CATALOGUE_PREVIEW_SNAPSHOT:snapshot})).status,503);
+});
+test('catalogue client validates snapshot and falls back without mutating live state',async()=>{
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
+  const context={crypto:crypto.webcrypto,TextEncoder,AbortSignal,fetch:async()=>{throw Error('offline')}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../catalogue-preview.js'),'utf8'),context);
+  const client=context.HatriCataloguePreview.create();
+  assert.equal((await client.sync()).status,'bundled_fallback');
+  const recipe={name:'Test'},ingredient={id:'salt'},groups=[];
+  const records=[['ingredient','salt',JSON.stringify(ingredient)],['metadata','pantryGroups','[]'],['recipe','Test',JSON.stringify(recipe)]];
+  const hash=x=>crypto.createHash('sha256').update(x).digest('hex');
+  const snapshot=hash(JSON.stringify(records));
+  let calls=0,bad=false;
+  const online=context.HatriCataloguePreview.create(async(url,options)=>{
+    calls++;assert.equal(options.credentials,'omit');
+    if(url.endsWith('/manifest'))return Response.json({format:1,preview:true,snapshot,recipes:1,ingredients:1,pantryGroups:groups});
+    const items=url.includes('/recipes?')?[{id:hash('Test'),value:bad?{name:'Wrong'}:recipe}]:[{id:'salt',value:ingredient}];
+    return Response.json({snapshot,items,next:null});
+  });
+  assert.equal((await online.sync()).status,'verified');assert.equal(calls,3);
+  assert.equal((await online.sync()).status,'verified');assert.equal(calls,4);
+  const broken=context.HatriCataloguePreview.create(async()=>Response.json({format:1,preview:true,snapshot,recipes:0,ingredients:1,pantryGroups:[]}));
+  assert.equal((await broken.sync()).status,'bundled_fallback');
+});
