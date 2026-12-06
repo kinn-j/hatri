@@ -1089,3 +1089,11 @@ test('external ingredient cache survives repeated visits and storage failures',a
   assert.equal((await request(url+'?missing=1')).type,'error');
   offline=false;denied=true;assert.equal(await (await request()).text(),'image');
 });
+
+test('static atlas display mapping preserves canonical catalogue URLs',()=>{
+  const context={ingredientPhotoUrl:()=> 'https://example.test/onion.webp',HATRI_STATIC_ATLAS:{'https://example.test/onion.webp':'images/ingredient-atlas/copy.webp'}};
+  const ctx=fn('function ingredientDisplayPhotoUrl(id){','function ingredientTileHTML(id,label,on){',context);
+  assert.equal(ctx.ingredientDisplayPhotoUrl('onion'),'images/ingredient-atlas/copy.webp');
+  assert.equal(ctx.ingredientPhotoUrl('onion'),'https://example.test/onion.webp');
+  delete ctx.HATRI_STATIC_ATLAS;assert.equal(ctx.ingredientDisplayPhotoUrl('onion'),'https://example.test/onion.webp');
+});
