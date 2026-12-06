@@ -5494,7 +5494,7 @@ all();setLang(LANG);
 <script>
 // Explicit diagnostic only; never block startup or replace bundled content.
 if(location.origin==='https://kinn-j.github.io'&&new URLSearchParams(location.search).get('catalogueDiagnostic')==='1'){
-  window.HatriCataloguePreview.create().sync().then(result=>{window.HatriCatalogueDiagnostic=result;});
+  window.HatriCataloguePreview.create(undefined,window.HatriCataloguePreview.browserStore()).sync().then(result=>{window.HatriCatalogueDiagnostic=result;});
 }
 </script>
 <style>

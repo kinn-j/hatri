@@ -123,3 +123,10 @@ test('catalogue client validates snapshot and falls back without mutating live s
   const broken=context.HatriCataloguePreview.create(async()=>Response.json({format:1,preview:true,snapshot,recipes:0,ingredients:1,pantryGroups:[]}));
   assert.equal((await broken.sync()).status,'bundled_fallback');
 });
+
+test('persistent catalogue fallback rejects corrupt cache and tolerates storage denial',async()=>{
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
+  const context={crypto:crypto.webcrypto,TextEncoder,AbortSignal,fetch:async()=>{throw Error('offline')}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../catalogue-preview.js'),'utf8'),context);
+  for(const store of [{read:async()=>{throw Error('denied')}},{read:async()=>({manifest:{snapshot:'bad'}})}])assert.equal((await context.HatriCataloguePreview.create(undefined,store).sync()).status,'bundled_fallback');
+});

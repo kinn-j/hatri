@@ -96,7 +96,7 @@ async function catalogueResponse(request,env,url,headers) {
       if(!row)return reply({error:"catalogue_unavailable"},503);
       const stored=JSON.parse(row.manifest),m=stored.manifest;
       if(m.snapshot!==snap||m.published!==false||!Number.isSafeInteger(m.recipes)||m.recipes<1||m.recipes>20000||!Number.isSafeInteger(m.ingredients)||m.ingredients<1||m.ingredients>10000)return reply({error:"catalogue_unavailable"},503);
-      return reply({format:1,snapshot:snap,recipes:m.recipes,ingredients:m.ingredients,pantryGroups:stored.pantryGroups,preview:true},200,"public, max-age=60");
+      return reply({format:1,snapshot:snap,recipes:m.recipes,ingredients:m.ingredients,pantryGroups:stored.pantryGroups,pantryCanonical:JSON.stringify(stored.pantryGroups),preview:true},200,"public, max-age=60");
     }
     if(keys.some(k=>k!=="snapshot"&&k!=="after")||url.searchParams.getAll("snapshot").length!==1||url.searchParams.getAll("after").length>1)return reply({error:"invalid_query"},400);
     if(url.searchParams.get("snapshot")!==snap)return reply({error:"snapshot_changed"},409);
@@ -107,7 +107,7 @@ async function catalogueResponse(request,env,url,headers) {
     const result=await env.DB.prepare(sql).bind(snap,after).all();
     if(!Array.isArray(result.results)||result.results.length>PAGE_SIZE+1)throw Error("invalid rows");
     const rows=result.results.slice(0,PAGE_SIZE);
-    const items=rows.map(row=>({id:row.id,value:JSON.parse(row.payload)}));
+    const items=rows.map(row=>({id:row.id,value:JSON.parse(row.payload),canonical:row.payload}));
     return reply({snapshot:snap,items,next:result.results.length>PAGE_SIZE?rows.at(-1).id:null},200,"public, max-age=300");
   }catch{return reply({error:"catalogue_unavailable"},503);}
 }

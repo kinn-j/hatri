@@ -1,12 +1,42 @@
-/* Opt-in shadow sync only. Never replace runtime recipes or user state. */
+/* Opt-in shadow sync only. The existing bundled catalogue remains authoritative. */
 (function(root){
   "use strict";
   const BASE="https://hatri-api.kinjangid09.workers.dev/catalogue/";
+  const CACHE="hatri-catalogue-preview-v1";
+  const KEY=BASE+"verified-local-snapshot";
   const hex=/^[a-f0-9]{64}$/;
   const canonical=v=>v===null||typeof v!=="object"?JSON.stringify(v):Array.isArray(v)?"["+v.map(canonical).join(",")+"]":"{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";
   async function digest(text){return Array.from(new Uint8Array(await root.crypto.subtle.digest("SHA-256",new TextEncoder().encode(text))),x=>x.toString(16).padStart(2,"0")).join("");}
-  function create(fetcher=root.fetch.bind(root)){
-    let verified=null,pending=null;
+  // Python sorts Unicode code points, not UTF-16 code units.
+  function compare(a,b){const x=Array.from(a,c=>c.codePointAt(0)),y=Array.from(b,c=>c.codePointAt(0));for(let i=0;i<Math.min(x.length,y.length);i++)if(x[i]!==y[i])return x[i]-y[i];return x.length-y.length;}
+  function manifest(m){
+    if(m?.format!==1||m.preview!==true||typeof m.snapshot!=="string"||!hex.test(m.snapshot)||!Number.isSafeInteger(m.recipes)||m.recipes<1||m.recipes>20000||!Number.isSafeInteger(m.ingredients)||m.ingredients<1||m.ingredients>10000||!Array.isArray(m.pantryGroups))throw Error("invalid manifest");
+    return m;
+  }
+  function exact(value,raw){if(raw===undefined)return canonical(value);if(typeof raw!=="string"||canonical(JSON.parse(raw))!==canonical(value))throw Error("inconsistent payload");return raw;}
+  async function validate(m,recipes,ingredients){
+    manifest(m);
+    if(!Array.isArray(recipes)||!Array.isArray(ingredients)||recipes.length!==m.recipes||ingredients.length!==m.ingredients)throw Error("invalid count");
+    const records=[];
+    for(const [kind,items] of [["recipe",recipes],["ingredient",ingredients]]){
+      const ids=new Set();
+      for(const item of items){
+        const value=item.value,identity=kind==="recipe"?value?.name:value?.id;
+        if(typeof identity!=="string"||!identity||ids.has(identity)||item.id!==(kind==="recipe"?await digest(identity):identity))throw Error("invalid identity");
+        ids.add(identity);records.push([kind,identity,exact(value,item.canonical)]);
+      }
+    }
+    records.push(["metadata","pantryGroups",exact(m.pantryGroups,m.pantryCanonical)]);
+    records.sort((a,b)=>compare(a[0],b[0])||compare(a[1],b[1]));
+    if(await digest(JSON.stringify(records))!==m.snapshot)throw Error("snapshot integrity mismatch");
+    return {manifest:m,recipes,ingredients};
+  }
+  function browserStore(){
+    return {async read(){const cache=await root.caches.open(CACHE);const response=await cache.match(KEY);return response?response.json():null;},
+      async write(value){const cache=await root.caches.open(CACHE);await cache.put(KEY,new Response(JSON.stringify(value),{headers:{"Content-Type":"application/json"}}));}};
+  }
+  function create(fetcher=root.fetch.bind(root),store=null){
+    let verified=null,pending=null,loaded=false;
     async function get(path){
       const response=await fetcher(BASE+path,{credentials:"omit",redirect:"error",signal:AbortSignal.timeout(5000)});
       if(!response.ok)throw Error("catalogue unavailable");
@@ -15,38 +45,39 @@
       return JSON.parse(text);
     }
     async function readPages(kind,m){
-      const values=[],seen=new Set(),identities=new Set();let after="";
+      const items=[];let after="";
       const count=m[kind],limit=Math.ceil(count/50)+1;
       for(let page=0;page<limit;page++){
         const data=await get(kind+"?snapshot="+m.snapshot+"&after="+encodeURIComponent(after));
         if(data.snapshot!==m.snapshot||!Array.isArray(data.items)||data.items.length>50)throw Error("invalid page");
         for(const item of data.items){
-          const value=item.value,identity=kind==="recipes"?value?.name:value?.id;
-          if(typeof item.id!=="string"||item.id<=after||seen.has(item.id)||typeof identity!=="string"||!identity||identities.has(identity))throw Error("invalid identity");
-          if(kind==="recipes"&&item.id!==await digest(identity)||kind==="ingredients"&&item.id!==identity)throw Error("invalid key");
-          seen.add(item.id);identities.add(identity);values.push(value);after=item.id;
-          if(values.length>count)throw Error("too many rows");
+          if(typeof item.id!=="string"||compare(item.id,after)<=0)throw Error("invalid cursor");
+          items.push(item);after=item.id;
+          if(items.length>count)throw Error("too many rows");
         }
-        if(data.next===null){if(values.length!==count)throw Error("incomplete catalogue");return values;}
+        if(data.next===null){if(items.length!==count)throw Error("incomplete catalogue");return items;}
         if(!data.items.length||data.next!==after)throw Error("invalid cursor");
       }
       throw Error("page budget exceeded");
     }
+    const status=(name,v)=>({status:name,snapshot:v.manifest.snapshot,recipes:v.recipes.length,ingredients:v.ingredients.length});
     async function sync(){
+      if(!loaded){loaded=true;if(store){try{const old=await store.read();if(old)verified=await validate(old.manifest,old.recipes,old.ingredients);}catch{verified=null;}}}
       try{
-        const m=await get("manifest");
-        if(m.format!==1||m.preview!==true||!hex.test(m.snapshot)||!Number.isSafeInteger(m.recipes)||m.recipes<1||m.recipes>20000||!Number.isSafeInteger(m.ingredients)||m.ingredients<1||m.ingredients>10000||!Array.isArray(m.pantryGroups))throw Error("invalid manifest");
-        if(verified?.snapshot===m.snapshot)return {status:"verified",snapshot:m.snapshot,recipes:m.recipes,ingredients:m.ingredients};
+        const m=manifest(await get("manifest"));
+        if(verified?.manifest.snapshot===m.snapshot){
+          if(verified.recipes.length!==m.recipes||verified.ingredients.length!==m.ingredients)throw Error("changed counts");
+          return status("verified",verified);
+        }
         const [recipes,ingredients]=await Promise.all([readPages("recipes",m),readPages("ingredients",m)]);
-        // Match the Python staging digest exactly, including pantry metadata.
-        const records=[...recipes.map(r=>["recipe",r.name,canonical(r)]),...ingredients.map(i=>["ingredient",i.id,canonical(i)]),["metadata","pantryGroups",canonical(m.pantryGroups)]];
-        records.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:a[1]<b[1]?-1:a[1]>b[1]?1:0);
-        if(await digest(canonical(records))!==m.snapshot)throw Error("snapshot integrity mismatch");
-        verified={snapshot:m.snapshot};
-        return {status:"verified",snapshot:m.snapshot,recipes:recipes.length,ingredients:ingredients.length};
-      }catch{return {status:"bundled_fallback"};}
+        const next=await validate(m,recipes,ingredients);
+        // One cache entry replaces only a completely verified snapshot.
+        verified=next;
+        if(store)try{await store.write(next);}catch{/* storage denial does not block the app */}
+        return status("verified",verified);
+      }catch{return verified?status("cached_preview",verified):{status:"bundled_fallback"};}
     }
     return {sync(){if(!pending)pending=sync().finally(()=>{pending=null});return pending;}};
   }
-  root.HatriCataloguePreview={create};
+  root.HatriCataloguePreview={create,browserStore};
 })(globalThis);
