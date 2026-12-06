@@ -85,7 +85,7 @@ test('browser probe CORS permits only the Hatri origin and authorization GET',as
     assert.equal((await worker.fetch(request(),{})).status,401);
     assert.equal(events.at(-1),'key_response_parse');
     globalThis.fetch=async url=>{
-      assert.equal(url,'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com');
+      assert.equal(url,'https://www.googleapis.com/service_accounts/v1/metadata/jwk/securetoken@system.gserviceaccount.com');
       return Response.json({keys:[{...jwk,kid:'test-key',alg:'RS256',use:'sig'}]});
     };
     assert.equal((await worker.fetch(request(),{})).status,200);
@@ -93,4 +93,48 @@ test('browser probe CORS permits only the Hatri origin and authorization GET',as
     assert.equal((await bad.fetch(request(),{})).status,401);
     assert.equal(events.at(-1),'key_import');
   } finally { globalThis.fetch=original; }
+});
+
+test('Google key retrieval works on older Workers and falls back without following redirects',async()=>{
+  const {createGoogleKeyLookup,createWorker}=await import('../cloudflare/worker.mjs');
+  let time=1000, calls=[];
+  const key={...jwk,kid:'test-key',alg:'RS256',use:'sig'};
+  const lookup=createGoogleKeyLookup(async(url,options)=>{
+    calls.push(url);
+    assert.equal(options.redirect,'manual');
+    assert.ok(options.signal);
+    assert.equal(options.headers,undefined);
+    if(calls.length===1)return new Response(null,{status:302,headers:{Location:'https://untrusted.example/'}});
+    return Response.json({keys:[key]},{headers:{'Cache-Control':'public, max-age=60','Age':'10'}});
+  },()=>time);
+  const worker=createWorker(lookup);
+  const request=()=>new Request('https://example.test/auth/check',{headers:{Authorization:'Bearer '+token()}});
+  assert.equal((await worker.fetch(request(),{})).status,200);
+  assert.equal(calls.length,2);
+  assert.equal(calls[0],'https://www.googleapis.com/service_accounts/v1/metadata/jwk/securetoken@system.gserviceaccount.com');
+  assert.equal(calls[1],'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com');
+  assert.equal((await worker.fetch(request(),{})).status,200);
+  assert.equal(calls.length,2);
+  assert.equal(await lookup('unknown'),undefined);
+  time+=50000;
+  assert.equal((await worker.fetch(request(),{})).status,200);
+  assert.equal(calls.length,3);
+});
+test('expired keys fail closed during outage and recover on next request',async()=>{
+  const {createGoogleKeyLookup,createWorker}=await import('../cloudflare/worker.mjs');
+  let time=0, outage=false, calls=0;
+  const lookup=createGoogleKeyLookup(async()=>{
+    calls++;
+    if(outage)throw Error('network failure');
+    return Response.json({keys:[{...jwk,kid:'test-key'}]},{headers:{'Cache-Control':'max-age=1'}});
+  },()=>time);
+  const worker=createWorker(lookup);
+  const request=()=>new Request('https://example.test/auth/check',{headers:{Authorization:'Bearer '+token()}});
+  assert.equal((await worker.fetch(request(),{})).status,200);
+  time=1000;outage=true;
+  assert.equal((await worker.fetch(request(),{})).status,401);
+  assert.equal(calls,3);
+  outage=false;
+  assert.equal((await worker.fetch(request(),{})).status,200);
+  assert.equal(calls,4);
 });
