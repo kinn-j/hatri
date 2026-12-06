@@ -33,3 +33,28 @@ test('D1 staging exporter preserves exact text and rejects duplicate or incomple
   assert.notEqual(run({...input,recipes:[recipe,recipe]}).status,0);
   assert.notEqual(run({...input,recipes:[{...recipe,steps:[]}]}).status,0);
 });
+
+test('migration package verification detects tampering and reports gaps without activating',()=>{
+  const {spawnSync}=require('node:child_process');
+  const path=require('node:path');
+  const fs=require('node:fs');
+  const os=require('node:os');
+  const python=process.platform==='win32'?'python':'python3';
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-package-'));
+  const run=(name,args=[],input)=>spawnSync(python,[path.join(__dirname,'../scripts',name),...args],{input,encoding:'utf8'});
+  try {
+    const recipe={name:"Cook's dish",nameHi:"व्यंजन",diet:'vegetarian',categories:['Main'],regions:['North Indian'],amounts:['1 cup'],steps:['Cook.'],image:'images/nonexistent-fixture.webp',pantry:['missing?'],required:['salt'],ingredientRows:[{line:'1 cup',ids:[]}]};
+    const data={recipes:[recipe],ingredients:[{id:'salt',name:'Salt'}],pantryGroups:[['Basics',[['salt','Salt']]]]};
+    const exported=run('stage-d1-catalogue.py',[dir],JSON.stringify(data));
+    assert.ifError(exported.error);assert.equal(exported.status,0,exported.stderr);
+    const verified=run('verify-d1-catalogue.py',[dir]);
+    assert.ifError(verified.error);assert.equal(verified.status,0,verified.stderr);
+    const report=JSON.parse(fs.readFileSync(path.join(dir,'validation-report.json'),'utf8'));
+    assert.equal(report.packageIntegrity,true);assert.equal(report.sqliteRollback,true);
+    assert.equal(report.activationReady,false);assert.equal(report.stagingRows,4);
+    assert.ok(report.findingCounts.recipe_hindi);assert.ok(report.findingCounts.unresolved_ingredient);
+    assert.ok(report.findingCounts.missing_image);
+    fs.appendFileSync(path.join(dir,'catalogue-stage.sql'),'-- tampered');
+    assert.notEqual(run('verify-d1-catalogue.py',[dir]).status,0);
+  } finally {fs.rmSync(dir,{recursive:true,force:true});}
+});

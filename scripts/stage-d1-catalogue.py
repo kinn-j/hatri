@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 DDL = """CREATE TABLE IF NOT EXISTS catalogue_stage (
- snapshot TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('recipe','ingredient','manifest')),
+ snapshot TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('recipe','ingredient','manifest','metadata')),
  legacy_id TEXT NOT NULL, payload TEXT NOT NULL,
  PRIMARY KEY(snapshot,kind,legacy_id)
 );"""
@@ -38,6 +38,7 @@ def build(data):
                 if entry["diet"] not in ("vegetarian", "nonvegetarian"):
                     raise ValueError("invalid diet")
             records.append((kind, identity, canonical(entry)))
+    records.append(('metadata', 'pantryGroups', canonical(data.get('pantryGroups', []))))
     records.sort()
     digest = hashlib.sha256(canonical(records).encode("utf-8")).hexdigest()
     manifest = {"format": 1, "snapshot": digest, "recipes": len(recipes), "ingredients": len(ingredients), "published": False}
