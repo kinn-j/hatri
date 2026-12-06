@@ -26,6 +26,8 @@ def verify(directory, root=ROOT):
     ids = {i["id"] for i in ingredients}
     names = {r["name"] for r in recipes}
     findings = []
+    external_assets = {}
+    component_links = []
     def issue(kind, identity, detail):
         findings.append({"kind": kind, "identity": identity, "detail": detail})
     def hindi(value):
@@ -35,6 +37,7 @@ def verify(directory, root=ROOT):
             issue("missing_image", identity, value)
         elif value.startswith("https://"):
             issue("external_image", identity, value)
+            external_assets.setdefault(value, []).append(identity)
         else:
             relative = value.removeprefix("./").split("?", 1)[0]
             target = (root / relative).resolve()
@@ -69,7 +72,10 @@ def verify(directory, root=ROOT):
                 if identity not in ids:
                     issue("unresolved_ingredient", name, {"field": "ingredientRows", "id": identity})
                 if identity in ("samosa", "readymadesamosa"):
-                    issue("component_review", name, {"target": "Samosa", "exists": "Samosa" in names})
+                    if row.get("componentRecipes") == ["Samosa"] and "Samosa" in names and name != "Samosa":
+                        component_links.append({"recipe": name, "row": index, "target": "Samosa"})
+                    else:
+                        issue("component_review", name, {"target": "Samosa", "exists": "Samosa" in names})
     for group in data.get("pantryGroups", []):
         for item in group[1]:
             if item[0] not in ids:
@@ -90,7 +96,12 @@ def verify(directory, root=ROOT):
     counts = {}
     for finding in findings:
         counts[finding["kind"]] = counts.get(finding["kind"], 0) + 1
-    report = {"snapshot": manifest["snapshot"], "commit": os.environ.get("HATRI_EXPORT_COMMIT"),
+    image_plan = [{"source": url, "identities": sorted(set(identities)),
+                   "proposedKey": "ingredients/" + hashlib.sha256(url.encode("utf-8")).hexdigest() + ".webp"}
+                  for url, identities in sorted(external_assets.items())]
+    report = {"distinctExternalImages": len(image_plan), "externalImagePlan": image_plan,
+              "componentLinks": component_links,
+              "snapshot": manifest["snapshot"], "commit": os.environ.get("HATRI_EXPORT_COMMIT"),
               "recipes": len(recipes), "ingredients": len(ingredients), "stagingRows": count,
               "packageIntegrity": True, "sqliteRollback": True, "activationReady": False,
               "contentReviewRequired": bool(findings), "findingCounts": counts, "findings": findings,
@@ -102,4 +113,4 @@ def verify(directory, root=ROOT):
 
 if __name__ == "__main__":
     report = verify(Path(sys.argv[1]))
-    print(json.dumps({k: v for k, v in report.items() if k != "findings"}, ensure_ascii=False))
+    print(json.dumps({k: v for k, v in report.items() if k not in ("findings", "externalImagePlan", "componentLinks")}, ensure_ascii=False))
