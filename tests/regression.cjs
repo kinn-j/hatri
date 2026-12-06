@@ -601,7 +601,10 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
           steps,stepsHi:reviewed?reviewed.map(pair=>pair[1]):steps.map(line=>pack.steps[line]||null),
           measured,reviewed:reviewed||null,
           image:bundledPhotoPath(pslug(name)),
-          ingredientRows:recipeIngredientRows(amounts,m[5]).map(line=>({line,ids:recipeIngredientIds(line,m[5])})),
+          ingredientRows:recipeIngredientRows(amounts,m[5]).map(line=>{
+            const ids=recipeIngredientIds(line,m[5]);
+            return {line,ids,componentRecipes:ids.filter(id=>id==='samosa'||id==='readymadesamosa').map(()=> 'Samosa')};
+          }),
         };
       });
       const ingredients=Object.entries(NAME).map(([id,name])=>({
@@ -610,6 +613,14 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
       return {recipes,ingredients,pantryGroups:CATS};
     });
     assert.deepEqual(snapshot.recipes.map(({name,categories,regions})=>({name,categories,regions})),audit.catalog);
+    for(const ingredient of snapshot.ingredients)assert.match(ingredient.nameHi||'',/\p{Script=Devanagari}/u,ingredient.id+' needs offline Hindi');
+    const panchamrit=snapshot.recipes.find(r=>r.name==='Panchamrit');
+    assert.ok(panchamrit.pantry.includes('tulsi?'));
+    assert.ok(!panchamrit.pantry.includes('tulsileaves?'));
+    const chaat=snapshot.recipes.find(r=>r.name==='Amritsari Chole Samosa Chaat');
+    assert.deepEqual(chaat.ingredientRows.flatMap(r=>r.componentRecipes),['Samosa']);
+    assert.ok(snapshot.recipes.some(r=>r.name==='Samosa'));
+    assert.ok(!snapshot.ingredients.some(i=>['samosa','readymadesamosa'].includes(i.id)&&snapshot.pantryGroups.some(g=>g[1].some(item=>item[0]===i.id))));
     const exportArgs=[path.join(root,'scripts/stage-d1-catalogue.py')];
     if(process.env.HATRI_CATALOGUE_EXPORT_DIR)exportArgs.push(path.resolve(process.env.HATRI_CATALOGUE_EXPORT_DIR));
     const staging=spawnSync(python,exportArgs,{input:JSON.stringify(snapshot),encoding:'utf8',maxBuffer:16*1024*1024});
