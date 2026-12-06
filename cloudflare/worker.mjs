@@ -112,6 +112,100 @@ async function catalogueResponse(request,env,url,headers) {
   }catch{return reply({error:"catalogue_unavailable"},503);}
 }
 
+// Private migration pilot, disabled by default. Never accept an owner ID
+// from the client. Existing Firebase storage remains authoritative.
+const PRIVATE_PATH="/private/preferences";
+const PRIVATE_MAX=262144;
+function preferenceMap(v){return v!==null&&typeof v==="object"&&!Array.isArray(v);}
+function validPreferencePayload(v){
+  if(!preferenceMap(v)||Object.keys(v).sort().join(",")!=="choices,core,filters,ratings")return false;
+  if(!Object.values(v).every(preferenceMap))return false;
+  const allowed=new Set(["have","cart","cartMeals","tableSelections","savedRecipes","cuis","hostel","nonveg","app"]);
+  if(Object.keys(v.core).some(k=>!allowed.has(k)))return false;
+  for(const k of ["have","cart","savedRecipes","cuis","app"])if(!preferenceMap(v.core[k]))return false;
+  for(const k of ["cartMeals","tableSelections"])if(!Array.isArray(v.core[k]))return false;
+  if(typeof v.core.hostel!=="boolean"||typeof v.core.nonveg!=="boolean")return false;
+  // Bound complexity and reject prototype-mutating keys at every depth.
+  let nodes=0;
+  function walk(x,depth){
+    if(++nodes>30000||depth>16)return false;
+    if(x===null||typeof x==="boolean")return true;
+    if(typeof x==="number")return Number.isFinite(x);
+    if(typeof x==="string")return x.length<=4096;
+    if(Array.isArray(x))return x.length<=5000&&x.every(y=>walk(y,depth+1));
+    if(!preferenceMap(x))return false;
+    return Object.entries(x).every(([k,y])=>k.length>0&&k.length<=1024&&!["__proto__","constructor","prototype"].includes(k)&&walk(y,depth+1));
+  }
+  return walk(v,0);
+}
+async function boundedJson(request){
+  if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get("Content-Type")||""))throw Error("content_type");
+  const length=request.headers.get("Content-Length");
+  if(length!==null&&(!/^\d+$/.test(length)||Number(length)>PRIVATE_MAX))throw Error("too_large");
+  if(!request.body)throw Error("invalid_body");
+  const reader=request.body.getReader(),chunks=[];let size=0;
+  try{
+    for(;;){
+      const {done,value}=await reader.read();if(done)break;
+      size+=value.byteLength;
+      if(size>PRIVATE_MAX){await reader.cancel().catch(()=>{});throw Error("too_large");}
+      chunks.push(value);
+    }
+  }finally{reader.releaseLock();}
+  const bytes=new Uint8Array(size);let offset=0;
+  for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+  return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+}
+async function privatePreferences(request,env,url,headers,lookup){
+  const origin=request.headers.get("Origin");
+  headers["Vary"]="Origin";
+  if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;
+  const reply=(body,status)=>new Response(JSON.stringify(body),{status,headers});
+  if(origin&&origin!=="https://kinn-j.github.io")return reply({error:"forbidden"},403);
+  if(env?.PRIVATE_PREFERENCES_PILOT!=="1")return reply({error:"private_pilot_disabled"},503);
+  if(url.search)return reply({error:"invalid_query"},400);
+  if(request.method==="OPTIONS"){
+    const method=request.headers.get("Access-Control-Request-Method");
+    const requested=(request.headers.get("Access-Control-Request-Headers")||"").toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
+    if(origin!=="https://kinn-j.github.io"||!["GET","PUT"].includes(method)||!requested.includes("authorization")||requested.some(h=>!["authorization","content-type"].includes(h)))return reply({error:"forbidden"},403);
+    return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":"GET, PUT","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"300"}});
+  }
+  if(!["GET","PUT"].includes(request.method))return reply({error:"method_not_allowed"},405);
+  const token=/^Bearer ([A-Za-z0-9_.-]+)$/i.exec(request.headers.get("Authorization")||"")?.[1];
+  if(!token)return reply({error:"unauthorized"},401);
+  let identity;
+  try{identity=await verifyFirebaseToken(token,lookup);}catch{return reply({error:"unauthorized"},401);}
+  if(identity.provider==="anonymous")return reply({error:"registered_account_required"},403);
+  // Limit rollout to an explicitly configured test account, not all users.
+  if(typeof env.PRIVATE_PREFERENCES_TEST_UID!=="string"||identity.uid!==env.PRIVATE_PREFERENCES_TEST_UID)return reply({error:"private_pilot_forbidden"},403);
+  const uid=identity.uid;
+  try{
+    if(request.method==="GET"){
+      const row=await env.DB.prepare("SELECT revision,payload FROM hatri_private_preferences WHERE uid=?").bind(uid).first();
+      if(!row)return reply({revision:0,preferences:null},200);
+      const preferences=JSON.parse(row.payload);
+      if(!Number.isSafeInteger(row.revision)||row.revision<1||!validPreferencePayload(preferences))return reply({error:"private_unavailable"},503);
+      return reply({revision:row.revision,preferences},200);
+    }
+    let body;
+    try{body=await boundedJson(request);}catch(e){return reply({error:e.message==="too_large"?"payload_too_large":"invalid_body"},e.message==="too_large"?413:400);}
+    if(!preferenceMap(body)||Object.keys(body).sort().join(",")!=="expectedRevision,preferences"||!Number.isSafeInteger(body.expectedRevision)||body.expectedRevision<0||body.expectedRevision>=Number.MAX_SAFE_INTEGER||!validPreferencePayload(body.preferences))return reply({error:"invalid_preferences"},400);
+    const revision=body.expectedRevision,payload=JSON.stringify(body.preferences);
+    if(new TextEncoder().encode(payload).byteLength>PRIVATE_MAX)return reply({error:"payload_too_large"},413);
+    // Atomic compare-and-swap. No overwrite of another device's newer state.
+    // Exact retries are safe: stale revision returns 409, caller reads again.
+    const sql=revision===0?
+      "INSERT INTO hatri_private_preferences(uid,revision,payload,updated_at) VALUES(?,1,?,?) ON CONFLICT(uid) DO NOTHING":
+      "UPDATE hatri_private_preferences SET payload=?,revision=revision+1,updated_at=? WHERE uid=? AND revision=? AND payload<>?";
+    const args=revision===0?[uid,payload,Date.now()]:[payload,Date.now(),uid,revision,payload];
+    const result=await env.DB.prepare(sql).bind(...args).run();
+    if(result.meta?.changes===1)return reply({revision:revision+1},200);
+    const row=await env.DB.prepare("SELECT revision,payload FROM hatri_private_preferences WHERE uid=?").bind(uid).first();
+    if(row?.revision===revision&&row.payload===payload)return reply({revision},200);
+    return reply({error:"revision_conflict"},409);
+  }catch{return reply({error:"private_unavailable"},503);}
+}
+
 export function createWorker(lookup=googleKey, report=reason=>console.warn("hatri_auth_rejected",reason)) {
   return {
     async fetch(request, env) {
@@ -121,6 +215,7 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
       // CORS is not authentication; non-browser clients still require a token.
       const origin=request.headers.get("Origin");
       if(["/catalogue/manifest","/catalogue/recipes","/catalogue/ingredients"].includes(url.pathname))return catalogueResponse(request,env,url,headers);
+      if(url.pathname===PRIVATE_PATH)return privatePreferences(request,env,url,headers,lookup);
       const probe=url.pathname==="/auth/check";
       if (probe) {
         headers["Vary"]="Origin";

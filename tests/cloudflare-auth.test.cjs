@@ -138,3 +138,53 @@ test('expired keys fail closed during outage and recover on next request',async(
   assert.equal((await worker.fetch(request(),{})).status,200);
   assert.equal(calls,4);
 });
+
+test('private preferences pilot is disabled by default and rejects foreign accounts without D1 access',async()=>{
+  const {createWorker}=await import('../cloudflare/worker.mjs');
+  const worker=createWorker(lookup),base='https://example.test/private/preferences';
+  const req=(value,method='GET',body,origin)=>new Request(base,{method,headers:{...(value?{Authorization:'Bearer '+value}:{}),...(body?{'Content-Type':'application/json'}:{}),...(origin?{Origin:origin}:{})},...(body?{body:JSON.stringify(body)}:{})});
+  const env={PRIVATE_PREFERENCES_PILOT:'1',PRIVATE_PREFERENCES_TEST_UID:'cook-123',get DB(){throw Error('unexpected DB access')}};
+  assert.equal((await worker.fetch(req(token()),{})).status,503);
+  assert.equal((await worker.fetch(req(null),env)).status,401);
+  assert.equal((await worker.fetch(req(token({sub:'other'})),env)).status,403);
+  assert.equal((await worker.fetch(req(token({firebase:{sign_in_provider:'anonymous'}})),env)).status,403);
+  assert.equal((await worker.fetch(req(token(),'GET',undefined,'https://evil.test'),env)).status,403);
+  assert.equal((await worker.fetch(req(token(),'DELETE'),env)).status,405);
+  assert.equal((await worker.fetch(req(token(),'PUT',{uid:'other'}),env)).status,400);
+});
+test('private preferences use authenticated UID and revision CAS, with bounded JSON',async()=>{
+  const {createWorker}=await import('../cloudflare/worker.mjs');
+  const worker=createWorker(lookup),rows=new Map(),calls=[];
+  const env={PRIVATE_PREFERENCES_PILOT:'1',PRIVATE_PREFERENCES_TEST_UID:'cook-123',DB:{prepare(sql){return {bind(...args){calls.push({sql,args});return {
+    first:async()=>rows.get(args[0])||null,
+    run:async()=>{
+      if(sql.startsWith('INSERT')){const [uid,payload]=args;if(rows.has(uid))return {meta:{changes:0}};rows.set(uid,{revision:1,payload});return {meta:{changes:1}};}
+      const [payload,,uid,revision]=args;const row=rows.get(uid);
+      if(!row||row.revision!==revision||row.payload===payload)return {meta:{changes:0}};
+      rows.set(uid,{revision:revision+1,payload});return {meta:{changes:1}};
+    }
+  };}};}}};
+  const prefs={core:{have:{salt:1},cart:{},cartMeals:[],tableSelections:[],savedRecipes:{},cuis:{},hostel:false,nonveg:false,app:{}},filters:{},choices:{},ratings:{}};
+  const req=(method,body)=>new Request('https://example.test/private/preferences',{method,headers:{Authorization:'Bearer '+token(),'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
+  rows.set('other',{revision:7,payload:JSON.stringify(prefs)});
+  const empty=await worker.fetch(req('GET'),env);assert.deepEqual(await empty.json(),{revision:0,preferences:null});
+  const create=await worker.fetch(req('PUT',{expectedRevision:0,preferences:prefs}),env);assert.equal(create.status,200);assert.deepEqual(await create.json(),{revision:1});
+  const read=await worker.fetch(req('GET'),env);assert.equal(read.headers.get('cache-control'),'no-store');assert.deepEqual(await read.json(),{revision:1,preferences:prefs});
+  const changed=JSON.parse(JSON.stringify(prefs));changed.core.have.oil=1;
+  assert.equal((await worker.fetch(req('PUT',{expectedRevision:0,preferences:changed}),env)).status,409);
+  assert.deepEqual(await (await worker.fetch(req('PUT',{expectedRevision:1,preferences:prefs}),env)).json(),{revision:1});
+  assert.deepEqual(await (await worker.fetch(req('PUT',{expectedRevision:1,preferences:changed}),env)).json(),{revision:2});
+  assert.equal(rows.get('other').revision,7);
+  const before=calls.length;
+  const oversized=await worker.fetch(req('PUT',{expectedRevision:2,preferences:{...prefs,ratings:{big:'x'.repeat(263000)}}}),env);assert.equal(oversized.status,413);
+  const bad=JSON.parse(JSON.stringify(prefs));bad.ratings=JSON.parse('{"__proto__":{"polluted":true}}');
+  assert.equal((await worker.fetch(req('PUT',{expectedRevision:2,preferences:bad}),env)).status,400);
+  assert.equal(calls.length,before);
+});
+test('private schema supports isolated revisions and additive rollback rehearsal in SQLite',()=>{
+  const {spawnSync}=require('node:child_process'),path=require('node:path');
+  const python=process.platform==='win32'?'python':'python3';
+  const script="import sqlite3,sys,pathlib\ndb=sqlite3.connect(':memory:')\ndb.execute('CREATE TABLE unrelated(id INTEGER PRIMARY KEY)')\ndb.execute('INSERT INTO unrelated VALUES(1)')\nsql=pathlib.Path(sys.argv[1]).read_text(encoding='utf-8')\ndb.executescript(sql)\ndb.executescript(sql)\ndb.execute('INSERT INTO hatri_private_preferences VALUES(?,?,?,?)',('a',1,'{}',0))\ndb.execute('INSERT INTO hatri_private_preferences VALUES(?,?,?,?)',('b',1,'{}',0))\nassert db.execute('UPDATE hatri_private_preferences SET revision=revision+1 WHERE uid=? AND revision=?',('a',1)).rowcount==1\nassert db.execute('UPDATE hatri_private_preferences SET revision=revision+1 WHERE uid=? AND revision=?',('a',1)).rowcount==0\nassert db.execute('SELECT revision FROM hatri_private_preferences WHERE uid=?',('b',)).fetchone()==(1,)\nassert db.execute('SELECT * FROM unrelated').fetchall()==[(1,)]";
+  const r=spawnSync(python,['-c',script,path.join(__dirname,'../cloudflare/migrations/0002_private_preferences.sql')],{encoding:'utf8'});
+  assert.ifError(r.error);assert.equal(r.status,0,r.stderr);
+});
