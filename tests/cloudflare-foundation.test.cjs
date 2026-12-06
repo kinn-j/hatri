@@ -18,3 +18,18 @@ test('Cloudflare foundation exposes only a read-only health check',async()=>{
   assert.equal(failed.status,503);
   assert.deepEqual(await failed.json(),{ok:false});
 });
+
+test('D1 staging exporter preserves exact text and rejects duplicate or incomplete recipes',()=>{
+  const {spawnSync}=require('node:child_process');
+  const path=require('node:path');
+  const python=process.platform==='win32'?'python':'python3';
+  const script=path.join(__dirname,'../scripts/stage-d1-catalogue.py');
+  const recipe={name:"Cook's dish",nameHi:"व्यंजन",diet:'vegetarian',categories:['Main'],regions:['North Indian'],amounts:['1 cup'],steps:['Cook.'],image:'images/test.webp'};
+  const input={recipes:[recipe],ingredients:[{id:'salt',name:'Salt'}]};
+  const run=data=>spawnSync(python,[script],{input:JSON.stringify(data),encoding:'utf8'});
+  const good=run(input);assert.ifError(good.error);assert.equal(good.status,0,good.stderr);
+  const manifest=JSON.parse(good.stdout);assert.equal(manifest.recipes,1);assert.equal(manifest.published,false);
+  assert.equal(JSON.parse(run(input).stdout).snapshot,manifest.snapshot);
+  assert.notEqual(run({...input,recipes:[recipe,recipe]}).status,0);
+  assert.notEqual(run({...input,recipes:[{...recipe,steps:[]}]}).status,0);
+});

@@ -585,6 +585,40 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
     assert.ifError(checker.error);
     assert.equal(checker.status,0,(checker.stderr||'')+'\n'+(checker.stdout||''));
 
+    // Capture the consolidated runtime catalogue, not the pre-merge source arrays.
+    const snapshot = await page.evaluate(() => {
+      const pack=HATRI_HINDI_CATALOG;
+      const recipes=MEALS.map(m=>{
+        const name=m[0], detail=HATRI_RECIPE_DETAILS[name], measured=detail||MEASURED_RECIPES[name];
+        const reviewed=typeof HATRI_REVIEWED_METHODS==='undefined'?null:HATRI_REVIEWED_METHODS[name];
+        const steps=reviewed?reviewed.map(pair=>pair[0]):(detail?.steps||STEPS[name])?.en||[];
+        const amounts=measured?.amounts?.en||[];
+        return {
+          name,nameHi:pack.titles[name]||null, diet:isVegetarianDish(m)?'vegetarian':'nonvegetarian',
+          categories:cats(m),regions:regionTags(m),legacyRow:Array.from(m),labels:recipeLabels(m),
+          pantry:m[5],required:recipeRequiredIds(m),hostel:HOSTEL[name]||[],
+          amounts,amountsHi:amounts.map(line=>pack.amounts[line]||null),
+          steps,stepsHi:reviewed?reviewed.map(pair=>pair[1]):steps.map(line=>pack.steps[line]||null),
+          measured,reviewed:reviewed||null,
+          image:bundledPhotoPath(pslug(name)),
+          ingredientRows:recipeIngredientRows(amounts,m[5]).map(line=>({line,ids:recipeIngredientIds(line,m[5])})),
+        };
+      });
+      const ingredients=Object.entries(NAME).map(([id,name])=>({
+        id,name,nameHi:pack.ingredients[name]||null,image:ingredientPhotoUrl(id)||null,
+      }));
+      return {recipes,ingredients,pantryGroups:CATS};
+    });
+    assert.deepEqual(snapshot.recipes.map(({name,categories,regions})=>({name,categories,regions})),audit.catalog);
+    const exportArgs=[path.join(root,'scripts/stage-d1-catalogue.py')];
+    if(process.env.HATRI_CATALOGUE_EXPORT_DIR)exportArgs.push(path.resolve(process.env.HATRI_CATALOGUE_EXPORT_DIR));
+    const staging=spawnSync(python,exportArgs,{input:JSON.stringify(snapshot),encoding:'utf8',maxBuffer:16*1024*1024});
+    assert.ifError(staging.error);
+    assert.equal(staging.status,0,(staging.stderr||'')+'\n'+(staging.stdout||''));
+    const manifest=JSON.parse(staging.stdout);
+    assert.equal(manifest.recipes,audit.catalog.length);
+    assert.equal(manifest.published,false);
+
     const filtered = await page.evaluate(() => {
       Object.keys(TS).forEach(key=>delete TS[key]);TS.t1=1;
       Object.keys(OS).forEach(key=>delete OS[key]);OS.Vrat=1;
