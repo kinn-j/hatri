@@ -41,6 +41,9 @@ const fetcher=async url=>{
   const warmResult=await context.HatriCataloguePreview.rollout(warm,remote=>context.HatriCataloguePreview.prepareCatalogue(remote,data).recipes.size,{shouldCheck:()=>false});
   assert.equal(warmResult.status,'active');assert.equal(warmResult.recipes,manifest.recipes);assert.equal(calls,before,'warm cache rollout makes zero network requests');
   offline=true;assert.equal((await create(fetcher,store).sync()).status,'cached_preview');
+  const offlineCalls=calls;
+  const offlineResult=await context.HatriCataloguePreview.rollout(create(fetcher,store),remote=>context.HatriCataloguePreview.prepareCatalogue(remote,data).recipes.size,{shouldCheck:()=>false});
+  assert.equal(offlineResult.status,'active');assert.equal(offlineResult.source,'cached_preview');assert.equal(calls,offlineCalls);
   cached.recipes[0].value.name+=' corrupted';
   assert.equal((await create(fetcher,store).sync()).status,'bundled_fallback');
   console.log(JSON.stringify({fullCatalogueSync:true,recipes:manifest.recipes,ingredients:manifest.ingredients,initialRequests:total,persistentRecovery:true,corruptionRejected:true}));
