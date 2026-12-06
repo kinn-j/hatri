@@ -1,4 +1,4 @@
-/* Opt-in shadow sync only. The existing bundled catalogue remains authoritative. */
+/* Verified catalogue delivery; bundled data remains the compatibility baseline and fallback. */
 (function(root){
   "use strict";
   const BASE="https://hatri-api.kinjangid09.workers.dev/catalogue/";
@@ -36,7 +36,7 @@
       async write(value){const cache=await root.caches.open(CACHE);await cache.put(KEY,new Response(JSON.stringify(value),{headers:{"Content-Type":"application/json"}}));}};
   }
   function create(fetcher=root.fetch.bind(root),store=null){
-    let verified=null,pending=null,loaded=false;
+    let verified=null,pending=null,loadPromise=null;
     async function get(path){
       const response=await fetcher(BASE+path,{credentials:"omit",redirect:"error",signal:AbortSignal.timeout(5000)});
       if(!response.ok)throw Error("catalogue unavailable");
@@ -61,8 +61,15 @@
       throw Error("page budget exceeded");
     }
     const status=(name,v)=>({status:name,snapshot:v.manifest.snapshot,recipes:v.recipes.length,ingredients:v.ingredients.length});
+    function loadCache(){
+      if(!loadPromise)loadPromise=(async()=>{
+        if(store){try{const old=await store.read();if(old)verified=await validate(old.manifest,old.recipes,old.ingredients);}catch{verified=null;}}
+        return verified?status("cached_preview",verified):{status:"bundled_fallback"};
+      })();
+      return loadPromise;
+    }
     async function sync(){
-      if(!loaded){loaded=true;if(store){try{const old=await store.read();if(old)verified=await validate(old.manifest,old.recipes,old.ingredients);}catch{verified=null;}}}
+      await loadCache();
       try{
         const m=manifest(await get("manifest"));
         if(verified?.manifest.snapshot===m.snapshot){
@@ -77,7 +84,7 @@
         return status("verified",verified);
       }catch{return verified?status("cached_preview",verified):{status:"bundled_fallback"};}
     }
-    return {sync(){if(!pending)pending=sync().finally(()=>{pending=null});return pending;},
+    return {loadCache,sync(){if(!pending)pending=sync().finally(()=>{pending=null});return pending;},
       // Consumers receive a detached copy; diagnostic data cannot mutate the cache.
       getVerifiedRecipes(){return verified?JSON.parse(JSON.stringify(verified.recipes.map(item=>item.value))):null;},
       getVerifiedCatalogue(){return verified?JSON.parse(JSON.stringify({recipes:verified.recipes.map(i=>i.value),ingredients:verified.ingredients.map(i=>i.value),pantryGroups:verified.manifest.pantryGroups})):null;}
@@ -102,5 +109,44 @@
     }
     return {recipes:match(remote.recipes,local.recipes,"name"),ingredients:match(remote.ingredients,local.ingredients,"id"),pantryGroups:remote.pantryGroups};
   }
-  root.HatriCataloguePreview={create,browserStore,matchesDetails,prepareCatalogue};
+  // Per-device throttling, including unsuccessful attempts. Explicit diagnostics
+  // may bypass it; storage denial leaves ordinary startup bundled/cache-only.
+  const CHECK_KEY="hatri-catalogue-check-v1";
+  const CHECK_INTERVAL=6*60*60*1000;
+  function claimCheck(storage,now=Date.now()){
+    try{
+      const previous=Number(storage.getItem(CHECK_KEY)||0);
+      if(previous>0&&previous<=now&&now-previous<CHECK_INTERVAL)return false;
+      storage.setItem(CHECK_KEY,String(now));
+      return true;
+    }catch{return false;}
+  }
+  async function rollout(client,activate,options={}){
+    const start=options.now||Date.now;
+    const began=start();
+    let active=null;
+    function tryActivate(result){
+      if(active||!["verified","cached_preview"].includes(result.status))return;
+      try{
+        const count=activate(client.getVerifiedCatalogue());
+        active={status:"active",recipes:count,source:result.status,scope:"catalogue_parity",syncMs:Math.round(start()-began)};
+        options.onActive?.(active);
+      }catch{/* bundled runtime remains authoritative */}
+    }
+    const cached=await client.loadCache();
+    tryActivate(cached);
+    if(options.force||options.shouldCheck?.()){
+      const result=await client.sync();
+      options.onDiagnostic?.(result);
+      // The active view is pinned for the session. A compatible new cache
+      // becomes eligible on the next navigation, never midway through cooking.
+      tryActivate(result);
+      if(active&&active.source==="cached_preview"&&result.status==="verified"&&cached.snapshot===result.snapshot){
+        active={...active,source:"verified"};
+        options.onActive?.(active);
+      }
+    }
+    return active||{status:"bundled_fallback"};
+  }
+  root.HatriCataloguePreview={create,browserStore,matchesDetails,prepareCatalogue,claimCheck,rollout};
 })(globalThis);
