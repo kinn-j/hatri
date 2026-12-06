@@ -75,6 +75,43 @@ export async function verifyFirebaseToken(token, lookup=googleKey, now=Math.floo
   return {uid:claims.sub,provider:claims.firebase.sign_in_provider};
 }
 
+// Public catalogue preview is disabled unless an operator pins a verified snapshot.
+// No arbitrary snapshot access, writes, credentials or private records.
+const SNAPSHOT_PATTERN=/^[a-f0-9]{64}$/;
+const PAGE_SIZE=50;
+async function catalogueResponse(request,env,url,headers) {
+  const reply=(data,status=200,cache="no-store")=>new Response(JSON.stringify(data),{status,headers:{...headers,"Cache-Control":cache}});
+  headers["Vary"]="Origin";
+  const origin=request.headers.get("Origin");
+  if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;
+  if(origin && origin!=="https://kinn-j.github.io")return reply({error:"forbidden"},403);
+  if(request.method!=="GET")return reply({error:"method_not_allowed"},405);
+  const snap=env?.CATALOGUE_PREVIEW_SNAPSHOT;
+  if(typeof snap!=="string"||!SNAPSHOT_PATTERN.test(snap))return reply({error:"catalogue_unavailable"},503);
+  try {
+    const keys=[...url.searchParams.keys()];
+    if(url.pathname==="/catalogue/manifest"){
+      if(keys.length)return reply({error:"invalid_query"},400);
+      const row=await env.DB.prepare("SELECT manifest FROM catalog_v_snapshots WHERE snapshot=?").bind(snap).first();
+      if(!row)return reply({error:"catalogue_unavailable"},503);
+      const stored=JSON.parse(row.manifest),m=stored.manifest;
+      if(m.snapshot!==snap||m.published!==false||!Number.isSafeInteger(m.recipes)||m.recipes<1||m.recipes>20000||!Number.isSafeInteger(m.ingredients)||m.ingredients<1||m.ingredients>10000)return reply({error:"catalogue_unavailable"},503);
+      return reply({format:1,snapshot:snap,recipes:m.recipes,ingredients:m.ingredients,pantryGroups:stored.pantryGroups,preview:true},200,"public, max-age=60");
+    }
+    if(keys.some(k=>k!=="snapshot"&&k!=="after")||url.searchParams.getAll("snapshot").length!==1||url.searchParams.getAll("after").length>1)return reply({error:"invalid_query"},400);
+    if(url.searchParams.get("snapshot")!==snap)return reply({error:"snapshot_changed"},409);
+    const after=url.searchParams.get("after")||"";
+    const recipes=url.pathname==="/catalogue/recipes";
+    if(after.length>200||after.includes("\\0"))return reply({error:"invalid_query"},400);
+    const sql=recipes?"SELECT id,payload FROM catalog_v_recipes WHERE snapshot=? AND id>? ORDER BY id LIMIT 51":"SELECT id,payload FROM catalog_v_ingredients WHERE snapshot=? AND id>? ORDER BY id LIMIT 51";
+    const result=await env.DB.prepare(sql).bind(snap,after).all();
+    if(!Array.isArray(result.results)||result.results.length>PAGE_SIZE+1)throw Error("invalid rows");
+    const rows=result.results.slice(0,PAGE_SIZE);
+    const items=rows.map(row=>({id:row.id,value:JSON.parse(row.payload)}));
+    return reply({snapshot:snap,items,next:result.results.length>PAGE_SIZE?rows.at(-1).id:null},200,"public, max-age=300");
+  }catch{return reply({error:"catalogue_unavailable"},503);}
+}
+
 export function createWorker(lookup=googleKey, report=reason=>console.warn("hatri_auth_rejected",reason)) {
   return {
     async fetch(request, env) {
@@ -83,6 +120,7 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
       // Only the published GitHub Pages origin may read the browser auth probe.
       // CORS is not authentication; non-browser clients still require a token.
       const origin=request.headers.get("Origin");
+      if(["/catalogue/manifest","/catalogue/recipes","/catalogue/ingredients"].includes(url.pathname))return catalogueResponse(request,env,url,headers);
       const probe=url.pathname==="/auth/check";
       if (probe) {
         headers["Vary"]="Origin";
