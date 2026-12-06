@@ -1,5 +1,5 @@
 /* Hatri website shell. Increase cache version when shipping changes. */
-const CACHE = 'hatri-v126-offline-navigation';
+const CACHE = 'hatri-v127-offline-navigation';
 const MEAL_PREVIEW = './images/meal-previews.webp?v=acabad01e62a';
 const NORTH_INDIA_MEAL_PREVIEW = './images/meal-previews-north-india.webp?v=e34b7697a905';
 // Recipe photos retain their versioned URLs across app-shell releases.
@@ -155,7 +155,7 @@ self.addEventListener('fetch', event => {
       const cache = await caches.open(CACHE).catch(() => undefined);
       const saved = await cache?.match(shellURL.href, {ignoreVary:true}).catch(() => undefined);
       if (saved?.ok) return saved;
-      return fetch(req);
+      try {return await fetch(req);}catch{return Response.error();}
     })());
     return;
   }
@@ -165,19 +165,27 @@ self.addEventListener('fetch', event => {
         const saved = await cachedShellResponse(url.href);
         if(saved) return saved;
       } catch { /* Continue online when cache storage is unavailable. */ }
-      const response = await fetch(req);
+      const response = await fetch(req).catch(()=>Response.error());
       // Do not populate a partially missing versioned shell from a later
       // deployment; the next service-worker installation owns upgrades.
       return response;
     })());
     return;
   }
-  // Keep image files on-device after first visit, without precaching the entire photo library.
-  event.respondWith(fetch(req).then(res => {
-    if(res.ok && (req.url.includes('/icons/') || req.url.includes('/images/'))) {
-      const c=res.clone(); caches.open(CACHE).then(cache => cache.put(req,c));
+  // Never resolve respondWith to undefined on an offline cache miss.
+  // Only media is written to the shell cache.
+  event.respondWith((async () => {
+    try {
+      const res=await fetch(req);
+      if(res.ok && (url.pathname.startsWith(new URL('icons/',scope).pathname) || url.pathname.startsWith(new URL('images/',scope).pathname))) {
+        try {const cache=await caches.open(CACHE);await cache.put(req,res.clone());}
+        catch { /* A storage failure must not discard a network response. */ }
+      }
+      return res;
+    } catch {
+      try {const saved=await caches.match(req);if(saved)return saved;}catch {}
+      return Response.error();
     }
-    return res;
-  }).catch(() => caches.match(req)));
+  })());
 });
 
