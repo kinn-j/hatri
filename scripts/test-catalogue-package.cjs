@@ -36,6 +36,10 @@ const fetcher=async url=>{
   assert.equal(prepared.recipes.size,manifest.recipes);assert.equal(prepared.ingredients.size,manifest.ingredients);
   const changed=client.getVerifiedCatalogue();changed.recipes[0].categories=['bad'];assert.throws(()=>context.HatriCataloguePreview.prepareCatalogue(changed,data));
   const total=calls;assert.equal((await create(fetcher,store).sync()).status,'verified');assert.equal(calls,total+1);
+  const before=calls;
+  const warm=create(fetcher,store);
+  const warmResult=await context.HatriCataloguePreview.rollout(warm,remote=>context.HatriCataloguePreview.prepareCatalogue(remote,data).recipes.size,{shouldCheck:()=>false});
+  assert.equal(warmResult.status,'active');assert.equal(warmResult.recipes,manifest.recipes);assert.equal(calls,before,'warm cache rollout makes zero network requests');
   offline=true;assert.equal((await create(fetcher,store).sync()).status,'cached_preview');
   cached.recipes[0].value.name+=' corrupted';
   assert.equal((await create(fetcher,store).sync()).status,'bundled_fallback');
