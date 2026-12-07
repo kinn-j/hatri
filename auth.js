@@ -196,6 +196,31 @@ function renderProfileDrawer() {
     copyButton.addEventListener('click',()=>run(true));
     panel.append(description,check,copyButton,result,auto,autoStatus);
     content.append(panel);privateBackupStatus(syncState);
+    if(new URLSearchParams(location.search).get('privatePrimaryRehearsal')==='1'){
+      const testButton=document.createElement('button'), eraseButton=document.createElement('button'), output=document.createElement('p');
+      testButton.type=eraseButton.type='button';testButton.className=eraseButton.className='btn sm';
+      testButton.textContent='Run isolated D1 storage test';eraseButton.textContent='Erase synthetic rehearsal data';
+      output.setAttribute('role','status');
+      async function exercise(erase){
+        const state=syncState,user=auth?.currentUser;
+        if(!state?.ready||!user||user.isAnonymous||state.uid!==user.uid||state.rehearsalRunning)return;
+        if(erase&&!window.confirm('Erase only the synthetic D1 rehearsal row and block its recreation? Your kitchen and Firebase will not change.'))return;
+        state.rehearsalRunning=true;testButton.disabled=eraseButton.disabled=true;
+        output.textContent='Testing isolated storage…';
+        const stillCurrent=()=>syncState===state&&auth?.currentUser===user&&panel.isConnected;
+        try{
+          const result=await HatriPreferences.runPrimaryRehearsal({getToken:()=>user.getIdToken(true),stillCurrent,fetcher:(...args)=>fetch(...args),erase});
+          if(stillCurrent())output.textContent=(result.status==='deleted'?'Synthetic rehearsal erased. Recreation blocked.':'D1 synthetic write and read-back verified.')+' Revision: '+result.revision;
+        }catch(e){
+          if(stillCurrent()){
+            const messages={rehearsal_deleted:'Rehearsal already erased. No recreation allowed.',account_check_failed:'Account verification denied. For erasure, sign in again first.',revision_conflict:'Concurrent change detected. Check again.',verification_failed:'Read-back mismatch.'};
+            output.textContent=messages[e.message]||'Rehearsal unavailable or incomplete. Existing kitchen is unchanged.';
+          }
+        }finally{state.rehearsalRunning=false;testButton.disabled=eraseButton.disabled=false;}
+      }
+      testButton.addEventListener('click',()=>exercise(false));eraseButton.addEventListener('click',()=>exercise(true));
+      panel.append(testButton,eraseButton,output);
+    }
   }
   // Temporary opt-in diagnostic: never sends a token during normal startup.
   if (currentUser && location.origin === 'https://kinn-j.github.io' &&
