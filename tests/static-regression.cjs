@@ -1097,3 +1097,26 @@ test('static atlas display mapping preserves canonical catalogue URLs',()=>{
   assert.equal(ctx.ingredientPhotoUrl('onion'),'https://example.test/onion.webp');
   delete ctx.HATRI_STATIC_ATLAS;assert.equal(ctx.ingredientDisplayPhotoUrl('onion'),'https://example.test/onion.webp');
 });
+
+test('offline bundled photo misses resolve to an uncached response and never reject the fetch event',async()=>{
+  const scope='https://example.test/hatri/',handlers={},records=new Map();
+  const cached=scope+'images/cached.webp?v=38',missing=scope+'images/uncached.webp?v=38';
+  records.set(cached,new Response('cached image',{headers:{'Content-Type':'image/webp'}}));
+  let writes=0,downloads=0,denied=false,offline=true;
+  const cache={match:async key=>records.get(key)?.clone(),put:async(key,response)=>{writes++;records.set(key,response);},
+    keys:async()=>[...records.keys()].map(key=>new Request(key)),delete:async key=>records.delete(key)};
+  vm.runInNewContext(sw,{URL,Request,Response,Headers,self:{registration:{scope},location:new URL(scope),addEventListener:(n,cb)=>handlers[n]=cb},
+    caches:{open:async()=>{if(denied)throw Error('storage unavailable');return cache;},match:async()=>undefined},
+    fetch:async()=>{downloads++;if(offline)throw Error('offline');return new Response('recovered image',{headers:{'Content-Type':'image/webp'}});}});
+  function request(url){let result;handlers.fetch({request:new Request(url),respondWith:p=>result=p});return result;}
+  assert.equal(await (await request(cached)).text(),'cached image');assert.equal(downloads,0);
+  for(const url of [missing,missing+'&photo-retry=1',cached+'&photo-retry=1']){
+    const response=await request(url);assert.equal(response.status,503);assert.equal(response.headers.get('cache-control'),'no-store');assert.equal(await response.text(),'');
+  }
+  denied=true;assert.equal((await request(missing)).status,503);
+  assert.equal(writes,0,'offline misses must never poison the photo cache');
+  assert.equal(await records.get(cached).clone().text(),'cached image');
+  denied=false;offline=false;
+  assert.equal(await (await request(missing)).text(),'recovered image');assert.equal(writes,1);
+  assert.equal(await (await request(missing)).text(),'recovered image');assert.equal(downloads,5);
+});
