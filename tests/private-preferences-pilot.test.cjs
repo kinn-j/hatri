@@ -46,3 +46,26 @@ test('pilot flags source change during copy and refuses unsafe or unsupported so
   const g=fixture();g.source.ratings.bad=Infinity;await assert.rejects(g.run(true),/source_invalid/);assert.deepEqual(g.methods,['GET']);
   const h=fixture();h.source.core.have.large='x'.repeat(263000);await assert.rejects(h.run(true),/source_invalid/);assert.deepEqual(h.methods,['GET']);
 });
+
+
+test('every Firebase auth browser fixture supplies the real Firestore named imports before browser startup',async()=>{
+  const {build}=require('esbuild');
+  const auth=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
+  const regression=fs.readFileSync(path.join(__dirname,'regression.cjs'),'utf8');
+  const imports=auth.match(/import\s*\{([^{}]+)\}\s*from\s*['"][^'"]*\/firebase-firestore\.js['"]/);
+  assert.ok(imports,'auth.js Firestore named import contract exists');
+  const names=imports[1].split(',').map(name=>name.trim()).filter(Boolean);
+  assert.ok(names.includes('getDocFromServer'));
+  const fixtures=[...regression.matchAll(/'firebase-firestore\.js':\s*\x60([\s\S]*?)\x60/g)]
+    .map(match=>match[1]).filter(body=>/\brunTransaction\b/.test(body));
+  assert.ok(fixtures.length>=3,'all auth-enabled Firestore fixtures must be covered');
+  for(const [index,body] of fixtures.entries()){
+    // Bundle the actual fixture against the current auth import list. A missing
+    // named export now fails mandatory preflight without launching a browser.
+    await build({stdin:{contents:'import { '+names.join(', ')+' } from "fixture"; console.log('+names.join(', ')+');',resolveDir:__dirname},
+      bundle:true,write:false,logLevel:'silent',plugins:[{name:'firebase-fixture-contract',setup(b){
+        b.onResolve({filter:/^fixture$/},()=>({path:'fixture-'+index,namespace:'fixture'}));
+        b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:body,loader:'js'}));
+      }}]});
+  }
+});
