@@ -18,7 +18,7 @@ let servePreviousRelease = false;
 let disconnectOrigin = false;
 
 const root = path.resolve(__dirname, '..');
-const stagedSite = process.env.HATRI_STAGED_SITE && path.resolve(root, process.env.HATRI_STAGED_SITE);
+let stagedSite = process.env.HATRI_STAGED_SITE && path.resolve(root, process.env.HATRI_STAGED_SITE);
 const releasePrefix = '/published/';
 let server, browser, url;
 let reelDurationModule;
@@ -1530,12 +1530,51 @@ test('dish photo and text open the same full recipe on mobile and desktop', asyn
 });
 
 test('offline service worker installs and controls subsequent navigation', async () => {
-  const {page, context} = await open(undefined,{serviceWorkers:'allow'});
+  // Source installation is still checked online. The production offline
+  // contract belongs to the deployable build: its closed account bundle is
+  // deliberately different from the development-only remote ESM graph.
+  const source=await open(undefined,{serviceWorkers:'allow'});
   try {
-    await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated', null, {timeout:20_000});
-    await page.reload({waitUntil:'domcontentloaded'});
-    await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, {timeout:10_000});
-    await page.waitForFunction(() => window.MFREADY === true && typeof window.HatriPreferences === 'object');
+    await source.page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated',null,{timeout:20_000});
+    const installed=await source.page.evaluate(async()=>{
+      const keys=await caches.keys(),name=keys.find(k=>k.startsWith('hatri-v'));
+      if(!name)return false;
+      const cache=await caches.open(name);
+      return !!(await cache.match(new URL('index.html',location.href).href,{ignoreVary:true}))?.ok;
+    });
+    assert.equal(installed,true,'source worker installs its own HTML');
+  }finally{await source.context.close();}
+  // Use a fresh origin and disk-backed profile for the published offline
+  // state test, with the same build used in the Pages deployment.
+  const engine=process.env.HATRI_BROWSER==='webkit'?webkit:chromium;
+  const device=process.env.HATRI_BROWSER==='webkit'?devices['iPhone 13']:devices['Pixel 7'];
+  const originalStage=stagedSite;
+  let profile,tempStage,context,page,releaseServer,shutdown;
+  const stopOrigin=()=>shutdown??=new Promise((resolve,reject)=>{
+    if(!releaseServer?.listening){resolve();return;}
+    releaseServer.close(error=>error?reject(error):resolve());
+    releaseServer.closeAllConnections();
+  });
+  try {
+    if(!stagedSite){
+      tempStage=await fs.mkdtemp(path.join(os.tmpdir(),'hatri-offline-stage-'));
+      const result=spawnSync(process.execPath,[path.join(root,'scripts/stage-site.cjs'),tempStage],{cwd:root,encoding:'utf8'});
+      assert.ifError(result.error);assert.equal(result.status,0,result.stderr);
+      stagedSite=tempStage;
+    }
+    profile=await fs.mkdtemp(path.join(os.tmpdir(),'hatri-offline-state-'));
+    releaseServer=http.createServer(server.listeners('request')[0]);
+    await new Promise((resolve,reject)=>{releaseServer.once('error',reject);releaseServer.listen(0,'127.0.0.1',resolve);});
+    const releaseOrigin='http://127.0.0.1:'+releaseServer.address().port;
+    context=await engine.launchPersistentContext(profile,{...device,reducedMotion:'reduce',headless:true,serviceWorkers:'allow',executablePath:process.env.HATRI_BROWSER_PATH||undefined});
+    await context.route(/^https?:\/\/(?!127\.0\.0\.1)/,route=>route.abort());
+    page=context.pages()[0]||await context.newPage();
+    page.setDefaultTimeout(15_000);
+    await page.goto(new URL(releasePrefix,releaseOrigin).href,{waitUntil:'load'});
+    await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated'&&window.MFREADY===true&&typeof window.HatriLoadReels==='function',null,{timeout:20_000,polling:100});
+    await page.reload({waitUntil:'load',timeout:20_000});
+    await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated'&&window.MFREADY===true&&typeof window.HatriPreferences==='object'&&typeof window.HatriLoadReels==='function',null,{timeout:20_000,polling:100});
+    assert.equal(await page.locator('script[type="module"][src]').count(),0,'offline test uses closed published boot bundle');
     await page.evaluate(() => {
       have={carrot:1};cart={milk:2};tableSelections=normalizeTableSelections([{kind:'dish',name:'Gajar Halwa'}]);
       save();
@@ -1558,8 +1597,17 @@ test('offline service worker installs and controls subsequent navigation', async
       if (/\.(?:js|webmanifest)(?:\?|$)/.test(request.url())) failedScripts.push(request.url() + ': ' + request.failure()?.errorText);
     });
     page.on('pageerror',error=>pageErrors.push(error.message));
-    disconnectOrigin = true;
+    // Finish the online navigation before disconnecting. An app-ready flag
+    // alone does not mean WebKit's module/resource loader has settled.
+    await page.waitForLoadState('load',{timeout:20_000});
+    await stopOrigin();
+    const probe=new URL('/offline-state-origin-probe-'+Date.now(),releaseOrigin).href;
+    await assert.rejects(fetch(probe,{cache:'no-store'}),'published origin listener is closed');
+    const unreachable=await page.evaluate(async source=>{try{await fetch(source,{cache:'no-store'});return false;}catch{return true;}},probe);
+    assert.equal(unreachable,true,'browser confirms published origin outage');
     for (let reload=1;reload<=3;reload++) {
+      failedScripts.length=0;
+      pageErrors.length=0;
       let phase='navigation';
       try {
         const previousDocument = await page.evaluate(() => performance.timeOrigin);
@@ -1569,7 +1617,7 @@ test('offline service worker installs and controls subsequent navigation', async
           navigator.serviceWorker.controller?.state === 'activated', previousDocument, {timeout:10_000,polling:100});
         phase='application boot';
         // Timer polling is independent of WebKit's animation-frame scheduling.
-        await page.waitForFunction(() => window.MFREADY === true && typeof window.HatriPreferences === 'object', null, {timeout:15_000,polling:100});
+        await page.waitForFunction(() => window.MFREADY === true && typeof window.HatriPreferences === 'object' && typeof window.HatriLoadReels === 'function', null, {timeout:20_000,polling:100});
         phase='state restoration';
         await page.waitForFunction(() => localStorage.getItem(LS) !== null, null, {timeout:10_000,polling:100});
         const restored = await page.evaluate(() => ({
@@ -1582,6 +1630,19 @@ test('offline service worker installs and controls subsequent navigation', async
         assert.equal(restored.saved.have.carrot,savedBeforeOffline.have.carrot,'saved pantry remains intact');
         assert.equal(restored.saved.cart.milk,savedBeforeOffline.cart.milk,'saved cart remains intact');
         assert.deepEqual(restored.saved.tableSelections,savedBeforeOffline.tableSelections,'saved Table remains intact');
+        // Do not cancel the preceding navigation's external modules/images
+        // by starting another reload while its load event is still pending.
+        phase='navigation settled';
+        await page.waitForLoadState('load',{timeout:20_000});
+        phase='offline photo fallback';
+        const miss=await page.evaluate(async()=>{
+          const source=new URL('images/hatri-offline-missing-probe.webp?v=1',location.href);
+          const response=await fetch(source,{cache:'no-store'});
+          return {status:response.status,cache:response.headers.get('cache-control'),size:(await response.arrayBuffer()).byteLength};
+        });
+        assert.deepEqual(miss,{status:503,cache:'no-store',size:0},'uncached photo returns a normal non-cacheable response');
+        assert.deepEqual(pageErrors,[],'no uncaught application errors during offline reload');
+        assert.deepEqual(failedScripts,[],'all published startup scripts remain available offline');
       } catch (error) {
         throw new Error(`Offline reload ${reload}/3 failed at ${phase}: ${error.message}; scripts: ${failedScripts.join('; ') || 'none'}; errors: ${pageErrors.join('; ') || 'none'}`,{cause:error});
       }
@@ -1609,7 +1670,17 @@ test('offline service worker installs and controls subsequent navigation', async
     }
     await page.locator('#rq').fill('gobi pakora');
     assert.match(await page.locator('#results .steps').first().textContent(), /250 g small cauliflower florets/);
-  } finally { await context.close(); }
+  } finally {
+    try { await context?.close(); }
+    finally {
+      try{await stopOrigin();}
+      finally{
+        stagedSite=originalStage;
+        if(profile)await fs.rm(profile,{recursive:true,force:true});
+        if(tempStage)await fs.rm(tempStage,{recursive:true,force:true});
+      }
+    }
+  }
 });
 
 test('the published mobile build loads its stylesheet and self-contained account bundle and boots offline', {
@@ -1729,6 +1800,18 @@ test('the published mobile build loads its stylesheet and self-contained account
       return {keys,missing};
     });
     assert.deepEqual(installed.missing, [], 'all startup scripts and HTML must be installed: ' + JSON.stringify(installed));
+    // Exercise real persisted kitchen data in the exact published build,
+    // not merely an empty guest boot. Record the normalized Table identity.
+    const releaseState=await page.evaluate(()=>{
+      have={carrot:1};cart={milk:2};
+      tableSelections=normalizeTableSelections([{kind:'dish',name:'Gajar Halwa'}]);
+      save();
+      return JSON.parse(localStorage.getItem(LS));
+    });
+    assert.equal(releaseState.have.carrot,1);
+    assert.equal(releaseState.cart.milk,2);
+    assert.equal(releaseState.tableSelections[0].name,'Gajar Halwa');
+    assert.ok(releaseState.tableSelections[0].tableEntryId);
     // Shut down the independent TCP listener and existing connections, not
     // just individual requests. Both browser and Node must prove the origin
     // is inaccessible. No Playwright offline toggle or test retries.
@@ -1743,7 +1826,7 @@ test('the published mobile build loads its stylesheet and self-contained account
       } catch { return true; }
     },probe);
     assert.equal(offlineProbe,true,'origin must be unreachable before reload');
-    for (let reload = 1; reload <= 2; reload++) {
+    for (let reload = 1; reload <= 3; reload++) {
       const previousDocument = await page.evaluate(() => performance.timeOrigin);
       failedScripts.length = 0;
       try {
@@ -1755,6 +1838,18 @@ test('the published mobile build loads its stylesheet and self-contained account
         await page.waitForLoadState('load', {timeout:20_000});
         assert.deepEqual(failedScripts, [], 'no startup script may fail on offline reload');
         assert.deepEqual(eagerGoogleScripts, [], 'offline guest startup must not initiate Google popup scripts');
+        const restored=await page.evaluate(()=>({pantry:have.carrot,cart:cart.milk,table:tableSelections,saved:JSON.parse(localStorage.getItem(LS))}));
+        assert.equal(restored.pantry,1,'published offline pantry restored');
+        assert.equal(restored.cart,2,'published offline cart restored');
+        assert.deepEqual(restored.table,releaseState.tableSelections,'published offline Table restored');
+        assert.equal(restored.saved.have.carrot,1);
+        assert.equal(restored.saved.cart.milk,2);
+        assert.deepEqual(restored.saved.tableSelections,releaseState.tableSelections);
+        const miss=await page.evaluate(async()=>{
+          const response=await fetch(new URL('images/hatri-offline-missing-probe.webp?v=1',location.href),{cache:'no-store'});
+          return {status:response.status,cache:response.headers.get('cache-control'),size:(await response.arrayBuffer()).byteLength};
+        });
+        assert.deepEqual(miss,{status:503,cache:'no-store',size:0},'published worker handles missing offline photos without rejecting');
       } catch (error) {
         const state = await page.evaluate(async () => ({
           online:navigator.onLine, url:location.href,
@@ -1764,7 +1859,7 @@ test('the published mobile build loads its stylesheet and self-contained account
           caches:await caches.keys(),
         })).catch(() => ({unavailable:true}));
         console.error('Staged offline navigation diagnostics:', JSON.stringify({installed,state}));
-        throw new Error(`Staged offline reload ${reload}/2 failed: ${error.message}; failed scripts: ${failedScripts.join('; ') || 'none reported'}`, {cause:error});
+        throw new Error(`Staged offline reload ${reload}/3 failed: ${error.message}; failed scripts: ${failedScripts.join('; ') || 'none reported'}`, {cause:error});
       }
     }
     assert.ok(await page.evaluate(async () => {
