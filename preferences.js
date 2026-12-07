@@ -167,5 +167,46 @@ globalThis.HatriPreferences = (() => {
     };
   }
 
-  return {copy, equal, isMap, merge, values, runPrivatePilot, createPrivateBackupQueue};
+
+  // Synthetic rehearsal only. Never hydrate app state or write Firestore.
+  async function runPrimaryRehearsal({getToken,stillCurrent,fetcher,erase=false,deadline=privateDeadline}){
+    const guard=()=>{if(!stillCurrent())throw Error('account_changed');};
+    guard();const token=await deadline(getToken,'token_timeout');guard();
+    if(typeof token!=='string'||!token)throw Error('unauthorized');
+    async function call(method,body){
+      guard();const controller=new AbortController();
+      try{
+        const response=await deadline(()=>fetcher('https://hatri-api.kinjangid09.workers.dev/private/rehearsal',{
+          method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},
+          credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal,...(body?{body:JSON.stringify(body)}:{})
+        }),'worker_timeout');
+        guard();
+        if(!response.ok){
+          if(response.status===410)throw Error('rehearsal_deleted');
+          if(response.status===409)throw Error('revision_conflict');
+          if(response.status===403)throw Error('account_check_failed');
+          throw Error('rehearsal_unavailable');
+        }
+        const result=await deadline(()=>response.json(),'worker_timeout');guard();return result;
+      }finally{controller.abort();}
+    }
+    const read=async()=>{const row=await call('GET');if(!Number.isSafeInteger(row?.revision)||row.revision<0||(row.revision===0?row.preferences!==null:!isMap(row.preferences)))throw Error('invalid_reply');return row;};
+    const before=await read();
+    if(erase){
+      const result=await call('DELETE',{expectedRevision:before.revision});
+      if(result?.revision!==before.revision+1)throw Error('invalid_reply');
+      try{await read();}catch(e){if(e.message==='rehearsal_deleted')return {status:'deleted',revision:result.revision};throw e;}
+      throw Error('verification_failed');
+    }
+    const synthetic={core:{have:{salt:1},cart:{},cartMeals:[],tableSelections:[],savedRecipes:{},cuis:{},hostel:false,nonveg:false,app:{}},filters:{},choices:{},ratings:{}};
+    const baseline=before.preferences||synthetic,changed=copy(baseline);
+    if(changed.core.have.water)delete changed.core.have.water;else changed.core.have.water=1;
+    const expected=merge(baseline,changed,before.preferences||baseline);
+    const result=await call('PUT',{expectedRevision:before.revision,preferences:expected});
+    if(result?.revision!==before.revision+1)throw Error('invalid_reply');
+    const verified=await read();
+    if(verified.revision!==result.revision||!equal(verified.preferences,expected))throw Error('verification_failed');
+    return {status:'matched',revision:verified.revision};
+  }
+  return {copy, equal, isMap, merge, values, runPrivatePilot, createPrivateBackupQueue, runPrimaryRehearsal};
 })();
