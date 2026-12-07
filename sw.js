@@ -1,5 +1,5 @@
 /* Hatri website shell. Increase cache version when shipping changes. */
-const CACHE = 'hatri-v135-offline-navigation';
+const CACHE = 'hatri-v136-offline-navigation';
 const MEAL_PREVIEW = './images/meal-previews.webp?v=acabad01e62a';
 const NORTH_INDIA_MEAL_PREVIEW = './images/meal-previews-north-india.webp?v=e34b7697a905';
 // Recipe photos retain their versioned URLs across app-shell releases.
@@ -145,9 +145,13 @@ self.addEventListener('fetch', event => {
           try { await storePhoto(cache, cacheKey, response.clone(), PHOTO_LIMIT, isBundledPhoto); } catch { /* Storage may be full. */ }
         }
         return response;
-      } catch (error) {
+      } catch {
         if (saved) return saved;
-        throw error;
+        // An unavailable optional photo is not a rejected service-worker
+        // fetch promise. WebKit can surface rejected respondWith promises
+        // as uncaught page errors. An explicit empty HTTP response triggers
+        // the existing image fallback without caching a failed image.
+        return new Response(null,{status:503,headers:{'Cache-Control':'no-store'}});
       }
     })());
     return;
