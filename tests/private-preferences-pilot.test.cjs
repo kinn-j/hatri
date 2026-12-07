@@ -126,3 +126,27 @@ test('sign-out stops the private queue before waiting on Firebase and visibility
   assert.match(auth,/action === 'logout'\) \{[\s\S]*?privateQueue\?\.stop\(\);[\s\S]*?await signOut\(auth\)/);
   assert.match(auth,/visibilityState==='visible'\)syncState\?\.privateQueue\?\.resume\(\)/);
 });
+
+test('isolated rehearsal verifies write and erase without touching app or Firebase and fails on conflicts',async()=>{
+ const ctx=vm.createContext({AbortController,setTimeout,clearTimeout});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+ let row={revision:0,preferences:null},deleted=false,conflict=false;
+ const methods=[];
+ const opts={getToken:async()=> 'test',stillCurrent:()=>true,deadline:async fn=>fn(),fetcher:async(url,req)=>{
+   assert.equal(url,'https://hatri-api.kinjangid09.workers.dev/private/rehearsal');
+   methods.push(req.method);
+   if(deleted)return Response.json({},{status:410});
+   if(req.method==='GET')return Response.json(row);
+   const body=JSON.parse(req.body);
+   assert.equal(body.expectedRevision,row.revision);
+   if(conflict)return Response.json({},{status:409});
+   if(req.method==='DELETE'){deleted=true;return Response.json({revision:row.revision+1});}
+   row={revision:row.revision+1,preferences:body.preferences};return Response.json({revision:row.revision});
+ }};
+ const run=erase=>ctx.HatriPreferences.runPrimaryRehearsal({...opts,erase});
+ assert.equal((await run(false)).revision,1);assert.deepEqual(methods,['GET','PUT','GET']);
+ assert.equal(row.preferences.core.have.water,1);
+ conflict=true;await assert.rejects(run(false),/revision_conflict/);assert.equal(row.revision,1);
+ conflict=false;assert.equal((await run(false)).revision,2);assert.equal(row.preferences.core.have.water,undefined);
+ assert.equal((await run(true)).status,'deleted');await assert.rejects(run(false),/rehearsal_deleted/);
+});
