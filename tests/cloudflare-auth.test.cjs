@@ -188,3 +188,33 @@ test('private schema supports isolated revisions and additive rollback rehearsal
   const r=spawnSync(python,['-c',script,path.join(__dirname,'../cloudflare/migrations/0002_private_preferences.sql')],{encoding:'utf8'});
   assert.ifError(r.error);assert.equal(r.status,0,r.stderr);
 });
+
+test('rehearsal account lookup is fail-closed on revoked, disabled, missing and mismatched account data',async()=>{
+ const {checkRehearsalAccount}=await import('../cloudflare/worker.mjs');
+ const key='test-key-abcdefghijklmnop',id='cook-123';
+ const lookup=async data=>checkRehearsalAccount('signed-test',id,100,key,async(url,opts)=>{
+   assert.equal(url,'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key='+key);
+   assert.equal(opts.redirect,'manual');assert.deepEqual(JSON.parse(opts.body),{idToken:'signed-test'});
+   return Response.json(data);
+ });
+ assert.equal(await lookup({users:[{localId:id,validSince:'100',disabled:false}]}),true);
+ for(const data of [{users:[]},{users:[{localId:id,validSince:'101'}]},{users:[{localId:id,validSince:'99',disabled:true}]},{users:[{localId:'other',validSince:'99'}]},{users:[{localId:id}]}])assert.equal(await lookup(data),false);
+ assert.equal(await checkRehearsalAccount('signed-test',id,100,key,async()=>{throw Error('offline');}),false);
+});
+test('rehearsal is independently gated and denies unauthorized requests before storage',async()=>{
+ const {createWorker}=await import('../cloudflare/worker.mjs');
+ let checks=0;
+ const worker=createWorker(lookup,()=>{},async()=>{checks++;return false;});
+ const req=(t,method='GET')=>new Request('https://example.test/private/rehearsal',{method,headers:t?{Authorization:'Bearer '+t}:{}});
+ const env={PRIVATE_PREFERENCES_PILOT:'1',PRIVATE_PRIMARY_REHEARSAL:'1',PRIVATE_PREFERENCES_TEST_UID:'cook-123',get DB(){throw Error('must not access DB')}};
+ assert.equal((await worker.fetch(req(token()),{})).status,503);
+ assert.equal((await worker.fetch(req(null),env)).status,401);
+ assert.equal((await worker.fetch(req(token({sub:'other'})),env)).status,403);assert.equal(checks,0);
+ assert.equal((await worker.fetch(req(token()),env)).status,403);assert.equal(checks,1);
+});
+test('rehearsal SQL tombstone prevents stale updates and recreation without touching backup',()=>{
+ const {spawnSync}=require('node:child_process'),path=require('node:path');
+ const code="import sqlite3,sys,pathlib\ndb=sqlite3.connect(':memory:')\ndb.execute('CREATE TABLE hatri_private_preferences(uid TEXT PRIMARY KEY,payload TEXT)')\ndb.execute(\"INSERT INTO hatri_private_preferences VALUES('a','keep')\")\ndb.executescript(pathlib.Path(sys.argv[1]).read_text())\ndb.execute(\"INSERT INTO hatri_primary_rehearsal VALUES('a',1,'{}',0)\")\nassert db.execute(\"UPDATE hatri_primary_rehearsal SET payload=NULL,deleted=1,revision=revision+1 WHERE uid=? AND revision=? AND deleted=0\",('a',1)).rowcount==1\nassert db.execute(\"UPDATE hatri_primary_rehearsal SET payload=?,revision=revision+1 WHERE uid=? AND revision=? AND deleted=0 AND payload<>?\",('{}','a',2,'{}')).rowcount==0\nassert db.execute(\"INSERT INTO hatri_primary_rehearsal(uid,revision,payload,deleted) VALUES(?,1,?,0) ON CONFLICT(uid) DO NOTHING\",('a','{}')).rowcount==0\nassert db.execute(\"SELECT payload FROM hatri_private_preferences\").fetchone()==('keep',)\nassert db.execute(\"SELECT revision,payload,deleted FROM hatri_primary_rehearsal\").fetchone()==(2,None,1)";
+ const r=spawnSync(process.platform==='win32'?'python':'python3',['-c',code,path.join(__dirname,'../cloudflare/migrations/0003_primary_rehearsal.sql')],{encoding:'utf8'});
+ assert.ifError(r.error);assert.equal(r.status,0,r.stderr);
+});
