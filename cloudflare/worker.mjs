@@ -209,19 +209,46 @@ async function privatePreferences(request,env,url,headers,lookup){
 
 const REHEARSAL_PATH="/private/rehearsal";
 // Firebase accounts:lookup validates current account metadata after JWT verification.
-export async function checkRehearsalAccount(token,uid,authTime,apiKey,fetcher=(...args)=>fetch(...args)){
-  if(typeof apiKey!=="string"||!/^[A-Za-z0-9_-]{20,100}$/.test(apiKey))return false;
-  if(!Number.isSafeInteger(authTime)||authTime<0)return false;
+// Safe, fixed reason codes only. Never forward upstream messages or account data.
+const ACCOUNT_FAILURES=new Set(["key_missing","key_format","key_restricted","key_invalid","api_disabled","lookup_denied","lookup_unavailable","lookup_response_invalid","account_missing","account_mismatch","account_disabled","revocation_metadata_missing","revocation_metadata_invalid","session_revoked","session_invalid","account_check_failed"]);
+export async function checkRehearsalAccount(token,uid,authTime,apiKey,fetcher=(...args)=>fetch(...args),report=()=>{}){
+  const deny=reason=>{report(reason);return false;};
+  if(typeof apiKey!=="string"||!apiKey)return deny("key_missing");
+  if(!/^[A-Za-z0-9_-]{20,100}$/.test(apiKey))return deny("key_format");
+  if(!Number.isSafeInteger(authTime)||authTime<0)return deny("session_invalid");
+  let response;
   try{
-    const response=await fetcher("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+encodeURIComponent(apiKey),{
+    response=await fetcher("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+encodeURIComponent(apiKey),{
       method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:token}),redirect:"manual",signal:AbortSignal.timeout(5000)
     });
-    if(!response.ok)return false;
-    const data=await response.json();
-    if(!Array.isArray(data?.users)||data.users.length!==1)return false;
-    const u=data.users[0];
-    return u?.localId===uid&&(u.disabled===false||u.disabled===undefined)&&typeof u.validSince==="string"&&/^\d+$/.test(u.validSince)&&Number.isSafeInteger(Number(u.validSince))&&Number(u.validSince)<=authTime;
-  }catch{return false;}
+  }catch{return deny("lookup_unavailable");}
+  let data;
+  try{data=await response.json();}catch{return deny(response.ok?"lookup_response_invalid":"lookup_unavailable");}
+  if(!response.ok){
+    const details=Array.isArray(data?.error?.details)?data.error.details:[];
+    const codes=new Set(details.map(d=>d?.reason).filter(x=>typeof x==="string"));
+    // Exact known codes only; no upstream message is exposed or logged.
+    const message=typeof data?.error?.message==="string"?data.error.message.split(" : ")[0].trim():"";
+    if(codes.has("API_KEY_INVALID")||message==="API_KEY_INVALID"||message==="INVALID_API_KEY")return deny("key_invalid");
+    if(["API_KEY_HTTP_REFERRER_BLOCKED","API_KEY_IP_ADDRESS_BLOCKED","API_KEY_SERVICE_BLOCKED","API_KEY_ANDROID_APP_BLOCKED","API_KEY_IOS_APP_BLOCKED"].some(x=>codes.has(x)))return deny("key_restricted");
+    if(codes.has("SERVICE_DISABLED")||message==="OPERATION_NOT_ALLOWED")return deny("api_disabled");
+    if(message==="USER_DISABLED")return deny("account_disabled");
+    if(message==="USER_NOT_FOUND")return deny("account_missing");
+    if(message==="TOKEN_EXPIRED"||message==="INVALID_ID_TOKEN")return deny("session_invalid");
+    if(response.status===429||response.status>=500)return deny("lookup_unavailable");
+    return deny("lookup_denied");
+  }
+  if(!Array.isArray(data?.users))return deny("lookup_response_invalid");
+  if(data.users.length===0)return deny("account_missing");
+  if(data.users.length!==1)return deny("lookup_response_invalid");
+  const u=data.users[0];
+  if(u?.localId!==uid)return deny("account_mismatch");
+  if(u.disabled===true)return deny("account_disabled");
+  if(u.disabled!==false&&u.disabled!==undefined)return deny("lookup_response_invalid");
+  if(u.validSince===undefined||u.validSince===null)return deny("revocation_metadata_missing");
+  if(typeof u.validSince!=="string"||!/^\d+$/.test(u.validSince)||!Number.isSafeInteger(Number(u.validSince)))return deny("revocation_metadata_invalid");
+  if(Number(u.validSince)>authTime)return deny("session_revoked");
+  return true;
 }
 function validRehearsal(v){
   if(!validPreferencePayload(v))return false;
@@ -250,7 +277,14 @@ async function rehearsal(request,env,url,headers,lookup,accountCheck){
   let id,authTime;
   try{if(!token)throw Error("missing");id=await verifyFirebaseToken(token,lookup);authTime=json(token.split(".")[1]).auth_time;}catch{return reply({error:"unauthorized"},401);}
   if(id.provider==="anonymous"||id.uid!==env.PRIVATE_PREFERENCES_TEST_UID)return reply({error:"forbidden"},403);
-  try{if(!await accountCheck(token,id.uid,authTime,env.FIREBASE_WEB_API_KEY))return reply({error:"account_check_failed"},403);}catch{return reply({error:"account_check_failed"},403);}
+  let reason="account_check_failed";
+  const report=code=>{if(ACCOUNT_FAILURES.has(code))reason=code;};
+  // Diagnostics are returned ONLY after verified JWT, exact test UID and origin checks.
+  // Injection for tests remains fail-closed: only literal true authorizes access.
+  try{
+    if(await accountCheck(token,id.uid,authTime,env.FIREBASE_WEB_API_KEY,undefined,report)!==true)
+      return reply({error:"account_check_failed",reason},403);
+  }catch{return reply({error:"account_check_failed",reason:"account_check_failed"},403);}
   // Synthetic data only. The verified backup table is never accessed.
   const uid=id.uid;
   try{

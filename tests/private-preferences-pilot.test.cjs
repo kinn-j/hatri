@@ -150,3 +150,22 @@ test('isolated rehearsal verifies write and erase without touching app or Fireba
  conflict=false;assert.equal((await run(false)).revision,2);assert.equal(row.preferences.core.have.water,undefined);
  assert.equal((await run(true)).status,'deleted');await assert.rejects(run(false),/rehearsal_deleted/);
 });
+
+test('rehearsal client displays only allowlisted denial reasons and never writes after denial',async()=>{
+ const ctx=vm.createContext({AbortController,setTimeout,clearTimeout});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+ for(const [status,data,expected] of [
+   [403,{error:'account_check_failed',reason:'key_restricted'},'key_restricted'],
+   [403,{error:'account_check_failed',reason:'revocation_metadata_missing'},'revocation_metadata_missing'],
+   [403,{error:'account_check_failed',reason:'private upstream content'},'account_check_failed'],
+   [403,{error:'forbidden',reason:'key_invalid'},'pilot_forbidden'],
+   [403,{error:'recent_sign_in_required'},'recent_sign_in_required'],
+   [401,{error:'unauthorized'},'unauthorized']
+ ]){
+   const methods=[];
+   await assert.rejects(ctx.HatriPreferences.runPrimaryRehearsal({getToken:async()=> 'test',stillCurrent:()=>true,deadline:async fn=>fn(),fetcher:async(_url,req)=>{
+     methods.push(req.method);return Response.json(data,{status});
+   }}),new RegExp('^Error: '+expected+'$'));
+   assert.deepEqual(methods,['GET']);
+ }
+});
