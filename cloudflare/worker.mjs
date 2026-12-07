@@ -206,7 +206,89 @@ async function privatePreferences(request,env,url,headers,lookup){
   }catch{return reply({error:"private_unavailable"},503);}
 }
 
-export function createWorker(lookup=googleKey, report=reason=>console.warn("hatri_auth_rejected",reason)) {
+
+const REHEARSAL_PATH="/private/rehearsal";
+// Firebase accounts:lookup validates current account metadata after JWT verification.
+export async function checkRehearsalAccount(token,uid,authTime,apiKey,fetcher=(...args)=>fetch(...args)){
+  if(typeof apiKey!=="string"||!/^[A-Za-z0-9_-]{20,100}$/.test(apiKey))return false;
+  if(!Number.isSafeInteger(authTime)||authTime<0)return false;
+  try{
+    const response=await fetcher("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+encodeURIComponent(apiKey),{
+      method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:token}),redirect:"manual",signal:AbortSignal.timeout(5000)
+    });
+    if(!response.ok)return false;
+    const data=await response.json();
+    if(!Array.isArray(data?.users)||data.users.length!==1)return false;
+    const u=data.users[0];
+    return u?.localId===uid&&(u.disabled===false||u.disabled===undefined)&&typeof u.validSince==="string"&&/^\d+$/.test(u.validSince)&&Number.isSafeInteger(Number(u.validSince))&&Number(u.validSince)<=authTime;
+  }catch{return false;}
+}
+function validRehearsal(v){
+  if(!validPreferencePayload(v))return false;
+  const core=v.core;
+  return Object.keys(core).length===9&&Object.keys(core.have).every(k=>["salt","water","oil"].includes(k)&&core.have[k]===1)
+    &&["cart","savedRecipes","cuis","app"].every(k=>Object.keys(core[k]).length===0)
+    &&core.cartMeals.length===0&&core.tableSelections.length===0&&core.hostel===false&&core.nonveg===false
+    &&["filters","choices","ratings"].every(k=>Object.keys(v[k]).length===0);
+}
+async function rehearsal(request,env,url,headers,lookup,accountCheck){
+  const origin=request.headers.get("Origin");
+  headers["Vary"]="Origin";
+  if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;
+  const reply=(data,status)=>new Response(JSON.stringify(data),{status,headers});
+  if(origin&&origin!=="https://kinn-j.github.io")return reply({error:"forbidden"},403);
+  if(env?.PRIVATE_PREFERENCES_PILOT!=="1"||env?.PRIVATE_PRIMARY_REHEARSAL!=="1")return reply({error:"rehearsal_disabled"},503);
+  if(url.search)return reply({error:"invalid_query"},400);
+  if(request.method==="OPTIONS"){
+    const method=request.headers.get("Access-Control-Request-Method");
+    const h=(request.headers.get("Access-Control-Request-Headers")||"").toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
+    if(origin!=="https://kinn-j.github.io"||!["GET","PUT","DELETE"].includes(method)||!h.includes("authorization")||h.some(x=>!["authorization","content-type"].includes(x)))return reply({error:"forbidden"},403);
+    return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":"GET, PUT, DELETE","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"300"}});
+  }
+  if(!["GET","PUT","DELETE"].includes(request.method))return reply({error:"method_not_allowed"},405);
+  const token=/^Bearer ([A-Za-z0-9_.-]+)$/i.exec(request.headers.get("Authorization")||"")?.[1];
+  let id,authTime;
+  try{if(!token)throw Error("missing");id=await verifyFirebaseToken(token,lookup);authTime=json(token.split(".")[1]).auth_time;}catch{return reply({error:"unauthorized"},401);}
+  if(id.provider==="anonymous"||id.uid!==env.PRIVATE_PREFERENCES_TEST_UID)return reply({error:"forbidden"},403);
+  try{if(!await accountCheck(token,id.uid,authTime,env.FIREBASE_WEB_API_KEY))return reply({error:"account_check_failed"},403);}catch{return reply({error:"account_check_failed"},403);}
+  // Synthetic data only. The verified backup table is never accessed.
+  const uid=id.uid;
+  try{
+    if(request.method==="GET"){
+      const row=await env.DB.prepare("SELECT revision,payload,deleted FROM hatri_primary_rehearsal WHERE uid=?").bind(uid).first();
+      if(!row)return reply({revision:0,preferences:null},200);
+      if(row.deleted===1)return reply({error:"rehearsal_deleted"},410);
+      const prefs=JSON.parse(row.payload);
+      if(!Number.isSafeInteger(row.revision)||row.revision<1||!validRehearsal(prefs))return reply({error:"rehearsal_unavailable"},503);
+      return reply({revision:row.revision,preferences:prefs},200);
+    }
+    let body;
+    try{body=await boundedJson(request);}catch(e){return reply({error:"invalid_body"},e.message==="too_large"?413:400);}
+    if(!preferenceMap(body)||!Number.isSafeInteger(body.expectedRevision)||body.expectedRevision<0||body.expectedRevision>=Number.MAX_SAFE_INTEGER)return reply({error:"invalid_revision"},400);
+    const rev=body.expectedRevision;
+    let result;
+    if(request.method==="DELETE"){
+      if(Object.keys(body).join(",")!=="expectedRevision")return reply({error:"invalid_body"},400);
+      if(Math.floor(Date.now()/1000)-authTime>300)return reply({error:"recent_sign_in_required"},403);
+      result=rev===0?
+        await env.DB.prepare("INSERT INTO hatri_primary_rehearsal(uid,revision,payload,deleted) VALUES(?,1,NULL,1) ON CONFLICT(uid) DO NOTHING").bind(uid).run():
+        await env.DB.prepare("UPDATE hatri_primary_rehearsal SET payload=NULL,deleted=1,revision=revision+1 WHERE uid=? AND revision=? AND deleted=0").bind(uid,rev).run();
+    }else{
+      if(Object.keys(body).sort().join(",")!=="expectedRevision,preferences"||!validRehearsal(body.preferences))return reply({error:"invalid_preferences"},400);
+      const payload=JSON.stringify(body.preferences);
+      result=rev===0?
+        await env.DB.prepare("INSERT INTO hatri_primary_rehearsal(uid,revision,payload,deleted) VALUES(?,1,?,0) ON CONFLICT(uid) DO NOTHING").bind(uid,payload).run():
+        await env.DB.prepare("UPDATE hatri_primary_rehearsal SET payload=?,revision=revision+1 WHERE uid=? AND revision=? AND deleted=0 AND payload<>?").bind(payload,uid,rev,payload).run();
+    }
+    if(result.meta?.changes===1)return reply({revision:rev+1},200);
+    const row=await env.DB.prepare("SELECT revision,payload,deleted FROM hatri_primary_rehearsal WHERE uid=?").bind(uid).first();
+    if(row?.deleted===1)return reply({error:"rehearsal_deleted"},410);
+    if(request.method==="PUT"&&row?.revision===rev&&row.payload===JSON.stringify(body.preferences))return reply({revision:rev},200);
+    return reply({error:"revision_conflict"},409);
+  }catch{return reply({error:"rehearsal_unavailable"},503);}
+}
+
+export function createWorker(lookup=googleKey, report=reason=>console.warn("hatri_auth_rejected",reason), accountCheck=checkRehearsalAccount) {
   return {
     async fetch(request, env) {
       const url = new URL(request.url);
@@ -216,6 +298,7 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
       const origin=request.headers.get("Origin");
       if(["/catalogue/manifest","/catalogue/recipes","/catalogue/ingredients"].includes(url.pathname))return catalogueResponse(request,env,url,headers);
       if(url.pathname===PRIVATE_PATH)return privatePreferences(request,env,url,headers,lookup);
+      if(url.pathname===REHEARSAL_PATH)return rehearsal(request,env,url,headers,lookup,accountCheck);
       const probe=url.pathname==="/auth/check";
       if (probe) {
         headers["Vary"]="Origin";
