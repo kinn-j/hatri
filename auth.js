@@ -213,8 +213,31 @@ function renderProfileDrawer() {
           if(stillCurrent())output.textContent=(result.status==='deleted'?'Synthetic rehearsal erased. Recreation blocked.':'D1 synthetic write and read-back verified.')+' Revision: '+result.revision;
         }catch(e){
           if(stillCurrent()){
-            const messages={rehearsal_deleted:'Rehearsal already erased. No recreation allowed.',account_check_failed:'Account verification denied. For erasure, sign in again first.',revision_conflict:'Concurrent change detected. Check again.',verification_failed:'Read-back mismatch.'};
-            output.textContent=messages[e.message]||'Rehearsal unavailable or incomplete. Existing kitchen is unchanged.';
+            const messages={
+              rehearsal_deleted:'Rehearsal already erased. No recreation allowed.',
+              account_check_failed:'Account verification denied.',
+              key_missing:'Worker Firebase API key is missing.',
+              key_format:'Worker Firebase API key has an invalid format.',
+              key_restricted:'Google rejected the API key restrictions.',
+              key_invalid:'Google rejected the API key as invalid.',
+              api_disabled:'Google account lookup API is disabled or not permitted.',
+              lookup_denied:'Google denied the account lookup request.',
+              lookup_unavailable:'Google account lookup unavailable or timed out.',
+              lookup_response_invalid:'Google account lookup returned an unexpected response.',
+              account_missing:'Account was not found.',
+              account_mismatch:'Account identity did not match.',
+              account_disabled:'Account is disabled.',
+              revocation_metadata_missing:'Google omitted the token revocation timestamp. Access remains blocked.',
+              revocation_metadata_invalid:'Google returned an invalid revocation timestamp.',
+              session_revoked:'Session has been revoked. Sign in again.',
+              session_invalid:'Google rejected the current session.',
+              recent_sign_in_required:'For erasure, sign out and sign in again first.',
+              pilot_forbidden:'This account is not the configured rehearsal account.',
+              unauthorized:'Sign-in token could not be verified.',
+              revision_conflict:'Concurrent change detected. Check again.',
+              verification_failed:'Read-back mismatch.'
+            };
+            output.textContent=(Object.hasOwn(messages,e.message)?messages[e.message]+' ('+e.message+')':'Rehearsal unavailable or incomplete.')+' Existing kitchen is unchanged.';
           }
         }finally{state.rehearsalRunning=false;testButton.disabled=eraseButton.disabled=false;}
       }
