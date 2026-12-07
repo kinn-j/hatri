@@ -45,6 +45,49 @@ function initials(user) {
     .map(part => part[0]).join('').toUpperCase();
 }
 
+// Only a confirmed test session can enable the queue. The Worker separately
+// enforces the configured test UID. No startup or normal-user D1 calls.
+function privateBackupStatus(state){
+  if(state!==syncState)return;
+  const node=document.getElementById('rr-private-auto-status');
+  if(!node)return;
+  const queue=state?.privateQueue,active=!!queue&&!queue.stopped;
+  const labels={idle:'Automatic backup ready.',queued:'Backup queued.',syncing:'Checking private backup…',matched:'Automatic backup verified.',offline:'Offline. Backup will resume when connected.',retry:'Backup retry queued.',paused:'Backup paused after repeated failures. Stop automatic backup to check manually.',blocked:'Automatic backup blocked. Verify the pilot account.',stopped:'Automatic backup off.'};
+  node.textContent=labels[queue?.status]||'Automatic backup off.';
+  const auto=document.getElementById('rr-private-auto-toggle');
+  if(auto){auto.textContent=active?'Stop automatic backup':'Enable automatic backup (test session)';auto.disabled=!!state?.privateManual||(!active&&!!queue?.running);}
+  for(const id of ['rr-private-check','rr-private-copy']){
+    const button=document.getElementById(id);
+    if(button)button.disabled=active||!!state?.privateManual||!!queue?.running;
+  }
+}
+function privateBackupOptions(state,user,stillCurrent){
+  let token;
+  return {
+    stillCurrent,
+    getToken:()=>token||(token=user.getIdToken(true)),
+    fetcher:(...args)=>fetch(...args),
+    readSource:async()=>{
+      const snapshot=await getDocFromServer(doc(database,'users',state.uid,'preferences','app'));
+      return snapshot.exists()?snapshot.data():null;
+    }
+  };
+}
+function startPrivateBackup(state,user){
+  if(!state?.ready||state!==syncState||auth?.currentUser!==user||user.isAnonymous||state.uid!==user.uid||state.privateManual||state.privateQueue?.running)return;
+  state.privateQueue?.stop();
+  const queue=HatriPreferences.createPrivateBackupQueue({
+    online:()=>navigator.onLine!==false,
+    run:()=>HatriPreferences.runPrivatePilot({...privateBackupOptions(state,user,()=>state===syncState&&auth?.currentUser===user&&state.privateQueue===queue&&!queue.stopped),write:true}),
+    onStatus:()=>privateBackupStatus(state)
+  });
+  state.privateQueue=queue;
+  queue.request();
+}
+function notifyPrivateBackup(state){
+  if(state===syncState&&auth?.currentUser?.uid===state.uid)state.privateQueue?.request();
+}
+
 function renderProfileDrawer() {
   const trigger = document.querySelector('[data-rr-profile-open]');
   const content = document.getElementById('rr-profile-content');
@@ -97,7 +140,7 @@ function renderProfileDrawer() {
   identity.append(name, email);
   card.append(identity);
   content.append(card);
-  // Explicit, query-gated migration pilot; no automatic sync or local data replacement.
+  // Explicit, query-gated migration pilot; no D1-to-UI hydration.
   if (location.origin === 'https://kinn-j.github.io' &&
       new URLSearchParams(location.search).get('privatePreferencesPilot') === '1') {
     const panel=document.createElement('section');
@@ -105,26 +148,33 @@ function renderProfileDrawer() {
     const description=document.createElement('p');
     description.textContent='Test account only. Firebase remains authoritative. Copying sends your saved account preferences to the private D1 pilot.';
     const check=document.createElement('button'), copyButton=document.createElement('button'), result=document.createElement('p');
+    const auto=document.createElement('button'), autoStatus=document.createElement('p');
+    check.id='rr-private-check';copyButton.id='rr-private-copy';auto.id='rr-private-auto-toggle';
+    auto.type='button';auto.className='btn sm';autoStatus.id='rr-private-auto-status';autoStatus.setAttribute('role','status');
+    const active=()=>!!syncState?.privateQueue&&!syncState.privateQueue.stopped;
+    auto.addEventListener('click',()=>{
+      const state=syncState,user=auth?.currentUser;
+      if(!state?.ready||!user||user.isAnonymous||state.uid!==user.uid||state.privateManual)return;
+      if(active()){state.privateQueue.stop();return;}
+      if(state.privateQueue?.running)return;
+      if(!window.confirm('Automatically copy this test account’s saved Firebase preferences to D1 during this tab session? Firebase remains authoritative.'))return;
+      startPrivateBackup(state,user);
+    });
     check.type=copyButton.type='button';
     check.className=copyButton.className='btn sm';
     check.textContent='Check private backup';
     copyButton.textContent='Copy Firebase preferences to D1';
     result.setAttribute('role','status');
     async function run(write){
-      const user=auth?.currentUser;
-      if(!user||user.isAnonymous||user!==currentUser||!syncState?.ready||syncState.uid!==user.uid)return;
+      const user=auth?.currentUser,state=syncState;
+      if(!user||user.isAnonymous||user!==currentUser||!state?.ready||state.uid!==user.uid||active()||state.privateManual||state.privateQueue?.running)return;
       if(write&&!window.confirm('Copy this test account’s saved Firebase preferences into its private D1 pilot row? Firebase will not be changed.'))return;
-      const stillCurrent=()=>auth?.currentUser===user&&currentUser===user&&panel.isConnected;
-      check.disabled=copyButton.disabled=true;
+      const stillCurrent=()=>auth?.currentUser===user&&currentUser===user&&syncState===state&&panel.isConnected;
+      state.privateManual=true;privateBackupStatus(state);
       result.textContent='Checking saved account preferences…';
       try{
         const outcome=await HatriPreferences.runPrivatePilot({
-          write,stillCurrent,getToken:()=>user.getIdToken(),
-          fetcher:(...args)=>fetch(...args),
-          readSource:async()=>{
-            const snapshot=await getDocFromServer(doc(database,'users',user.uid,'preferences','app'));
-            return snapshot.exists()?snapshot.data():null;
-          }
+          ...privateBackupOptions(state,user,stillCurrent),write
         });
         if(!stillCurrent())return;
         const message={matched:'Verified: Firebase and D1 match.',empty:'D1 is empty. Nothing copied.',different:'D1 differs from Firebase. Nothing changed.',source_changed:'Copied snapshot verified, but Firebase changed during the check. Check again.'};
@@ -134,12 +184,12 @@ function renderProfileDrawer() {
           const messages={source_missing:'No saved Firebase preferences. Save a change in the test kitchen first.',source_invalid:'Saved preferences are not supported by the pilot; nothing was copied from this source.',pilot_forbidden:'This account is not the configured pilot account.',revision_conflict:'Another device changed D1. Check again; no automatic retry.',verification_failed:'D1 read-back did not match. Firebase is unchanged.',account_changed:'Account changed; stop the pilot.',unauthorized:'Sign in again and check.'};
           result.textContent=messages[error.message]||'Pilot unavailable or verification incomplete. Firebase remains unchanged. Check again before copying.';
         }
-      }finally{check.disabled=copyButton.disabled=false;}
+      }finally{state.privateManual=false;privateBackupStatus(state);}
     }
     check.addEventListener('click',()=>run(false));
     copyButton.addEventListener('click',()=>run(true));
-    panel.append(description,check,copyButton,result);
-    content.append(panel);
+    panel.append(description,check,copyButton,result,auto,autoStatus);
+    content.append(panel);privateBackupStatus(syncState);
   }
   // Temporary opt-in diagnostic: never sends a token during normal startup.
   if (currentUser && location.origin === 'https://kinn-j.github.io' &&
@@ -332,6 +382,7 @@ function flushPreferences(state = syncState) {
     status('✓ Saved to your account');
     state.writing = null;
     queueSave();
+    notifyPrivateBackup(state);
   }).catch(error => {
     state.writing = null;
     if (syncState !== state) return;
@@ -380,6 +431,7 @@ async function loadPreferences(state) {
 window.addEventListener('online', () => {
   if (syncState && !syncState.ready) loadPreferences(syncState);
   else flushPreferences();
+  syncState?.privateQueue?.wake();
 });
 
 // Existing recipe, filter and pantry handlers use these functions already.
@@ -519,6 +571,7 @@ if (!isClaude && configured) {
       clearTimeout(saveTimer);
       const previous = loadedUid || window.preferenceOwner;
       syncReady = false;
+      syncState?.privateQueue?.stop();
       syncState = null;
       currentUser = newUser;
       if (!newUser && previous) document.getElementById('rr-profile-drawer').close();
