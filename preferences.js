@@ -42,8 +42,8 @@ globalThis.HatriPreferences = (() => {
       safeKey(key) && key.length > 0 && key.length <= 160 && check(entry)));
   }
 
-  // Explicit one-way pilot only. Firebase remains the source of truth.
-  // No local application state is loaded from D1, and no automatic writes occur.
+  // One-way pilot only. Firebase remains the source of truth.
+  // No local application state is loaded from D1.
   const pilotURL = 'https://hatri-api.kinjangid09.workers.dev/private/preferences';
   function pilotSource(raw) {
     if (!isMap(raw)) throw Error('source_missing');
@@ -102,5 +102,45 @@ globalThis.HatriPreferences = (() => {
     return {status:equal(latest,local)?'matched':'source_changed',revision:verified.revision,changed:true};
   }
 
-  return {copy, equal, isMap, merge, values, runPrivatePilot};
+  // One in-memory queue per explicitly enabled account session.
+  function createPrivateBackupQueue({run,online=()=>true,now=()=>Date.now(),schedule=setTimeout,cancel=clearTimeout,onStatus=()=>{}}){
+    let timer=null,dirty=false,running=false,stopped=false,retries=0,last=-Infinity,status='idle';
+    const publish=s=>{status=s;onStatus(s);};
+    function arm(delay=15000){
+      if(stopped||running||!dirty||timer!==null)return;
+      if(!online()){publish('offline');return;}
+      publish('queued');
+      timer=schedule(()=>{timer=null;void attempt();},Math.max(delay,last+60000-now(),0));
+    }
+    async function attempt(){
+      if(stopped||running||!dirty)return;
+      if(!online()){publish('offline');return;}
+      dirty=false;running=true;last=now();publish('syncing');
+      try{
+        const result=await run();
+        if(stopped)return;
+        if(result.status==='matched'){retries=0;publish('matched');}
+        else if(result.status==='source_changed'){dirty=true;if(++retries>2){dirty=false;publish('paused');}else publish('retry');}
+        else{dirty=false;publish('paused');}
+      }catch(error){
+        if(stopped)return;
+        if(['pilot_forbidden','unauthorized','account_changed','source_invalid','source_missing','invalid_reply'].includes(error?.message)){
+          stopped=true;dirty=false;publish('blocked');
+        }else if(++retries<=2){dirty=true;publish('retry');}
+        else{dirty=false;publish('paused');}
+      }finally{
+        running=false;
+        if(!stopped&&dirty)arm(retries?60000:15000);
+        else publish(status);
+      }
+    }
+    return {
+      request(){if(stopped)return;if(!running&&!dirty)retries=0;dirty=true;arm();},
+      wake(){if(stopped||running||!dirty)return;if(timer!==null){cancel(timer);timer=null;}arm(0);},
+      stop(){stopped=true;dirty=false;if(timer!==null)cancel(timer);timer=null;publish('stopped');},
+      get status(){return status;},get running(){return running;},get stopped(){return stopped;}
+    };
+  }
+
+  return {copy, equal, isMap, merge, values, runPrivatePilot, createPrivateBackupQueue};
 })();
