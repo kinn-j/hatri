@@ -1849,6 +1849,8 @@ test('mobile recipe shows a compact comment section without profile details or r
         queueMicrotask(()=>showEntries([]));
         return ()=>{};
       };
+    
+      export const getDocFromServer = getDoc;
     `,
   };
   try {
@@ -2013,6 +2015,8 @@ test('each Reel links to a complete recipe tray and remains navigable after clos
         queueMicrotask(()=>callback({empty:false,docs:data.map(item=>({id:item.id,data:()=>item}))}));
         return ()=>{};
       };
+    
+      export const getDocFromServer = getDoc;
     `,
     'firebase-functions.js':`
       export const getFunctions=()=>({}),connectFunctionsEmulator=()=>{};
@@ -2090,6 +2094,8 @@ test('cancelling an in-flight Reel upload never invokes publication and Back ret
       export const runTransaction=async (_,action)=>action({get:getDoc,set:()=>{}});
       export const collection=()=>({}),limit=()=>({}),orderBy=()=>({}),query=()=>({}),where=()=>({});
       export const onSnapshot=(_,callback)=>{callback({empty:true});return ()=>{};};
+    
+      export const getDocFromServer = getDoc;
     `,
     'firebase-functions.js':`
       window.uploadCalls=[];
@@ -2949,7 +2955,9 @@ test('activity writes are opt-in, scoped to the signed-in account and omit searc
         export const setDoc = async (path, data) => {
           if (path[2] === "activityConsent") window.testConsent = {path,data};
         };
-      `,
+      
+      export const getDocFromServer = getDoc;
+    `,
       'firebase-functions.js': `
         export const getFunctions = () => ({}), connectFunctionsEmulator = () => {};
         export const httpsCallable = (_, name) => async data => {
