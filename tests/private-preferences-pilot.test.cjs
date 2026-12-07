@@ -99,3 +99,30 @@ test('automatic backup integration stays behind explicit UI consent and successf
   assert.match(auth,/syncState\?\.privateQueue\?\.stop\(\);\s*syncState = null/);
   assert.match(auth,/user\.getIdToken\(true\)/);
 });
+
+test('retry diagnostics retain reason, next attempt and last verified revision; foreground recovery respects pacing',async()=>{
+  const ctx=vm.createContext({setTimeout,clearTimeout});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+  let now=1000,timer=null,calls=0,fail=false;
+  const q=ctx.HatriPreferences.createPrivateBackupQueue({run:async()=>{calls++;if(fail)throw Error('source_timeout');return {status:'matched',revision:3};},now:()=>now,schedule:(fn,delay)=>{timer={fn,delay};return 1;},cancel:()=>{timer=null;},onStatus:()=>{throw Error('UI unavailable');}});
+  async function tick(){const t=timer;assert.ok(t);timer=null;now+=t.delay;t.fn();await Promise.resolve();await Promise.resolve();}
+  q.request();assert.equal(timer.delay,5000);await tick();assert.equal(q.diagnostics.revision,3);assert.equal(q.diagnostics.verifiedAt,6000);
+  fail=true;q.request();assert.equal(timer.delay,60000);q.resume();assert.equal(timer.delay,60000);await tick();
+  assert.equal(q.status,'retry');assert.equal(q.diagnostics.reason,'source_timeout');assert.equal(q.diagnostics.nextAt,126000);assert.equal(q.diagnostics.revision,3);
+  now=126000;q.resume();assert.equal(timer.delay,0);fail=false;await tick();assert.equal(q.status,'matched');assert.equal(q.diagnostics.reason,null);assert.equal(calls,3);
+});
+test('timed out Firebase source or token never reaches a D1 write; disabled token stops pilot',async()=>{
+  const f=fixture();
+  f.options.readSource=()=>new Promise(()=>{});
+  f.options.deadline=async(operation,reason)=>{if(reason==='source_timeout')throw Error(reason);return operation();};
+  await assert.rejects(f.run(true),/source_timeout/);assert.deepEqual(f.methods,['GET']);
+  const g=fixture();g.options.getToken=async()=>{throw Object.assign(Error('disabled'),{code:'auth/user-disabled'});};
+  await assert.rejects(g.run(true),/unauthorized/);assert.deepEqual(g.methods,[]);
+  const h=fixture();h.options.deadline=async(operation,reason)=>{if(reason==='token_timeout')throw Error(reason);return operation();};
+  await assert.rejects(h.run(true),/token_timeout/);assert.deepEqual(h.methods,[]);
+});
+test('sign-out stops the private queue before waiting on Firebase and visibility resumes only pending work',()=>{
+  const auth=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
+  assert.match(auth,/action === 'logout'\) \{[\s\S]*?privateQueue\?\.stop\(\);[\s\S]*?await signOut\(auth\)/);
+  assert.match(auth,/visibilityState==='visible'\)syncState\?\.privateQueue\?\.resume\(\)/);
+});

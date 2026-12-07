@@ -67,27 +67,39 @@ globalThis.HatriPreferences = (() => {
       throw Error('source_invalid');
     return detached;
   }
-  async function runPrivatePilot({getToken,readSource,stillCurrent,fetcher,write=false}) {
+  // Bound waits for non-abortable SDK operations; never continue a timed-out read into a write.
+  async function privateDeadline(operation,reason,ms=10000){
+    let timer;
+    try{return await Promise.race([Promise.resolve().then(operation),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(reason)),ms);})]);}
+    finally{clearTimeout(timer);}
+  }
+  async function runPrivatePilot({getToken,readSource,stillCurrent,fetcher,write=false,deadline=privateDeadline}) {
     function guard(){if(!stillCurrent())throw Error('account_changed');}
     async function request(method,body){
       guard();
-      const token=await getToken();guard();
+      let token;
+      try{token=await deadline(getToken,'token_timeout');}
+      catch(error){
+        if(['auth/user-disabled','auth/user-token-expired','auth/invalid-user-token','auth/user-not-found'].includes(error?.code))throw Error('unauthorized');
+        throw error;
+      }
+      guard();
       if(typeof token!=='string'||!token)throw Error('unauthorized');
       const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),10000);
       try {
-        const response=await fetcher(pilotURL,{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},
-          credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal,...(body?{body:JSON.stringify(body)}:{})});
+        const response=await deadline(()=>fetcher(pilotURL,{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},
+          credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal,...(body?{body:JSON.stringify(body)}:{})}),'worker_timeout');
         guard();
         if(!response.ok)throw Error(response.status===409?'revision_conflict':response.status===403?'pilot_forbidden':response.status===401?'unauthorized':'pilot_unavailable');
-        const result=await response.json();guard();return result;
-      }finally{clearTimeout(timer);}
+        const result=await deadline(()=>response.json(),'worker_timeout');guard();return result;
+      }finally{clearTimeout(timer);controller.abort();}
     }
     function validateRemote(data){
       if(!isMap(data)||!Number.isSafeInteger(data.revision)||data.revision<0||
          (data.revision===0?data.preferences!==null:!isMap(data.preferences)))throw Error('invalid_reply');
       return data;
     }
-    async function source(){guard();const value=await readSource();guard();return pilotSource(value);}
+    async function source(){guard();const value=await deadline(readSource,'source_timeout');guard();return pilotSource(value);}
     const remote=validateRemote(await request('GET'));
     const local=await source();
     if(equal(remote.preferences,local))return {status:'matched',revision:remote.revision,changed:false};
@@ -105,12 +117,18 @@ globalThis.HatriPreferences = (() => {
   // One in-memory queue per explicitly enabled account session.
   function createPrivateBackupQueue({run,online=()=>true,now=()=>Date.now(),schedule=setTimeout,cancel=clearTimeout,onStatus=()=>{}}){
     let timer=null,dirty=false,running=false,stopped=false,retries=0,last=-Infinity,status='idle';
-    const publish=s=>{status=s;onStatus(s);};
-    function arm(delay=15000){
+    let nextAt=null,verifiedAt=null,revision=null,reason=null;
+    const known=new Set(['revision_conflict','verification_failed','source_changed','pilot_unavailable','token_timeout','source_timeout','worker_timeout','pilot_forbidden','unauthorized','account_changed','source_invalid','source_missing','invalid_reply']);
+    const terminal=new Set(['pilot_forbidden','unauthorized','account_changed','source_invalid','source_missing','invalid_reply']);
+    const publish=s=>{status=s;try{onStatus(s);}catch{/* diagnostics cannot stall backup */}};
+    function clear(){if(timer!==null)cancel(timer);timer=null;nextAt=null;}
+    function arm(delay=5000){
       if(stopped||running||!dirty||timer!==null)return;
-      if(!online()){publish('offline');return;}
-      publish('queued');
-      timer=schedule(()=>{timer=null;void attempt();},Math.max(delay,last+60000-now(),0));
+      if(!online()){nextAt=null;publish('offline');return;}
+      const wait=Math.max(delay,last+60000-now(),0);
+      nextAt=now()+wait;
+      timer=schedule(()=>{timer=null;nextAt=null;void attempt();},wait);
+      publish(retries?'retry':'queued');
     }
     async function attempt(){
       if(stopped||running||!dirty)return;
@@ -119,26 +137,33 @@ globalThis.HatriPreferences = (() => {
       try{
         const result=await run();
         if(stopped)return;
-        if(result.status==='matched'){retries=0;publish('matched');}
-        else if(result.status==='source_changed'){dirty=true;if(++retries>2){dirty=false;publish('paused');}else publish('retry');}
-        else{dirty=false;publish('paused');}
+        if(result.status==='matched'){
+          retries=0;reason=null;verifiedAt=now();
+          revision=Number.isSafeInteger(result.revision)?result.revision:null;
+          publish('matched');
+        }else if(result.status==='source_changed'){
+          reason='source_changed';dirty=true;
+          if(++retries>2){dirty=false;publish('paused');}else publish('retry');
+        }else{reason='invalid_reply';dirty=false;publish('paused');}
       }catch(error){
         if(stopped)return;
-        if(['pilot_forbidden','unauthorized','account_changed','source_invalid','source_missing','invalid_reply'].includes(error?.message)){
-          stopped=true;dirty=false;publish('blocked');
-        }else if(++retries<=2){dirty=true;publish('retry');}
+        reason=known.has(error?.message)?error.message:'network_error';
+        if(terminal.has(reason)){stopped=true;dirty=false;publish('blocked');}
+        else if(++retries<=2){dirty=true;publish('retry');}
         else{dirty=false;publish('paused');}
       }finally{
         running=false;
-        if(!stopped&&dirty)arm(retries?60000:15000);
+        if(!stopped&&dirty)arm(retries?60000:5000);
         else publish(status);
       }
     }
     return {
-      request(){if(stopped)return;if(!running&&!dirty)retries=0;dirty=true;arm();},
-      wake(){if(stopped||running||!dirty)return;if(timer!==null){cancel(timer);timer=null;}arm(0);},
-      stop(){stopped=true;dirty=false;if(timer!==null)cancel(timer);timer=null;publish('stopped');},
-      get status(){return status;},get running(){return running;},get stopped(){return stopped;}
+      request(){if(stopped)return;if(!running&&!dirty){retries=0;reason=null;}dirty=true;arm();},
+      wake(){if(stopped||running||!dirty)return;clear();arm(0);},
+      resume(){if(stopped||running||!dirty||!online())return;if(nextAt===null||now()>=nextAt){clear();arm(0);}},
+      stop(){stopped=true;dirty=false;clear();publish('stopped');},
+      get status(){return status;},get running(){return running;},get stopped(){return stopped;},
+      get diagnostics(){return {nextAt,verifiedAt,revision,reason,retries};}
     };
   }
 

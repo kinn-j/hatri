@@ -53,7 +53,13 @@ function privateBackupStatus(state){
   if(!node)return;
   const queue=state?.privateQueue,active=!!queue&&!queue.stopped;
   const labels={idle:'Automatic backup ready.',queued:'Backup queued.',syncing:'Checking private backup…',matched:'Automatic backup verified.',offline:'Offline. Backup will resume when connected.',retry:'Backup retry queued.',paused:'Backup paused after repeated failures. Stop automatic backup to check manually.',blocked:'Automatic backup blocked. Verify the pilot account.',stopped:'Automatic backup off.'};
-  node.textContent=labels[queue?.status]||'Automatic backup off.';
+  const info=queue?.diagnostics;
+  const reasons={revision_conflict:'Concurrent update',verification_failed:'Read-back mismatch',source_changed:'Firebase changed during backup',pilot_unavailable:'Private API unavailable',token_timeout:'Sign-in token request timed out',source_timeout:'Firebase read timed out',worker_timeout:'Cloudflare request timed out',pilot_forbidden:'Account not allowed',unauthorized:'Sign-in expired or invalid',account_changed:'Account changed',source_invalid:'Unsupported saved data',source_missing:'No saved Firebase document',invalid_reply:'Unexpected backup response',network_error:'Connection or service error'};
+  const details=[labels[queue?.status]||'Automatic backup off.'];
+  if(info?.reason)details.push(reasons[info.reason]||'Backup could not be verified.');
+  if(info?.nextAt!=null)details.push('Next attempt: '+new Date(info.nextAt).toLocaleTimeString()+'.');
+  if(info?.verifiedAt!=null)details.push('Last verified: '+new Date(info.verifiedAt).toLocaleTimeString()+(info.revision!==null?' · Revision: '+info.revision:'')+'.');
+  node.textContent=details.join(' ');
   const auto=document.getElementById('rr-private-auto-toggle');
   if(auto){auto.textContent=active?'Stop automatic backup':'Enable automatic backup (test session)';auto.disabled=!!state?.privateManual||(!active&&!!queue?.running);}
   for(const id of ['rr-private-check','rr-private-copy']){
@@ -433,6 +439,8 @@ window.addEventListener('online', () => {
   else flushPreferences();
   syncState?.privateQueue?.wake();
 });
+window.addEventListener('focus',()=>syncState?.privateQueue?.resume());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncState?.privateQueue?.resume();});
 
 // Existing recipe, filter and pantry handlers use these functions already.
 for (const fn of ['save', 'saveF', 'renderResults']) {
@@ -519,6 +527,8 @@ document.addEventListener('click', async event => {
     if (action === 'google') {
       await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
     } else if (action === 'logout') {
+      // Stop scheduling before sign-out, even if Firebase is slow.
+      syncState?.privateQueue?.stop();
       let deadline;
       await Promise.race([flushPreferences(), new Promise(resolve => { deadline = setTimeout(resolve, 4000); })]);
       clearTimeout(deadline);
