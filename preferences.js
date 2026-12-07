@@ -184,7 +184,17 @@ globalThis.HatriPreferences = (() => {
         if(!response.ok){
           if(response.status===410)throw Error('rehearsal_deleted');
           if(response.status===409)throw Error('revision_conflict');
-          if(response.status===403)throw Error('account_check_failed');
+          if(response.status===403){
+            let data;
+            try{data=await deadline(()=>response.json(),'worker_timeout');}catch{}
+            guard();
+            const safeReasons=new Set(['key_missing','key_format','key_restricted','key_invalid','api_disabled','lookup_denied','lookup_unavailable','lookup_response_invalid','account_missing','account_mismatch','account_disabled','revocation_metadata_missing','revocation_metadata_invalid','session_revoked','session_invalid','account_check_failed']);
+            if(data?.error==='account_check_failed'&&safeReasons.has(data.reason))throw Error(data.reason);
+            if(data?.error==='recent_sign_in_required')throw Error('recent_sign_in_required');
+            if(data?.error==='forbidden')throw Error('pilot_forbidden');
+            throw Error('account_check_failed');
+          }
+          if(response.status===401)throw Error('unauthorized');
           throw Error('rehearsal_unavailable');
         }
         const result=await deadline(()=>response.json(),'worker_timeout');guard();return result;
