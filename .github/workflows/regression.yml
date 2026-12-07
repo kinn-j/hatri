@@ -90,7 +90,7 @@ jobs:
               # the full suite and independent WebKit repetitions below.
               engine=chromium
               if [ "$HATRI_TEST_SCRIPT" = test:webkit ]; then engine=webkit; fi
-              HATRI_BROWSER="$engine" node --test --test-timeout=120000 --test-name-pattern="the published mobile build loads its stylesheet|cancelling an in-flight Reel upload" tests/regression.cjs
+              HATRI_BROWSER="$engine" node --test --test-timeout=120000 --test-name-pattern="offline service worker installs and controls subsequent navigation|the published mobile build loads its stylesheet|cancelling an in-flight Reel upload" tests/regression.cjs
               if [ "$HATRI_TEST_SCRIPT" = test ]; then
                 export HATRI_CATALOGUE_EXPORT_DIR=/work/.hatri-catalogue-export
               fi
@@ -98,8 +98,8 @@ jobs:
               if [ "$HATRI_TEST_SCRIPT" = test:webkit ]; then
                 # Independent repetitions, all must pass; never retry a failure.
                 for pass in 1 2 3; do
-                  echo "Additional staged offline WebKit verification $pass/3"
-                  HATRI_BROWSER=webkit node --test --test-timeout=120000 --test-name-pattern="the published mobile build loads its stylesheet" tests/regression.cjs
+                  echo "Additional source and staged offline WebKit verification $pass/3"
+                  HATRI_BROWSER=webkit node --test --test-timeout=120000 --test-name-pattern="offline service worker installs and controls subsequent navigation|the published mobile build loads its stylesheet" tests/regression.cjs
                 done
               fi
             '
