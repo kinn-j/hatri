@@ -218,3 +218,48 @@ test('rehearsal SQL tombstone prevents stale updates and recreation without touc
  const r=spawnSync(process.platform==='win32'?'python':'python3',['-c',code,path.join(__dirname,'../cloudflare/migrations/0003_primary_rehearsal.sql')],{encoding:'utf8'});
  assert.ifError(r.error);assert.equal(r.status,0,r.stderr);
 });
+
+test('rehearsal diagnostics distinguish safe account-lookup failures without leaking upstream contents',async()=>{
+ const {checkRehearsalAccount}=await import('../cloudflare/worker.mjs');
+ const key='test-key-abcdefghijklmnop',uid='cook-123';
+ const cases=[
+   [undefined,null,'key_missing'],
+   [' bad ',null,'key_format'],
+   [key,{status:403,data:{error:{message:'private detail',details:[{reason:'API_KEY_HTTP_REFERRER_BLOCKED'}]}}},'key_restricted'],
+   [key,{status:400,data:{error:{details:[{reason:'API_KEY_INVALID'}]}}},'key_invalid'],
+   [key,{status:403,data:{error:{details:[{reason:'SERVICE_DISABLED'}]}}},'api_disabled'],
+   [key,{status:403,data:{error:{message:'private detail'}}},'lookup_denied'],
+   [key,{status:429,data:{}},'lookup_unavailable'],
+   [key,{status:200,data:{users:[{localId:uid}]}},'revocation_metadata_missing'],
+   [key,{status:200,data:{users:[{localId:uid,validSince:100}]}},'revocation_metadata_invalid'],
+   [key,{status:200,data:{users:[{localId:uid,validSince:'101'}]}},'session_revoked'],
+   [key,{status:200,data:{users:[{localId:uid,disabled:true,validSince:'99'}]}},'account_disabled'],
+   [key,{status:200,data:{users:[{localId:'other',validSince:'99'}]}},'account_mismatch'],
+   [key,{status:200,data:{users:[]}},'account_missing'],
+   [key,{status:200,data:{}},'lookup_response_invalid'],
+   [key,{status:200,data:{users:[{localId:uid,validSince:'100',disabled:false}]}},null]
+ ];
+ for(const [configured,fixture,expected] of cases){
+   const reasons=[];let calls=0;
+   const result=await checkRehearsalAccount('token',uid,100,configured,async()=>{
+     calls++;return Response.json(fixture.data,{status:fixture.status});
+   },reason=>reasons.push(reason));
+   assert.equal(result,expected===null);
+   assert.deepEqual(reasons,expected===null?[]:[expected]);
+   assert.equal(calls,fixture?1:0);
+ }
+});
+test('rehearsal only exposes fixed diagnostics to the verified allowlisted account and never reads D1 after denial',async()=>{
+ const {createWorker}=await import('../cloudflare/worker.mjs');
+ let reads=0;
+ const env={PRIVATE_PREFERENCES_PILOT:'1',PRIVATE_PRIMARY_REHEARSAL:'1',PRIVATE_PREFERENCES_TEST_UID:'cook-123',get DB(){reads++;throw Error('must not access DB')}};
+ const request=t=>new Request('https://example.test/private/rehearsal',{headers:{Authorization:'Bearer '+t}});
+ const worker=createWorker(lookup,()=>{},async(_token,_uid,_time,_key,_fetch,report)=>{report('private upstream data');report('key_restricted');return false;});
+ const denied=await worker.fetch(request(token()),env);
+ assert.equal(denied.status,403);assert.deepEqual(await denied.json(),{error:'account_check_failed',reason:'key_restricted'});
+ const other=await worker.fetch(request(token({sub:'other'})),env);
+ assert.equal(other.status,403);assert.deepEqual(await other.json(),{error:'forbidden'});
+ const forged=createWorker(lookup,()=>{},async()=>({ok:true}));
+ const invalid=await forged.fetch(request(token()),env);
+ assert.equal(invalid.status,403);assert.equal(reads,0);
+});
