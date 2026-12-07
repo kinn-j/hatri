@@ -98,7 +98,7 @@ jobs:
               if [ "$HATRI_TEST_SCRIPT" = test:webkit ]; then
                 # Independent repetitions, all must pass; never retry a failure.
                 for pass in 1 2 3; do
-                  echo "Additional source and staged offline WebKit verification $pass/3"
+                  echo "Additional published offline state and boot WebKit verification $pass/3"
                   HATRI_BROWSER=webkit node --test --test-timeout=120000 --test-name-pattern="offline service worker installs and controls subsequent navigation|the published mobile build loads its stylesheet" tests/regression.cjs
                 done
               fi
