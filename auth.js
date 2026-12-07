@@ -7,7 +7,7 @@ import {
   GoogleAuthProvider, signInWithPopup, signOut, connectAuthEmulator
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
-  getFirestore, doc, getDoc, setDoc, runTransaction, serverTimestamp, connectFirestoreEmulator
+  getFirestore, doc, getDoc, getDocFromServer, setDoc, runTransaction, serverTimestamp, connectFirestoreEmulator
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 import { getFunctions, connectFunctionsEmulator, httpsCallable } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js';
 import { createActivityTracker } from './activity.js';
@@ -97,6 +97,50 @@ function renderProfileDrawer() {
   identity.append(name, email);
   card.append(identity);
   content.append(card);
+  // Explicit, query-gated migration pilot; no automatic sync or local data replacement.
+  if (location.origin === 'https://kinn-j.github.io' &&
+      new URLSearchParams(location.search).get('privatePreferencesPilot') === '1') {
+    const panel=document.createElement('section');
+    panel.id='rr-private-preferences-pilot';
+    const description=document.createElement('p');
+    description.textContent='Test account only. Firebase remains authoritative. Copying sends your saved account preferences to the private D1 pilot.';
+    const check=document.createElement('button'), copyButton=document.createElement('button'), result=document.createElement('p');
+    check.type=copyButton.type='button';
+    check.className=copyButton.className='btn sm';
+    check.textContent='Check private backup';
+    copyButton.textContent='Copy Firebase preferences to D1';
+    result.setAttribute('role','status');
+    async function run(write){
+      const user=auth?.currentUser;
+      if(!user||user.isAnonymous||user!==currentUser||!syncState?.ready||syncState.uid!==user.uid)return;
+      if(write&&!window.confirm('Copy this test account’s saved Firebase preferences into its private D1 pilot row? Firebase will not be changed.'))return;
+      const stillCurrent=()=>auth?.currentUser===user&&currentUser===user&&panel.isConnected;
+      check.disabled=copyButton.disabled=true;
+      result.textContent='Checking saved account preferences…';
+      try{
+        const outcome=await HatriPreferences.runPrivatePilot({
+          write,stillCurrent,getToken:()=>user.getIdToken(),
+          fetcher:(...args)=>fetch(...args),
+          readSource:async()=>{
+            const snapshot=await getDocFromServer(doc(database,'users',user.uid,'preferences','app'));
+            return snapshot.exists()?snapshot.data():null;
+          }
+        });
+        if(!stillCurrent())return;
+        const message={matched:'Verified: Firebase and D1 match.',empty:'D1 is empty. Nothing copied.',different:'D1 differs from Firebase. Nothing changed.',source_changed:'Copied snapshot verified, but Firebase changed during the check. Check again.'};
+        result.textContent=message[outcome.status]+' Revision: '+outcome.revision;
+      }catch(error){
+        if(stillCurrent()){
+          const messages={source_missing:'No saved Firebase preferences. Save a change in the test kitchen first.',source_invalid:'Saved preferences are not supported by the pilot; nothing was copied from this source.',pilot_forbidden:'This account is not the configured pilot account.',revision_conflict:'Another device changed D1. Check again; no automatic retry.',verification_failed:'D1 read-back did not match. Firebase is unchanged.',account_changed:'Account changed; stop the pilot.',unauthorized:'Sign in again and check.'};
+          result.textContent=messages[error.message]||'Pilot unavailable or verification incomplete. Firebase remains unchanged. Check again before copying.';
+        }
+      }finally{check.disabled=copyButton.disabled=false;}
+    }
+    check.addEventListener('click',()=>run(false));
+    copyButton.addEventListener('click',()=>run(true));
+    panel.append(description,check,copyButton,result);
+    content.append(panel);
+  }
   // Temporary opt-in diagnostic: never sends a token during normal startup.
   if (currentUser && location.origin === 'https://kinn-j.github.io' &&
       new URLSearchParams(location.search).get('authDiagnostic') === '1') {
