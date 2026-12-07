@@ -69,3 +69,33 @@ test('every Firebase auth browser fixture supplies the real Firestore named impo
       }}]});
   }
 });
+
+test('automatic backup queue coalesces saves, respects offline and throttles network attempts',async()=>{
+  const ctx=vm.createContext({setTimeout,clearTimeout});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+  let now=0,online=false,calls=0,next=0;
+  const timers=new Map();
+  const advance=async ms=>{now+=ms;for(const [id,t] of [...timers])if(t.at<=now){timers.delete(id);t.fn();}await Promise.resolve();await Promise.resolve();};
+  const q=ctx.HatriPreferences.createPrivateBackupQueue({run:async()=>{calls++;return {status:'matched'};},online:()=>online,now:()=>now,schedule:(fn,delay)=>{const id=++next;timers.set(id,{fn,at:now+delay});return id;},cancel:id=>timers.delete(id)});
+  q.request();q.request();assert.equal(calls,0);assert.equal(q.status,'offline');assert.equal(timers.size,0);
+  online=true;q.wake();await advance(0);assert.equal(calls,1);assert.equal(q.status,'matched');
+  q.request();q.request();assert.equal(timers.size,1);await advance(59999);assert.equal(calls,1);await advance(1);assert.equal(calls,2);
+  q.request();q.stop();await advance(60000);assert.equal(calls,2);assert.equal(q.status,'stopped');
+});
+test('automatic backup stops after bounded retries and authorization failures',async()=>{
+  const ctx=vm.createContext({setTimeout,clearTimeout});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+  let now=0,timer=null,calls=0,reason='revision_conflict';
+  const q=ctx.HatriPreferences.createPrivateBackupQueue({run:async()=>{calls++;throw Error(reason);},now:()=>now,schedule:(fn,delay)=>{timer={fn,delay};return 1;},cancel:()=>{timer=null;}});
+  async function tick(){const t=timer;assert.ok(t);timer=null;now+=t.delay;t.fn();await Promise.resolve();await Promise.resolve();}
+  q.request();await tick();await tick();await tick();assert.equal(calls,3);assert.equal(q.status,'paused');assert.equal(timer,null);
+  reason='pilot_forbidden';q.request();await tick();assert.equal(q.status,'blocked');assert.equal(q.stopped,true);q.request();assert.equal(timer,null);
+});
+test('automatic backup integration stays behind explicit UI consent and successful Firebase commits',()=>{
+  const auth=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
+  assert.match(auth,/privatePreferencesPilot'\) === '1'/);
+  assert.match(auth,/if\(!window\.confirm\('Automatically copy/);
+  assert.match(auth,/status\('✓ Saved to your account'\);[\s\S]*?notifyPrivateBackup\(state\)/);
+  assert.match(auth,/syncState\?\.privateQueue\?\.stop\(\);\s*syncState = null/);
+  assert.match(auth,/user\.getIdToken\(true\)/);
+});
