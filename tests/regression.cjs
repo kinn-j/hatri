@@ -1611,6 +1611,13 @@ test('offline service worker installs and controls subsequent navigation', async
         // by starting another reload while its load event is still pending.
         phase='navigation settled';
         await page.waitForLoadState('load',{timeout:20_000});
+        phase='offline photo fallback';
+        const miss=await page.evaluate(async()=>{
+          const source=new URL('images/hatri-offline-missing-probe.webp?v=1',location.href);
+          const response=await fetch(source,{cache:'no-store'});
+          return {status:response.status,cache:response.headers.get('cache-control'),size:(await response.arrayBuffer()).byteLength};
+        });
+        assert.deepEqual(miss,{status:503,cache:'no-store',size:0},'uncached photo returns a normal non-cacheable response');
         assert.deepEqual(pageErrors,[],'no uncaught application errors during offline reload');
       } catch (error) {
         throw new Error(`Offline reload ${reload}/3 failed at ${phase}: ${error.message}; scripts: ${failedScripts.join('; ') || 'none'}; errors: ${pageErrors.join('; ') || 'none'}`,{cause:error});
@@ -1807,6 +1814,11 @@ test('the published mobile build loads its stylesheet and self-contained account
         assert.equal(restored.saved.have.carrot,1);
         assert.equal(restored.saved.cart.milk,2);
         assert.deepEqual(restored.saved.tableSelections,releaseState.tableSelections);
+        const miss=await page.evaluate(async()=>{
+          const response=await fetch(new URL('images/hatri-offline-missing-probe.webp?v=1',location.href),{cache:'no-store'});
+          return {status:response.status,cache:response.headers.get('cache-control'),size:(await response.arrayBuffer()).byteLength};
+        });
+        assert.deepEqual(miss,{status:503,cache:'no-store',size:0},'published worker handles missing offline photos without rejecting');
       } catch (error) {
         const state = await page.evaluate(async () => ({
           online:navigator.onLine, url:location.href,
