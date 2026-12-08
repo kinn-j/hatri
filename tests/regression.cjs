@@ -2171,10 +2171,13 @@ test('each Reel links to a complete recipe tray and remains navigable after clos
   } finally { await context.close(); }
 });
 
-test('cancelling an in-flight Reel upload never invokes publication and Back returns to Cook', {timeout:45_000}, async () => {
+// A fresh browser context per scenario; no fake page clock in the real XHR test.
+async function openReelUploadFixture({camera=false}={}){
   const context = await browser.newContext({viewport:{width:320,height:700},serviceWorkers:'block'});
-  let releaseTransfer;
+  let releaseTransfer, transferStarted, transferSettled;
   const pending = new Promise(resolve => { releaseTransfer=resolve; });
+  const started = new Promise(resolve => { transferStarted=resolve; });
+  const settled = new Promise(resolve => { transferSettled=resolve; });
   const modules = {
     'firebase-app.js':'export const initializeApp=()=>({}),getApp=()=>({});',
     'firebase-auth.js':`
@@ -2210,14 +2213,29 @@ test('cancelling an in-flight Reel upload never invokes publication and Back ret
     await context.route('https://storage.googleapis.com/hatri-test/',async route=>{
       const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST, OPTIONS'};
       if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers});
-      await pending;
-      await route.fulfill({status:204,headers}).catch(()=>{});
+      transferStarted();
+      try {
+        await pending;
+        await route.fulfill({status:204,headers}).catch(()=>{});
+      } finally { transferSettled(); }
     });
     const shortClip = await fs.readFile(path.join(__dirname,'fixtures/test-reel.webm'));
     const longClip = await fs.readFile(path.join(__dirname,'fixtures/long-reel.webm'));
     const shortVideo = shortClip.toString('base64');
-    await context.addInitScript(encoded => {
+    if(camera)await context.addInitScript(encoded => {
       window.cameraTracksStopped = 0;
+      // Control only the recorder's stop timer, not the page clock or
+      // animation frames used by Playwright and WebKit's media pipeline.
+      const nativeTimeout=window.setTimeout.bind(window),nativeClear=window.clearTimeout.bind(window);
+      let stopCallback=null;
+      window.setTimeout=(callback,delay,...args)=>{
+        if(delay===14800&&typeof callback==='function'){
+          window.reelStopDelay=delay;stopCallback=()=>callback(...args);return -14800;
+        }
+        return nativeTimeout(callback,delay,...args);
+      };
+      window.clearTimeout=id=>{if(id===-14800){stopCallback=null;return;}nativeClear(id);};
+      window.fireReelStopTimer=()=>{if(!stopCallback)throw Error('Recorder stop timer not armed');const fire=stopCallback;stopCallback=null;fire();};
       const stream = {getTracks:() => [{stop:() => window.cameraTracksStopped++}]};
       Object.defineProperty(navigator,'mediaDevices',{configurable:true,value:{getUserMedia:async () => stream}});
       const simulatedStreams = new WeakMap();
@@ -2240,23 +2258,20 @@ test('cancelling an in-flight Reel upload never invokes publication and Back ret
     },shortVideo);
     const page=await context.newPage();
     page.setDefaultTimeout(12_000);
-    await page.goto(url,{waitUntil:'domcontentloaded'});
-    await page.locator('.tabbar [data-view="reels"]').click();
-    await page.getByText('No community videos yet.').waitFor();
-    assert.equal(await page.locator('#reels-back').innerText(),'','Reels uses an arrow-only back control');
-    assert.equal(await page.locator('#reels-back').getAttribute('aria-label'),'Back to suggestions');
-    assert.equal(await page.locator('.tabbar').evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(26, 33, 29)');
-    assert.deepEqual(await page.evaluate(()=>[document.documentElement,document.body].map(node=>getComputedStyle(node).backgroundColor)),
-      ['rgb(11, 16, 14)','rgb(11, 16, 14)'],'the safe area behind the floating tabs stays dark');
-    assert.equal(await page.locator('#reels-mine').textContent().then(text=>text.trim()),'','My videos stays icon-only in the toolbar');
-    await page.locator('#reels-upload-open').click();
-    assert.equal(await page.locator('#reels-title-input').count(),0,'creation has no video-title field');
-    assert.equal(await page.locator('#reel-edit-title').count(),0,'editing has no video-title field');
-    assert.equal(await page.locator('#reels-upload-next').isDisabled(),true);
+    await page.goto(url,{waitUntil:'domcontentloaded',timeout:15_000});
+    return {page,context,shortClip,longClip,started,settled,releaseTransfer};
+  }catch(error){releaseTransfer();await context.close();throw error;}
+
+}
+async function reelTestDeadline(promise,label,ms=12_000){
+  let timer;
+  try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(label)),ms);})]);}
+  finally{clearTimeout(timer);}
+}
     // Supply the actual fixture bytes with an explicit MIME type rather than
     // relying on the browser container's file-path/MIME transfer. This still
     // dispatches a real input change and runs the unmocked media parser.
-    const selectFixture = async (name,buffer,expected) => {
+async function selectReelFixture(page,name,buffer,expected) {
       await page.locator('#reels-video-input').setInputFiles({name,mimeType:'video/webm',buffer});
       const label = page.locator('#reels-video-name');
       try {
@@ -2277,23 +2292,71 @@ test('cancelling an in-flight Reel upload never invokes publication and Back ret
         throw new Error('Gallery fixture '+name+' ('+buffer.length+' bytes) expected '+expected+
           '; actual '+JSON.stringify(state)+'; '+error.message,{cause:error});
       }
-    };
-    await selectFixture('long-reel.webm',longClip,'Choose a video that is 15 seconds or shorter.');
+}
+
+async function openReelComposer(page){
+    await page.locator('.tabbar [data-view="reels"]').click();
+    await page.getByText('No community videos yet.').waitFor();
+    await page.locator('#reels-upload-open').click();
+}
+async function reelScenarioError(page,phase,error){
+  const state=await page.evaluate(()=>({
+    view:document.body.dataset.v,
+    status:document.getElementById('reels-upload-status')?.textContent,
+    video:document.getElementById('reels-video-name')?.textContent,
+    dialog:document.getElementById('reels-upload-dialog')?.open,
+    nextDisabled:document.getElementById('reels-upload-next')?.disabled,
+    calls:window.uploadCalls||[],
+  })).catch(()=>({unavailable:true}));
+  return new Error('Reel scenario failed at '+phase+'; '+JSON.stringify(state)+'; '+error.message,{cause:error});
+}
+test('Reel camera timed stop and gallery validation preserve creation controls', {timeout:60_000}, async()=>{
+  const {page,context,shortClip,longClip,releaseTransfer}=await openReelUploadFixture({camera:true});
+  let phase='open creation';
+  try{
+    await page.locator('.tabbar [data-view="reels"]').click();
+    await page.getByText('No community videos yet.').waitFor();
+    assert.equal(await page.locator('#reels-back').innerText(),'','Reels uses an arrow-only back control');
+    assert.equal(await page.locator('#reels-back').getAttribute('aria-label'),'Back to suggestions');
+    assert.equal(await page.locator('.tabbar').evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(26, 33, 29)');
+    assert.deepEqual(await page.evaluate(()=>[document.documentElement,document.body].map(node=>getComputedStyle(node).backgroundColor)),
+      ['rgb(11, 16, 14)','rgb(11, 16, 14)'],'the safe area behind the floating tabs stays dark');
+    assert.equal(await page.locator('#reels-mine').textContent().then(text=>text.trim()),'','My videos stays icon-only in the toolbar');
+    await page.locator('#reels-upload-open').click();
+    assert.equal(await page.locator('#reels-title-input').count(),0,'creation has no video-title field');
+    assert.equal(await page.locator('#reel-edit-title').count(),0,'editing has no video-title field');
+    assert.equal(await page.locator('#reels-upload-next').isDisabled(),true);
+
+    phase='long gallery clip, timed camera stop and short gallery clip';
+    await selectReelFixture(page,'long-reel.webm',longClip,'Choose a video that is 15 seconds or shorter.');
     assert.equal(await page.locator('#reels-upload-next').isDisabled(),true);
     assert.deepEqual(await page.evaluate(()=>window.uploadCalls),[],'long videos are rejected before starting an upload');
-    await page.clock.install();
     await page.getByRole('button',{name:'Record video'}).click();
     await page.getByRole('button',{name:'Stop recording'}).waitFor();
-    await page.clock.fastForward(15_000);
+    assert.equal(await page.evaluate(()=>window.reelStopDelay),14_800,'camera automatically stops before the 15-second boundary');
+    await page.evaluate(()=>window.fireReelStopTimer());
     await page.getByText('Recording ready').waitFor();
     assert.equal(await page.evaluate(()=>window.cameraTracksStopped),1,'the timed stop releases camera tracks');
     assert.equal(await page.locator('#reels-upload-next').isEnabled(),true);
-    await selectFixture('test-reel.webm',shortClip,'test-reel.webm');
+    await selectReelFixture(page,'test-reel.webm',shortClip,'test-reel.webm');
     if (await page.locator('#reels-preview-video').evaluate(video=>!!video.error)) {
       await page.getByText('Preview unavailable on this device').waitFor();
     } else {
       assert.equal(await page.locator('#reels-preview-video').isVisible(),true,'selected gallery video has a preview');
     }
+
+  }catch(error){throw await reelScenarioError(page,phase,error);}
+  finally{releaseTransfer();await context.close();}
+});
+
+test('cancelling an in-flight Reel upload never invokes publication and Back returns to Cook', {timeout:60_000}, async()=>{
+  const {page,context,shortClip,started,settled,releaseTransfer}=await openReelUploadFixture();
+  let phase='open creation';
+  try{
+    await openReelComposer(page);
+    phase='select short gallery video';
+    await selectReelFixture(page,'test-reel.webm',shortClip,'test-reel.webm');
+    phase='validate recipe selection';
     await page.locator('#reels-upload-next').click();
     assert.equal(await page.locator('#reels-create-details').isVisible(),true);
     await page.locator('#reels-caption-input').fill('Fresh from the tawa');
@@ -2304,19 +2367,28 @@ test('cancelling an in-flight Reel upload never invokes publication and Back ret
     await page.locator('[data-clear-for="reels-recipe-input"]').click();
     assert.equal(await page.locator('#reels-recipe-input').inputValue(),'','recipe search clears with one click');
     await page.locator('#reels-recipe-input').fill('Aloo Paratha');
-    const transferred=page.waitForRequest(request=>request.method()==='POST' && request.url()==='https://storage.googleapis.com/hatri-test/');
+    phase='storage transfer starts';
     await page.locator('#reels-upload-submit').click();
-    await transferred;
+    await reelTestDeadline(started,'storage POST did not reach the intercepted route');
     assert.equal(await page.locator('#reels-upload-next').isDisabled(),true,'preview navigation is locked while uploading');
+    phase='abort and server cleanup';
     await page.locator('#reels-upload-cancel').click();
+    // Let the intercepted POST finish only after cancellation. The real
+    // XMLHttpRequest abort and application cleanup must still win the race.
     releaseTransfer();
-    await page.waitForFunction(()=>window.uploadCalls.includes('cancelReel'));
+    await reelTestDeadline(settled,'intercepted storage route did not settle');
+    await page.waitForFunction(()=>window.uploadCalls.includes('cancelReel'),null,{timeout:12_000,polling:100});
+    await page.waitForFunction(()=>!document.getElementById('reels-upload-open').disabled,null,{timeout:12_000,polling:100});
     assert.deepEqual(await page.evaluate(()=>window.uploadCalls),['startReel','cancelReel']);
     assert.equal(await page.locator('#reels-upload-dialog').isVisible(),false);
+    phase='return to Cook';
     await page.locator('#reels-back').click();
     await page.locator('.tabbar [data-view="recipes"]').waitFor();
     assert.equal(new URL(page.url()).searchParams.has('reels'),false);
-  } finally { releaseTransfer(); await context.close(); }
+    assert.deepEqual(await page.evaluate(()=>window.uploadCalls),['startReel','cancelReel'],'no late publication after cancellation and navigation');
+
+  }catch(error){throw await reelScenarioError(page,phase,error);}
+  finally{releaseTransfer();await context.close();}
 });
 
 test('ingredient photo failures preserve the fallback and selection badge', async () => {
