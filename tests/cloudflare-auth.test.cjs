@@ -402,3 +402,28 @@ test('primary fence and daily budget are atomic in SQLite including older Worker
  const result=spawnSync(process.platform==='win32'?'python':'python3',['-c',code,path.join(dir,'0004_primary_preferences.sql'),path.join(dir,'0005_primary_fence_budget.sql')],{encoding:'utf8'});
  assert.ifError(result.error);assert.equal(result.status,0,result.stderr);
 });
+
+test('operator recovery requires exact closed row, frozen marker and explicit confirmation digests',async()=>{
+ const {recoveryPlan,parseArgs,digest}=require('../scripts/primary-recovery.cjs');
+ const {validPreferencePayload:validate}=await import('../cloudflare/worker.mjs');
+ const uid='cook-123',epoch=primaryEpoch,revision=3;
+ const target=structuredClone(primaryPayload);target.core.have.water=1;
+ const row={uid,epoch,revision,state:'closed',payload:JSON.stringify(target)};
+ const marker={mode:'frozen',epoch},source={...primaryPayload,updatedAt:{ignored:true}};
+ const input={row,uid,epoch,revision,source,marker,validate};
+ const plan=recoveryPlan(input);
+ assert.equal(plan.matches,false);assert.equal(plan.sourceDigest,digest(primaryPayload));assert.equal(plan.targetDigest,digest(target));
+ assert.equal(recoveryPlan({...input,source:target}).matches,true);
+ assert.throws(()=>recoveryPlan({...input,row:{...row,state:'open'}}),/closed_row_required/);
+ assert.throws(()=>recoveryPlan({...input,row:{...row,revision:2}}),/closed_row_required/);
+ assert.throws(()=>recoveryPlan({...input,row:{...row,uid:'other'}}),/closed_row_required/);
+ assert.throws(()=>recoveryPlan({...input,marker:null}),/firebase_not_frozen/);
+ assert.throws(()=>recoveryPlan({...input,marker:{...marker,epoch:'wrong-epoch-123456'}}),/firebase_not_frozen/);
+ assert.throws(()=>recoveryPlan({...input,source:{...source,unknown:true}}),/invalid_preferences/);
+ const args=['--row','private.json','--uid',uid,'--epoch',epoch,'--revision','3'];
+ assert.equal(parseArgs(args).apply,false);
+ assert.throws(()=>parseArgs([...args,'--apply']),/confirmation_digests_required/);
+ assert.equal(parseArgs([...args,'--apply','--expect-source',plan.sourceDigest,'--expect-target',plan.targetDigest]).apply,true);
+ assert.throws(()=>parseArgs([...args,'--uid','other']),/invalid_arguments/);
+ assert.throws(()=>parseArgs([...args,'--unknown','other']),/invalid_arguments/);
+});
