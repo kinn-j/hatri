@@ -80,7 +80,7 @@ function privateBackupOptions(state,user,stillCurrent){
   };
 }
 function startPrivateBackup(state,user){
-  if(!state?.ready||state!==syncState||auth?.currentUser!==user||user.isAnonymous||state.uid!==user.uid||state.privateManual||state.privateQueue?.running)return;
+  if(!state?.ready||state.backend==='primary'||state!==syncState||auth?.currentUser!==user||user.isAnonymous||state.uid!==user.uid||state.privateManual||state.privateQueue?.running)return;
   state.privateQueue?.stop();
   const queue=HatriPreferences.createPrivateBackupQueue({
     online:()=>navigator.onLine!==false,
@@ -148,7 +148,7 @@ function renderProfileDrawer() {
   content.append(card);
   // Explicit, query-gated migration pilot; no D1-to-UI hydration.
   if (location.origin === 'https://kinn-j.github.io' &&
-      new URLSearchParams(location.search).get('privatePreferencesPilot') === '1') {
+      new URLSearchParams(location.search).get('privatePreferencesPilot') === '1' && syncState?.backend!=='primary') {
     const panel=document.createElement('section');
     panel.id='rr-private-preferences-pilot';
     const description=document.createElement('p');
@@ -160,7 +160,7 @@ function renderProfileDrawer() {
     const active=()=>!!syncState?.privateQueue&&!syncState.privateQueue.stopped;
     auto.addEventListener('click',()=>{
       const state=syncState,user=auth?.currentUser;
-      if(!state?.ready||!user||user.isAnonymous||state.uid!==user.uid||state.privateManual)return;
+      if(!state?.ready||state.backend==='primary'||!user||user.isAnonymous||state.uid!==user.uid||state.privateManual)return;
       if(active()){state.privateQueue.stop();return;}
       if(state.privateQueue?.running)return;
       if(!window.confirm('Automatically copy this test account’s saved Firebase preferences to D1 during this tab session? Firebase remains authoritative.'))return;
@@ -173,7 +173,7 @@ function renderProfileDrawer() {
     result.setAttribute('role','status');
     async function run(write){
       const user=auth?.currentUser,state=syncState;
-      if(!user||user.isAnonymous||user!==currentUser||!state?.ready||state.uid!==user.uid||active()||state.privateManual||state.privateQueue?.running)return;
+      if(!user||user.isAnonymous||user!==currentUser||!state?.ready||state.backend==='primary'||state.uid!==user.uid||active()||state.privateManual||state.privateQueue?.running)return;
       if(write&&!window.confirm('Copy this test account’s saved Firebase preferences into its private D1 pilot row? Firebase will not be changed.'))return;
       const stillCurrent=()=>auth?.currentUser===user&&currentUser===user&&syncState===state&&panel.isConnected;
       state.privateManual=true;privateBackupStatus(state);
@@ -252,6 +252,19 @@ function renderProfileDrawer() {
       verifyButton.addEventListener('click',()=>exercise(false,true));testButton.addEventListener('click',()=>exercise(false));eraseButton.addEventListener('click',()=>exercise(true));
       panel.append(verifyButton,testButton,eraseButton,output);
     }
+  }
+  if(syncState?.backend==='primary'){
+    const panel=document.createElement('section'),note=document.createElement('p');
+    note.textContent='D1 primary pilot. '+(syncState.primaryRevision?'Revision '+syncState.primaryRevision+'. ':'')+'Firebase is not a fallback.';
+    const refresh=document.createElement('button');refresh.type='button';refresh.className='btn sm';refresh.textContent='Sync / check D1 storage';
+    refresh.addEventListener('click',()=>{const state=syncState;if(state?.backend!=='primary')return;state.primaryBlocked=false;state.primaryRetries=0;if(state.ready)void flushPrimary(state,true);else void loadPreferences(state);});
+    panel.append(note,refresh);
+    if(syncState.primaryNeedsSeed&&new URLSearchParams(location.search).get('privatePrimaryPilot')==='1'){
+      const seed=document.createElement('button');seed.type='button';seed.className='btn sm';seed.textContent='Initialise D1 from frozen Firebase';
+      seed.addEventListener('click',()=>{if(window.confirm('Copy the frozen Firebase kitchen to the new D1 primary row? Existing Firebase and backup data will remain unchanged.'))void seedPrimary(syncState);});
+      panel.append(seed);
+    }
+    content.append(panel);
   }
   // Temporary opt-in diagnostic: never sends a token during normal startup.
   if (currentUser && location.origin === 'https://kinn-j.github.io' &&
@@ -396,6 +409,15 @@ function queueSave() {
   const state = syncState;
   if (applyingCloud || !state || auth.currentUser?.uid !== state.uid) return;
   const payload = localSnapshot();
+  if(state.backend==='primary'){
+    if(state.ready&&state.primaryRelease){
+      if(!persistPrimary(state,payload))return;
+      clearTimeout(saveTimer);
+      if(!HatriPreferences.equal(state.base,payload)&&!state.writing&&!state.primaryBlocked&&navigator.onLine!==false)
+        saveTimer=setTimeout(()=>flushPrimary(state),Math.max(5000,state.primaryNextAt-Date.now()));
+    }else if(state.primaryRelease&&!state.ready)persistLegacyPending(state,payload);
+    return;
+  }
   const base = state.ready ? state.base : state.start;
   const dirty = !HatriPreferences.equal(base, payload);
   try {
@@ -420,6 +442,7 @@ function restoreCloudView(payload) {
 function flushPreferences(state = syncState) {
   if (!state?.ready || syncState !== state || auth.currentUser?.uid !== state.uid) return Promise.resolve();
   if (state.writing) return state.writing;
+  if(state.backend==='primary')return flushPrimary(state);
   clearTimeout(saveTimer);
   const payload = localSnapshot();
   if (HatriPreferences.equal(state.base, payload)) return Promise.resolve();
@@ -449,7 +472,11 @@ function flushPreferences(state = syncState) {
     state.writing = null;
     if (syncState !== state) return;
     status('Cloud save pending. Your changes are still on this device.');
-    if (error.code !== 'permission-denied' && navigator.onLine) {
+    if(error.code==='permission-denied'&&location.origin==='https://kinn-j.github.io'&&!state.routeRechecked){
+      state.routeRechecked=true;state.ready=false;syncReady=false;
+      state.privateQueue?.stop();
+      void loadPreferences(state);
+    }else if (error.code !== 'permission-denied' && navigator.onLine) {
       saveTimer = setTimeout(() => flushPreferences(state), 30_000);
     }
     console.warn('Hatri sync error', error.code || error.message);
@@ -457,10 +484,187 @@ function flushPreferences(state = syncState) {
   return state.writing;
 }
 
+
+function primaryCurrent(state){return syncState===state&&auth?.currentUser?.uid===state.uid;}
+function primaryClient(state,fresh=false){
+  const user=auth?.currentUser;
+  return HatriPreferences.createPrimaryClient({getToken:()=>user.getIdToken(fresh),stillCurrent:()=>primaryCurrent(state)&&auth?.currentUser===user&&!!state.primaryRelease,fetcher:(...args)=>fetch(...args)});
+}
+function persistPrimary(state,target=localSnapshot()){
+  try{
+    const record={epoch:state.primaryEpoch,revision:state.primaryRevision,base:HatriPreferences.primarySnapshot(state.base),target:HatriPreferences.primarySnapshot(target)};
+    localStorage.setItem(state.primaryKey,JSON.stringify(record));
+    state.primaryDurable=true;return true;
+  }catch{
+    state.primaryDurable=false;status('D1 local journal could not be saved. Keep this tab open; cloud writes are paused.');
+    return false;
+  }
+}
+function persistLegacyPending(state,payload){
+  if(HatriPreferences.equal(state.start,payload))return;
+  try{
+    const previous=JSON.parse(localStorage.getItem(state.key)||'null');
+    const journal=previous?.target?{base:previous.base,target:HatriPreferences.merge(state.start,payload,previous.target)}:{base:state.start,target:payload};
+    localStorage.setItem(state.key,JSON.stringify(journal));
+  }catch{status('Local changes could not be journaled. Keep this tab open.');}
+}
+async function primaryDiscovery(state){
+  // Preserve the established emulator/source-fixture behavior. Published
+  // production routing never depends on a query parameter.
+  if(location.origin!=='https://kinn-j.github.io')return {backend:'firebase'};
+  state.primaryKey='hatri-primary-preferences:'+state.uid;
+  let raw=null;
+  try{raw=localStorage.getItem(state.primaryKey);}catch{/* Verify server route even when browser storage is unavailable. */}
+  if(raw!==null){state.backend='primary';window.hatriPrimaryIsolation=true;}
+  const cached=HatriPreferences.parsePrimaryJournal(raw);
+  const route=cached&&navigator.onLine===false?{backend:'primary',epoch:cached.epoch,offline:true}:
+    await HatriPreferences.primaryRoute({cached,readControl:async()=>{
+      const snapshot=await getDocFromServer(doc(database,'users',state.uid,'storageControl','primary'));
+      return snapshot.exists()?snapshot.data():null;
+    }});
+  if(!primaryCurrent(state))throw Error('account_changed');
+  if(state.backend==='primary'&&route.backend!=='primary')throw Error('primary_route_review');
+  if(route.backend==='primary'){
+    state.backend='primary';state.primaryEpoch=route.epoch;window.hatriPrimaryIsolation=true;
+    state.privateQueue?.stop();
+    if(!state.primaryRelease){
+      const release=await HatriPreferences.acquirePrimaryLease(navigator.locks,state.uid);
+      if(!primaryCurrent(state)){await release();throw Error('account_changed');}
+      state.primaryRelease=release;
+    }
+    state.primaryCached=HatriPreferences.parsePrimaryJournal(localStorage.getItem(state.primaryKey));
+    if(state.primaryCached&&state.primaryCached.epoch!==route.epoch)throw Error('primary_route_review');
+  }
+  return route;
+}
+function hydratePrimary(state,row,cached){
+  const during=localSnapshot();
+  let legacy;
+  try{legacy=JSON.parse(localStorage.getItem(state.key)||'null');}catch{throw Error('legacy_journal_invalid');}
+  let target=HatriPreferences.primarySnapshot(row.preferences);
+  if(cached)target=HatriPreferences.merge(cached.base,cached.target,target);
+  if(legacy?.target){
+    if(!legacy.base)throw Error('legacy_journal_invalid');
+    target=HatriPreferences.merge(HatriPreferences.primarySnapshot(legacy.base),HatriPreferences.primarySnapshot(legacy.target),target);
+  }
+  target=HatriPreferences.primarySnapshot(HatriPreferences.merge(state.start,during,target));
+  restoreCloudView(row.preferences);
+  state.base=localSnapshot();state.primaryRevision=row.revision;state.primaryNextAt=0;
+  restoreCloudView(target);
+  if(!persistPrimary(state))throw Error('primary_journal_unavailable');
+  // Remove legacy pending edits only after their replacement is durable.
+  if(legacy?.target)localStorage.removeItem(state.key);
+  state.primaryNeedsSeed=false;
+  syncReady=state.ready=true;
+  status(HatriPreferences.equal(state.base,localSnapshot())?'✓ D1 kitchen ready · Revision '+row.revision:'D1 changes pending on this device.');
+}
+async function loadPrimary(state,route){
+  const cached=state.primaryCached;
+  if(route.offline||navigator.onLine===false){
+    if(!cached)throw Error('primary_offline_empty');
+    hydratePrimary(state,{revision:cached.revision,preferences:cached.base},cached);
+    status('D1 offline. Changes stay on this device until connected.');
+    return;
+  }
+  let row;
+  try{row=await primaryClient(state).read(cached?.revision||0);}
+  catch(error){
+    if(cached&&(['worker_timeout','token_timeout','primary_unavailable','freeze_unverified'].includes(error.message)||error instanceof TypeError)){
+      if(!primaryCurrent(state))return;
+      hydratePrimary(state,{revision:cached.revision,preferences:cached.base},cached);
+      status('D1 unavailable. Changes remain on this device.');return;
+    }
+    throw error;
+  }
+  if(!primaryCurrent(state))return;
+  if(!row.revision){
+    state.primaryNeedsSeed=true;
+    status('D1 is not initialised. Keep Firebase frozen; use the explicit pilot initialisation control.');
+    return;
+  }
+  hydratePrimary(state,row,cached);
+}
+async function seedPrimary(state){
+  if(!state||!primaryCurrent(state)||state.backend!=='primary'||!state.primaryRelease||!state.primaryNeedsSeed||state.loading)return;
+  state.loading=true;
+  try{
+    const row=await primaryClient(state,true).seed();
+    if(!primaryCurrent(state))return;
+    hydratePrimary(state,row,null);
+    renderAccount();window.renderResults();window.renderKitchen();window.renderSavedRecipes?.();
+  }catch(error){
+    if(primaryCurrent(state))status('D1 initialisation not verified ('+error.message+'). Check storage before attempting again.');
+  }finally{state.loading=false;}
+}
+function flushPrimary(state,refresh=false){
+  if(!state?.ready||!primaryCurrent(state)||!state.primaryRelease||state.primaryBlocked)return Promise.resolve();
+  if(state.writing)return state.writing;
+  clearTimeout(saveTimer);
+  const payload=localSnapshot();
+  if(!persistPrimary(state,payload))return Promise.resolve();
+  if(navigator.onLine===false){status('D1 offline. Changes are saved on this device.');return Promise.resolve();}
+  if(!refresh&&HatriPreferences.equal(state.base,payload))return Promise.resolve();
+  const wait=state.primaryNextAt-Date.now();
+  if(wait>0){saveTimer=setTimeout(()=>flushPrimary(state,refresh),wait);return Promise.resolve();}
+  state.primaryNextAt=Date.now()+5000;
+  status('Synchronising your D1 kitchen…');
+  state.writing=(async()=>{
+    try{
+      const result=await primaryClient(state).sync({base:state.base,target:payload,revision:state.primaryRevision});
+      if(!primaryCurrent(state))return;
+      const during=localSnapshot();
+      restoreCloudView(result.preferences);state.base=localSnapshot();state.primaryRevision=result.revision;
+      const pending=HatriPreferences.merge(payload,during,state.base);
+      if(!HatriPreferences.equal(pending,state.base))restoreCloudView(pending);
+      state.primaryRetries=0;
+      if(persistPrimary(state)){
+        status('✓ Saved to D1 · Revision '+result.revision);
+        if(!HatriPreferences.equal(state.base,localSnapshot()))status('D1 changes pending on this device.');
+      }
+    }catch(error){
+      if(!primaryCurrent(state))return;
+      status('D1 sync pending ('+error.message+'). Changes remain on this device.');
+      const retryable=['revision_conflict','write_paced','worker_timeout','token_timeout','primary_unavailable','freeze_unverified'].includes(error.message)||error instanceof TypeError;
+      if(retryable&&navigator.onLine!==false&&(state.primaryRetries=(state.primaryRetries||0)+1)<=2){
+        state.primaryNextAt=Date.now()+30_000;
+        saveTimer=setTimeout(()=>flushPrimary(state,true),30_000);
+      }else state.primaryBlocked=true;
+      return;
+    }finally{state.writing=null;}
+    if(primaryCurrent(state)&&state.primaryDurable&&!HatriPreferences.equal(state.base,localSnapshot()))queueSave();
+  })();
+  return state.writing;
+}
+function releasePrimary(state){
+  if(!state?.primaryRelease)return Promise.resolve();
+  const release=state.primaryRelease;
+  state.primaryRelease=null;
+  // Let a started save settle before the lock is relinquished. Return the
+  // actual manager completion so callers/tests can safely await handoff.
+  const completion=state.writing?Promise.resolve(state.writing).then(release,release):release();
+  return completion.catch(()=>{console.warn('Hatri primary lease release failed');});
+}
+function resumePrimary(){
+  const state=syncState;
+  if(!state||state.backend!=='primary'||state.primaryBlocked||navigator.onLine===false)return;
+  if(!state.ready){void loadPreferences(state);return;}
+  if(Date.now()>=state.primaryNextAt)void flushPrimary(state,true);
+}
+
 async function loadPreferences(state) {
   if (state.loading || syncState !== state) return;
   state.loading = true;
   try {
+    const route=await primaryDiscovery(state);
+    if(!primaryCurrent(state))return;
+    state.backend=route.backend;
+    if(route.backend==='primary'){
+      await loadPrimary(state,route);
+      if(!primaryCurrent(state))return;
+      window.renderResults();window.renderKitchen();window.renderSavedRecipes?.();renderAccount();
+      if(state.ready)queueSave();
+      return;
+    }
     const ref = doc(database, 'users', state.uid, 'preferences', 'app');
     const snapshot = await getDoc(ref);
     if (syncState !== state || auth.currentUser?.uid !== state.uid) return;
@@ -485,18 +689,25 @@ async function loadPreferences(state) {
   } catch (error) {
     if (syncState !== state) return;
     syncReady = false;
-    status('Cloud load pending. Your changes are still on this device.');
+    if(state.backend==='primary'){
+      const messages={primary_tab_busy:'D1 is active in another tab. Close it and refresh before editing.',primary_lock_unsupported:'This browser cannot safely share the D1 pilot journal.',primary_route_review:'D1 route changed. Recovery review required; no Firebase fallback.',primary_journal_invalid:'D1 journal needs recovery. Do not clear browser storage.',primary_journal_unavailable:'D1 local journal unavailable. Keep this tab open.'};
+      status(messages[error.message]||'D1 load pending ('+error.message+'). No Firebase fallback.');
+      renderAccount();
+    }else status('Cloud load pending. Your changes are still on this device.');
     console.warn('Hatri account load failed', error.code || error.message);
   } finally { state.loading = false; }
 }
 
 window.addEventListener('online', () => {
   if (syncState && !syncState.ready) loadPreferences(syncState);
+  else if(syncState?.backend==='primary')void flushPrimary(syncState,true);
   else flushPreferences();
   syncState?.privateQueue?.wake();
 });
 window.addEventListener('focus',()=>syncState?.privateQueue?.resume());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncState?.privateQueue?.resume();});
+window.addEventListener('focus',resumePrimary);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resumePrimary();});
 
 // Existing recipe, filter and pantry handlers use these functions already.
 for (const fn of ['save', 'saveF', 'renderResults']) {
@@ -637,13 +848,16 @@ if (!isClaude && configured) {
       clearTimeout(saveTimer);
       const previous = loadedUid || window.preferenceOwner;
       syncReady = false;
+      const previousWasPrimary=syncState?.backend==='primary';
+      releasePrimary(syncState);
       syncState?.privateQueue?.stop();
       syncState = null;
+      window.hatriPrimaryIsolation=false;
       currentUser = newUser;
       if (!newUser && previous) document.getElementById('rr-profile-drawer').close();
       loadedUid = newUser ? newUser.uid : null;
       if (previous && previous !== loadedUid) {
-        try { localStorage.removeItem('hatri-pending-preferences:' + previous); } catch {}
+        if(!previousWasPrimary)try { localStorage.removeItem('hatri-pending-preferences:' + previous); } catch {}
         clearPreviousAccount();
       }
       if (!newUser) {

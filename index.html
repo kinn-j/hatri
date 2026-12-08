@@ -4538,6 +4538,8 @@ function applyState(o){
   app=HatriPreferences.values(o.app,flag);
 }
 function save(){
+ // Primary pilot tabs persist through their account journal, not shared legacy keys.
+ if(globalThis.hatriPrimaryIsolation)return;
  var o=stateObj(),j;
  try{
    var stored=JSON.parse(localStorage.getItem(LS)||"null");
@@ -4557,7 +4559,7 @@ function save(){
 function refreshStoredState(){renderModes();renderCuis();renderIngs();renderResults();renderCart();renderKitchen();renderTable();renderSavedRecipes()}
 function replaceCoreState(value){applyState(value);coreBaseline=null}
 window.addEventListener("storage",function(event){
- if(event.key!==LS||!event.newValue)return;
+ if(globalThis.hatriPrimaryIsolation||event.key!==LS||!event.newValue)return;
  try{
    var stored=JSON.parse(localStorage.getItem(LS)||"null");
    if(!stored||(stored.owner||null)!==preferenceOwner)return;
@@ -4726,6 +4728,7 @@ function vratOnly(){return !!OS&&!!OS.Vrat&&Object.keys(OS).length===1}
 function fit(o){var s=0;o.oc.forEach(function(x){if(OS&&restr(OS,oIds())&&OS[x])s++});if(sel[course(o.n)])s++;return s}
 function syncT(){tmax=0;if(!restr(TS,tIds()))return;TB.forEach(function(b){if(TS[b[0]]&&b[3]>tmax)tmax=b[3]})}
 function saveF(){
+ if(globalThis.hatriPrimaryIsolation)return;
  var current=filterState();
  try{
    var stored=JSON.parse(localStorage.getItem("rr-filters-v2")||"null");
@@ -4743,7 +4746,7 @@ function saveF(){
  filterBaseline=HatriPreferences.copy(current);
 }
 window.addEventListener("storage",function(event){
- if(event.key!=="rr-filters-v2"||!event.newValue)return;
+ if(globalThis.hatriPrimaryIsolation||event.key!=="rr-filters-v2"||!event.newValue)return;
  try{
    var stored=JSON.parse(localStorage.getItem("rr-filters-v2")||"null");
    if(!stored||(stored.owner||null)!==preferenceOwner)return;
