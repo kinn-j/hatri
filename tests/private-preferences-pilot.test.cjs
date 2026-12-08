@@ -169,3 +169,44 @@ test('rehearsal client displays only allowlisted denial reasons and never writes
    assert.deepEqual(methods,['GET']);
  }
 });
+
+test('read-only rehearsal verifies empty and populated storage with exactly one GET and no mutations',async()=>{
+ const ctx=vm.createContext({AbortController,setTimeout,clearTimeout});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+ const data={core:{have:{salt:1},cart:{},cartMeals:[],tableSelections:[],savedRecipes:{},cuis:{},hostel:false,nonveg:false,app:{}},filters:{},choices:{},ratings:{}};
+ for(const [row,expected] of [[{revision:0,preferences:null},'empty'],[{revision:3,preferences:data},'ready']]){
+   const calls=[];
+   const result=await ctx.HatriPreferences.runPrimaryRehearsal({checkOnly:true,getToken:async()=> 'test',stillCurrent:()=>true,deadline:async fn=>fn(),fetcher:async(url,req)=>{
+     calls.push(req.method);assert.equal(req.body,undefined);assert.equal(req.headers.Authorization,'Bearer test');
+     return Response.json(row);
+   }});
+   assert.equal(result.status,expected);assert.equal(result.revision,row.revision);assert.deepEqual(calls,['GET']);
+ }
+ let calls=0;
+ await assert.rejects(ctx.HatriPreferences.runPrimaryRehearsal({checkOnly:true,erase:true,getToken:async()=>{calls++;return 'test';},stillCurrent:()=>true,fetcher:async()=>{calls++;}}),/invalid_rehearsal_mode/);
+ assert.equal(calls,0);
+});
+test('read-only rehearsal never mutates after disabled endpoint, malformed response or account switch',async()=>{
+ const ctx=vm.createContext({AbortController,setTimeout,clearTimeout});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+ for(const [status,row,expected,switchAccount] of [
+   [503,{error:'rehearsal_disabled'},'rehearsal_disabled',false],
+   [503,{error:'private detail'},'rehearsal_unavailable',false],
+   [200,{revision:-1,preferences:null},'invalid_reply',false],
+   [200,{revision:0,preferences:null},'account_changed',true],
+   [410,{error:'rehearsal_deleted'},'rehearsal_deleted',false],
+   [403,{error:'account_check_failed',reason:'key_restricted'},'key_restricted',false]
+ ]){
+   const methods=[];let current=true;
+   await assert.rejects(ctx.HatriPreferences.runPrimaryRehearsal({checkOnly:true,getToken:async()=> 'test',stillCurrent:()=>current,deadline:async fn=>fn(),fetcher:async(_url,req)=>{
+     methods.push(req.method);if(switchAccount)current=false;return Response.json(row,{status});
+   }}),new RegExp('^Error: '+expected+'$'));
+   assert.deepEqual(methods,['GET']);
+ }
+});
+test('read-only rehearsal control is behind existing pilot flags and separate from write and deletion',()=>{
+ const auth=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
+ assert.match(auth,/privatePrimaryRehearsal'\)==='1'/);
+ assert.match(auth,/verifyButton\.addEventListener\('click',\(\)=>exercise\(false,true\)\)/);
+ assert.match(auth,/verifyButton\.disabled=testButton\.disabled=eraseButton\.disabled=true/);
+});
