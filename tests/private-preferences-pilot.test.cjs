@@ -210,3 +210,102 @@ test('read-only rehearsal control is behind existing pilot flags and separate fr
  assert.match(auth,/verifyButton\.addEventListener\('click',\(\)=>exercise\(false,true\)\)/);
  assert.match(auth,/verifyButton\.disabled=testButton\.disabled=eraseButton\.disabled=true/);
 });
+
+function primaryFixture(){
+  const ctx=vm.createContext({TextEncoder,AbortController,setTimeout,clearTimeout});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+  const H=ctx.HatriPreferences;
+  const snapshot=vm.runInContext('({core:{app:{},cart:{},cartMeals:[],cuis:{},have:{salt:1},hostel:false,nonveg:false,savedRecipes:{},tableSelections:[]},choices:{},filters:{},ratings:{}})',ctx);
+  const epoch='test-primary-epoch-12345';
+  let row={revision:1,preferences:H.copy(snapshot)},active=true,fail=null;
+  const methods=[];
+  const client=H.createPrimaryClient({getToken:async()=> 'test',stillCurrent:()=>active,deadline:async fn=>fn(),fetcher:async(url,req)=>{
+    assert.equal(url,'https://hatri-api.kinjangid09.workers.dev/private/primary');
+    assert.equal(req.headers.Authorization,'Bearer test');assert.equal(req.cache,'no-store');assert.equal(req.credentials,'omit');
+    methods.push(req.method);
+    if(fail&&req.method===fail.method)return {ok:false,status:fail.status,json:async()=>({error:fail.error})};
+    if(req.method==='GET')return {ok:true,json:async()=>H.copy(row)};
+    if(req.method==='POST'){assert.equal(req.body,undefined);row={revision:1,preferences:H.copy(snapshot)};return {ok:true,json:async()=>({revision:1})};}
+    const body=JSON.parse(req.body);
+    assert.equal(body.expectedRevision,row.revision);
+    row={revision:row.revision+1,preferences:vm.runInContext('JSON.parse('+JSON.stringify(JSON.stringify(body.preferences))+')',ctx)};
+    return {ok:true,json:async()=>({revision:row.revision})};
+  }});
+  return {H,snapshot,epoch,client,methods,get row(){return row;},set row(value){row=value;},setActive(v){active=v;},setFail(v){fail=v;}};
+}
+test('primary routing is server-selected, known primary never falls back, and cached offline route retains epoch',async()=>{
+ const {H,epoch,snapshot}=primaryFixture();
+ const cached={epoch,revision:1,base:snapshot,target:snapshot};
+ const route=(readControl,journal=null)=>H.primaryRoute({readControl,cached:journal,deadline:async fn=>fn()});
+ assert.equal((await route(async()=>null)).backend,'firebase');
+ assert.equal((await route(async()=>({mode:'frozen',epoch}))).backend,'primary');
+ await assert.rejects(route(async()=>null,cached),/primary_route_review/);
+ await assert.rejects(route(async()=>({mode:'frozen',epoch:'different-epoch-123456'}),cached),/primary_route_review/);
+ await assert.rejects(route(async()=>({mode:'unknown',epoch})),/primary_route_review/);
+ const denied=async()=>{throw Object.assign(Error('denied'),{code:'permission-denied'});};
+ assert.equal((await route(denied)).backend,'firebase');
+ await assert.rejects(route(denied,cached),/primary_route_review/);
+ const offline=async()=>{throw Object.assign(Error('offline'),{code:'unavailable'});};
+ assert.equal((await route(offline,cached)).offline,true);
+ await assert.rejects(route(offline),/offline/);
+});
+test('primary durable journal validates epoch and snapshot, recovers edits, refuses corrupt records',()=>{
+ const {H,epoch,snapshot}=primaryFixture();
+ const target=H.copy(snapshot);target.core.have.water=1;
+ const journal=H.parsePrimaryJournal(JSON.stringify({epoch,revision:1,base:snapshot,target}));
+ assert.equal(journal.target.core.have.water,1);
+ assert.equal(journal.base.core.have.water,undefined);
+ for(const raw of ['{',JSON.stringify({epoch,revision:0,base:snapshot,target}),JSON.stringify({epoch,revision:1,base:{},target})])
+   assert.throws(()=>H.parsePrimaryJournal(raw),/primary_journal_invalid/);
+ assert.equal(H.parsePrimaryJournal(null),null);
+});
+test('primary sync preserves independent device changes and skips duplicate writes after recovery',async()=>{
+ const f=primaryFixture(),{H,snapshot,client}=f;
+ const target=H.copy(snapshot);target.core.have.water=1;
+ f.row.preferences.core.savedRecipes['test-dish']=1;f.row.revision=2;
+ const result=await client.sync({base:snapshot,target,revision:1});
+ assert.equal(result.revision,3);assert.equal(result.preferences.core.have.water,1);assert.equal(result.preferences.core.savedRecipes['test-dish'],1);
+ assert.deepEqual(f.methods,['GET','PUT']);
+ const again=await client.sync({base:snapshot,target,revision:1});
+ assert.equal(again.revision,3);assert.deepEqual(f.methods,['GET','PUT','GET']);
+});
+test('primary sync fails closed on conflicts, pacing, revoked account, stale revision and account switch',async()=>{
+ for(const failure of [{method:'PUT',status:409,error:'revision_conflict'},{method:'PUT',status:429,error:'write_paced'},{method:'GET',status:403,error:'account_check_failed'}]){
+   const f=primaryFixture(),target=f.H.copy(f.snapshot);target.core.have.water=1;f.setFail(failure);
+   await assert.rejects(f.client.sync({base:f.snapshot,target,revision:1}),new RegExp(failure.error));
+   assert.equal(f.row.revision,1);assert.equal(f.row.preferences.core.have.water,undefined);
+   assert.deepEqual(f.methods,failure.method==='GET'?['GET']:['GET','PUT']);
+ }
+ const f=primaryFixture();
+ await assert.rejects(f.client.read(2),/invalid_reply/);
+ f.setActive(false);await assert.rejects(f.client.read(),/account_changed/);
+ assert.deepEqual(f.methods,['GET']);
+});
+test('primary seed is explicit, sends no client data and verifies server read',async()=>{
+ const f=primaryFixture();f.row={revision:0,preferences:null};
+ assert.equal((await f.client.read()).revision,0);assert.deepEqual(f.methods,['GET']);
+ assert.equal((await f.client.seed()).revision,1);assert.deepEqual(f.methods,['GET','POST','GET']);
+});
+test('primary journal lease denies another tab and releases after explicit close',async()=>{
+ const {H}=primaryFixture();
+ let busy=false;
+ const locks={request:async(name,opts,fn)=>{
+   assert.equal(name,'hatri-primary:cook');assert.equal(opts.ifAvailable,true);
+   if(busy)return fn(null);busy=true;try{return await fn({name});}finally{busy=false;}
+ }};
+ const release=await H.acquirePrimaryLease(locks,'cook');
+ await assert.rejects(H.acquirePrimaryLease(locks,'cook'),/primary_tab_busy/);
+ release();await Promise.resolve();
+ const next=await H.acquirePrimaryLease(locks,'cook');next();
+ await assert.rejects(H.acquirePrimaryLease(null,'cook'),/primary_lock_unsupported/);
+});
+test('primary auth integration keeps journal durable before PUT and preserves Firebase routing and rollback fence',()=>{
+ const auth=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
+ assert.match(auth,/getDocFromServer\(doc\(database,'users',state.uid,'storageControl','primary'\)\)/);
+ assert.match(auth,/state.backend==='primary'&&route.backend!=='primary'\)throw Error\('primary_route_review'\)/);
+ assert.match(auth,/if\(state.backend==='primary'\)return flushPrimary\(state\)/);
+ assert.match(auth,/if\(!persistPrimary\(state,payload\)\)return Promise.resolve\(\)/);
+ assert.match(auth,/if\(!persistPrimary\(state\)\)throw Error\('primary_journal_unavailable'\);[\s\S]*?localStorage.removeItem\(state.key\)/);
+ assert.match(auth,/new URLSearchParams\(location.search\).get\('privatePrimaryPilot'\)==='1'/);
+ assert.match(auth,/releasePrimary\(syncState\)/);
+});
