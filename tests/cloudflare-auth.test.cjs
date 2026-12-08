@@ -309,9 +309,11 @@ test('primary API is disabled by default and requires verified account and admin
 });
 test('primary API seeds only from frozen Firebase and enforces revision and epoch CAS',async()=>{
  const {createWorker}=await import('../cloudflare/worker.mjs');
- let row=null,sourceReads=0,lockReads=0;
+ let row=null,sourceReads=0,lockReads=0,gateState='open',budgetUsed=0,denyBudget=false;
  const lock={mode:{stringValue:'frozen'},epoch:{stringValue:primaryEpoch}};
- const db={prepare(sql){assert.match(sql,/hatri_primary_preferences/);return {bind(...args){return {
+ const db={prepare(sql){if(sql.includes('hatri_primary_write_fence'))return {bind:epoch=>({first:async()=>{assert.equal(epoch,primaryEpoch);return gateState?{state:gateState}:null;}})};
+ if(sql.includes('hatri_primary_daily_budget'))return {bind:(day,limit)=>({run:async()=>{assert.ok(Number.isSafeInteger(day));assert.equal(limit,500);if(denyBudget)return {meta:{changes:0}};budgetUsed++;return {meta:{changes:1}};}})};
+ assert.match(sql,/hatri_primary_preferences/);return {bind(...args){return {
    first:async()=>{assert.equal(args[0],'cook-123');return row;},
    run:async()=>{
      if(sql.startsWith('INSERT')){
@@ -350,6 +352,20 @@ test('primary API seeds only from frozen Firebase and enforces revision and epoc
  assert.equal((await send('PUT',{expectedRevision:2,preferences:primaryPayload})).status,429);
  assert.deepEqual(await (await send('PUT',{expectedRevision:2,preferences:changed})).json(),{revision:2});
  assert.deepEqual(await (await send()).json(),{revision:2,preferences:changed});
+ const recoveryReq=(method='GET')=>new Request('https://example.test/private/primary/recovery',{method,headers:{Authorization:'Bearer '+token()}});
+ assert.equal((await worker.fetch(recoveryReq(),env)).status,409);
+ const readEnv={...env,PRIVATE_PRIMARY_MODE:'read'};
+ assert.equal((await worker.fetch(recoveryReq(),readEnv)).status,409);
+ assert.equal((await worker.fetch(recoveryReq('POST'),readEnv)).status,405);
+ gateState='closed';
+ assert.equal((await send('PUT',{expectedRevision:2,preferences:primaryPayload})).status,409);
+ const parity=await worker.fetch(recoveryReq(),readEnv);
+ assert.deepEqual(await parity.json(),{epoch:primaryEpoch,revision:2,fence:'closed',matches:false});
+ row.payload=JSON.stringify(primaryPayload);
+ assert.deepEqual(await (await worker.fetch(recoveryReq(),readEnv)).json(),{epoch:primaryEpoch,revision:2,fence:'closed',matches:true});
+ assert.ok(budgetUsed>0);denyBudget=true;
+ assert.equal((await send()).status,429);denyBudget=false;
+ gateState=null;assert.equal((await send()).status,503);gateState='closed';
  row.epoch='different-epoch-123456';
  assert.equal((await send()).status,409);
  assert.equal((await send('PUT',{expectedRevision:2,preferences:primaryPayload})).status,409);
@@ -376,5 +392,13 @@ test('primary SQL enforces epoch and revision, write pacing and separate backup/
    "assert db.execute('SELECT deleted FROM hatri_primary_rehearsal').fetchone()==(1,)"
  ].join('\n');
  const result=spawnSync(process.platform==='win32'?'python':'python3',['-c',code,path.join(__dirname,'../cloudflare/migrations/0004_primary_preferences.sql')],{encoding:'utf8'});
+ assert.ifError(result.error);assert.equal(result.status,0,result.stderr);
+});
+
+test('primary fence and daily budget are atomic in SQLite including older Worker SQL and terminal closure',()=>{
+ const {spawnSync}=require('node:child_process'),path=require('node:path');
+ const code="import sqlite3,sys,pathlib\ndb=sqlite3.connect(':memory:')\nfor f in sys.argv[1:]: db.executescript(pathlib.Path(f).read_text())\nepoch='test-epoch-123456789'\ndef blocked(sql,args=()):\n try: db.execute(sql,args)\n except sqlite3.IntegrityError: return\n raise AssertionError('unexpected mutation')\nseed='INSERT INTO hatri_primary_preferences VALUES(?,?,1,?,10000)'\nblocked(seed,('a',epoch,'{}'))\ndb.execute('INSERT INTO hatri_primary_write_fence VALUES(?,?)',(epoch,'open'))\ndb.execute(seed,('a',epoch,'{}'))\nold_update='UPDATE hatri_primary_preferences SET payload=?,revision=revision+1,updated_at=? WHERE uid=? AND epoch=? AND revision=? AND payload<>? AND updated_at<=?'\nargs=('{\"x\":1}',16000,'a',epoch,1,'{\"x\":1}',11000)\nassert db.execute(old_update,args).rowcount==1\ndb.execute('UPDATE hatri_primary_write_fence SET state=? WHERE epoch=?',('closed',epoch))\nblocked(old_update,('{}',22000,'a',epoch,2,'{}',17000))\nblocked(seed,('b',epoch,'{}'))\nblocked('UPDATE hatri_primary_write_fence SET state=? WHERE epoch=?',('open',epoch))\nblocked('INSERT OR REPLACE INTO hatri_primary_write_fence VALUES(?,?)',(epoch,'open'))\nblocked('DELETE FROM hatri_primary_write_fence WHERE epoch=?',(epoch,))\nassert db.execute('SELECT revision FROM hatri_primary_preferences').fetchone()==(2,)\nbudget='INSERT INTO hatri_primary_daily_budget(id,day,used) VALUES(1,?,1) ON CONFLICT(id) DO UPDATE SET day=excluded.day,used=CASE WHEN hatri_primary_daily_budget.day<excluded.day THEN 1 ELSE hatri_primary_daily_budget.used+1 END WHERE hatri_primary_daily_budget.day<excluded.day OR (hatri_primary_daily_budget.day=excluded.day AND hatri_primary_daily_budget.used<?)'\nassert sum(db.execute(budget,(100,500)).rowcount for _ in range(501))==500\nassert db.execute(budget,(99,500)).rowcount==0\nassert db.execute(budget,(101,500)).rowcount==1\nassert db.execute('SELECT day,used FROM hatri_primary_daily_budget').fetchone()==(101,1)\nassert db.execute(budget,(100,500)).rowcount==0\nassert db.execute(budget,(101,500)).rowcount==1";
+ const dir=path.join(__dirname,'../cloudflare/migrations');
+ const result=spawnSync(process.platform==='win32'?'python':'python3',['-c',code,path.join(dir,'0004_primary_preferences.sql'),path.join(dir,'0005_primary_fence_budget.sql')],{encoding:'utf8'});
  assert.ifError(result.error);assert.equal(result.status,0,result.stderr);
 });
