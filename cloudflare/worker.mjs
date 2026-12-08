@@ -117,7 +117,7 @@ async function catalogueResponse(request,env,url,headers) {
 const PRIVATE_PATH="/private/preferences";
 const PRIVATE_MAX=262144;
 function preferenceMap(v){return v!==null&&typeof v==="object"&&!Array.isArray(v);}
-function validPreferencePayload(v){
+export function validPreferencePayload(v){
   if(!preferenceMap(v)||Object.keys(v).sort().join(",")!=="choices,core,filters,ratings")return false;
   if(!Object.values(v).every(preferenceMap))return false;
   const allowed=new Set(["have","cart","cartMeals","tableSelections","savedRecipes","cuis","hostel","nonveg","app"]);
@@ -327,8 +327,23 @@ async function rehearsal(request,env,url,headers,lookup,accountCheck){
 // Its owner-only read permission is introduced with the rules that block ALL
 // legacy preference writes/deletes. Old rules cannot authorize this lookup.
 const PRIMARY_PATH="/private/primary";
+const PRIMARY_RECOVERY_PATH="/private/primary/recovery";
 const PRIMARY_EPOCH=/^[a-zA-Z0-9_-]{16,80}$/;
 const PRIMARY_WRITE_INTERVAL=5000;
+// Conservative pilot-wide admission budget, shared by all Worker instances.
+// It limits admitted primary data operations, not Cloudflare's total requests
+// or other endpoints. UTC rollover cannot reset the count backwards.
+const PRIMARY_DAILY_BUDGET=500;
+async function reservePrimaryOperation(db,now=Date.now()){
+  const day=Math.floor(now/86400000);
+  const result=await db.prepare("INSERT INTO hatri_primary_daily_budget(id,day,used) VALUES(1,?,1) ON CONFLICT(id) DO UPDATE SET day=excluded.day,used=CASE WHEN hatri_primary_daily_budget.day<excluded.day THEN 1 ELSE hatri_primary_daily_budget.used+1 END WHERE hatri_primary_daily_budget.day<excluded.day OR (hatri_primary_daily_budget.day=excluded.day AND hatri_primary_daily_budget.used<?)").bind(day,PRIMARY_DAILY_BUDGET).run();
+  return result.meta?.changes===1;
+}
+function canonicalPrimary(value){
+  if(Array.isArray(value))return value.map(canonicalPrimary);
+  if(preferenceMap(value))return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonicalPrimary(value[k])]));
+  return value;
+}
 async function primaryDocument(token,uid,tail,fetcher=(...args)=>fetch(...args)){
   const name="projects/"+PROJECT+"/databases/(default)/documents/users/"+encodeURIComponent(uid)+"/"+tail;
   const response=await fetcher("https://firestore.googleapis.com/v1/"+name,{
@@ -380,6 +395,7 @@ async function primaryPreferences(request,env,url,headers,lookup,accountCheck,re
   if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;
   const reply=(data,status)=>new Response(JSON.stringify(data),{status,headers});
   if(origin&&origin!=="https://kinn-j.github.io")return reply({error:"forbidden"},403);
+  const recovery=url.pathname===PRIMARY_RECOVERY_PATH;
   const mode=env?.PRIVATE_PRIMARY_MODE,epoch=env?.PRIVATE_PRIMARY_EPOCH;
   if(env?.PRIVATE_PREFERENCES_PILOT!=="1"||!["read","write"].includes(mode)||
       typeof epoch!=="string"||!PRIMARY_EPOCH.test(epoch))return reply({error:"primary_disabled"},503);
@@ -387,10 +403,10 @@ async function primaryPreferences(request,env,url,headers,lookup,accountCheck,re
   if(request.method==="OPTIONS"){
     const method=request.headers.get("Access-Control-Request-Method");
     const requested=(request.headers.get("Access-Control-Request-Headers")||"").toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
-    if(origin!=="https://kinn-j.github.io"||!["GET","POST","PUT"].includes(method)||!requested.includes("authorization")||requested.some(h=>!["authorization","content-type"].includes(h)))return reply({error:"forbidden"},403);
-    return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":"GET, POST, PUT","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"300"}});
+    if(origin!=="https://kinn-j.github.io"||!(recovery?["GET"]:["GET","POST","PUT"]).includes(method)||!requested.includes("authorization")||requested.some(h=>!["authorization","content-type"].includes(h)))return reply({error:"forbidden"},403);
+    return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":recovery?"GET":"GET, POST, PUT","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"300"}});
   }
-  if(!["GET","POST","PUT"].includes(request.method))return reply({error:"method_not_allowed"},405);
+  if(!(recovery?["GET"]:["GET","POST","PUT"]).includes(request.method))return reply({error:"method_not_allowed"},405);
   const token=/^Bearer ([A-Za-z0-9_.-]+)$/i.exec(request.headers.get("Authorization")||"")?.[1];
   let identity,authTime;
   try{identity=await verifyFirebaseToken(token,lookup);authTime=json(token.split(".")[1]).auth_time;}catch{return reply({error:"unauthorized"},401);}
@@ -398,6 +414,8 @@ async function primaryPreferences(request,env,url,headers,lookup,accountCheck,re
   if(identity.provider==="anonymous"||uid!==env.PRIVATE_PREFERENCES_TEST_UID)return reply({error:"forbidden"},403);
   try{if(await accountCheck(token,uid,authTime,env.FIREBASE_WEB_API_KEY)!==true)return reply({error:"account_check_failed"},403);}catch{return reply({error:"account_check_failed"},403);}
   if(mode==="read"&&request.method!=="GET")return reply({error:"primary_read_only"},503);
+  if(recovery&&mode!=="read")return reply({error:"recovery_requires_read_mode"},409);
+  if(recovery&&Math.floor(Date.now()/1000)-authTime>300)return reply({error:"recent_sign_in_required"},403);
   const locked=async()=>{
     const lock=await readDocument(token,uid,"storageControl/primary");
     return preferenceMap(lock)&&Object.keys(lock).sort().join(",")==="epoch,mode"&&
@@ -405,9 +423,22 @@ async function primaryPreferences(request,env,url,headers,lookup,accountCheck,re
   };
   try{if(!await locked())return reply({error:"firebase_not_frozen"},409);}catch{return reply({error:"freeze_unverified"},503);}
   try{
+    const gate=await env.DB.prepare("SELECT state FROM hatri_primary_write_fence WHERE epoch=?").bind(epoch).first();
+    if(!gate||!["open","closed"].includes(gate.state))return reply({error:"primary_fence_missing"},503);
+    if(request.method!=="GET"&&gate.state!=="open")return reply({error:"primary_fence_closed"},409);
+    if(recovery&&gate.state!=="closed")return reply({error:"recovery_requires_closed_fence"},409);
+    if(!await reservePrimaryOperation(env.DB))return reply({error:"primary_daily_budget"},429);
     const read=()=>env.DB.prepare("SELECT epoch,revision,payload,updated_at FROM hatri_primary_preferences WHERE uid=?").bind(uid).first();
     const valid=row=>row.epoch===epoch&&Number.isSafeInteger(row.revision)&&row.revision>=1&&
       Number.isSafeInteger(row.updated_at)&&row.updated_at>=0&&validPreferencePayload(JSON.parse(row.payload));
+    if(recovery){
+      const row=await read();
+      if(!row||!valid(row))return reply({error:"primary_epoch_or_data_invalid"},409);
+      let source;
+      try{const fields=await readDocument(token,uid,"preferences/app");if(!fields)return reply({error:"source_missing"},409);source=decodePrimarySource(fields);if(!await locked())return reply({error:"firebase_not_frozen"},409);}catch{return reply({error:"source_unverified"},503);}
+      const matches=JSON.stringify(canonicalPrimary(source))===JSON.stringify(canonicalPrimary(JSON.parse(row.payload)));
+      return reply({epoch,revision:row.revision,fence:"closed",matches},200);
+    }
     if(request.method==="GET"){
       const row=await read();
       if(!row)return reply({revision:0,preferences:null},200);
@@ -445,7 +476,7 @@ async function primaryPreferences(request,env,url,headers,lookup,accountCheck,re
     if(row.payload===payload)return reply({revision:rev},200);
     if(row.updated_at>now-PRIMARY_WRITE_INTERVAL)return reply({error:"write_paced"},429);
     return reply({error:"revision_conflict"},409);
-  }catch{return reply({error:"primary_unavailable"},503);}
+  }catch(error){return String(error?.message||"").includes("primary_fence_closed")?reply({error:"primary_fence_closed"},409):reply({error:"primary_unavailable"},503);}
 }
 
 export function createWorker(lookup=googleKey, report=reason=>console.warn("hatri_auth_rejected",reason), accountCheck=checkRehearsalAccount, readDocument=primaryDocument) {
@@ -459,7 +490,7 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
       if(["/catalogue/manifest","/catalogue/recipes","/catalogue/ingredients"].includes(url.pathname))return catalogueResponse(request,env,url,headers);
       if(url.pathname===PRIVATE_PATH)return privatePreferences(request,env,url,headers,lookup);
       if(url.pathname===REHEARSAL_PATH)return rehearsal(request,env,url,headers,lookup,accountCheck);
-      if(url.pathname===PRIMARY_PATH)return primaryPreferences(request,env,url,headers,lookup,accountCheck,readDocument);
+      if([PRIMARY_PATH,PRIMARY_RECOVERY_PATH].includes(url.pathname))return primaryPreferences(request,env,url,headers,lookup,accountCheck,readDocument);
       const probe=url.pathname==="/auth/check";
       if (probe) {
         headers["Vary"]="Origin";
