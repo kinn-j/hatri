@@ -227,5 +227,100 @@ globalThis.HatriPreferences = (() => {
     if(verified.revision!==result.revision||!equal(verified.preferences,expected))throw Error('verification_failed');
     return {status:'matched',revision:verified.revision};
   }
-  return {copy, equal, isMap, merge, values, runPrivatePilot, createPrivateBackupQueue, runPrimaryRehearsal};
+
+  // Account-controlled primary routing; query parameters cannot select storage.
+  const primaryEpoch=/^[a-zA-Z0-9_-]{16,80}$/;
+  const primaryURL='https://hatri-api.kinjangid09.workers.dev/private/primary';
+  function primarySnapshot(value){
+    const snapshot=pilotSource(value),core=snapshot.core;
+    if(Object.keys(core).sort().join(',')!=='app,cart,cartMeals,cuis,have,hostel,nonveg,savedRecipes,tableSelections'||
+       !['app','cart','cuis','have','savedRecipes'].every(k=>isMap(core[k]))||
+       !['hostel','nonveg'].every(k=>typeof core[k]==='boolean')||
+       !Array.isArray(core.cartMeals)||!Array.isArray(core.tableSelections))throw Error('source_invalid');
+    return snapshot;
+  }
+  function parsePrimaryJournal(raw){
+    if(raw===null)return null;
+    try{
+      const row=JSON.parse(raw);
+      if(!isMap(row)||Object.keys(row).sort().join(',')!=='base,epoch,revision,target'||
+         typeof row.epoch!=='string'||!primaryEpoch.test(row.epoch)||!Number.isSafeInteger(row.revision)||row.revision<1)throw Error();
+      return {epoch:row.epoch,revision:row.revision,base:primarySnapshot(row.base),target:primarySnapshot(row.target)};
+    }catch{throw Error('primary_journal_invalid');}
+  }
+  async function primaryRoute({readControl,cached,deadline=privateDeadline}){
+    let control;
+    try{control=await deadline(readControl,'route_timeout');}
+    catch(e){
+      // Compatibility before the new rules are deployed. The server write
+      // fence remains decisive; never fall back for a known primary account.
+      if(e?.code==='permission-denied'){
+        if(cached)throw Error('primary_route_review');
+        return {backend:'firebase'};
+      }
+      if(cached&&['route_timeout','unavailable','deadline-exceeded'].includes(e?.code||e?.message))
+        return {backend:'primary',epoch:cached.epoch,offline:true};
+      throw e;
+    }
+    if(control===null){
+      if(cached)throw Error('primary_route_review');
+      return {backend:'firebase'};
+    }
+    if(!isMap(control)||Object.keys(control).sort().join(',')!=='epoch,mode'||control.mode!=='frozen'||
+       typeof control.epoch!=='string'||!primaryEpoch.test(control.epoch)||(cached&&cached.epoch!==control.epoch))
+      throw Error('primary_route_review');
+    return {backend:'primary',epoch:control.epoch,offline:false};
+  }
+  // A single active primary tab protects the shared account-scoped journal.
+  // Independent devices remain concurrent through the server revision CAS.
+  async function acquirePrimaryLease(locks,uid){
+    if(!locks||typeof locks.request!=='function')throw Error('primary_lock_unsupported');
+    return new Promise((resolve,reject)=>{
+      try{Promise.resolve(locks.request('hatri-primary:'+uid,{mode:'exclusive',ifAvailable:true},lock=>{
+        if(!lock){reject(Error('primary_tab_busy'));return;}
+        return new Promise(release=>resolve(release));
+      })).catch(reject);}catch(e){reject(e);}
+    });
+  }
+  function createPrimaryClient({getToken,stillCurrent,fetcher,deadline=privateDeadline}){
+    const guard=()=>{if(!stillCurrent())throw Error('account_changed');};
+    const errors=new Set(['primary_disabled','primary_read_only','firebase_not_frozen','freeze_unverified','primary_epoch_or_data_invalid','already_seeded','source_missing','source_unverified','recent_sign_in_required','primary_not_seeded','revision_conflict','write_paced','account_check_failed','invalid_preferences','payload_too_large','unauthorized','forbidden','primary_unavailable']);
+    async function request(method,body){
+      guard();const token=await deadline(getToken,'token_timeout');guard();
+      if(typeof token!=='string'||!token)throw Error('unauthorized');
+      const controller=new AbortController();
+      try{
+        const response=await deadline(()=>fetcher(primaryURL,{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},
+          credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal,...(body?{body:JSON.stringify(body)}:{})}),'worker_timeout');
+        guard();const data=await deadline(()=>response.json(),'worker_timeout');guard();
+        if(!response.ok)throw Error(errors.has(data?.error)?data.error:response.status===401?'unauthorized':'primary_unavailable');
+        return data;
+      }finally{controller.abort();}
+    }
+    async function read(minRevision=0){
+      const row=await request('GET');
+      if(!isMap(row)||!Number.isSafeInteger(row.revision)||row.revision<minRevision||
+         (row.revision===0?row.preferences!==null:!isMap(row.preferences)))throw Error('invalid_reply');
+      return {revision:row.revision,preferences:row.revision?primarySnapshot(row.preferences):null};
+    }
+    async function sync({base,target,revision}){
+      const before=primarySnapshot(base),changed=primarySnapshot(target);
+      const latest=await read(revision);
+      if(!latest.revision)throw Error('primary_not_seeded');
+      const merged=primarySnapshot(merge(before,changed,latest.preferences));
+      if(equal(merged,latest.preferences))return latest;
+      // An ambiguous response leaves the durable caller journal intact.
+      // Every new attempt reads the current server revision before merging.
+      const result=await request('PUT',{expectedRevision:latest.revision,preferences:merged});
+      if(result?.revision!==latest.revision+1)throw Error('invalid_reply');
+      return {revision:result.revision,preferences:merged};
+    }
+    async function seed(){
+      const result=await request('POST');
+      if(result?.revision!==1)throw Error('invalid_reply');
+      return read(1);
+    }
+    return {read,sync,seed};
+  }
+  return {copy, equal, isMap, merge, values, runPrivatePilot, createPrivateBackupQueue, runPrimaryRehearsal, primarySnapshot, parsePrimaryJournal, primaryRoute, acquirePrimaryLease, createPrimaryClient};
 })();
