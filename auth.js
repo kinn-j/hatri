@@ -197,20 +197,24 @@ function renderProfileDrawer() {
     panel.append(description,check,copyButton,result,auto,autoStatus);
     content.append(panel);privateBackupStatus(syncState);
     if(new URLSearchParams(location.search).get('privatePrimaryRehearsal')==='1'){
-      const testButton=document.createElement('button'), eraseButton=document.createElement('button'), output=document.createElement('p');
-      testButton.type=eraseButton.type='button';testButton.className=eraseButton.className='btn sm';
+      const verifyButton=document.createElement('button'), testButton=document.createElement('button'), eraseButton=document.createElement('button'), output=document.createElement('p');
+      verifyButton.type=testButton.type=eraseButton.type='button';verifyButton.className=testButton.className=eraseButton.className='btn sm';
+      verifyButton.textContent='Check D1 account and storage (read-only)';
       testButton.textContent='Run isolated D1 storage test';eraseButton.textContent='Erase synthetic rehearsal data';
       output.setAttribute('role','status');
-      async function exercise(erase){
+      async function exercise(erase,checkOnly=false){
         const state=syncState,user=auth?.currentUser;
         if(!state?.ready||!user||user.isAnonymous||state.uid!==user.uid||state.rehearsalRunning)return;
         if(erase&&!window.confirm('Erase only the synthetic D1 rehearsal row and block its recreation? Your kitchen and Firebase will not change.'))return;
-        state.rehearsalRunning=true;testButton.disabled=eraseButton.disabled=true;
-        output.textContent='Testing isolated storage…';
+        state.rehearsalRunning=true;verifyButton.disabled=testButton.disabled=eraseButton.disabled=true;
+        output.textContent=checkOnly?'Checking account and storage (read-only)…':'Testing isolated storage…';
         const stillCurrent=()=>syncState===state&&auth?.currentUser===user&&panel.isConnected;
         try{
-          const result=await HatriPreferences.runPrimaryRehearsal({getToken:()=>user.getIdToken(true),stillCurrent,fetcher:(...args)=>fetch(...args),erase});
-          if(stillCurrent())output.textContent=(result.status==='deleted'?'Synthetic rehearsal erased. Recreation blocked.':'D1 synthetic write and read-back verified.')+' Revision: '+result.revision;
+          const result=await HatriPreferences.runPrimaryRehearsal({getToken:()=>user.getIdToken(true),stillCurrent,fetcher:(...args)=>fetch(...args),erase,checkOnly});
+          if(stillCurrent()){
+            const labels={empty:'Account verified. D1 rehearsal table is empty. No data changed.',ready:'Account verified. Existing rehearsal row read successfully. No data changed.',deleted:'Synthetic rehearsal erased. Recreation blocked.',matched:'D1 synthetic write and read-back verified.'};
+            output.textContent=labels[result.status]+' Revision: '+result.revision;
+          }
         }catch(e){
           if(stillCurrent()){
             const messages={
@@ -234,15 +238,19 @@ function renderProfileDrawer() {
               recent_sign_in_required:'For erasure, sign out and sign in again first.',
               pilot_forbidden:'This account is not the configured rehearsal account.',
               unauthorized:'Sign-in token could not be verified.',
+              rehearsal_disabled:'Worker rehearsal is disabled. Check the existing deployment variables.',
+              worker_timeout:'Worker request timed out.',
+              token_timeout:'Sign-in token request timed out.',
+              invalid_reply:'Unexpected response from the rehearsal endpoint.',
               revision_conflict:'Concurrent change detected. Check again.',
               verification_failed:'Read-back mismatch.'
             };
             output.textContent=(Object.hasOwn(messages,e.message)?messages[e.message]+' ('+e.message+')':'Rehearsal unavailable or incomplete.')+' Existing kitchen is unchanged.';
           }
-        }finally{state.rehearsalRunning=false;testButton.disabled=eraseButton.disabled=false;}
+        }finally{state.rehearsalRunning=false;verifyButton.disabled=testButton.disabled=eraseButton.disabled=false;}
       }
-      testButton.addEventListener('click',()=>exercise(false));eraseButton.addEventListener('click',()=>exercise(true));
-      panel.append(testButton,eraseButton,output);
+      verifyButton.addEventListener('click',()=>exercise(false,true));testButton.addEventListener('click',()=>exercise(false));eraseButton.addEventListener('click',()=>exercise(true));
+      panel.append(verifyButton,testButton,eraseButton,output);
     }
   }
   // Temporary opt-in diagnostic: never sends a token during normal startup.
