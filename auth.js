@@ -529,7 +529,7 @@ async function primaryDiscovery(state){
     state.privateQueue?.stop();
     if(!state.primaryRelease){
       const release=await HatriPreferences.acquirePrimaryLease(navigator.locks,state.uid);
-      if(!primaryCurrent(state)){release();throw Error('account_changed');}
+      if(!primaryCurrent(state)){await release();throw Error('account_changed');}
       state.primaryRelease=release;
     }
     state.primaryCached=HatriPreferences.parsePrimaryJournal(localStorage.getItem(state.primaryKey));
@@ -636,11 +636,13 @@ function flushPrimary(state,refresh=false){
   return state.writing;
 }
 function releasePrimary(state){
-  if(!state?.primaryRelease)return;
+  if(!state?.primaryRelease)return Promise.resolve();
   const release=state.primaryRelease;
   state.primaryRelease=null;
-  if(state.writing)void state.writing.finally(release);
-  else release();
+  // Let a started save settle before the lock is relinquished. Return the
+  // actual manager completion so callers/tests can safely await handoff.
+  const completion=state.writing?Promise.resolve(state.writing).then(release,release):release();
+  return completion.catch(()=>{console.warn('Hatri primary lease release failed');});
 }
 function resumePrimary(){
   const state=syncState;
