@@ -263,3 +263,118 @@ test('rehearsal only exposes fixed diagnostics to the verified allowlisted accou
  const invalid=await forged.fetch(request(token()),env);
  assert.equal(invalid.status,403);assert.equal(reads,0);
 });
+
+const primaryEpoch='test-epoch-123456789';
+const primaryPayload={core:{have:{salt:1},cart:{},cartMeals:[],tableSelections:[],savedRecipes:{},cuis:{},hostel:false,nonveg:false,app:{}},choices:{},filters:{},ratings:{}};
+function typedPrimary(value){
+ if(value===null)return {nullValue:null};
+ if(Array.isArray(value))return {arrayValue:{values:value.map(typedPrimary)}};
+ if(typeof value==='object')return {mapValue:{fields:Object.fromEntries(Object.entries(value).map(([k,v])=>[k,typedPrimary(v)]))}};
+ if(typeof value==='boolean')return {booleanValue:value};
+ if(typeof value==='string')return {stringValue:value};
+ return Number.isSafeInteger(value)?{integerValue:String(value)}:{doubleValue:value};
+}
+test('primary source decoding preserves frozen preferences and fails closed on unsupported values',async()=>{
+ const {decodePrimarySource}=await import('../cloudflare/worker.mjs');
+ const fields=typedPrimary(primaryPayload).mapValue.fields;
+ fields.updatedAt={timestampValue:'2026-12-08T00:00:00Z'};
+ assert.deepEqual(decodePrimarySource(fields),primaryPayload);
+ for(const value of [{integerValue:'9007199254740992'},{timestampValue:'2026-12-08T00:00:00Z'},{doubleValue:'NaN'},JSON.parse('{"mapValue":{"fields":{"__proto__":{"booleanValue":true}}}}'),{stringValue:'a',booleanValue:true}]){
+   const altered={...fields,ratings:{mapValue:{fields:{bad:value}}}};
+   assert.throws(()=>decodePrimarySource(altered),/source_invalid/);
+ }
+ assert.throws(()=>decodePrimarySource({...fields,unknown:{stringValue:'bad'}}),/source_invalid/);
+});
+test('primary API is disabled by default and requires verified account and administrative Firebase freeze before D1',async()=>{
+ const {createWorker}=await import('../cloudflare/worker.mjs');
+ let checks=0,locks=0,reads=0;
+ const env={PRIVATE_PREFERENCES_PILOT:'1',PRIVATE_PRIMARY_MODE:'write',PRIVATE_PRIMARY_EPOCH:primaryEpoch,PRIVATE_PREFERENCES_TEST_UID:'cook-123',get DB(){reads++;throw Error('unexpected storage access')}};
+ const req=(t,method='GET',body)=>new Request('https://example.test/private/primary',{method,headers:{...(t?{Authorization:'Bearer '+t}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+ const worker=createWorker(lookup,()=>{},async()=>{checks++;return true;},async()=>{locks++;return null;});
+ assert.equal((await worker.fetch(req(token()),{})).status,503);
+ assert.equal((await worker.fetch(req(null),env)).status,401);
+ assert.equal((await worker.fetch(req(token({sub:'other'})),env)).status,403);
+ assert.equal((await worker.fetch(req(token({firebase:{sign_in_provider:'anonymous'}})),env)).status,403);
+ assert.equal(checks,0);assert.equal(locks,0);
+ const revoked=createWorker(lookup,()=>{},async()=>false,async()=>{throw Error('must not check lock')});
+ assert.equal((await revoked.fetch(req(token()),env)).status,403);
+ const noLock=await worker.fetch(req(token()),env);
+ assert.equal(noLock.status,409);assert.deepEqual(await noLock.json(),{error:'firebase_not_frozen'});
+ const badLock=createWorker(lookup,()=>{},async()=>true,async()=>({mode:{stringValue:'frozen'},epoch:{stringValue:'wrong-epoch'}}));
+ assert.equal((await badLock.fetch(req(token()),env)).status,409);
+ const unavailable=createWorker(lookup,()=>{},async()=>true,async()=>{throw Error('network')});
+ assert.equal((await unavailable.fetch(req(token()),env)).status,503);
+ assert.equal((await worker.fetch(req(token(),'PUT',{expectedRevision:1,preferences:primaryPayload}),{PRIVATE_PREFERENCES_PILOT:'1',PRIVATE_PRIMARY_MODE:'read',PRIVATE_PRIMARY_EPOCH:primaryEpoch,PRIVATE_PREFERENCES_TEST_UID:'cook-123'})).status,503);
+ assert.equal(reads,0);
+});
+test('primary API seeds only from frozen Firebase and enforces revision and epoch CAS',async()=>{
+ const {createWorker}=await import('../cloudflare/worker.mjs');
+ let row=null,sourceReads=0,lockReads=0;
+ const lock={mode:{stringValue:'frozen'},epoch:{stringValue:primaryEpoch}};
+ const db={prepare(sql){assert.match(sql,/hatri_primary_preferences/);return {bind(...args){return {
+   first:async()=>{assert.equal(args[0],'cook-123');return row;},
+   run:async()=>{
+     if(sql.startsWith('INSERT')){
+       const [uid,epoch,payload,updated_at]=args;
+       assert.equal(uid,'cook-123');assert.equal(epoch,primaryEpoch);
+       if(row)return {meta:{changes:0}};
+       row={epoch,revision:1,payload,updated_at};return {meta:{changes:1}};
+     }
+     assert.match(sql,/AND epoch=\? AND revision=\? AND payload<>\? AND updated_at<=\?/);
+     const [payload,updated_at,uid,epoch,revision,duplicate,cutoff]=args;
+     assert.equal(uid,'cook-123');assert.equal(payload,duplicate);
+     if(!row||row.epoch!==epoch||row.revision!==revision||row.payload===payload||row.updated_at>cutoff)return {meta:{changes:0}};
+     row={epoch,revision:revision+1,payload,updated_at};return {meta:{changes:1}};
+   }
+ };}};}};
+ const env={PRIVATE_PREFERENCES_PILOT:'1',PRIVATE_PRIMARY_MODE:'write',PRIVATE_PRIMARY_EPOCH:primaryEpoch,PRIVATE_PREFERENCES_TEST_UID:'cook-123',DB:db};
+ const worker=createWorker(lookup,()=>{},async()=>true,async(_token,uid,path)=>{
+   assert.equal(uid,'cook-123');
+   if(path==='storageControl/primary'){lockReads++;return lock;}
+   assert.equal(path,'preferences/app');sourceReads++;return typedPrimary(primaryPayload).mapValue.fields;
+ });
+ const send=async(method='GET',body,overrides={})=>worker.fetch(new Request('https://example.test/private/primary',{method,headers:{Authorization:'Bearer '+token(overrides),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})}),env);
+ assert.deepEqual(await (await send()).json(),{revision:0,preferences:null});
+ assert.equal((await send('PUT',{expectedRevision:1,preferences:primaryPayload})).status,409);
+ assert.equal((await send('POST',{preferences:primaryPayload})).status,400);
+ assert.equal((await send('POST',undefined,{auth_time:now-600})).status,403);
+ assert.deepEqual(await (await send('POST')).json(),{revision:1});
+ assert.equal(sourceReads,1);assert.ok(lockReads>=2);
+ assert.equal((await send('POST')).status,409);assert.equal(sourceReads,1);
+ assert.deepEqual(await (await send()).json(),{revision:1,preferences:primaryPayload});
+ const changed=structuredClone(primaryPayload);changed.core.have.water=1;
+ // No sleeping: move the stored write time back in this isolated mock.
+ row.updated_at=Date.now()-6000;
+ assert.deepEqual(await (await send('PUT',{expectedRevision:1,preferences:changed})).json(),{revision:2});
+ assert.equal((await send('PUT',{expectedRevision:1,preferences:primaryPayload})).status,409);
+ assert.equal((await send('PUT',{expectedRevision:2,preferences:primaryPayload})).status,429);
+ assert.deepEqual(await (await send('PUT',{expectedRevision:2,preferences:changed})).json(),{revision:2});
+ assert.deepEqual(await (await send()).json(),{revision:2,preferences:changed});
+ row.epoch='different-epoch-123456';
+ assert.equal((await send()).status,409);
+ assert.equal((await send('PUT',{expectedRevision:2,preferences:primaryPayload})).status,409);
+});
+test('primary SQL enforces epoch and revision, write pacing and separate backup/rehearsal tables',()=>{
+ const {spawnSync}=require('node:child_process'),path=require('node:path');
+ const code=[
+   "import sqlite3,sys,pathlib",
+   "db=sqlite3.connect(':memory:')",
+   "db.execute('CREATE TABLE hatri_private_preferences(uid TEXT PRIMARY KEY,payload TEXT)')",
+   "db.execute(\"INSERT INTO hatri_private_preferences VALUES('a','keep')\")",
+   "db.execute('CREATE TABLE hatri_primary_rehearsal(uid TEXT PRIMARY KEY,deleted INTEGER)')",
+   "db.execute(\"INSERT INTO hatri_primary_rehearsal VALUES('a',1)\")",
+   "db.executescript(pathlib.Path(sys.argv[1]).read_text())",
+   "db.execute(\"INSERT INTO hatri_primary_preferences VALUES('a','test-epoch-123456789',1,'{}',10000)\")",
+   "sql='UPDATE hatri_primary_preferences SET payload=?,revision=revision+1,updated_at=? WHERE uid=? AND epoch=? AND revision=? AND payload<>? AND updated_at<=?'",
+   "def attempt(epoch,revision,cutoff): return db.execute(sql,('{\\\"new\\\":1}',16000,'a',epoch,revision,'{\\\"new\\\":1}',cutoff)).rowcount",
+   "assert attempt('wrong-epoch-123456',1,11000)==0",
+   "assert attempt('test-epoch-123456789',1,9999)==0",
+   "assert attempt('test-epoch-123456789',1,11000)==1",
+   "assert attempt('test-epoch-123456789',1,20000)==0",
+   "assert db.execute('SELECT revision FROM hatri_primary_preferences').fetchone()==(2,)",
+   "assert db.execute('SELECT payload FROM hatri_private_preferences').fetchone()==('keep',)",
+   "assert db.execute('SELECT deleted FROM hatri_primary_rehearsal').fetchone()==(1,)"
+ ].join('\n');
+ const result=spawnSync(process.platform==='win32'?'python':'python3',['-c',code,path.join(__dirname,'../cloudflare/migrations/0004_primary_preferences.sql')],{encoding:'utf8'});
+ assert.ifError(result.error);assert.equal(result.status,0,result.stderr);
+});

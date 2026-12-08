@@ -146,6 +146,34 @@ async function main(){
   assert.equal((await adminDb.collection(secondReply.path+'/likes').get()).size,0);
   assert.ok((await getDoc(secondComment)).exists());
 
+  // Primary cutover fence is admin-controlled and protects stale clients.
+  const ownerPref=doc(owner.db,'users',ownerUser.uid,'preferences','app');
+  const otherPref=doc(other.db,'users',otherUser.uid,'preferences','app');
+  const ownerLock=doc(owner.db,'users',ownerUser.uid,'storageControl','primary');
+  const adminLock=adminDb.doc(ownerLock.path);
+  const preferences={core:{have:{salt:1}},filters:{},choices:{},ratings:{},updatedAt:serverTimestamp()};
+  await setDoc(ownerPref,preferences);
+  await setDoc(otherPref,preferences);
+  await denied(setDoc(ownerLock,{mode:'frozen',epoch:'test-epoch-123456789'}));
+  await adminLock.set({mode:'frozen',epoch:'test-epoch-123456789'});
+  assert.equal((await getDoc(ownerLock)).data().mode,'frozen');
+  await denied(getDoc(doc(other.db,ownerLock.path)));
+  await denied(getDoc(doc(guest.db,ownerLock.path)));
+  await denied(updateDoc(ownerLock,{mode:'unlocked'}));
+  await denied(deleteDoc(ownerLock));
+  await denied(updateDoc(ownerPref,{core:{have:{water:1}}}));
+  await denied(deleteDoc(ownerPref));
+  await denied(setDoc(doc(owner.db,'users',ownerUser.uid,'preferences','legacy'),preferences));
+  assert.equal((await getDoc(ownerPref)).data().core.have.salt,1);
+  await updateDoc(otherPref,{core:{have:{water:1}}});
+  await adminLock.set({malformed:true});
+  await denied(updateDoc(ownerPref,{core:{have:{water:1}}}));
+  // Test rollback of the fence only, with no D1 primary writes in this emulator.
+  await adminLock.delete();
+  await updateDoc(ownerPref,{core:{have:{water:1}}});
+  assert.equal((await getDoc(ownerPref)).data().core.have.water,1);
+  console.log('Primary storage Firestore write-fence checks passed.');
+
   await signOut(owner.auth);
   await signOut(other.auth);
   await signOut(guest.auth);

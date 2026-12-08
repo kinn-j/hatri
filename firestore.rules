@@ -30,13 +30,24 @@ service cloud.firestore {
         && request.resource.data.reason in ['spam','harassment','inappropriate','other']
         && request.resource.data.createdAt == request.time;
     }
+    // Admin-only lock. Presence freezes all legacy preference writes/deletes,
+    // including old cached clients. A malformed lock is also fail-closed.
+    function preferencesUnlocked(userId) {
+      return !exists(/databases/$(database)/documents/users/$(userId)/storageControl/primary);
+    }
+    match /users/{userId}/storageControl/primary {
+      allow get: if isSignedInCook() && request.auth.uid == userId;
+      allow list, create, update, delete: if false;
+    }
     // A signed-in user can access only their own Hatri preferences.
     match /users/{userId}/preferences/{documentId} {
-      allow read, delete: if request.auth != null
-        && request.auth.uid == userId;
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow delete: if request.auth != null && request.auth.uid == userId
+        && preferencesUnlocked(userId);
 
       allow create, update: if request.auth != null
         && request.auth.uid == userId
+        && preferencesUnlocked(userId)
         && request.resource.data.keys().hasOnly([
           'core', 'filters', 'choices', 'ratings', 'updatedAt'
         ])
