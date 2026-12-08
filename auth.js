@@ -160,7 +160,7 @@ function renderProfileDrawer() {
     const active=()=>!!syncState?.privateQueue&&!syncState.privateQueue.stopped;
     auto.addEventListener('click',()=>{
       const state=syncState,user=auth?.currentUser;
-      if(!state?.ready||!user||user.isAnonymous||state.uid!==user.uid||state.privateManual)return;
+      if(!state?.ready||state.backend==='primary'||!user||user.isAnonymous||state.uid!==user.uid||state.privateManual)return;
       if(active()){state.privateQueue.stop();return;}
       if(state.privateQueue?.running)return;
       if(!window.confirm('Automatically copy this test account’s saved Firebase preferences to D1 during this tab session? Firebase remains authoritative.'))return;
@@ -173,7 +173,7 @@ function renderProfileDrawer() {
     result.setAttribute('role','status');
     async function run(write){
       const user=auth?.currentUser,state=syncState;
-      if(!user||user.isAnonymous||user!==currentUser||!state?.ready||state.uid!==user.uid||active()||state.privateManual||state.privateQueue?.running)return;
+      if(!user||user.isAnonymous||user!==currentUser||!state?.ready||state.backend==='primary'||state.uid!==user.uid||active()||state.privateManual||state.privateQueue?.running)return;
       if(write&&!window.confirm('Copy this test account’s saved Firebase preferences into its private D1 pilot row? Firebase will not be changed.'))return;
       const stillCurrent=()=>auth?.currentUser===user&&currentUser===user&&syncState===state&&panel.isConnected;
       state.privateManual=true;privateBackupStatus(state);
@@ -257,7 +257,7 @@ function renderProfileDrawer() {
     const panel=document.createElement('section'),note=document.createElement('p');
     note.textContent='D1 primary pilot. '+(syncState.primaryRevision?'Revision '+syncState.primaryRevision+'. ':'')+'Firebase is not a fallback.';
     const refresh=document.createElement('button');refresh.type='button';refresh.className='btn sm';refresh.textContent='Sync / check D1 storage';
-    refresh.addEventListener('click',()=>{const state=syncState;if(state?.backend!=='primary')return;if(state.ready)void flushPrimary(state,true);else void loadPreferences(state);});
+    refresh.addEventListener('click',()=>{const state=syncState;if(state?.backend!=='primary')return;state.primaryBlocked=false;state.primaryRetries=0;if(state.ready)void flushPrimary(state,true);else void loadPreferences(state);});
     panel.append(note,refresh);
     if(syncState.primaryNeedsSeed&&new URLSearchParams(location.search).get('privatePrimaryPilot')==='1'){
       const seed=document.createElement('button');seed.type='button';seed.className='btn sm';seed.textContent='Initialise D1 from frozen Firebase';
@@ -413,7 +413,7 @@ function queueSave() {
     if(state.ready&&state.primaryRelease){
       if(!persistPrimary(state,payload))return;
       clearTimeout(saveTimer);
-      if(!HatriPreferences.equal(state.base,payload)&&!state.writing&&navigator.onLine!==false)
+      if(!HatriPreferences.equal(state.base,payload)&&!state.writing&&!state.primaryBlocked&&navigator.onLine!==false)
         saveTimer=setTimeout(()=>flushPrimary(state),Math.max(5000,state.primaryNextAt-Date.now()));
     }else if(state.primaryRelease&&!state.ready)persistLegacyPending(state,payload);
     return;
@@ -513,8 +513,9 @@ async function primaryDiscovery(state){
   // production routing never depends on a query parameter.
   if(location.origin!=='https://kinn-j.github.io')return {backend:'firebase'};
   state.primaryKey='hatri-primary-preferences:'+state.uid;
-  const raw=localStorage.getItem(state.primaryKey);
-  if(raw!==null)state.backend='primary';
+  let raw=null;
+  try{raw=localStorage.getItem(state.primaryKey);}catch{/* Verify server route even when browser storage is unavailable. */}
+  if(raw!==null){state.backend='primary';window.hatriPrimaryIsolation=true;}
   const cached=HatriPreferences.parsePrimaryJournal(raw);
   const route=cached&&navigator.onLine===false?{backend:'primary',epoch:cached.epoch,offline:true}:
     await HatriPreferences.primaryRoute({cached,readControl:async()=>{
@@ -524,7 +525,7 @@ async function primaryDiscovery(state){
   if(!primaryCurrent(state))throw Error('account_changed');
   if(state.backend==='primary'&&route.backend!=='primary')throw Error('primary_route_review');
   if(route.backend==='primary'){
-    state.backend='primary';state.primaryEpoch=route.epoch;
+    state.backend='primary';state.primaryEpoch=route.epoch;window.hatriPrimaryIsolation=true;
     state.privateQueue?.stop();
     if(!state.primaryRelease){
       const release=await HatriPreferences.acquirePrimaryLease(navigator.locks,state.uid);
@@ -596,7 +597,7 @@ async function seedPrimary(state){
   }finally{state.loading=false;}
 }
 function flushPrimary(state,refresh=false){
-  if(!state?.ready||!primaryCurrent(state)||!state.primaryRelease)return Promise.resolve();
+  if(!state?.ready||!primaryCurrent(state)||!state.primaryRelease||state.primaryBlocked)return Promise.resolve();
   if(state.writing)return state.writing;
   clearTimeout(saveTimer);
   const payload=localSnapshot();
@@ -627,7 +628,7 @@ function flushPrimary(state,refresh=false){
       if(retryable&&navigator.onLine!==false&&(state.primaryRetries=(state.primaryRetries||0)+1)<=2){
         state.primaryNextAt=Date.now()+30_000;
         saveTimer=setTimeout(()=>flushPrimary(state,true),30_000);
-      }
+      }else state.primaryBlocked=true;
       return;
     }finally{state.writing=null;}
     if(primaryCurrent(state)&&state.primaryDurable&&!HatriPreferences.equal(state.base,localSnapshot()))queueSave();
@@ -643,7 +644,7 @@ function releasePrimary(state){
 }
 function resumePrimary(){
   const state=syncState;
-  if(!state||state.backend!=='primary'||navigator.onLine===false)return;
+  if(!state||state.backend!=='primary'||state.primaryBlocked||navigator.onLine===false)return;
   if(!state.ready){void loadPreferences(state);return;}
   if(Date.now()>=state.primaryNextAt)void flushPrimary(state,true);
 }
@@ -849,6 +850,7 @@ if (!isClaude && configured) {
       releasePrimary(syncState);
       syncState?.privateQueue?.stop();
       syncState = null;
+      window.hatriPrimaryIsolation=false;
       currentUser = newUser;
       if (!newUser && previous) document.getElementById('rr-profile-drawer').close();
       loadedUid = newUser ? newUser.uid : null;
