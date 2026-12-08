@@ -424,3 +424,17 @@ test('primary tabs do not merge or publish legacy shared browser state',()=>{
  assert.match(index,/if\(globalThis.hatriPrimaryIsolation\|\|event.key!==LS/);
  assert.match(index,/if\(globalThis.hatriPrimaryIsolation\|\|event.key!=="rr-filters-v2"/);
 });
+
+test('primary rollback parity uses only GET, validates epoch and never hydrates or writes',async()=>{
+ const ctx=vm.createContext({TextEncoder,AbortController,setTimeout,clearTimeout});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+ const epoch='test-primary-epoch-12345',methods=[];let result={epoch,revision:3,fence:'closed',matches:true};
+ const client=ctx.HatriPreferences.createPrimaryClient({getToken:async()=> 'test',stillCurrent:()=>true,deadline:async fn=>fn(),fetcher:async(url,req)=>{
+   assert.equal(url,'https://hatri-api.kinjangid09.workers.dev/private/primary/recovery');
+   methods.push(req.method);assert.equal(req.body,undefined);return {ok:true,json:async()=>result};
+ }});
+ const checked=await client.recoveryCheck(epoch);assert.equal(checked.matches,true);assert.equal(checked.revision,3);
+ result={...result,matches:false};assert.equal((await client.recoveryCheck(epoch)).matches,false);
+ result={...result,epoch:'wrong-epoch-123456'};await assert.rejects(client.recoveryCheck(epoch),/invalid_reply/);
+ assert.deepEqual(methods,['GET','GET','GET']);
+});
