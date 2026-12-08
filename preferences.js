@@ -293,13 +293,13 @@ globalThis.HatriPreferences = (() => {
   }
   function createPrimaryClient({getToken,stillCurrent,fetcher,deadline=privateDeadline}){
     const guard=()=>{if(!stillCurrent())throw Error('account_changed');};
-    const errors=new Set(['primary_disabled','primary_read_only','firebase_not_frozen','freeze_unverified','primary_epoch_or_data_invalid','already_seeded','source_missing','source_unverified','recent_sign_in_required','primary_not_seeded','revision_conflict','write_paced','account_check_failed','invalid_preferences','payload_too_large','unauthorized','forbidden','primary_unavailable']);
-    async function request(method,body){
+    const errors=new Set(['primary_disabled','primary_read_only','firebase_not_frozen','freeze_unverified','primary_epoch_or_data_invalid','already_seeded','source_missing','source_unverified','recent_sign_in_required','primary_not_seeded','revision_conflict','write_paced','account_check_failed','invalid_preferences','payload_too_large','unauthorized','forbidden','primary_unavailable','primary_fence_missing','primary_fence_closed','primary_daily_budget','recovery_requires_read_mode','recovery_requires_closed_fence']);
+    async function request(method,body,recovery=false){
       guard();const token=await deadline(getToken,'token_timeout');guard();
       if(typeof token!=='string'||!token)throw Error('unauthorized');
       const controller=new AbortController();
       try{
-        const response=await deadline(()=>fetcher(primaryURL,{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},
+        const response=await deadline(()=>fetcher(primaryURL+(recovery?'/recovery':''),{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},
           credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal,...(body?{body:JSON.stringify(body)}:{})}),'worker_timeout');
         guard();const data=await deadline(()=>response.json(),'worker_timeout');guard();
         if(!response.ok)throw Error(errors.has(data?.error)?data.error:response.status===401?'unauthorized':'primary_unavailable');
@@ -329,7 +329,12 @@ globalThis.HatriPreferences = (() => {
       if(result?.revision!==1)throw Error('invalid_reply');
       return read(1);
     }
-    return {read,sync,seed};
+    async function recoveryCheck(epoch){
+      const result=await request('GET',undefined,true);
+      if(!isMap(result)||result.epoch!==epoch||result.fence!=='closed'||typeof result.matches!=='boolean'||!Number.isSafeInteger(result.revision)||result.revision<1)throw Error('invalid_reply');
+      return {revision:result.revision,matches:result.matches};
+    }
+    return {read,sync,seed,recoveryCheck};
   }
   return {copy, equal, isMap, merge, values, runPrivatePilot, createPrivateBackupQueue, runPrimaryRehearsal, primarySnapshot, parsePrimaryJournal, primaryRoute, acquirePrimaryLease, createPrimaryClient};
 })();
