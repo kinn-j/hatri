@@ -276,10 +276,19 @@ globalThis.HatriPreferences = (() => {
   async function acquirePrimaryLease(locks,uid){
     if(!locks||typeof locks.request!=='function')throw Error('primary_lock_unsupported');
     return new Promise((resolve,reject)=>{
-      try{Promise.resolve(locks.request('hatri-primary:'+uid,{mode:'exclusive',ifAvailable:true},lock=>{
-        if(!lock){reject(Error('primary_tab_busy'));return;}
-        return new Promise(release=>resolve(release));
-      })).catch(reject);}catch(e){reject(e);}
+      let completion;
+      try{
+        completion=Promise.resolve(locks.request('hatri-primary:'+uid,{mode:'exclusive',ifAvailable:true},lock=>{
+          if(!lock){reject(Error('primary_tab_busy'));return;}
+          // Resolving the held callback only starts release. The Web Locks
+          // request promise settles after the manager has actually released it.
+          return new Promise(unlock=>resolve(()=>{
+            unlock();
+            return completion;
+          }));
+        }));
+        completion.catch(reject);
+      }catch(e){reject(e);}
     });
   }
   function createPrimaryClient({getToken,stillCurrent,fetcher,deadline=privateDeadline}){
