@@ -309,3 +309,77 @@ test('primary auth integration keeps journal durable before PUT and preserves Fi
  assert.match(auth,/new URLSearchParams\(location.search\).get\('privatePrimaryPilot'\)==='1'/);
  assert.match(auth,/releasePrimary\(syncState\)/);
 });
+
+test('actual account sync functions recover offline primary journal, merge on reconnect, and never fall back or write without durable storage',async()=>{
+ const preferences=fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8');
+ const authSource=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
+ const start=authSource.indexOf('function queueSave()'),end=authSource.indexOf("window.addEventListener('online'",start);
+ assert.ok(start>=0&&end>start);
+ const baseline={core:{app:{},cart:{},cartMeals:[],cuis:{},have:{salt:1},hostel:false,nonveg:false,savedRecipes:{},tableSelections:[]},choices:{},filters:{},ratings:{}};
+ const shared={storage:new Map(),row:{revision:1,preferences:baseline},calls:[],control:{mode:'frozen',epoch:'test-primary-epoch-12345'},failStorage:false,legacyCalls:0};
+ function open(online){
+   const ctx=vm.createContext({TextEncoder,AbortController,setTimeout:()=>1,clearTimeout:()=>{},shared,online,console:{warn(){}}});
+   vm.runInContext(preferences,ctx);
+   return vm.runInContext(`
+     const location={origin:'https://kinn-j.github.io'};
+     const navigator={onLine:online,locks:{request:async(name,opts,callback)=>callback({name})}};
+     const localStorage={getItem:key=>shared.storage.get(key)??null,setItem(key,value){if(shared.failStorage)throw Error('quota');shared.storage.set(key,value);},removeItem:key=>shared.storage.delete(key)};
+     const window={kitchen:JSON.parse(JSON.stringify(shared.row.preferences)),renderResults(){},renderKitchen(){},renderSavedRecipes(){}};
+     const auth={currentUser:{uid:'cook',getIdToken:async()=> 'test'}},database={};
+     let syncState={uid:'cook',start:JSON.parse(JSON.stringify(window.kitchen)),base:null,ready:false,key:'hatri-pending-preferences:cook'};
+     let applyingCloud=false,syncReady=false,saveTimer=null,message='';
+     const localSnapshot=()=>JSON.parse(JSON.stringify(window.kitchen));
+     const applyCloud=value=>{window.kitchen=JSON.parse(JSON.stringify(value));};
+     const status=value=>{message=value;},renderAccount=()=>{},notifyPrivateBackup=()=>{};
+     const doc=(_db,...parts)=>parts.join('/');
+     const getDocFromServer=async()=>{if(!navigator.onLine)throw Object.assign(Error('offline'),{code:'unavailable'});return {exists:()=>shared.control!==null,data:()=>JSON.parse(JSON.stringify(shared.control))};};
+     const getDoc=async()=>{shared.legacyCalls++;throw Error('unexpected Firebase data read');};
+     const runTransaction=async()=>{shared.legacyCalls++;throw Error('unexpected Firebase write');};
+     const fetch=async(url,req)=>{
+       if(!navigator.onLine)throw Error('unexpected offline request');
+       shared.calls.push(req.method);
+       if(req.method==='GET')return {ok:true,json:async()=>JSON.parse(JSON.stringify(shared.row))};
+       if(req.method!=='PUT')throw Error('unexpected method');
+       const body=JSON.parse(req.body);
+       if(body.expectedRevision!==shared.row.revision)throw Error('stale revision');
+       shared.row={revision:shared.row.revision+1,preferences:body.preferences};
+       return {ok:true,json:async()=>({revision:shared.row.revision})};
+     };
+     `+authSource.slice(start,end)+`
+     ({load:()=>loadPreferences(syncState),edit:key=>{window.kitchen.core.have[key]=1;queueSave();},
+       current:localSnapshot,flush:()=>{syncState.primaryNextAt=0;return flushPreferences(syncState);},
+       online:value=>{navigator.onLine=value;},close:()=>releasePrimary(syncState),
+       ready:()=>syncState.ready,message:()=>message,isolated:()=>window.hatriPrimaryIsolation})
+   `,ctx);
+ }
+ const first=open(true);await first.load();assert.equal(first.ready(),true);assert.equal(first.isolated(),true);
+ first.online(false);first.edit('water');await first.flush();
+ assert.deepEqual(shared.calls,['GET']);
+ assert.equal(JSON.parse(shared.storage.get('hatri-primary-preferences:cook')).target.core.have.water,1);
+ first.close();
+ const restarted=open(false);await restarted.load();assert.equal(restarted.ready(),true);assert.equal(restarted.current().core.have.water,1);
+ assert.deepEqual(shared.calls,['GET']);
+ // A second device updated the account while this one was offline.
+ shared.row={revision:2,preferences:JSON.parse(JSON.stringify(baseline))};
+ shared.row.preferences.core.savedRecipes['another-dish']=1;
+ restarted.online(true);await restarted.flush();
+ assert.equal(shared.row.revision,3);assert.equal(shared.row.preferences.core.have.water,1);
+ assert.equal(shared.row.preferences.core.savedRecipes['another-dish'],1);
+ assert.deepEqual(shared.calls,['GET','GET','PUT']);
+ assert.equal(shared.legacyCalls,0);
+ shared.failStorage=true;restarted.edit('oil');await restarted.flush();
+ assert.deepEqual(shared.calls,['GET','GET','PUT']);assert.match(restarted.message(),/journal could not be saved/);
+ shared.failStorage=false;await restarted.flush();assert.equal(shared.row.preferences.core.have.oil,1);
+ restarted.close();
+ shared.control=null;
+ const rollback=open(true);await rollback.load();assert.equal(rollback.ready(),false);
+ assert.match(rollback.message(),/Recovery review required/);assert.equal(shared.legacyCalls,0);
+ rollback.close();
+});
+test('primary tabs do not merge or publish legacy shared browser state',()=>{
+ const index=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+ assert.match(index,/function save\(\)\{[\s\S]*?if\(globalThis.hatriPrimaryIsolation\)return;/);
+ assert.match(index,/function saveF\(\)\{\s*if\(globalThis.hatriPrimaryIsolation\)return;/);
+ assert.match(index,/if\(globalThis.hatriPrimaryIsolation\|\|event.key!==LS/);
+ assert.match(index,/if\(globalThis.hatriPrimaryIsolation\|\|event.key!=="rr-filters-v2"/);
+});
