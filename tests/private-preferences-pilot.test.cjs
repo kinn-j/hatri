@@ -288,16 +288,57 @@ test('primary seed is explicit, sends no client data and verifies server read',a
 });
 test('primary journal lease denies another tab and releases after explicit close',async()=>{
  const {H}=primaryFixture();
- let busy=false;
+ let busy=false,finishRelease;
  const locks={request:async(name,opts,fn)=>{
    assert.equal(name,'hatri-primary:cook');assert.equal(opts.ifAvailable,true);
-   if(busy)return fn(null);busy=true;try{return await fn({name});}finally{busy=false;}
+   if(busy)return fn(null);
+   busy=true;
+   try{
+     const value=await fn({name});
+     // Model the manager's asynchronous handoff independently of callback
+     // completion. A microtask tick alone must not be treated as release.
+     await new Promise(resolve=>{finishRelease=resolve;});
+     return value;
+   }finally{busy=false;}
  }};
- const release=await H.acquirePrimaryLease(locks,'cook');
- await assert.rejects(H.acquirePrimaryLease(locks,'cook'),/primary_tab_busy/);
- release();await Promise.resolve();
- const next=await H.acquirePrimaryLease(locks,'cook');next();
+ for(let i=0;i<3;i++){
+   const release=await H.acquirePrimaryLease(locks,'cook');
+   await assert.rejects(H.acquirePrimaryLease(locks,'cook'),/primary_tab_busy/);
+   const completion=release();
+   assert.equal(typeof completion?.then,'function');
+   assert.equal(release(),completion,'release is idempotent');
+   await assert.rejects(H.acquirePrimaryLease(locks,'cook'),/primary_tab_busy/);
+   assert.equal(typeof finishRelease,'function');
+   finishRelease();
+   await completion;
+   assert.equal(busy,false);
+ }
  await assert.rejects(H.acquirePrimaryLease(null,'cook'),/primary_lock_unsupported/);
+ await assert.rejects(H.acquirePrimaryLease({request(){throw Error('lock unavailable');}},'cook'),/lock unavailable/);
+ await assert.rejects(H.acquirePrimaryLease({request:async()=>{throw Error('lock denied');}},'cook'),/lock denied/);
+});
+test('primary auth lease release waits for an active save and manager completion',async()=>{
+ const auth=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
+ const start=auth.indexOf('function releasePrimary('),end=auth.indexOf('function resumePrimary(',start);
+ assert.ok(start>=0&&end>start);
+ const releasePrimary=new Function(auth.slice(start,end)+';return releasePrimary;')();
+ let finishSave,finishLock,released=0;
+ const save=new Promise(resolve=>{finishSave=resolve;});
+ const lock=new Promise(resolve=>{finishLock=resolve;});
+ const state={writing:save,primaryRelease:()=>{released++;return lock;}};
+ let done=false;
+ const completion=releasePrimary(state).then(()=>{done=true;});
+ assert.equal(state.primaryRelease,null);
+ assert.equal(released,0);
+ await releasePrimary(state);
+ finishSave();
+ await save;await Promise.resolve();
+ assert.equal(released,1);assert.equal(done,false);
+ finishLock();await completion;
+ assert.equal(done,true);
+ // A failed save still relinquishes the lock, without starting another write.
+ const failed={writing:Promise.reject(Error('save failed')),primaryRelease:async()=>{released++;}};
+ await releasePrimary(failed);assert.equal(released,2);
 });
 test('primary auth integration keeps journal durable before PUT and preserves Firebase routing and rollback fence',()=>{
  const auth=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
@@ -356,7 +397,7 @@ test('actual account sync functions recover offline primary journal, merge on re
  first.online(false);first.edit('water');await first.flush();
  assert.deepEqual(shared.calls,['GET']);
  assert.equal(JSON.parse(shared.storage.get('hatri-primary-preferences:cook')).target.core.have.water,1);
- first.close();
+ await first.close();
  const restarted=open(false);await restarted.load();assert.equal(restarted.ready(),true);assert.equal(restarted.current().core.have.water,1);
  assert.deepEqual(shared.calls,['GET']);
  // A second device updated the account while this one was offline.
@@ -370,11 +411,11 @@ test('actual account sync functions recover offline primary journal, merge on re
  shared.failStorage=true;restarted.edit('oil');await restarted.flush();
  assert.deepEqual(shared.calls,['GET','GET','PUT']);assert.match(restarted.message(),/journal could not be saved/);
  shared.failStorage=false;await restarted.flush();assert.equal(shared.row.preferences.core.have.oil,1);
- restarted.close();
+ await restarted.close();
  shared.control=null;
  const rollback=open(true);await rollback.load();assert.equal(rollback.ready(),false);
  assert.match(rollback.message(),/Recovery review required/);assert.equal(shared.legacyCalls,0);
- rollback.close();
+ await rollback.close();
 });
 test('primary tabs do not merge or publish legacy shared browser state',()=>{
  const index=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
