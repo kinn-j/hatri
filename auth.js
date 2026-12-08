@@ -264,6 +264,24 @@ function renderProfileDrawer() {
       seed.addEventListener('click',()=>{if(window.confirm('Copy the frozen Firebase kitchen to the new D1 primary row? Existing Firebase and backup data will remain unchanged.'))void seedPrimary(syncState);});
       panel.append(seed);
     }
+    if(new URLSearchParams(location.search).get('privatePrimaryPilot')==='1'){
+      const verify=document.createElement('button'),result=document.createElement('p');
+      verify.type='button';verify.className='btn sm';verify.textContent='Verify rollback parity (read-only)';
+      result.setAttribute('role','status');
+      verify.addEventListener('click',async()=>{
+        const state=syncState;
+        if(state?.backend!=='primary'||!state.primaryRelease||state.loading||state.writing||state.primaryRecoveryRunning)return;
+        state.primaryRecoveryRunning=true;verify.disabled=true;
+        try{
+          const check=await primaryClient(state,true).recoveryCheck(state.primaryEpoch);
+          if(!primaryCurrent(state)||!panel.isConnected)return;
+          const pending=!state.ready||!HatriPreferences.equal(state.base,localSnapshot())||!state.primaryDurable;
+          result.textContent=(check.matches?'Frozen Firebase and closed D1 match.':'Firebase and D1 differ. Keep the Firebase lock.')+' Revision: '+check.revision+'. '+(pending?'Local changes unresolved or not verified.':'No pending edits in this tab.')+' Other devices and operator checks still required.';
+        }catch(error){if(primaryCurrent(state)&&panel.isConnected)result.textContent='Rollback parity not verified ('+error.message+'). Keep the Firebase lock.';}
+        finally{state.primaryRecoveryRunning=false;verify.disabled=false;}
+      });
+      panel.append(verify,result);
+    }
     content.append(panel);
   }
   // Temporary opt-in diagnostic: never sends a token during normal startup.
