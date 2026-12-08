@@ -169,7 +169,8 @@ globalThis.HatriPreferences = (() => {
 
 
   // Synthetic rehearsal only. Never hydrate app state or write Firestore.
-  async function runPrimaryRehearsal({getToken,stillCurrent,fetcher,erase=false,deadline=privateDeadline}){
+  async function runPrimaryRehearsal({getToken,stillCurrent,fetcher,erase=false,checkOnly=false,deadline=privateDeadline}){
+    if(erase&&checkOnly)throw Error('invalid_rehearsal_mode');
     const guard=()=>{if(!stillCurrent())throw Error('account_changed');};
     guard();const token=await deadline(getToken,'token_timeout');guard();
     if(typeof token!=='string'||!token)throw Error('unauthorized');
@@ -195,6 +196,12 @@ globalThis.HatriPreferences = (() => {
             throw Error('account_check_failed');
           }
           if(response.status===401)throw Error('unauthorized');
+          if(response.status===503){
+            let data;
+            try{data=await deadline(()=>response.json(),'worker_timeout');}catch{}
+            guard();
+            if(data?.error==='rehearsal_disabled')throw Error('rehearsal_disabled');
+          }
           throw Error('rehearsal_unavailable');
         }
         const result=await deadline(()=>response.json(),'worker_timeout');guard();return result;
@@ -202,6 +209,8 @@ globalThis.HatriPreferences = (() => {
     }
     const read=async()=>{const row=await call('GET');if(!Number.isSafeInteger(row?.revision)||row.revision<0||(row.revision===0?row.preferences!==null:!isMap(row.preferences)))throw Error('invalid_reply');return row;};
     const before=await read();
+    // The read-only check must exit before any PUT/DELETE path.
+    if(checkOnly)return {status:before.revision===0?'empty':'ready',revision:before.revision};
     if(erase){
       const result=await call('DELETE',{expectedRevision:before.revision});
       if(result?.revision!==before.revision+1)throw Error('invalid_reply');
