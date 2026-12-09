@@ -465,3 +465,22 @@ test('primary client negotiates an explicit epoch once, rejects stale epoch and 
  await ctx.HatriPreferences.createPrimaryClient(options).read();
  assert.deepEqual(calls.at(-1),['GET',undefined]);assert.equal(calls.length,6);
 });
+
+test('production kitchen uses a separate endpoint and accepts concurrent initialization without overwriting',async()=>{
+ const ctx=vm.createContext({TextEncoder,AbortController,setTimeout,clearTimeout});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+ const baseline={core:{app:{},cart:{},cartMeals:[],cuis:{},have:{salt:1},hostel:false,nonveg:false,savedRecipes:{},tableSelections:[]},choices:{},filters:{},ratings:{}};
+ let row={revision:0,preferences:null};const calls=[];
+ const client=ctx.HatriPreferences.createPrimaryClient({production:true,epoch:'hatri-production-v1',getToken:async()=> 'test',stillCurrent:()=>true,deadline:async fn=>fn(),fetcher:async(url,req)=>{
+   assert.equal(url,'https://hatri-api.kinjangid09.workers.dev/private/kitchen');
+   assert.equal(req.headers['X-Hatri-Primary-Epoch'],undefined);
+   calls.push(req.method);
+   if(req.method==='POST'){assert.equal(req.body,undefined);row={revision:3,preferences:baseline};return {ok:true,json:async()=>({revision:3})};}
+   return {ok:true,json:async()=>row};
+ }});
+ assert.equal((await client.read()).revision,0);
+ assert.equal((await client.seed()).revision,3);
+ assert.deepEqual(calls,['GET','POST','GET']);
+ await assert.rejects(client.recoveryCheck('hatri-production-v1'),/primary_unavailable/);
+ assert.equal(calls.length,3);
+});
