@@ -46,6 +46,6 @@ BEGIN
  WHERE uid=NEW.uid AND epoch=NEW.old_epoch AND revision=NEW.old_revision;
  DELETE FROM hatri_primary_preferences
  WHERE uid=NEW.uid AND epoch=NEW.old_epoch AND revision=NEW.old_revision;
- UPDATE hatri_primary_enrollment SET epoch=NEW.new_epoch,mode='read'
- WHERE uid=NEW.uid AND epoch=NEW.old_epoch;
+ INSERT INTO hatri_primary_enrollment(uid,epoch,mode) VALUES(NEW.uid,NEW.new_epoch,'read')
+ ON CONFLICT(uid) DO UPDATE SET epoch=excluded.epoch,mode='read';
 END;
