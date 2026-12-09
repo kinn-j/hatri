@@ -476,7 +476,8 @@ test('production kitchen uses a separate endpoint and accepts concurrent initial
    assert.equal(req.headers['X-Hatri-Primary-Epoch'],undefined);
    calls.push(req.method);
    if(req.method==='POST'){assert.equal(req.body,undefined);row={revision:3,preferences:baseline};return {ok:true,json:async()=>({revision:3})};}
-   return {ok:true,json:async()=>row};
+   // Model browser Response.json(): the decoded object belongs to the client realm.
+   return {ok:true,json:async()=>ctx.HatriPreferences.copy(row)};
  }});
  assert.equal((await client.read()).revision,0);
  assert.equal((await client.seed()).revision,3);
