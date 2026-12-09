@@ -604,6 +604,14 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
       // CORS is not authentication; non-browser clients still require a token.
       const origin=request.headers.get("Origin");
       if(["/catalogue/manifest","/catalogue/recipes","/catalogue/ingredients"].includes(url.pathname))return catalogueResponse(request,env,url,headers);
+      if(url.pathname==="/kitchen/status"){
+        headers["Vary"]="Origin";
+        if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;
+        const respond=(body,status)=>new Response(JSON.stringify(body),{status,headers});
+        if(origin&&origin!=="https://kinn-j.github.io")return respond({error:"forbidden"},403);
+        if(request.method!=="GET"||url.search)return respond({error:"invalid_request"},400);
+        return respond({storage:"d1-kitchen-v1",enabled:["read","write"].includes(env?.PRODUCTION_KITCHEN_MODE)},200);
+      }
       if(url.pathname===KITCHEN_PATH)return productionKitchen(request,env,url,headers,lookup,accountCheck);
       if(url.pathname===PRIVATE_PATH)return privatePreferences(request,env,url,headers,lookup);
       if(url.pathname===REHEARSAL_PATH)return rehearsal(request,env,url,headers,lookup,accountCheck);
