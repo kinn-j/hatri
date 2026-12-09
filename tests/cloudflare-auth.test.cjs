@@ -432,3 +432,88 @@ test('operator recovery requires exact closed row, frozen marker and explicit co
  assert.throws(()=>parseArgs([...args,'--uid','other']),/invalid_arguments/);
  assert.throws(()=>parseArgs([...args,'--unknown','other']),/invalid_arguments/);
 });
+
+test('primary cohort is opt-in, bound to per-account epoch and independently read-only',async()=>{
+ const {createWorker}=await import('../cloudflare/worker.mjs');
+ const epoch='cohort-epoch-123456789', uid='cohort-cook';
+ let enrollment={epoch,mode:'write'}, lockEpoch=epoch, checks=0, locks=0, dataReads=0, enrollmentReads=0;
+ const db={prepare(sql){
+   if(sql.includes('hatri_primary_enrollment'))return {bind:key=>({first:async()=>{enrollmentReads++;return key===uid?enrollment:null;}})};
+   if(sql.includes('hatri_primary_write_fence'))return {bind:key=>({first:async()=>{assert.equal(key,epoch);return {state:'open'};}})};
+   if(sql.includes('hatri_primary_daily_budget'))return {bind:()=>({run:async()=>({meta:{changes:1}})})};
+   assert.match(sql,/hatri_primary_preferences/);
+   return {bind:key=>({first:async()=>{assert.equal(key,uid);dataReads++;return {epoch,revision:4,updated_at:10000,payload:JSON.stringify(primaryPayload)};}})};
+ }};
+ const worker=createWorker(lookup,()=>{},async()=>{checks++;return true;},async(_token,key,tail)=>{
+   locks++;assert.equal(key,uid);assert.equal(tail,'storageControl/primary');
+   return {mode:{stringValue:'frozen'},epoch:{stringValue:lockEpoch}};
+ });
+ const env={PRIVATE_PREFERENCES_PILOT:'1',PRIVATE_PRIMARY_MODE:'write',PRIVATE_PRIMARY_EPOCH:primaryEpoch,PRIVATE_PREFERENCES_TEST_UID:'cook-123',DB:db};
+ const cohort={...env,PRIVATE_PRIMARY_COHORT:'1'};
+ const request=(key=uid,header,method='GET')=>new Request('https://example.test/private/primary',{method,headers:{Authorization:'Bearer '+token({sub:key}),...(header?{'X-Hatri-Primary-Epoch':header}:{})}});
+ assert.equal((await worker.fetch(request(),env)).status,403);
+ assert.equal(enrollmentReads,0);
+ assert.equal((await worker.fetch(request('unlisted',epoch),cohort)).status,403);
+ assert.equal(checks,0);
+ assert.deepEqual(await (await worker.fetch(request(),cohort)).json(),{error:'primary_epoch_required'});
+ assert.deepEqual(await (await worker.fetch(request(uid,primaryEpoch),cohort)).json(),{error:'primary_epoch_mismatch'});
+ assert.equal(locks,0);assert.equal(dataReads,0);
+ assert.deepEqual(await (await worker.fetch(request(uid,epoch),cohort)).json(),{revision:4,preferences:primaryPayload});
+ assert.equal(dataReads,1);
+ enrollment={epoch,mode:'read'};
+ assert.deepEqual(await (await worker.fetch(request(uid,epoch,'POST'),cohort)).json(),{error:'primary_read_only'});
+ enrollment={epoch,mode:'write'};
+ assert.deepEqual(await (await worker.fetch(request(uid,epoch,'POST'),{...cohort,PRIVATE_PRIMARY_MODE:'read'})).json(),{error:'primary_read_only'});
+ lockEpoch=primaryEpoch;
+ assert.deepEqual(await (await worker.fetch(request(uid,epoch),cohort)).json(),{error:'firebase_not_frozen'});
+ enrollment={epoch:primaryEpoch,mode:'write'};
+ assert.equal((await worker.fetch(request(uid,primaryEpoch),cohort)).status,403);
+ assert.equal(dataReads,1);
+ const preflight=await worker.fetch(new Request('https://example.test/private/primary',{method:'OPTIONS',headers:{Origin:'https://kinn-j.github.io','Access-Control-Request-Method':'GET','Access-Control-Request-Headers':'authorization,x-hatri-primary-epoch'}}),cohort);
+ assert.equal(preflight.status,204);
+ assert.match(preflight.headers.get('Access-Control-Allow-Headers'),/X-Hatri-Primary-Epoch/);
+});
+test('primary cohort SQL leaves live pilot untouched and archives terminal rows atomically',()=>{
+ const {spawnSync}=require('node:child_process'),path=require('node:path');
+ const code=[
+ 'import sqlite3,sys,pathlib',
+ 'db=sqlite3.connect(":memory:")',
+ 'for f in sys.argv[1:3]: db.executescript(pathlib.Path(f).read_text())',
+ 'old="legacy-epoch-123456789"; new="cohort-epoch-123456789"; other="other-epoch-123456789"; third="third-epoch-123456789"',
+ 'db.execute("INSERT INTO hatri_primary_write_fence VALUES(?,?)",(old,"open"))',
+ 'db.execute("INSERT INTO hatri_primary_preferences VALUES(?,?,?,?,?)",("pilot",old,5,"{}",12345))',
+ 'for _ in range(2): db.executescript(pathlib.Path(sys.argv[3]).read_text())',
+ 'assert db.execute("SELECT revision FROM hatri_primary_preferences").fetchone()==(5,)',
+ 'assert db.execute("SELECT count(*) FROM hatri_primary_enrollment").fetchone()==(0,)',
+ 'def blocked(sql,args):',
+ ' try: db.execute(sql,args)',
+ ' except sqlite3.IntegrityError: return',
+ ' raise AssertionError("unexpected mutation")',
+ 'enroll="INSERT INTO hatri_primary_enrollment VALUES(?,?,?)"',
+ 'rearm="INSERT INTO hatri_primary_rearm VALUES(?,?,?,?)"',
+ 'blocked(enroll,("pilot",new,"read"))',
+ 'blocked(rearm,("pilot",old,5,new))',
+ 'db.execute("UPDATE hatri_primary_write_fence SET state=? WHERE epoch=?",("closed",old))',
+ 'blocked(rearm,("pilot",old,4,new))',
+ 'db.execute(rearm,("pilot",old,5,new))',
+ 'assert db.execute("SELECT revision,payload,updated_at FROM hatri_primary_archive WHERE uid=?",("pilot",)).fetchone()==(5,"{}",12345)',
+ 'assert db.execute("SELECT count(*) FROM hatri_primary_preferences").fetchone()==(0,)',
+ 'assert db.execute("SELECT epoch,mode FROM hatri_primary_enrollment WHERE uid=?",("pilot",)).fetchone()==(new,"read")',
+ 'assert db.execute("SELECT count(*) FROM hatri_primary_write_fence WHERE epoch=?",(new,)).fetchone()==(0,)',
+ 'blocked(enroll,("another",new,"read"))',
+ 'blocked("UPDATE hatri_primary_enrollment SET epoch=? WHERE uid=?",(other,"pilot"))',
+ 'blocked("INSERT OR REPLACE INTO hatri_primary_enrollment VALUES(?,?,?)",("pilot",other,"read"))',
+ 'db.execute("INSERT INTO hatri_primary_write_fence VALUES(?,?)",(new,"open"))',
+ 'db.execute("INSERT INTO hatri_primary_preferences VALUES(?,?,?,?,?)",("pilot",new,1,"{}",20000))',
+ 'blocked(rearm,("pilot",new,1,other))',
+ 'db.execute("UPDATE hatri_primary_write_fence SET state=? WHERE epoch=?",("closed",new))',
+ 'db.execute(rearm,("pilot",new,1,other))',
+ 'assert db.execute("SELECT count(*) FROM hatri_primary_archive").fetchone()==(2,)',
+ 'assert db.execute("SELECT epoch,mode FROM hatri_primary_enrollment WHERE uid=?",("pilot",)).fetchone()==(other,"read")',
+ 'db.execute(enroll,("another",third,"read"))',
+ 'assert db.execute("SELECT count(*) FROM hatri_primary_enrollment").fetchone()==(2,)',
+ ].join('\n');
+ const dir=path.join(__dirname,'../cloudflare/migrations');
+ const result=spawnSync(process.platform==='win32'?'python':'python3',['-c',code,path.join(dir,'0004_primary_preferences.sql'),path.join(dir,'0005_primary_fence_budget.sql'),path.join(dir,'0006_primary_cohort_archive.sql')],{encoding:'utf8'});
+ assert.equal(result.status,0,result.stderr||String(result.error||''));
+});
