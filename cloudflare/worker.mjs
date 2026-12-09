@@ -533,25 +533,28 @@ async function productionKitchen(request,env,url,headers,lookup,accountCheck){
   if(origin&&origin!=="https://kinn-j.github.io")return reply({error:"forbidden"},403);
   if(env?.PRODUCTION_KITCHEN_MODE!=="write"&&env?.PRODUCTION_KITCHEN_MODE!=="read")return reply({error:"primary_disabled"},503);
   if(url.search)return reply({error:"invalid_query"},400);
+  const erasureEnabled=env.PRODUCTION_KITCHEN_ERASURE==="1";
+  const methods=erasureEnabled?["GET","POST","PUT","DELETE"]:["GET","POST","PUT"];
   if(request.method==="OPTIONS"){
     const method=request.headers.get("Access-Control-Request-Method");
     const requested=(request.headers.get("Access-Control-Request-Headers")||"").toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
-    if(origin!=="https://kinn-j.github.io"||!["GET","POST","PUT"].includes(method)||!requested.includes("authorization")||requested.some(h=>!["authorization","content-type"].includes(h)))return reply({error:"forbidden"},403);
-    return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":"GET, POST, PUT","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"300"}});
+    if(origin!=="https://kinn-j.github.io"||!methods.includes(method)||!requested.includes("authorization")||requested.some(h=>!["authorization","content-type"].includes(h)))return reply({error:"forbidden"},403);
+    return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":methods.join(", "),"Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"300"}});
   }
-  if(!["GET","POST","PUT"].includes(request.method))return reply({error:"method_not_allowed"},405);
+  if(!methods.includes(request.method))return reply({error:"method_not_allowed"},405);
   const token=/^Bearer ([A-Za-z0-9_.-]+)$/i.exec(request.headers.get("Authorization")||"")?.[1];
   let identity,authTime;
   try{identity=await verifyFirebaseToken(token,lookup);authTime=json(token.split(".")[1]).auth_time;}catch{return reply({error:"unauthorized"},401);}
   if(identity.provider==="anonymous")return reply({error:"forbidden"},403);
   const uid=identity.uid;
   if(env.PRODUCTION_KITCHEN_MODE==="read"&&request.method!=="GET")return reply({error:"primary_read_only"},503);
+  if(request.method==="DELETE"&&Math.floor(Date.now()/1000)-authTime>300)return reply({error:"recent_sign_in_required"},403);
   let body;
   if(request.method==="PUT"){
     try{body=await boundedJson(request);}catch(e){return reply({error:"invalid_body"},e.message==="too_large"?413:400);}
     if(!preferenceMap(body)||Object.keys(body).sort().join(",")!=="expectedRevision,preferences"||!Number.isSafeInteger(body.expectedRevision)||body.expectedRevision<1||body.expectedRevision>=Number.MAX_SAFE_INTEGER||!validPreferencePayload(body.preferences))return reply({error:"invalid_preferences"},400);
   }
-  if(request.method==="POST"&&request.body!==null){
+  if(["POST","DELETE"].includes(request.method)&&request.body!==null){
     // Permit proxy-provided empty streams, never arbitrary initial data.
     const reader=request.body.getReader();
     try{for(;;){const {done,value}=await reader.read();if(done)break;if(value.byteLength){void reader.cancel().catch(()=>{});return reply({error:"invalid_body"},400);}}}
@@ -565,11 +568,19 @@ async function productionKitchen(request,env,url,headers,lookup,accountCheck){
     const admitted=await env.DB.prepare("INSERT INTO hatri_kitchen_daily_budget(id,day,used) VALUES(1,?,1) ON CONFLICT(id) DO UPDATE SET day=excluded.day,used=CASE WHEN hatri_kitchen_daily_budget.day<excluded.day THEN 1 ELSE hatri_kitchen_daily_budget.used+1 END WHERE hatri_kitchen_daily_budget.day<excluded.day OR (hatri_kitchen_daily_budget.day=excluded.day AND hatri_kitchen_daily_budget.used<?)").bind(day,KITCHEN_DAILY_BUDGET).run();
     if(admitted.meta?.changes!==1)return reply({error:"primary_daily_budget"},429);
     try{if(await accountCheck(token,uid,authTime,env.FIREBASE_WEB_API_KEY)!==true)return reply({error:"account_check_failed"},403);}catch{return reply({error:"account_check_failed"},403);}
+    if(request.method==="DELETE"){
+      // The INSERT and its erasure trigger are one atomic SQLite statement.
+      // Retry after a lost response is harmless; no request body or target UID.
+      await env.DB.prepare("INSERT INTO hatri_kitchen_erasure(uid,erased_at) VALUES(?,?) ON CONFLICT(uid) DO NOTHING").bind(uid,Date.now()).run();
+      return reply({erased:true},200);
+    }
+    const erased=()=>env.DB.prepare("SELECT 1 AS erased FROM hatri_kitchen_erasure WHERE uid=?").bind(uid).first();
+    if(await erased())return reply({error:"kitchen_erased"},410);
     const read=()=>env.DB.prepare("SELECT revision,payload,updated_at FROM hatri_kitchens WHERE uid=?").bind(uid).first();
     const valid=row=>Number.isSafeInteger(row.revision)&&row.revision>=1&&Number.isSafeInteger(row.updated_at)&&row.updated_at>=0&&validPreferencePayload(JSON.parse(row.payload));
     if(request.method==="GET"){
       const row=await read();
-      if(!row)return reply({revision:0,preferences:null},200);
+      if(!row)return await erased()?reply({error:"kitchen_erased"},410):reply({revision:0,preferences:null},200);
       if(!valid(row))return reply({error:"primary_epoch_or_data_invalid"},409);
       return reply({revision:row.revision,preferences:JSON.parse(row.payload)},200);
     }
@@ -579,20 +590,20 @@ async function productionKitchen(request,env,url,headers,lookup,accountCheck){
       const result=await env.DB.prepare("INSERT INTO hatri_kitchens(uid,revision,payload,updated_at) VALUES(?,1,?,?) ON CONFLICT(uid) DO NOTHING").bind(uid,JSON.stringify(initial),Date.now()).run();
       if(result.meta?.changes===1)return reply({revision:1},200);
       const row=await read();
-      if(!row||!valid(row))return reply({error:"primary_unavailable"},503);
+      if(!row||!valid(row))return await erased()?reply({error:"kitchen_erased"},410):reply({error:"primary_unavailable"},503);
       return reply({revision:row.revision},200);
     }
     const revision=body.expectedRevision,payload=JSON.stringify(body.preferences),now=Date.now();
     const result=await env.DB.prepare("UPDATE hatri_kitchens SET payload=?,revision=revision+1,updated_at=? WHERE uid=? AND revision=? AND payload<>? AND updated_at<=?").bind(payload,now,uid,revision,payload,now-PRIMARY_WRITE_INTERVAL).run();
     if(result.meta?.changes===1)return reply({revision:revision+1},200);
     const row=await read();
-    if(!row)return reply({error:"primary_not_seeded"},409);
+    if(!row)return await erased()?reply({error:"kitchen_erased"},410):reply({error:"primary_not_seeded"},409);
     if(!valid(row))return reply({error:"primary_epoch_or_data_invalid"},409);
     if(row.revision!==revision)return reply({error:"revision_conflict"},409);
     if(row.payload===payload)return reply({revision},200);
     if(row.updated_at>now-PRIMARY_WRITE_INTERVAL)return reply({error:"write_paced"},429);
     return reply({error:"revision_conflict"},409);
-  }catch{return reply({error:"primary_unavailable"},503);}
+  }catch(error){return String(error?.message||"").includes("kitchen_erased")?reply({error:"kitchen_erased"},410):reply({error:"primary_unavailable"},503);}
 }
 
 export function createWorker(lookup=googleKey, report=reason=>console.warn("hatri_auth_rejected",reason), accountCheck=checkRehearsalAccount, readDocument=primaryDocument) {
