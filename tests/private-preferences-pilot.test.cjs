@@ -485,3 +485,55 @@ test('production kitchen uses a separate endpoint and accepts concurrent initial
  await assert.rejects(client.recoveryCheck('hatri-production-v1'),/primary_unavailable/);
  assert.equal(calls.length,3);
 });
+
+
+test('production erasure uses only a token, never a caller-supplied UID, and requires confirmed success',async()=>{
+ const ctx=vm.createContext({TextEncoder,AbortController,setTimeout,clearTimeout});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+ const H=ctx.HatriPreferences;let current=true,answer={erased:true},calls=0;
+ const opts={production:true,getToken:async()=> 'test',stillCurrent:()=>current,deadline:async fn=>fn(),fetcher:async(url,req)=>{
+   calls++;assert.equal(url,'https://hatri-api.kinjangid09.workers.dev/private/kitchen');
+   assert.equal(req.method,'DELETE');assert.equal(req.body,undefined);
+   assert.equal(req.headers.Authorization,'Bearer test');assert.equal(req.credentials,'omit');
+   return {ok:true,json:async()=>H.copy(answer)};
+ }};
+ assert.equal(await H.createPrimaryClient(opts).erase(),true);
+ answer={erased:false};await assert.rejects(H.createPrimaryClient(opts).erase(),/invalid_reply/);
+ await assert.rejects(H.createPrimaryClient({...opts,production:false}).erase(),/primary_unavailable/);
+ current=false;await assert.rejects(H.createPrimaryClient(opts).erase(),/account_changed/);
+ assert.equal(calls,2);
+});
+
+test('terminal kitchen erasure clears only the intended account journals and prevents offline resurrection',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
+ const start=source.indexOf('function markProductionErased(state)'),end=source.indexOf('async function deleteProductionAccount(state)',start);
+ assert.ok(start>=0&&end>start);
+ const uid='cook',key='hatri-production-kitchen:'+uid;
+ const store=new Map([[key,'private'],['hatri-production-pending:cook','pending'],['hatri-primary-preferences:cook','old'],['hatri-pending-preferences:cook','old pending'],['hatri-activity-sharing:cook','yes'],['hatri-production-kitchen:other','keep']]);
+ const state={uid,productionKitchen:true,key:'hatri-production-pending:cook',ready:true,base:{private:true},start:{private:true},primaryCached:{private:true}};
+ let cleared=0;
+ const ctx=vm.createContext({state,primaryCurrent:s=>s===state,syncReady:true,saveTimer:null,clearTimeout(){},localStorage:{setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},clearPreviousAccount:()=>cleared++,status(){},renderAccount(){},window:{}});
+ vm.runInContext(source.slice(start,end)+'\nmarkProductionErased(state);',ctx);
+ assert.equal(cleared,1);assert.equal(state.ready,false);assert.equal(state.primaryBlocked,true);
+ assert.equal(state.primaryErased,true);assert.equal(state.base,null);assert.equal(state.start,null);assert.equal(state.primaryCached,null);
+ assert.equal(ctx.syncReady,false);
+ assert.deepEqual([...store.entries()].sort(),[[key+':erased','1'],[key+':route','1'],['hatri-production-kitchen:other','keep']].sort());
+ assert.match(source,/if\(localStorage\.getItem\(productionKey\+':erased'\)==='1'\)throw Error\('kitchen_erased'\)/);
+ assert.match(source,/if \(applyingCloud \|\| !state \|\| state\.primaryErased \|\| state\.deletionRunning/);
+});
+
+test('account deletion is release gated and never deletes identity before a verified storage response',async()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
+ const start=source.indexOf('async function deleteProductionAccount(state)'),end=source.indexOf('function humanError(error)',start);
+ assert.ok(start>=0&&end>start);
+ const state={productionKitchen:true},events=[];
+ let release=false,fail=true,confirmation=true;
+ const user={isAnonymous:false,delete:async()=>events.push('identity')};
+ const ctx=vm.createContext({state,auth:{currentUser:user},primaryCurrent:s=>s===state,accountDeletionReleased:()=>release,window:{confirm:()=>confirmation},saveTimer:null,clearTimeout(){},renderAccount(){},status(){},markProductionErased:()=>events.push('local'),HatriPreferences:{createPrimaryClient:()=>({erase:async()=>{events.push('remote');if(fail)throw Error('invalid_reply');return true;}})}});
+ const run=()=>vm.runInContext(source.slice(start,end)+'\ndeleteProductionAccount(state)',ctx);
+ await run();assert.deepEqual(events,[]);
+ release=true;confirmation=false;await run();assert.deepEqual(events,[]);
+ confirmation=true;await run();assert.deepEqual(events,['remote']);
+ fail=false;await run();assert.deepEqual(events,['remote','remote','local','identity']);
+ assert.doesNotMatch(fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),/<meta[^>]+name=["']hatri-account-deletion["'][^>]+content=["']d1-v1["']/i);
+});
