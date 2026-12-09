@@ -522,6 +522,79 @@ async function primaryPreferences(request,env,url,headers,lookup,accountCheck,re
   }catch(error){return String(error?.message||"").includes("primary_fence_closed")?reply({error:"primary_fence_closed"},409):reply({error:"primary_unavailable"},503);}
 }
 
+// Fresh-launch API: no Firestore marker, legacy migration or test UID needed.
+const KITCHEN_PATH="/private/kitchen";
+const KITCHEN_DAILY_BUDGET=5000;
+async function productionKitchen(request,env,url,headers,lookup,accountCheck){
+  const origin=request.headers.get("Origin");
+  headers["Vary"]="Origin";
+  if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;
+  const reply=(body,status)=>new Response(JSON.stringify(body),{status,headers});
+  if(origin&&origin!=="https://kinn-j.github.io")return reply({error:"forbidden"},403);
+  if(env?.PRODUCTION_KITCHEN_MODE!=="write"&&env?.PRODUCTION_KITCHEN_MODE!=="read")return reply({error:"primary_disabled"},503);
+  if(url.search)return reply({error:"invalid_query"},400);
+  if(request.method==="OPTIONS"){
+    const method=request.headers.get("Access-Control-Request-Method");
+    const requested=(request.headers.get("Access-Control-Request-Headers")||"").toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
+    if(origin!=="https://kinn-j.github.io"||!["GET","POST","PUT"].includes(method)||!requested.includes("authorization")||requested.some(h=>!["authorization","content-type"].includes(h)))return reply({error:"forbidden"},403);
+    return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":"GET, POST, PUT","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"300"}});
+  }
+  if(!["GET","POST","PUT"].includes(request.method))return reply({error:"method_not_allowed"},405);
+  const token=/^Bearer ([A-Za-z0-9_.-]+)$/i.exec(request.headers.get("Authorization")||"")?.[1];
+  let identity,authTime;
+  try{identity=await verifyFirebaseToken(token,lookup);authTime=json(token.split(".")[1]).auth_time;}catch{return reply({error:"unauthorized"},401);}
+  if(identity.provider==="anonymous")return reply({error:"forbidden"},403);
+  const uid=identity.uid;
+  if(env.PRODUCTION_KITCHEN_MODE==="read"&&request.method!=="GET")return reply({error:"primary_read_only"},503);
+  let body;
+  if(request.method==="PUT"){
+    try{body=await boundedJson(request);}catch(e){return reply({error:"invalid_body"},e.message==="too_large"?413:400);}
+    if(!preferenceMap(body)||Object.keys(body).sort().join(",")!=="expectedRevision,preferences"||!Number.isSafeInteger(body.expectedRevision)||body.expectedRevision<1||body.expectedRevision>=Number.MAX_SAFE_INTEGER||!validPreferencePayload(body.preferences))return reply({error:"invalid_preferences"},400);
+  }
+  if(request.method==="POST"&&request.body!==null){
+    // Permit proxy-provided empty streams, never arbitrary initial data.
+    const reader=request.body.getReader();
+    try{for(;;){const {done,value}=await reader.read();if(done)break;if(value.byteLength){void reader.cancel().catch(()=>{});return reply({error:"invalid_body"},400);}}}
+    catch{return reply({error:"invalid_body"},400);}
+    finally{reader.releaseLock();}
+  }
+  try{
+    // Admission is capped globally, before account lookup, to bound provider
+    // work. This is a conservative launch limit, not a promise of free usage.
+    const day=Math.floor(Date.now()/86400000);
+    const admitted=await env.DB.prepare("INSERT INTO hatri_kitchen_daily_budget(id,day,used) VALUES(1,?,1) ON CONFLICT(id) DO UPDATE SET day=excluded.day,used=CASE WHEN hatri_kitchen_daily_budget.day<excluded.day THEN 1 ELSE hatri_kitchen_daily_budget.used+1 END WHERE hatri_kitchen_daily_budget.day<excluded.day OR (hatri_kitchen_daily_budget.day=excluded.day AND hatri_kitchen_daily_budget.used<?)").bind(day,KITCHEN_DAILY_BUDGET).run();
+    if(admitted.meta?.changes!==1)return reply({error:"primary_daily_budget"},429);
+    try{if(await accountCheck(token,uid,authTime,env.FIREBASE_WEB_API_KEY)!==true)return reply({error:"account_check_failed"},403);}catch{return reply({error:"account_check_failed"},403);}
+    const read=()=>env.DB.prepare("SELECT revision,payload,updated_at FROM hatri_kitchens WHERE uid=?").bind(uid).first();
+    const valid=row=>Number.isSafeInteger(row.revision)&&row.revision>=1&&Number.isSafeInteger(row.updated_at)&&row.updated_at>=0&&validPreferencePayload(JSON.parse(row.payload));
+    if(request.method==="GET"){
+      const row=await read();
+      if(!row)return reply({revision:0,preferences:null},200);
+      if(!valid(row))return reply({error:"primary_epoch_or_data_invalid"},409);
+      return reply({revision:row.revision,preferences:JSON.parse(row.payload)},200);
+    }
+    if(request.method==="POST"){
+      const initial={core:{have:{},cart:{},cartMeals:[],tableSelections:[],savedRecipes:{},cuis:{},hostel:false,nonveg:false,app:{}},filters:{},choices:{},ratings:{}};
+      // Repeated or concurrent initialization cannot overwrite a saved row.
+      const result=await env.DB.prepare("INSERT INTO hatri_kitchens(uid,revision,payload,updated_at) VALUES(?,1,?,?) ON CONFLICT(uid) DO NOTHING").bind(uid,JSON.stringify(initial),Date.now()).run();
+      if(result.meta?.changes===1)return reply({revision:1},200);
+      const row=await read();
+      if(!row||!valid(row))return reply({error:"primary_unavailable"},503);
+      return reply({revision:row.revision},200);
+    }
+    const revision=body.expectedRevision,payload=JSON.stringify(body.preferences),now=Date.now();
+    const result=await env.DB.prepare("UPDATE hatri_kitchens SET payload=?,revision=revision+1,updated_at=? WHERE uid=? AND revision=? AND payload<>? AND updated_at<=?").bind(payload,now,uid,revision,payload,now-PRIMARY_WRITE_INTERVAL).run();
+    if(result.meta?.changes===1)return reply({revision:revision+1},200);
+    const row=await read();
+    if(!row)return reply({error:"primary_not_seeded"},409);
+    if(!valid(row))return reply({error:"primary_epoch_or_data_invalid"},409);
+    if(row.revision!==revision)return reply({error:"revision_conflict"},409);
+    if(row.payload===payload)return reply({revision},200);
+    if(row.updated_at>now-PRIMARY_WRITE_INTERVAL)return reply({error:"write_paced"},429);
+    return reply({error:"revision_conflict"},409);
+  }catch{return reply({error:"primary_unavailable"},503);}
+}
+
 export function createWorker(lookup=googleKey, report=reason=>console.warn("hatri_auth_rejected",reason), accountCheck=checkRehearsalAccount, readDocument=primaryDocument) {
   return {
     async fetch(request, env) {
@@ -531,6 +604,7 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
       // CORS is not authentication; non-browser clients still require a token.
       const origin=request.headers.get("Origin");
       if(["/catalogue/manifest","/catalogue/recipes","/catalogue/ingredients"].includes(url.pathname))return catalogueResponse(request,env,url,headers);
+      if(url.pathname===KITCHEN_PATH)return productionKitchen(request,env,url,headers,lookup,accountCheck);
       if(url.pathname===PRIVATE_PATH)return privatePreferences(request,env,url,headers,lookup);
       if(url.pathname===REHEARSAL_PATH)return rehearsal(request,env,url,headers,lookup,accountCheck);
       if([PRIMARY_PATH,PRIMARY_RECOVERY_PATH].includes(url.pathname))return primaryPreferences(request,env,url,headers,lookup,accountCheck,readDocument);
