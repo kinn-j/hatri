@@ -506,7 +506,7 @@ function flushPreferences(state = syncState) {
 function primaryCurrent(state){return syncState===state&&auth?.currentUser?.uid===state.uid;}
 function primaryClient(state,fresh=false){
   const user=auth?.currentUser;
-  return HatriPreferences.createPrimaryClient({getToken:()=>user.getIdToken(fresh),stillCurrent:()=>primaryCurrent(state)&&auth?.currentUser===user&&!!state.primaryRelease,fetcher:(...args)=>fetch(...args)});
+  return HatriPreferences.createPrimaryClient({getToken:()=>user.getIdToken(fresh),stillCurrent:()=>primaryCurrent(state)&&auth?.currentUser===user&&!!state.primaryRelease,fetcher:(...args)=>fetch(...args),epoch:state.primaryEpoch,epochBound:state.primaryBoundEpoch===state.primaryEpoch,onEpochBound:()=>{state.primaryBoundEpoch=state.primaryEpoch;}});
 }
 function persistPrimary(state,target=localSnapshot()){
   try{
