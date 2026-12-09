@@ -46,6 +46,34 @@ BEGIN
  WHERE uid=NEW.uid AND epoch=NEW.old_epoch AND revision=NEW.old_revision;
  DELETE FROM hatri_primary_preferences
  WHERE uid=NEW.uid AND epoch=NEW.old_epoch AND revision=NEW.old_revision;
- INSERT INTO hatri_primary_enrollment(uid,epoch,mode) VALUES(NEW.uid,NEW.new_epoch,'read')
- ON CONFLICT(uid) DO UPDATE SET epoch=excluded.epoch,mode='read';
+ UPDATE hatri_primary_enrollment SET epoch=NEW.new_epoch,mode='read'
+ WHERE uid=NEW.uid AND epoch=NEW.old_epoch;
+ INSERT INTO hatri_primary_enrollment(uid,epoch,mode)
+ SELECT NEW.uid,NEW.new_epoch,'read'
+ WHERE NOT EXISTS (SELECT 1 FROM hatri_primary_enrollment WHERE uid=NEW.uid);
 END;
+
+-- Enrollment is an administrative record, not a client API. Reserve fresh
+-- epochs before opening their fence; never redirect an existing active row.
+CREATE TRIGGER IF NOT EXISTS hatri_primary_enrollment_insert_guard
+BEFORE INSERT ON hatri_primary_enrollment
+WHEN EXISTS (SELECT 1 FROM hatri_primary_write_fence WHERE epoch=NEW.epoch)
+ OR EXISTS (SELECT 1 FROM hatri_primary_preferences WHERE uid=NEW.uid)
+ OR EXISTS (SELECT 1 FROM hatri_primary_enrollment WHERE uid=NEW.uid OR epoch=NEW.epoch)
+BEGIN SELECT RAISE(ABORT,'primary_enrollment_not_ready'); END;
+CREATE TRIGGER IF NOT EXISTS hatri_primary_enrollment_update_guard
+BEFORE UPDATE ON hatri_primary_enrollment
+WHEN NEW.uid<>OLD.uid OR (
+ NEW.epoch<>OLD.epoch AND (
+  EXISTS (SELECT 1 FROM hatri_primary_preferences WHERE uid=OLD.uid)
+  OR NOT EXISTS (SELECT 1 FROM hatri_primary_write_fence WHERE epoch=OLD.epoch AND state='closed')
+  OR NOT EXISTS (SELECT 1 FROM hatri_primary_archive WHERE uid=OLD.uid AND epoch=OLD.epoch)
+  OR NOT EXISTS (SELECT 1 FROM hatri_primary_rearm WHERE uid=OLD.uid AND old_epoch=OLD.epoch AND new_epoch=NEW.epoch)
+  OR EXISTS (SELECT 1 FROM hatri_primary_write_fence WHERE epoch=NEW.epoch)
+  OR NEW.mode<>'read'
+ )
+)
+BEGIN SELECT RAISE(ABORT,'primary_enrollment_not_ready'); END;
+CREATE TRIGGER IF NOT EXISTS hatri_primary_enrollment_no_delete
+BEFORE DELETE ON hatri_primary_enrollment
+BEGIN SELECT RAISE(ABORT,'primary_enrollment_terminal'); END;
