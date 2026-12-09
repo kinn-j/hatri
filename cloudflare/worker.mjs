@@ -396,7 +396,7 @@ async function primaryPreferences(request,env,url,headers,lookup,accountCheck,re
   const reply=(data,status)=>new Response(JSON.stringify(data),{status,headers});
   if(origin&&origin!=="https://kinn-j.github.io")return reply({error:"forbidden"},403);
   const recovery=url.pathname===PRIMARY_RECOVERY_PATH;
-  const mode=env?.PRIVATE_PRIMARY_MODE,epoch=env?.PRIVATE_PRIMARY_EPOCH;
+  let mode=env?.PRIVATE_PRIMARY_MODE,epoch=env?.PRIVATE_PRIMARY_EPOCH;
   if(env?.PRIVATE_PREFERENCES_PILOT!=="1"||!["read","write"].includes(mode)||
       typeof epoch!=="string"||!PRIMARY_EPOCH.test(epoch))return reply({error:"primary_disabled"},503);
   if(url.search)return reply({error:"invalid_query"},400);
@@ -411,7 +411,20 @@ async function primaryPreferences(request,env,url,headers,lookup,accountCheck,re
   let identity,authTime;
   try{identity=await verifyFirebaseToken(token,lookup);authTime=json(token.split(".")[1]).auth_time;}catch{return reply({error:"unauthorized"},401);}
   const uid=identity.uid;
-  if(identity.provider==="anonymous"||uid!==env.PRIVATE_PREFERENCES_TEST_UID)return reply({error:"forbidden"},403);
+  if(identity.provider==="anonymous")return reply({error:"forbidden"},403);
+  // Existing pilot remains unchanged. Additional accounts require an explicit
+  // operator enrollment and their own epoch; the master mode can still stop writes.
+  if(uid!==env.PRIVATE_PREFERENCES_TEST_UID){
+    if(env.PRIVATE_PRIMARY_COHORT!=="1")return reply({error:"forbidden"},403);
+    let enrollment;
+    try{enrollment=await env.DB.prepare("SELECT epoch,mode FROM hatri_primary_enrollment WHERE uid=?").bind(uid).first();}
+    catch{return reply({error:"primary_unavailable"},503);}
+    if(!enrollment||!["read","write"].includes(enrollment.mode)||
+       typeof enrollment.epoch!=="string"||!PRIMARY_EPOCH.test(enrollment.epoch)||
+       enrollment.epoch===epoch)return reply({error:"forbidden"},403);
+    epoch=enrollment.epoch;
+    if(enrollment.mode==="read")mode="read";
+  }
   try{if(await accountCheck(token,uid,authTime,env.FIREBASE_WEB_API_KEY)!==true)return reply({error:"account_check_failed"},403);}catch{return reply({error:"account_check_failed"},403);}
   if(mode==="read"&&request.method!=="GET")return reply({error:"primary_read_only"},503);
   if(recovery&&mode!=="read")return reply({error:"recovery_requires_read_mode"},409);
