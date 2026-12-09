@@ -534,19 +534,9 @@ async function primaryDiscovery(state){
   const productionEpoch='hatri-production-v1';
   let productionKnown=state.productionKitchen===true;
   try{productionKnown=productionKnown||localStorage.getItem(productionKey)!==null||localStorage.getItem(productionKey+':route')==='1';}catch{}
-  // A public capability probe is read-only. Old Workers return 404; only an
-  // explicit enabled response selects fresh-launch storage. Once selected,
-  // no outage or disabled capability may route that account back to Firebase.
-  if(!productionKnown&&navigator.onLine!==false&&typeof document!=='undefined'){
-    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
-    try{
-      const response=await fetch('https://hatri-api.kinjangid09.workers.dev/kitchen/status',{cache:'no-store',credentials:'omit',redirect:'error',signal:controller.signal});
-      if(response.ok){
-        const config=await response.json();
-        if(config?.storage==='d1-kitchen-v1'&&config.enabled===true)productionKnown=true;
-      }
-    }finally{clearTimeout(timer);}
-  }
+  // Static launch flag is enabled only after the Worker and schema are live.
+  // No network discovery or Firebase fallback for opted-in production accounts.
+  if(typeof document!=='undefined'&&document.querySelector('meta[name="hatri-kitchen-backend"]')?.content==='d1-v1')productionKnown=true;
   if(!primaryCurrent(state))throw Error('account_changed');
   if(productionKnown){
     state.backend='primary';state.productionKitchen=true;state.primaryKey=productionKey;
