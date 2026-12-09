@@ -291,8 +291,8 @@ globalThis.HatriPreferences = (() => {
       }catch(e){reject(e);}
     });
   }
-  function createPrimaryClient({getToken,stillCurrent,fetcher,deadline=privateDeadline,epoch,epochBound=false,onEpochBound=()=>{}}){
-    let bound=epochBound;
+  function createPrimaryClient({getToken,stillCurrent,fetcher,deadline=privateDeadline,epoch,epochBound=false,onEpochBound=()=>{},production=false}){
+    let bound=!production&&epochBound;
     const guard=()=>{if(!stillCurrent())throw Error('account_changed');};
     const errors=new Set(['primary_disabled','primary_read_only','firebase_not_frozen','freeze_unverified','primary_epoch_or_data_invalid','already_seeded','source_missing','source_unverified','invalid_body','primary_seed_storage_failed','recent_sign_in_required','primary_not_seeded','revision_conflict','write_paced','account_check_failed','invalid_preferences','payload_too_large','unauthorized','forbidden','primary_unavailable','primary_fence_missing','primary_fence_closed','primary_epoch_required','primary_epoch_mismatch','primary_daily_budget','recovery_requires_read_mode','recovery_requires_closed_fence']);
     async function request(method,body,recovery=false){
@@ -305,11 +305,11 @@ globalThis.HatriPreferences = (() => {
         if(bound&&(typeof epoch!=='string'||!primaryEpoch.test(epoch)))throw Error('primary_epoch_mismatch');
         const controller=new AbortController();
         try{
-          const response=await deadline(()=>fetcher(primaryURL+(recovery?'/recovery':''),{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{}),...(bound?{'X-Hatri-Primary-Epoch':epoch}:{})},
+          const response=await deadline(()=>fetcher((production?primaryURL.replace(/\/primary$/,'/kitchen'):primaryURL)+(recovery?'/recovery':''),{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{}),...(bound?{'X-Hatri-Primary-Epoch':epoch}:{})},
             credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal,...(body?{body:JSON.stringify(body)}:{})}),'worker_timeout');
           guard();const data=await deadline(()=>response.json(),'worker_timeout');guard();
           if(!response.ok){
-            if(!bound&&response.status===409&&data?.error==='primary_epoch_required'&&typeof epoch==='string'&&primaryEpoch.test(epoch)){
+            if(!production&&!bound&&response.status===409&&data?.error==='primary_epoch_required'&&typeof epoch==='string'&&primaryEpoch.test(epoch)){
               bound=true;onEpochBound();continue;
             }
             throw Error(errors.has(data?.error)?data.error:response.status===401?'unauthorized':'primary_unavailable');
@@ -339,10 +339,11 @@ globalThis.HatriPreferences = (() => {
     }
     async function seed(){
       const result=await request('POST');
-      if(result?.revision!==1)throw Error('invalid_reply');
-      return read(1);
+      if(!Number.isSafeInteger(result?.revision)||result.revision<1||(!production&&result.revision!==1))throw Error('invalid_reply');
+      return read(result.revision);
     }
     async function recoveryCheck(epoch){
+      if(production)throw Error('primary_unavailable');
       const result=await request('GET',undefined,true);
       if(!isMap(result)||result.epoch!==epoch||result.fence!=='closed'||typeof result.matches!=='boolean'||!Number.isSafeInteger(result.revision)||result.revision<1)throw Error('invalid_reply');
       return {revision:result.revision,matches:result.matches};

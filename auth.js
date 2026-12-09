@@ -255,7 +255,7 @@ function renderProfileDrawer() {
   }
   if(syncState?.backend==='primary'){
     const panel=document.createElement('section'),note=document.createElement('p');
-    note.textContent='D1 primary pilot. '+(syncState.primaryRevision?'Revision '+syncState.primaryRevision+'. ':'')+'Firebase is not a fallback.';
+    note.textContent=(syncState.productionKitchen?'D1 kitchen. ':'D1 primary pilot. ')+(syncState.primaryRevision?'Revision '+syncState.primaryRevision+'. ':'')+'Firebase is not a fallback.';
     const refresh=document.createElement('button');refresh.type='button';refresh.className='btn sm';refresh.textContent='Sync / check D1 storage';
     refresh.addEventListener('click',()=>{const state=syncState;if(state?.backend!=='primary')return;state.primaryBlocked=false;state.primaryRetries=0;if(state.ready)void flushPrimary(state,true);else void loadPreferences(state);});
     panel.append(note,refresh);
@@ -264,7 +264,7 @@ function renderProfileDrawer() {
       seed.addEventListener('click',()=>{if(window.confirm('Copy the frozen Firebase kitchen to the new D1 primary row? Existing Firebase and backup data will remain unchanged.'))void seedPrimary(syncState);});
       panel.append(seed);
     }
-    if(new URLSearchParams(location.search).get('privatePrimaryPilot')==='1'){
+    if(!syncState.productionKitchen&&new URLSearchParams(location.search).get('privatePrimaryPilot')==='1'){
       const verify=document.createElement('button'),result=document.createElement('p');
       verify.type='button';verify.className='btn sm';verify.textContent='Verify rollback parity (read-only)';
       result.setAttribute('role','status');
@@ -506,7 +506,7 @@ function flushPreferences(state = syncState) {
 function primaryCurrent(state){return syncState===state&&auth?.currentUser?.uid===state.uid;}
 function primaryClient(state,fresh=false){
   const user=auth?.currentUser;
-  return HatriPreferences.createPrimaryClient({getToken:()=>user.getIdToken(fresh),stillCurrent:()=>primaryCurrent(state)&&auth?.currentUser===user&&!!state.primaryRelease,fetcher:(...args)=>fetch(...args),epoch:state.primaryEpoch,epochBound:state.primaryBoundEpoch===state.primaryEpoch,onEpochBound:()=>{state.primaryBoundEpoch=state.primaryEpoch;}});
+  return HatriPreferences.createPrimaryClient({getToken:()=>user.getIdToken(fresh),stillCurrent:()=>primaryCurrent(state)&&auth?.currentUser===user&&!!state.primaryRelease,fetcher:(...args)=>fetch(...args),production:!!state.productionKitchen,epoch:state.primaryEpoch,epochBound:state.primaryBoundEpoch===state.primaryEpoch,onEpochBound:()=>{state.primaryBoundEpoch=state.primaryEpoch;}});
 }
 function persistPrimary(state,target=localSnapshot()){
   try{
@@ -530,6 +530,30 @@ async function primaryDiscovery(state){
   // Preserve the established emulator/source-fixture behavior. Published
   // production routing never depends on a query parameter.
   if(location.origin!=='https://kinn-j.github.io')return {backend:'firebase'};
+  const productionKey='hatri-production-kitchen:'+state.uid;
+  const productionEpoch='hatri-production-v1';
+  let productionKnown=state.productionKitchen===true;
+  try{productionKnown=productionKnown||localStorage.getItem(productionKey)!==null||localStorage.getItem(productionKey+':route')==='1';}catch{}
+  // Static launch flag is enabled only after the Worker and schema are live.
+  // No network discovery or Firebase fallback for opted-in production accounts.
+  if(typeof document!=='undefined'&&document.querySelector('meta[name="hatri-kitchen-backend"]')?.content==='d1-v1')productionKnown=true;
+  if(!primaryCurrent(state))throw Error('account_changed');
+  if(productionKnown){
+    state.backend='primary';state.productionKitchen=true;state.primaryKey=productionKey;
+    state.primaryEpoch=productionEpoch;window.hatriPrimaryIsolation=true;
+    // Keep legacy journals intact; fresh launch never imports old personal data.
+    state.key='hatri-production-pending:'+state.uid;
+    state.privateQueue?.stop();
+    if(!state.primaryRelease){
+      const release=await HatriPreferences.acquirePrimaryLease(navigator.locks,state.uid);
+      if(!primaryCurrent(state)){await release();throw Error('account_changed');}
+      state.primaryRelease=release;
+    }
+    localStorage.setItem(productionKey+':route','1');
+    state.primaryCached=HatriPreferences.parsePrimaryJournal(localStorage.getItem(productionKey));
+    if(state.primaryCached&&state.primaryCached.epoch!==productionEpoch)throw Error('primary_route_review');
+    return {backend:'primary',epoch:productionEpoch,offline:navigator.onLine===false};
+  }
   state.primaryKey='hatri-primary-preferences:'+state.uid;
   let raw=null;
   try{raw=localStorage.getItem(state.primaryKey);}catch{/* Verify server route even when browser storage is unavailable. */}
@@ -595,6 +619,10 @@ async function loadPrimary(state,route){
     throw error;
   }
   if(!primaryCurrent(state))return;
+  if(!row.revision&&state.productionKitchen){
+    row=await primaryClient(state).seed();
+    if(!primaryCurrent(state))return;
+  }
   if(!row.revision){
     state.primaryNeedsSeed=true;
     status('D1 is not initialised. Keep Firebase frozen; use the explicit pilot initialisation control.');
