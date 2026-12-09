@@ -446,7 +446,22 @@ async function primaryPreferences(request,env,url,headers,lookup,accountCheck,re
       return reply({revision:row.revision,preferences:JSON.parse(row.payload)},200);
     }
     if(request.method==="POST"){
-      if(request.body!==null)return reply({error:"invalid_body"},400);
+      // A proxy can represent an empty POST as a stream instead of null.
+      // Inspect the stream without buffering an unexpected request body.
+      if(request.body!==null){
+        const reader=request.body.getReader();
+        try{
+          for(;;){
+            const {done,value}=await reader.read();
+            if(done)break;
+            if(value.byteLength){
+              void reader.cancel().catch(()=>{});
+              return reply({error:"invalid_body"},400);
+            }
+          }
+        }catch{return reply({error:"invalid_body"},400);}
+        finally{reader.releaseLock();}
+      }
       if(Math.floor(Date.now()/1000)-authTime>300)return reply({error:"recent_sign_in_required"},403);
       const existing=await read();
       if(existing)return reply({error:"already_seeded"},409);
@@ -457,7 +472,14 @@ async function primaryPreferences(request,env,url,headers,lookup,accountCheck,re
         source=decodePrimarySource(fields);
         if(!await locked())return reply({error:"firebase_not_frozen"},409);
       }catch{return reply({error:"source_unverified"},503);}
-      const result=await env.DB.prepare("INSERT INTO hatri_primary_preferences(uid,epoch,revision,payload,updated_at) VALUES(?,?,1,?,?) ON CONFLICT(uid) DO NOTHING").bind(uid,epoch,JSON.stringify(source),Date.now()).run();
+      let result;
+      try{
+        result=await env.DB.prepare("INSERT INTO hatri_primary_preferences(uid,epoch,revision,payload,updated_at) VALUES(?,?,1,?,?) ON CONFLICT(uid) DO NOTHING").bind(uid,epoch,JSON.stringify(source),Date.now()).run();
+      }catch(error){
+        return String(error?.message||"").includes("primary_fence_closed")
+          ?reply({error:"primary_fence_closed"},409)
+          :reply({error:"primary_seed_storage_failed"},503);
+      }
       return result.meta?.changes===1?reply({revision:1},200):reply({error:"already_seeded"},409);
     }
     let body;

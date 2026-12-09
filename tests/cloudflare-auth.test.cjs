@@ -340,7 +340,12 @@ test('primary API seeds only from frozen Firebase and enforces revision and epoc
  assert.equal((await send('PUT',{expectedRevision:1,preferences:primaryPayload})).status,409);
  assert.equal((await send('POST',{preferences:primaryPayload})).status,400);
  assert.equal((await send('POST',undefined,{auth_time:now-600})).status,403);
- assert.deepEqual(await (await send('POST')).json(),{revision:1});
+ const emptyStream=new ReadableStream({start(controller){controller.close();}});
+ const seedRequest=new Request('https://example.test/private/primary',{
+   method:'POST',headers:{Authorization:'Bearer '+token()},body:emptyStream,duplex:'half'
+ });
+ assert.notEqual(seedRequest.body,null);
+ assert.deepEqual(await (await worker.fetch(seedRequest,env)).json(),{revision:1});
  assert.equal(sourceReads,1);assert.ok(lockReads>=2);
  assert.equal((await send('POST')).status,409);assert.equal(sourceReads,1);
  assert.deepEqual(await (await send()).json(),{revision:1,preferences:primaryPayload});
