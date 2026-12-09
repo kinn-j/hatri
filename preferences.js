@@ -291,20 +291,33 @@ globalThis.HatriPreferences = (() => {
       }catch(e){reject(e);}
     });
   }
-  function createPrimaryClient({getToken,stillCurrent,fetcher,deadline=privateDeadline}){
+  function createPrimaryClient({getToken,stillCurrent,fetcher,deadline=privateDeadline,epoch,epochBound=false,onEpochBound=()=>{}}){
+    let bound=epochBound;
     const guard=()=>{if(!stillCurrent())throw Error('account_changed');};
-    const errors=new Set(['primary_disabled','primary_read_only','firebase_not_frozen','freeze_unverified','primary_epoch_or_data_invalid','already_seeded','source_missing','source_unverified','invalid_body','primary_seed_storage_failed','recent_sign_in_required','primary_not_seeded','revision_conflict','write_paced','account_check_failed','invalid_preferences','payload_too_large','unauthorized','forbidden','primary_unavailable','primary_fence_missing','primary_fence_closed','primary_daily_budget','recovery_requires_read_mode','recovery_requires_closed_fence']);
+    const errors=new Set(['primary_disabled','primary_read_only','firebase_not_frozen','freeze_unverified','primary_epoch_or_data_invalid','already_seeded','source_missing','source_unverified','invalid_body','primary_seed_storage_failed','recent_sign_in_required','primary_not_seeded','revision_conflict','write_paced','account_check_failed','invalid_preferences','payload_too_large','unauthorized','forbidden','primary_unavailable','primary_fence_missing','primary_fence_closed','primary_epoch_required','primary_epoch_mismatch','primary_daily_budget','recovery_requires_read_mode','recovery_requires_closed_fence']);
     async function request(method,body,recovery=false){
       guard();const token=await deadline(getToken,'token_timeout');guard();
       if(typeof token!=='string'||!token)throw Error('unauthorized');
-      const controller=new AbortController();
-      try{
-        const response=await deadline(()=>fetcher(primaryURL+(recovery?'/recovery':''),{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},
-          credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal,...(body?{body:JSON.stringify(body)}:{})}),'worker_timeout');
-        guard();const data=await deadline(()=>response.json(),'worker_timeout');guard();
-        if(!response.ok)throw Error(errors.has(data?.error)?data.error:response.status===401?'unauthorized':'primary_unavailable');
-        return data;
-      }finally{controller.abort();}
+      // Headerless requests preserve compatibility with the currently deployed
+      // legacy Worker. Only an explicit no-mutation challenge permits a retry.
+      for(let attempt=0;attempt<2;attempt++){
+        guard();
+        if(bound&&(typeof epoch!=='string'||!primaryEpoch.test(epoch)))throw Error('primary_epoch_mismatch');
+        const controller=new AbortController();
+        try{
+          const response=await deadline(()=>fetcher(primaryURL+(recovery?'/recovery':''),{method,headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{}),...(bound?{'X-Hatri-Primary-Epoch':epoch}:{})},
+            credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal,...(body?{body:JSON.stringify(body)}:{})}),'worker_timeout');
+          guard();const data=await deadline(()=>response.json(),'worker_timeout');guard();
+          if(!response.ok){
+            if(!bound&&response.status===409&&data?.error==='primary_epoch_required'&&typeof epoch==='string'&&primaryEpoch.test(epoch)){
+              bound=true;onEpochBound();continue;
+            }
+            throw Error(errors.has(data?.error)?data.error:response.status===401?'unauthorized':'primary_unavailable');
+          }
+          return data;
+        }finally{controller.abort();}
+      }
+      throw Error('primary_epoch_required');
     }
     async function read(minRevision=0){
       const row=await request('GET');
