@@ -348,7 +348,13 @@ globalThis.HatriPreferences = (() => {
       if(!isMap(result)||result.epoch!==epoch||result.fence!=='closed'||typeof result.matches!=='boolean'||!Number.isSafeInteger(result.revision)||result.revision<1)throw Error('invalid_reply');
       return {revision:result.revision,matches:result.matches};
     }
-    return {read,sync,seed,recoveryCheck};
+    async function erase(){
+      if(!production)throw Error('primary_unavailable');
+      const result=await request('DELETE');
+      if(!isMap(result)||result.erased!==true)throw Error('invalid_reply');
+      return true;
+    }
+    return {read,sync,seed,recoveryCheck,erase};
   }
   return {copy, equal, isMap, merge, values, runPrivatePilot, createPrivateBackupQueue, runPrimaryRehearsal, primarySnapshot, parsePrimaryJournal, primaryRoute, acquirePrimaryLease, createPrimaryClient};
 })();
