@@ -403,8 +403,8 @@ async function primaryPreferences(request,env,url,headers,lookup,accountCheck,re
   if(request.method==="OPTIONS"){
     const method=request.headers.get("Access-Control-Request-Method");
     const requested=(request.headers.get("Access-Control-Request-Headers")||"").toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
-    if(origin!=="https://kinn-j.github.io"||!(recovery?["GET"]:["GET","POST","PUT"]).includes(method)||!requested.includes("authorization")||requested.some(h=>!["authorization","content-type"].includes(h)))return reply({error:"forbidden"},403);
-    return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":recovery?"GET":"GET, POST, PUT","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"300"}});
+    if(origin!=="https://kinn-j.github.io"||!(recovery?["GET"]:["GET","POST","PUT"]).includes(method)||!requested.includes("authorization")||requested.some(h=>!["authorization","content-type","x-hatri-primary-epoch"].includes(h)))return reply({error:"forbidden"},403);
+    return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":recovery?"GET":"GET, POST, PUT","Access-Control-Allow-Headers":"Authorization, Content-Type, X-Hatri-Primary-Epoch","Access-Control-Max-Age":"300"}});
   }
   if(!(recovery?["GET"]:["GET","POST","PUT"]).includes(request.method))return reply({error:"method_not_allowed"},405);
   const token=/^Bearer ([A-Za-z0-9_.-]+)$/i.exec(request.headers.get("Authorization")||"")?.[1];
@@ -414,18 +414,26 @@ async function primaryPreferences(request,env,url,headers,lookup,accountCheck,re
   if(identity.provider==="anonymous")return reply({error:"forbidden"},403);
   // Existing pilot remains unchanged. Additional accounts require an explicit
   // operator enrollment and their own epoch; the master mode can still stop writes.
-  if(uid!==env.PRIVATE_PREFERENCES_TEST_UID){
-    if(env.PRIVATE_PRIMARY_COHORT!=="1")return reply({error:"forbidden"},403);
+  let enrolled=false;
+  if(env.PRIVATE_PRIMARY_COHORT==="1"){
     let enrollment;
     try{enrollment=await env.DB.prepare("SELECT epoch,mode FROM hatri_primary_enrollment WHERE uid=?").bind(uid).first();}
     catch{return reply({error:"primary_unavailable"},503);}
-    if(!enrollment||!["read","write"].includes(enrollment.mode)||
-       typeof enrollment.epoch!=="string"||!PRIMARY_EPOCH.test(enrollment.epoch)||
-       enrollment.epoch===epoch)return reply({error:"forbidden"},403);
-    epoch=enrollment.epoch;
-    if(enrollment.mode==="read")mode="read";
+    if(enrollment){
+      if(!["read","write"].includes(enrollment.mode)||
+         typeof enrollment.epoch!=="string"||!PRIMARY_EPOCH.test(enrollment.epoch)||
+         enrollment.epoch===epoch)return reply({error:"forbidden"},403);
+      epoch=enrollment.epoch;enrolled=true;
+      if(enrollment.mode==="read")mode="read";
+    }
   }
+  if(!enrolled&&uid!==env.PRIVATE_PREFERENCES_TEST_UID)return reply({error:"forbidden"},403);
   try{if(await accountCheck(token,uid,authTime,env.FIREBASE_WEB_API_KEY)!==true)return reply({error:"account_check_failed"},403);}catch{return reply({error:"account_check_failed"},403);}
+  // Reject stale journals before any preference read or mutation. Legacy pilot
+  // remains compatible with the published client until explicitly enrolled.
+  const suppliedEpoch=request.headers.get("X-Hatri-Primary-Epoch");
+  if(enrolled&&suppliedEpoch===null)return reply({error:"primary_epoch_required"},409);
+  if(suppliedEpoch!==null&&suppliedEpoch!==epoch)return reply({error:"primary_epoch_mismatch"},409);
   if(mode==="read"&&request.method!=="GET")return reply({error:"primary_read_only"},503);
   if(recovery&&mode!=="read")return reply({error:"recovery_requires_read_mode"},409);
   if(recovery&&Math.floor(Date.now()/1000)-authTime>300)return reply({error:"recent_sign_in_required"},403);
