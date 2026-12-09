@@ -255,10 +255,18 @@ function renderProfileDrawer() {
   }
   if(syncState?.backend==='primary'){
     const panel=document.createElement('section'),note=document.createElement('p');
-    note.textContent=(syncState.productionKitchen?'D1 kitchen. ':'D1 primary pilot. ')+(syncState.primaryRevision?'Revision '+syncState.primaryRevision+'. ':'')+'Firebase is not a fallback.';
+    note.textContent=syncState.primaryErased?'Kitchen data erased.':(syncState.productionKitchen?'D1 kitchen. ':'D1 primary pilot. ')+(syncState.primaryRevision?'Revision '+syncState.primaryRevision+'. ':'')+'Firebase is not a fallback.';
     const refresh=document.createElement('button');refresh.type='button';refresh.className='btn sm';refresh.textContent='Sync / check D1 storage';
     refresh.addEventListener('click',()=>{const state=syncState;if(state?.backend!=='primary')return;state.primaryBlocked=false;state.primaryRetries=0;if(state.ready)void flushPrimary(state,true);else void loadPreferences(state);});
-    panel.append(note,refresh);
+    panel.append(note);
+    if(!syncState.primaryErased)panel.append(refresh);
+    if(syncState.productionKitchen&&accountDeletionReleased()){
+      const remove=document.createElement('button');remove.type='button';remove.className='btn sm';
+      remove.textContent=syncState.primaryErased?'Finish deleting account':'Delete my account';
+      remove.disabled=!!syncState.deletionRunning;
+      remove.addEventListener('click',()=>void deleteProductionAccount(syncState));
+      panel.append(remove);
+    }
     if(syncState.primaryNeedsSeed&&new URLSearchParams(location.search).get('privatePrimaryPilot')==='1'){
       const seed=document.createElement('button');seed.type='button';seed.className='btn sm';seed.textContent='Initialise D1 from frozen Firebase';
       seed.addEventListener('click',()=>{if(window.confirm('Copy the frozen Firebase kitchen to the new D1 primary row? Existing Firebase and backup data will remain unchanged.'))void seedPrimary(syncState);});
@@ -425,7 +433,7 @@ function applyCloud(data) {
 
 function queueSave() {
   const state = syncState;
-  if (applyingCloud || !state || auth.currentUser?.uid !== state.uid) return;
+  if (applyingCloud || !state || state.primaryErased || state.deletionRunning || auth.currentUser?.uid !== state.uid) return;
   const payload = localSnapshot();
   if(state.backend==='primary'){
     if(state.ready&&state.primaryRelease){
@@ -509,6 +517,7 @@ function primaryClient(state,fresh=false){
   return HatriPreferences.createPrimaryClient({getToken:()=>user.getIdToken(fresh),stillCurrent:()=>primaryCurrent(state)&&auth?.currentUser===user&&!!state.primaryRelease,fetcher:(...args)=>fetch(...args),production:!!state.productionKitchen,epoch:state.primaryEpoch,epochBound:state.primaryBoundEpoch===state.primaryEpoch,onEpochBound:()=>{state.primaryBoundEpoch=state.primaryEpoch;}});
 }
 function persistPrimary(state,target=localSnapshot()){
+  if(state.primaryErased)return false;
   try{
     const record={epoch:state.primaryEpoch,revision:state.primaryRevision,base:HatriPreferences.primarySnapshot(state.base),target:HatriPreferences.primarySnapshot(target)};
     localStorage.setItem(state.primaryKey,JSON.stringify(record));
@@ -544,6 +553,7 @@ async function primaryDiscovery(state){
     // Keep legacy journals intact; fresh launch never imports old personal data.
     state.key='hatri-production-pending:'+state.uid;
     state.privateQueue?.stop();
+    if(localStorage.getItem(productionKey+':erased')==='1')throw Error('kitchen_erased');
     if(!state.primaryRelease){
       const release=await HatriPreferences.acquirePrimaryLease(navigator.locks,state.uid);
       if(!primaryCurrent(state)){await release();throw Error('account_changed');}
@@ -643,7 +653,7 @@ async function seedPrimary(state){
   }finally{state.loading=false;}
 }
 function flushPrimary(state,refresh=false){
-  if(!state?.ready||!primaryCurrent(state)||!state.primaryRelease||state.primaryBlocked)return Promise.resolve();
+  if(!state?.ready||!primaryCurrent(state)||!state.primaryRelease||state.primaryBlocked||state.primaryErased||state.deletionRunning)return Promise.resolve();
   if(state.writing)return state.writing;
   clearTimeout(saveTimer);
   const payload=localSnapshot();
@@ -669,6 +679,7 @@ function flushPrimary(state,refresh=false){
       }
     }catch(error){
       if(!primaryCurrent(state))return;
+      if(state.productionKitchen&&error.message==='kitchen_erased'){markProductionErased(state);return;}
       status('D1 sync pending ('+error.message+'). Changes remain on this device.');
       const retryable=['revision_conflict','write_paced','worker_timeout','token_timeout','primary_unavailable','freeze_unverified'].includes(error.message)||error instanceof TypeError;
       if(retryable&&navigator.onLine!==false&&(state.primaryRetries=(state.primaryRetries||0)+1)<=2){
@@ -698,7 +709,7 @@ function resumePrimary(){
 }
 
 async function loadPreferences(state) {
-  if (state.loading || syncState !== state) return;
+  if (state.loading || state.primaryErased || state.deletionRunning || syncState !== state) return;
   state.loading = true;
   try {
     const route=await primaryDiscovery(state);
@@ -735,6 +746,7 @@ async function loadPreferences(state) {
   } catch (error) {
     if (syncState !== state) return;
     syncReady = false;
+    if(state.productionKitchen&&error.message==='kitchen_erased'){markProductionErased(state);return;}
     if(state.backend==='primary'){
       const messages={primary_tab_busy:'D1 is active in another tab. Close it and refresh before editing.',primary_lock_unsupported:'This browser cannot safely share the D1 pilot journal.',primary_route_review:'D1 route changed. Recovery review required; no Firebase fallback.',primary_journal_invalid:'D1 journal needs recovery. Do not clear browser storage.',primary_journal_unavailable:'D1 local journal unavailable. Keep this tab open.'};
       status(messages[error.message]||'D1 load pending ('+error.message+'). No Firebase fallback.');
@@ -817,6 +829,57 @@ function clearPreviousAccount() {
     localStorage.removeItem('rr-filters-v2');
   } catch (error) { /* Local storage may be disabled. */ }
   window.all();
+}
+
+// The release flag stays absent until every user-owned backend is covered by
+// account deletion. Kitchen-only erasure is not full account deletion.
+function accountDeletionReleased(){
+  return location.origin==='https://kinn-j.github.io'&&document.querySelector('meta[name="hatri-account-deletion"]')?.content==='d1-v1';
+}
+function markProductionErased(state){
+  if(!primaryCurrent(state)||!state.productionKitchen)return;
+  state.primaryErased=true;state.primaryBlocked=true;state.ready=false;syncReady=false;
+  state.primaryCached=null;state.base=null;state.start=null;state.primaryNeedsSeed=false;
+  clearTimeout(saveTimer);
+  state.privateQueue?.stop();
+  const key='hatri-production-kitchen:'+state.uid;
+  // Preserve a small terminal route marker, not personal kitchen contents.
+  try{localStorage.setItem(key+':route','1');localStorage.setItem(key+':erased','1');}catch{}
+  for(const name of [key,state.key,'hatri-pending-preferences:'+state.uid,'hatri-primary-preferences:'+state.uid,'hatri-activity-sharing:'+state.uid]){
+    if(name)try{localStorage.removeItem(name);}catch{}
+  }
+  clearPreviousAccount();
+  status('Kitchen data erased.');renderAccount();window.renderSavedRecipes?.();
+}
+async function deleteProductionAccount(state){
+  const user=auth?.currentUser;
+  if(!state?.productionKitchen||!primaryCurrent(state)||!user||user.isAnonymous||!accountDeletionReleased()||state.deletionRunning)return;
+  if(state.loading){status('Wait for account loading to finish.');return;}
+  if(!window.confirm('Permanently delete your Hatri account and saved data? This cannot be undone.'))return;
+  state.deletionRunning=true;clearTimeout(saveTimer);
+  renderAccount();
+  const stillCurrent=()=>primaryCurrent(state)&&auth?.currentUser===user;
+  try{
+    // Finish any already-started write. No new writes may start during deletion.
+    if(state.writing)await state.writing;
+    if(!stillCurrent())return;
+    const client=HatriPreferences.createPrimaryClient({production:true,getToken:()=>user.getIdToken(true),stillCurrent,fetcher:(...args)=>fetch(...args)});
+    await client.erase();
+    if(!stillCurrent())return;
+    markProductionErased(state);
+    if(!stillCurrent())return;
+    // Firebase identity is removed only after verified data erasure. If this
+    // fails, the user can retry the idempotent operation after fresh sign-in.
+    await user.delete();
+  }catch(error){
+    if(stillCurrent()){
+      const recent=error.message==='recent_sign_in_required'||error.code==='auth/requires-recent-login';
+      status(recent?'Sign out and sign in again to finish deleting your account.':'Account deletion not confirmed. Retry when connected.');
+    }
+  }finally{
+    state.deletionRunning=false;
+    if(stillCurrent())renderAccount();
+  }
 }
 
 function humanError(error) {
