@@ -438,3 +438,30 @@ test('primary rollback parity uses only GET, validates epoch and never hydrates 
  result={...result,epoch:'wrong-epoch-123456'};await assert.rejects(client.recoveryCheck(epoch),/invalid_reply/);
  assert.deepEqual(methods,['GET','GET','GET']);
 });
+
+test('primary client negotiates an explicit epoch once, rejects stale epoch and never retries ambiguous writes',async()=>{
+ const ctx=vm.createContext({TextEncoder,AbortController,setTimeout,clearTimeout});
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+ const epoch='cohort-epoch-123456789',calls=[];let bound=0,challenge=true,stale=false,networkFailure=false;
+ const options={epoch,getToken:async()=> 'test',stillCurrent:()=>true,deadline:async fn=>fn(),onEpochBound:()=>bound++,fetcher:async(_url,req)=>{
+   const header=req.headers['X-Hatri-Primary-Epoch'];calls.push([req.method,header]);
+   if(networkFailure)throw Error('ambiguous network failure');
+   if(challenge&&!header)return {ok:false,status:409,json:async()=>({error:'primary_epoch_required'})};
+   if(stale)return {ok:false,status:409,json:async()=>({error:'primary_epoch_mismatch'})};
+   return {ok:true,json:async()=>({revision:0,preferences:null})};
+ }};
+ const client=ctx.HatriPreferences.createPrimaryClient(options);
+ assert.equal((await client.read()).revision,0);
+ assert.deepEqual(calls,[['GET',undefined],['GET',epoch]]);
+ assert.equal(bound,1);
+ await client.read();assert.deepEqual(calls.at(-1),['GET',epoch]);assert.equal(calls.length,3);
+ const next=ctx.HatriPreferences.createPrimaryClient({...options,epochBound:true});
+ stale=true;await assert.rejects(next.read(),/primary_epoch_mismatch/);assert.equal(calls.length,4);
+ stale=false;networkFailure=true;
+ await assert.rejects(next.seed(),/ambiguous network failure/);assert.equal(calls.length,5);
+ assert.deepEqual(calls.at(-1),['POST',epoch]);
+ // Legacy Worker remains compatible, with no unfamiliar preflight header.
+ networkFailure=false;challenge=false;
+ await ctx.HatriPreferences.createPrimaryClient(options).read();
+ assert.deepEqual(calls.at(-1),['GET',undefined]);assert.equal(calls.length,6);
+});
