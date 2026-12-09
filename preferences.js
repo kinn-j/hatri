@@ -294,7 +294,7 @@ globalThis.HatriPreferences = (() => {
   function createPrimaryClient({getToken,stillCurrent,fetcher,deadline=privateDeadline,epoch,epochBound=false,onEpochBound=()=>{},production=false}){
     let bound=!production&&epochBound;
     const guard=()=>{if(!stillCurrent())throw Error('account_changed');};
-    const errors=new Set(['primary_disabled','primary_read_only','firebase_not_frozen','freeze_unverified','primary_epoch_or_data_invalid','already_seeded','source_missing','source_unverified','invalid_body','primary_seed_storage_failed','recent_sign_in_required','primary_not_seeded','revision_conflict','write_paced','account_check_failed','invalid_preferences','payload_too_large','unauthorized','forbidden','primary_unavailable','primary_fence_missing','primary_fence_closed','primary_epoch_required','primary_epoch_mismatch','primary_daily_budget','recovery_requires_read_mode','recovery_requires_closed_fence']);
+    const errors=new Set(['primary_disabled','primary_read_only','firebase_not_frozen','freeze_unverified','primary_epoch_or_data_invalid','already_seeded','source_missing','source_unverified','invalid_body','primary_seed_storage_failed','recent_sign_in_required','primary_not_seeded','revision_conflict','write_paced','account_check_failed','invalid_preferences','payload_too_large','unauthorized','forbidden','primary_unavailable','primary_fence_missing','primary_fence_closed','primary_epoch_required','primary_epoch_mismatch','primary_daily_budget','kitchen_erased','recovery_requires_read_mode','recovery_requires_closed_fence']);
     async function request(method,body,recovery=false){
       guard();const token=await deadline(getToken,'token_timeout');guard();
       if(typeof token!=='string'||!token)throw Error('unauthorized');
