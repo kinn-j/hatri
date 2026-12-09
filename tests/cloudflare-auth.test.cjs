@@ -517,3 +517,75 @@ test('primary cohort SQL leaves live pilot untouched and archives terminal rows 
  const result=spawnSync(process.platform==='win32'?'python':'python3',['-c',code,path.join(dir,'0004_primary_preferences.sql'),path.join(dir,'0005_primary_fence_budget.sql'),path.join(dir,'0006_primary_cohort_archive.sql')],{encoding:'utf8'});
  assert.equal(result.status,0,result.stderr||String(result.error||''));
 });
+
+
+test('fresh-launch kitchen erasure is gated, authenticated, recent and account-scoped',async()=>{
+ const {createWorker}=await import('../cloudflare/worker.mjs');
+ const worker=createWorker(lookup,()=>{},async(_token,uid)=>uid!=='revoked');
+ const erased=new Set(),rows=new Map([['cook-123',{revision:1,payload:JSON.stringify(primaryPayload),updated_at:10000}],['other',{revision:1,payload:JSON.stringify(primaryPayload),updated_at:10000}]]);
+ const db={prepare(sql){return {bind(...args){return {
+   first:async()=>{if(sql.includes('hatri_kitchen_erasure'))return erased.has(args[0])?{erased:1}:null;if(sql.includes('hatri_kitchens'))return rows.get(args[0])||null;throw Error('unexpected read');},
+   run:async()=>{if(sql.includes('hatri_kitchen_daily_budget'))return {meta:{changes:1}};
+     if(sql.startsWith('INSERT INTO hatri_kitchen_erasure')){const changed=!erased.has(args[0]);erased.add(args[0]);rows.delete(args[0]);return {meta:{changes:changed?1:0}};}
+     throw Error('unexpected mutation');
+   }
+ };}};}};
+ const env={PRODUCTION_KITCHEN_MODE:'write',DB:db};
+ const enabled={...env,PRODUCTION_KITCHEN_ERASURE:'1'};
+ const req=(method,claims={},body,origin='https://kinn-j.github.io')=>new Request('https://example.test/private/kitchen',{method,headers:{Authorization:'Bearer '+token(claims),Origin:origin,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+ assert.equal((await worker.fetch(req('DELETE'),env)).status,405);
+ assert.equal((await worker.fetch(req('DELETE'),{...enabled,PRODUCTION_KITCHEN_MODE:'read'})).status,503);
+ assert.equal((await worker.fetch(new Request('https://example.test/private/kitchen',{method:'DELETE'}),enabled)).status,401);
+ assert.equal((await worker.fetch(req('DELETE',{firebase:{sign_in_provider:'anonymous'}}),enabled)).status,403);
+ assert.equal((await worker.fetch(req('DELETE',{auth_time:now-600}),enabled)).status,403);
+ assert.equal((await worker.fetch(req('DELETE',{sub:'revoked'}),enabled)).status,403);
+ assert.equal((await worker.fetch(req('DELETE',{}, {uid:'other'}),enabled)).status,400);
+ assert.equal((await worker.fetch(req('DELETE',{},undefined,'https://evil.test'),enabled)).status,403);
+ assert.equal(erased.size,0);
+ for(let i=0;i<2;i++){
+   const response=await worker.fetch(req('DELETE'),enabled);
+   assert.equal(response.status,200);assert.deepEqual(await response.json(),{erased:true});
+ }
+ assert.equal(rows.has('cook-123'),false);assert.equal(rows.has('other'),true);
+ for(const method of ['GET','POST','PUT']){
+   const response=await worker.fetch(req(method,{},method==='PUT'?{expectedRevision:1,preferences:primaryPayload}:undefined),env);
+   assert.equal(response.status,410);assert.deepEqual(await response.json(),{error:'kitchen_erased'});
+ }
+ assert.equal((await worker.fetch(req('GET',{sub:'other'}),env)).status,200);
+ const preflight=await worker.fetch(new Request('https://example.test/private/kitchen',{method:'OPTIONS',headers:{Origin:'https://kinn-j.github.io','Access-Control-Request-Method':'DELETE','Access-Control-Request-Headers':'authorization'}}),enabled);
+ assert.equal(preflight.status,204);assert.match(preflight.headers.get('Access-Control-Allow-Methods'),/DELETE/);
+});
+
+test('fresh-launch kitchen erasure SQL atomically removes payload and rejects stale recreation',()=>{
+ const {spawnSync}=require('node:child_process'),path=require('node:path');
+ const code=[
+ 'import sqlite3,sys,pathlib',
+ 'db=sqlite3.connect(":memory:")',
+ 'for f in sys.argv[1:]: db.executescript(pathlib.Path(f).read_text())',
+ 'db.executescript(pathlib.Path(sys.argv[2]).read_text())',
+ 'db.execute("CREATE TABLE unrelated(uid TEXT PRIMARY KEY,payload TEXT)")',
+ 'db.execute("INSERT INTO unrelated VALUES(?,?)",("a","keep"))',
+ 'seed="INSERT INTO hatri_kitchens VALUES(?,1,?,0) ON CONFLICT(uid) DO NOTHING"',
+ 'db.execute(seed,("a","{}"))',
+ 'db.execute(seed,("b","{}"))',
+ 'erase="INSERT INTO hatri_kitchen_erasure VALUES(?,?) ON CONFLICT(uid) DO NOTHING"',
+ 'assert db.execute(erase,("a",100)).rowcount==1',
+ 'assert db.execute(erase,("a",200)).rowcount==0',
+ 'assert db.execute("SELECT uid FROM hatri_kitchens").fetchall()==[("b",)]',
+ 'assert db.execute("SELECT erased_at FROM hatri_kitchen_erasure WHERE uid=?",("a",)).fetchone()==(100,)',
+ 'assert db.execute("UPDATE hatri_kitchens SET revision=2 WHERE uid=?",("a",)).rowcount==0',
+ 'for sql,args in [(seed,("a","{}")),("INSERT OR REPLACE INTO hatri_kitchens VALUES(?,1,?,0)",("a","{}")),("UPDATE hatri_kitchens SET uid=? WHERE uid=?",("a","b"))]:',
+ ' try: db.execute(sql,args)',
+ ' except sqlite3.IntegrityError as e: assert "kitchen_erased" in str(e)',
+ ' else: raise AssertionError("erasure bypass")',
+ 'assert db.execute("SELECT uid FROM hatri_kitchens").fetchall()==[("b",)]',
+ 'assert db.execute("SELECT payload FROM unrelated WHERE uid=?",("a",)).fetchone()==("keep",)',
+ 'db.execute(erase,("never-created",300))',
+ 'try: db.execute(seed,("never-created","{}"))',
+ 'except sqlite3.IntegrityError: pass',
+ 'else: raise AssertionError("recreated erased account")'
+ ].join('\n');
+ const dir=path.join(__dirname,'../cloudflare/migrations');
+ const result=spawnSync(process.platform==='win32'?'python':'python3',['-c',code,path.join(dir,'0007_fresh_launch_kitchens.sql'),path.join(dir,'0008_kitchen_erasure.sql')],{encoding:'utf8'});
+ assert.ifError(result.error);assert.equal(result.status,0,result.stderr);
+});
