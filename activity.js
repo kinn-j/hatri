@@ -31,14 +31,25 @@ export function createActivityTracker(writeEvent, updateConsent) {
   let lastEventAt = 0;
   let searchTimer;
   let consent = Promise.resolve(false);
+  let consentQueue = Promise.resolve();
+  let consentGeneration = 0;
   let clientId;
   function syncConsent() {
+    const generation = ++consentGeneration;
     if (!uid) { consent = Promise.resolve(false); return; }
     try {
       clientId = localStorage.getItem("hatri-activity-client") || crypto.randomUUID();
       localStorage.setItem("hatri-activity-client", clientId);
       const enabled = optedIn();
-      consent = Promise.resolve(updateConsent(uid, clientId, enabled)).then(() => enabled, () => false);
+      const account = uid, device = clientId;
+      // Serialize consent writes from this tab; an old opt-in must not arrive
+      // after a newer opt-out. Skip writes belonging to a switched account.
+      const operation = consentQueue.catch(() => {}).then(() => {
+        if (uid !== account || generation !== consentGeneration) return false;
+        return Promise.resolve(updateConsent(account, device, enabled)).then(() => enabled, () => false);
+      });
+      consentQueue = operation;
+      consent = operation.then(allowed => allowed && generation === consentGeneration && uid === account);
     } catch { consent = Promise.resolve(false); }
   }
   const consentKey = () => "hatri-activity-sharing:" + uid;
@@ -63,12 +74,13 @@ export function createActivityTracker(writeEvent, updateConsent) {
     const order = ++sequence;
     pending++;
     const payload = { sessionId, sequence: order, event, surface: view, detail };
+    const generation = consentGeneration, device = clientId;
     consent.then(allowed => {
-      if (allowed && uid === account && optedIn()) return writeEvent(account, clientId, payload);
+      if (allowed && uid === account && generation === consentGeneration && optedIn()) return writeEvent(account, device, payload);
     })
       .catch(error => {
         if (error.code === "permission-denied" && uid === account && sessionId === activeSession) {
-          if (!blocked) console.warn("Hatri activity sharing needs the published Firestore rules.");
+          if (!blocked) console.warn("Hatri activity sharing is unavailable.");
           blocked = true;
         }
       })
@@ -133,6 +145,7 @@ export function createActivityTracker(writeEvent, updateConsent) {
     setUser(userId) {
       if (uid === userId) return;
       uid = userId;
+      consentGeneration++;
       resetSession();
       setting.hidden = !uid;
       checkbox.checked = optedIn();

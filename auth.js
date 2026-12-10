@@ -833,6 +833,25 @@ function clearPreviousAccount() {
 
 // The release flag stays absent until every user-owned backend is covered by
 // account deletion. Kitchen-only erasure is not full account deletion.
+function productionActivityReleased(){
+  return location.origin==='https://kinn-j.github.io'&&document.querySelector('meta[name="hatri-activity-backend"]')?.content==='d1-v1';
+}
+async function sendProductionActivity(uid,body){
+  const user=auth?.currentUser;
+  if(!user||user.uid!==uid||user.isAnonymous||syncState?.primaryErased||syncState?.deletionRunning)throw Error('account_changed');
+  const current=()=>auth?.currentUser===user&&!syncState?.primaryErased&&!syncState?.deletionRunning;
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
+  try{
+    const token=await user.getIdToken();
+    if(!current()||controller.signal.aborted)throw Error('account_changed');
+    const response=await fetch('https://hatri-api.kinjangid09.workers.dev/private/activity',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal});
+    if(!current())throw Error('account_changed');
+    if(!response.ok)throw Error('activity_unavailable');
+    const result=await response.json();
+    if(!current()||(body.action==='consent'?result?.enabled!==body.enabled:typeof result?.accepted!=='boolean'))throw Error('activity_unverified');
+    return result;
+  }finally{clearTimeout(timer);controller.abort();}
+}
 function accountDeletionReleased(){
   return location.origin==='https://kinn-j.github.io'&&document.querySelector('meta[name="hatri-account-deletion"]')?.content==='d1-v1';
 }
@@ -936,9 +955,11 @@ if (!isClaude && configured) {
     }
     const activity = createActivityTracker(async (uid, clientId, event) => {
       if (auth.currentUser?.uid !== uid) return;
+      if (productionActivityReleased()) return sendProductionActivity(uid,{action:'event',...event,clientId});
       await httpsCallable(functions, 'recordActivity')({...event,clientId});
     }, async (uid, clientId, enabled) => {
       if (auth.currentUser?.uid !== uid) return;
+      if (productionActivityReleased()) return sendProductionActivity(uid,{action:'consent',clientId,enabled});
       await setDoc(doc(database, 'users', uid, 'activityConsent', clientId), {enabled,updatedAt:serverTimestamp()});
     });
     await setPersistence(auth, browserLocalPersistence);
