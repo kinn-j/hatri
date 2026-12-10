@@ -623,7 +623,7 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    return JSON.parse(result.stdout);
  }
  try{
-   sql('schema','',['0007_fresh_launch_kitchens.sql','0008_kitchen_erasure.sql','0009_discussions.sql','0009_discussions.sql','0010_activity.sql','0010_activity.sql'].map(x=>path.join(migrations,x)));
+   sql('schema','',['0007_fresh_launch_kitchens.sql','0008_kitchen_erasure.sql','0009_discussions.sql','0009_discussions.sql','0010_activity.sql','0010_activity.sql','0011_media.sql','0011_media.sql'].map(x=>path.join(migrations,x)));
    const db={prepare(query){return {bind(...args){return {first:async()=>sql('first',query,args),all:async()=>sql('all',query,args),run:async()=>sql('run',query,args)};}};}};
    const worker=createWorker(lookup,()=>{},async(_token,uid)=>uid!=='revoked');
    const env={DB:db,PRODUCTION_DISCUSSIONS:'1'};
@@ -640,9 +640,9 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    assert.equal((await worker.fetch(request('GET',null,undefined,'?recipe=Dal&recipe=Rice'),env)).status,400);
    assert.equal((await worker.fetch(request('GET',null,undefined,'?recipe=Dal','https://evil.test'),env)).status,403);
    assert.deepEqual(await read(),{items:[],next:null});
-   const ready=await worker.fetch(new Request('https://example.test/launch/status'),env);
+   const ready=await worker.fetch(new Request('https://example.test/launch/status'),{...env,MEDIA:{head(){},put(){},get(){},delete(){}}});
    assert.equal(ready.status,200);
-   assert.deepEqual(await ready.json(),{schema:{kitchen:true,discussions:true,activity:true},enabled:{kitchen:false,discussions:true,erasure:false,activity:false}});
+   assert.deepEqual(await ready.json(),{schema:{kitchen:true,discussions:true,activity:true,media:true},enabled:{kitchen:false,discussions:true,erasure:false,activity:false,media:false},bindings:{media:true}});
    const unavailable=await worker.fetch(new Request('https://example.test/launch/status'),{DB:{prepare(){throw Error('unavailable')}}});
    assert.equal(unavailable.status,503);
    assert.equal((await worker.fetch(new Request('https://example.test/launch/status',{method:'POST'}),env)).status,400);
@@ -734,7 +734,7 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    assert.deepEqual(await send(person,{...consent,enabled:false}),{enabled:false});
    // Retention job removes old events but leaves recent events/consent alone.
    sql('run','UPDATE hatri_activity_events SET created_at=?',[Date.now()-91*86400000]);
-   let cleanup;await worker.scheduled({},activityEnv,{waitUntil(p){cleanup=p;}});await cleanup;
+   const cleanup=[];await worker.scheduled({},activityEnv,{waitUntil(p){cleanup.push(p);}});await Promise.all(cleanup);
    assert.equal(sql('first','SELECT count(*) AS n FROM hatri_activity_events').n,0);
    sql('run','UPDATE hatri_activity_budget SET used=1');
    await send(person,consent);assert.deepEqual(await send(person,event),{accepted:true});
@@ -742,6 +742,63 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    assert.equal(sql('first','SELECT count(*) AS n FROM hatri_activity_events').n,0);
    assert.equal(sql('first','SELECT count(*) AS n FROM hatri_activity_consent WHERE uid=?',['activity-cook']).n,0);
    await send(person,consent,410);
+   // The R2 API is tested against the same real SQLite schema, with an
+   // immutable in-memory R2 fixture and an injected bounded duration reader.
+   const {mediaResponse,mediaRange,videoHeader,cleanupMedia}=await import('../cloudflare/media.mjs');
+   const objects=new Map();
+   const bucket={
+     async put(key,stream,opts){if(objects.has(key))return null;const bytes=new Uint8Array(await new Response(stream).arrayBuffer());const obj={bytes,size:bytes.length,etag:'fixed-etag',httpMetadata:opts.httpMetadata};objects.set(key,obj);return obj;},
+     async head(key){return objects.get(key)||null;},
+     async get(key,opts){const obj=objects.get(key);if(!obj||opts.onlyIf.etagMatches!==obj.etag)return null;const data=opts.range?obj.bytes.slice(opts.range.offset,opts.range.offset+opts.range.length):obj.bytes;return {...obj,body:new Response(data).body,arrayBuffer:async()=>data.buffer};},
+     async delete(key){objects.delete(key);}
+   };
+   const mediaEnv={...env,MEDIA:bucket,PRODUCTION_MEDIA:'1'};
+   const mediaBase='https://example.test/community/reels';
+   const mediaUser={sub:'media-cook'},reporter={sub:'reporter'};
+   const deps={verifyToken:async t=>{const {verifyFirebaseToken}=await import('../cloudflare/worker.mjs');return verifyFirebaseToken(t,lookup);},claimsFor:t=>JSON.parse(Buffer.from(t.split('.')[1],'base64url')),accountCheck:async(_t,uid)=>uid!=='revoked',boundedJson:r=>r.json(),validateDuration:async(size,read)=>{assert.equal(size,32);assert.equal((await read(0,16)).length,16);return 10;}};
+   const mediaReq=async(method,who,body,suffix='',expected=200,override=mediaEnv,extra={})=>{
+     const request=new Request(mediaBase+suffix,{method,headers:{Origin:'https://kinn-j.github.io',...(who===null?{}:{Authorization:'Bearer '+token(who)}),...(body&&method==='POST'?{'Content-Type':'application/json'}:{}),...extra},...(body?{body:method==='POST'?JSON.stringify(body):body}:{})});
+     const response=await mediaResponse(request,override,new URL(request.url),{'Content-Type':'application/json','Cache-Control':'no-store'},deps);
+     assert.equal(response.status,expected,await response.clone().text());return response;
+   };
+   const draft={action:'start',title:'Dal',recipeName:'Dal',caption:'Lunch',credit:'Cook',subtitles:'',subtitleLanguage:'en',contentType:'video/mp4',sizeBytes:32};
+   await mediaReq('POST',mediaUser,draft,'',503,env);
+   await mediaReq('POST',guest,draft,'',403);
+   await mediaReq('POST',mediaUser,{...draft,uid:'other'},'',400);
+   const {id}=await (await mediaReq('POST',mediaUser,draft)).json();
+   await mediaReq('POST',mediaUser,draft,'',429);
+   await mediaReq('GET',null,null,'/'+id+'/media',404);
+   await mediaReq('POST',reporter,{action:'publish',id},'',403);
+   await mediaReq('POST',mediaUser,{action:'publish',id},'',409);
+   const video=new Uint8Array(32);new DataView(video.buffer).setUint32(0,16);video.set(Buffer.from('ftypisom'),4);
+   assert.equal(videoHeader(video,'video/mp4'),true);
+   assert.deepEqual(mediaRange('bytes=-5',32),{offset:27,length:5});
+   assert.throws(()=>mediaRange('bytes=32-',32));
+   await mediaReq('PUT',reporter,video,'/'+id+'/upload',404,mediaEnv,{'Content-Type':'video/mp4','Content-Length':'32'});
+   await mediaReq('PUT',mediaUser,video,'/'+id+'/upload',400,mediaEnv,{'Content-Type':'video/mp4','Content-Length':'31'});
+   await mediaReq('PUT',mediaUser,video,'/'+id+'/upload',200,mediaEnv,{'Content-Type':'video/mp4','Content-Length':'32'});
+   await mediaReq('POST',mediaUser,{action:'publish',id});
+   const list=await (await mediaReq('GET',null,null)).json();assert.equal(list.items.length,1);assert.equal(list.items[0].owner,false);assert.equal(Object.hasOwn(list.items[0],'uid'),false);
+   assert.equal((await (await mediaReq('GET',mediaUser,null,'?mine=1')).json()).items[0].owner,true);
+   const ranged=await mediaReq('GET',null,null,'/'+id+'/media',206,mediaEnv,{Range:'bytes=4-7'});assert.equal(ranged.headers.get('Content-Range'),'bytes 4-7/32');assert.equal(await ranged.text(),'ftyp');
+   await mediaReq('GET',null,null,'/'+id+'/media',416,mediaEnv,{Range:'bytes=32-'});
+   await mediaReq('POST',reporter,{action:'report',id,reason:'spam'});
+   await mediaReq('POST',reporter,{action:'delete',id},'',403);
+   await mediaReq('POST',mediaUser,{action:'edit',id,title:'Dal',recipeName:'Dal',caption:'Dinner',credit:'Cook'});
+   sql('run','INSERT INTO hatri_kitchen_erasure(uid,erased_at) VALUES(?,?)',['media-cook',Date.now()]);
+   assert.equal((await (await mediaReq('GET',null,null)).json()).items.length,0);
+   await mediaReq('GET',null,null,'/'+id+'/media',404);
+   assert.equal(sql('first','SELECT count(*) AS n FROM hatri_media_reports').n,0);
+   assert.equal(sql('first','SELECT count(*) AS n FROM hatri_media_garbage').n,1);
+   await mediaReq('POST',mediaUser,draft,'',410);
+   // A failed physical deletion must leave the queue and reserved bytes intact.
+   const later=Date.now()+2*3600000;
+   await cleanupMedia({...mediaEnv,MEDIA:{...bucket,delete:async()=>{throw Error('temporary R2 failure');}}},later);
+   assert.equal(sql('first','SELECT count(*) AS n FROM hatri_media_garbage').n,1);
+   await cleanupMedia(mediaEnv,later);
+   assert.equal(sql('first','SELECT count(*) AS n FROM hatri_media_garbage').n,0);
+   assert.equal(objects.size,0);
+
 
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });

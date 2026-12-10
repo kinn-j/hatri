@@ -174,3 +174,12 @@ test('default rollout activates verified cache before network and never switches
   assert.equal(api.claimCheck(storage,1000000+6*60*60*1000),true);
   assert.equal(api.claimCheck({getItem(){throw Error('denied')}},1000000),false);
 });
+
+
+test('production Worker builds as one self-contained ES module with its trusted media parser',()=>{
+  const path=require('node:path'),esbuild=require('esbuild');
+  const result=esbuild.buildSync({entryPoints:[path.join(__dirname,'../cloudflare/worker.mjs')],bundle:true,platform:'browser',format:'esm',target:'es2022',write:false,metafile:true});
+  assert.equal(result.outputFiles.length,1);
+  assert.ok(result.outputFiles[0].text.includes('mediaResponse'));
+  assert.equal(Object.values(result.metafile.outputs)[0].imports.length,0);
+});
