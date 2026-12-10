@@ -25,8 +25,10 @@ anonymous sign-in still use Firebase Authentication.
    `schema.activity=true`, `schema.media=true`, and `bindings.media=true`.
    This is a schema-existence check, not an authenticated integration test.
    If any is false or the route is unavailable, do not switch the frontend.
-4. Keep `PRODUCTION_KITCHEN_ERASURE` disabled until every account-linked
-   service participates in deletion. Do not use the old pilot controls.
+4. Keep `PRODUCTION_KITCHEN_ERASURE` and `PRODUCTION_LEGACY_RETIRED` disabled
+   until every account-linked service participates in deletion and all legacy
+   personal data has been retired. Set `PRIVATE_PREFERENCES_PILOT=0` to close
+   old D1 pilot routes before switching the website. Do not use the old pilot controls.
 5. Keep the public website's media release flag off until the R2 API and
    existing Reels adapter are verified. Verify R2 upload with an actual browser, trusted MP4/MOV/WebM
    duration parsing within the Worker CPU budget, range playback, private
@@ -48,10 +50,14 @@ After all required backend work and preflight checks pass, configure
 staging verification. Verify the status endpoint again. Test authenticated requests with a
 test account; never paste an ID token into a chat, public issue or repository.
 
-Publish the reviewed website release with the static
-`hatri-kitchen-backend`, `hatri-discussions-backend`, and
-`hatri-activity-backend` meta values set to
-`d1-v1`, and `hatri-media-backend` set to `r2-v1`. Do not use query parameters to select a production database. Once
+Run `npm run launch:check -- cloudflare` after enabling the four production
+services and disabling the pilot. It checks the live status endpoint without
+writing any data. It does not replace authenticated browser tests.
+After those tests pass, change `cloudflare/production-release.json` from
+`legacy` to `cloudflare` in a reviewed release PR and increment the numeric
+cache version in `sw.js`. The normal staging build emits all four backend
+meta flags together; do not edit generated HTML by hand. Keep the mode
+committed so subsequent deployments retain the same routes. Do not use query parameters to select a production database. Once
 the D1 routes are selected they do not fall back to Firebase for writes.
 Prevent stale cached clients from accessing old Firestore collections by
 publishing the reviewed fresh-launch rules in `cloudflare/legacy-firestore.rules`
@@ -65,7 +71,18 @@ After retiring old data, retire the comment/reel cleanup triggers as well.
 Do not delete the Firebase Authentication project or disable Google/anonymous
 sign-in. Disable old Worker pilot write modes and verify stale clients fail
 closed. Account deletion remains gated until the legacy personal records have
-been retired and R2 cleanup has been tested.
+been retired and R2 cleanup has been tested. In addition to legacy Firebase
+personal records, inspect the old D1 private/primary/rehearsal/archive and
+associated enrollment/rearm tables; retire obsolete personal records only
+through an authorized, reviewed maintenance operation. Do not drop recipe
+catalogue tables. After verifying all legacy retirement and erasure tests,
+set `PRODUCTION_LEGACY_RETIRED=1` and `PRODUCTION_KITCHEN_ERASURE=1` on the
+Worker. Run `npm run launch:check -- cloudflare-erasure`. Only then review a
+release PR changing mode to `cloudflare-erasure` and incrementing the shell
+cache. The Worker independently requires all four service flags, the R2
+binding, required schema objects and legacy-retirement attestation. The
+attestation is an operator assertion, not an external audit. R2 physical
+cleanup remains asynchronous and must be monitored.
 
 Verify on two Google accounts and a guest:
 - Pantry, saved dishes, table/cart, ratings and offline recovery.
