@@ -73,7 +73,53 @@ function selectedRecipe(input, statusNode) {
 }
 for (const input of [recipeInput,editRecipeInput]) input.addEventListener('input', () => input.setCustomValidity(''));
 
-const call = async (name, data) => (await httpsCallable(functions, name)(data)).data;
+const MEDIA_API='https://hatri-api.kinjangid09.workers.dev/community/reels';
+const MEDIA_ID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
+const productionMedia=location.origin==='https://kinn-j.github.io'&&document.querySelector('meta[name="hatri-media-backend"]')?.content==='r2-v1';
+function mediaURL(value,id,kind){
+  if(!MEDIA_ID.test(id)||!['media','upload'].includes(kind)||value!=='/community/reels/'+id+'/'+kind)throw Error('Video host is unavailable.');
+  return MEDIA_API+'/'+id+'/'+kind;
+}
+async function mediaRequest(method,query='',body){
+  const user=signedInUser;
+  const current=()=>signedInUser===user&&(!user||auth.currentUser===user);
+  if(method==='POST'&&!user)throw Error('Sign in with Google to continue.');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+  try{
+    const token=user?await user.getIdToken():null;
+    if(!current()||controller.signal.aborted)throw Error('Account changed.');
+    const response=await fetch(MEDIA_API+query,{method,headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal});
+    const result=await response.json();
+    if(!current())throw Error('Account changed.');
+    if(!response.ok)throw Error(result.error==='media_daily_budget'?'Please wait between uploads. Each account can start five uploads per day.':'Could not complete video request. Try again.');
+    return result;
+  }finally{clearTimeout(timer);controller.abort();}
+}
+async function productionReelCall(name,data){
+  if(name==='playReel'){
+    if(!MEDIA_ID.test(data.id))throw Error('This video is unavailable.');
+    const result=await mediaRequest('GET','?id='+encodeURIComponent(data.id));
+    const item=result.items?.find(v=>v.id===data.id);
+    if(!item)throw Error('This video is unavailable.');
+    return {url:mediaURL(item.url,item.id,'media'),expires:Date.now()+5*60000,owner:item.owner===true};
+  }
+  let body;
+  const {id}=data;
+  const text=(v)=>typeof v==='string'?v.trim():'';
+  if(name==='startReel'){
+    body={action:'start',title:text(data.title),recipeName:text(data.recipeName),caption:text(data.caption),credit:text(data.credit),subtitles:text(data.subtitles),subtitleLanguage:data.subtitleLanguage==='hi'?'hi':'en',contentType:data.contentType,sizeBytes:data.sizeBytes};
+  }else if(name==='manageReel'){
+    body=data.action==='edit'?{action:'edit',id,title:text(data.title),recipeName:text(data.recipeName),caption:text(data.caption),credit:text(data.credit)}:{action:data.action,id};
+  }else if(name==='reportReel')body={action:'report',id,reason:data.reason};
+  else if(name==='publishReel'||name==='cancelReel')body={action:name==='publishReel'?'publish':'cancel',id};
+  else throw Error('Unsupported video request.');
+  const result=await mediaRequest('POST','',body);
+  if(name==='startReel')return {id:result.id,policy:{url:mediaURL(result.upload,result.id,'upload'),production:true,contentType:data.contentType}};
+  if(name==='publishReel'&&result.id!==id)throw Error('Video publication not verified.');
+  if(name==='cancelReel'&&result.removed!==true)throw Error('Video removal not verified.');
+  return result;
+}
+const call = async (name, data) => productionMedia?productionReelCall(name,data):(await httpsCallable(functions, name)(data)).data;
 function action(label, handler) {
   const button = document.createElement('button');
   button.type = 'button';
@@ -149,7 +195,7 @@ manageForm.addEventListener('submit', async event => {
       data.title = data.recipeName.slice(0,80);
     }
     await call(job.kind === 'report' ? 'reportReel' : 'manageReel', data);
-    if (job.kind === 'edit' && wantedFeed?.startsWith('post:')) loadFeed();
+    if (productionMedia||job.kind === 'edit' && wantedFeed?.startsWith('post:')) loadFeed();
     if (job.kind === 'delete' && wantedFeed?.startsWith('post:')) message('This video has been removed.');
     if (managing === job) manageDialog.close();
     window.toast?.(job.kind === 'report' ? 'Report sent.' : job.kind === 'delete' ? 'Video removed.' : 'Video updated.');
@@ -319,7 +365,8 @@ async function playVisible(entry) {
     try {
       const result = await call('playReel',{id:entry.item.id});
       if (cards.get(entry.item.id) !== entry || viewer !== signedInUser?.uid) return;
-      const url = storageURL(result.url);
+      const url = productionMedia?mediaURL('/community/reels/'+entry.item.id+'/media',entry.item.id,'media'):storageURL(result.url);
+      if(productionMedia&&url!==result.url)throw Error('Video host is unavailable.');
       if (entry.video.src !== url) entry.video.src = url;
       entry.expires = result.expires;
       entry.viewer = viewer;
@@ -364,6 +411,7 @@ function render(items) {
       cards.set(item.id,entry);
     }
     updateCard(entry,item);
+    if(productionMedia)refreshActions(entry,item.owner===true);
     if (entry.card !== cursor) feed.insertBefore(entry.card,cursor);
     cursor = entry.card.nextElementSibling;
   }
@@ -383,6 +431,26 @@ function loadFeed() {
   const failed = error => {
     if (generation === token) message(linkId && error.code === 'permission-denied' ? 'This video is unavailable.' : 'Could not load community videos.',loadFeed);
   };
+  if(productionMedia){
+    let timer,stopped=false;
+    const query=scope.startsWith('post:')?'?id='+encodeURIComponent(linkId):ownFeed?'?mine=1':'';
+    const poll=async()=>{
+      if(stopped||generation!==token||document.body.dataset.v!=='reels')return;
+      if(!document.hidden&&navigator.onLine!==false){
+        try{
+          const result=await mediaRequest('GET',query);
+          if(stopped||generation!==token)return;
+          if(!Array.isArray(result.items)||result.items.some(item=>!MEDIA_ID.test(item.id)||item.url!=='/community/reels/'+item.id+'/media'))throw Error('Invalid video feed.');
+          if(result.items.length)render(result.items);
+          else message(scope.startsWith('post:')?'This video is unavailable.':ownFeed?'You have no published videos.':'No community videos yet.',undefined,!scope.startsWith('post:'));
+        }catch(error){if(!stopped)failed(error);}
+      }
+      if(!stopped&&generation===token)timer=setTimeout(poll,30000);
+    };
+    unsubscribe=()=>{stopped=true;clearTimeout(timer);};
+    void poll();
+    return;
+  }
   if (scope.startsWith('post:')) {
     getDoc(doc(db,'publicRecipeVideos',linkId)).then(snapshot => {
       if (generation !== token) return;
@@ -673,7 +741,30 @@ dialog.addEventListener('close',() => {
   resumeReels();
 });
 
-function transfer(job, policy, file) {
+async function transfer(job, policy, file) {
+  if(productionMedia){
+    const user=signedInUser;
+    if(!user||job.uid!==user.uid||auth.currentUser!==user||job.cancelled)throw Error('Account changed.');
+    const token=await user.getIdToken();
+    if(job.cancelled||signedInUser!==user||auth.currentUser!==user)throw Error('Account changed.');
+    if(policy.production!==true||policy.url!==mediaURL('/community/reels/'+job.id+'/upload',job.id,'upload'))throw Error('Video host is unavailable.');
+    return new Promise((resolve,reject)=>{
+      const xhr=job.request=new XMLHttpRequest();
+      xhr.open('PUT',policy.url);
+      xhr.setRequestHeader('Authorization','Bearer '+token);
+      xhr.setRequestHeader('Content-Type',policy.contentType);
+      xhr.timeout=120000;
+      xhr.upload.onprogress=event=>{if(event.lengthComputable)progress.value=event.loaded/event.total;};
+      xhr.onload=()=>{
+        let confirmed=false;try{confirmed=JSON.parse(xhr.responseText).uploaded===true;}catch{}
+        if(xhr.status>=200&&xhr.status<300&&confirmed&&signedInUser===user&&!job.cancelled)resolve();
+        else reject(Error('Upload failed. Try again.'));
+      };
+      xhr.onerror=xhr.ontimeout=()=>reject(Error('Could not connect to video storage.'));
+      xhr.onabort=()=>reject(new DOMException('Upload cancelled.','AbortError'));
+      xhr.send(file);
+    });
+  }
   return new Promise((resolve,reject) => {
     const data = new FormData();
     for (const [key,value] of Object.entries(policy.fields)) data.append(key,value);
@@ -713,6 +804,7 @@ form.addEventListener('submit',async event => {
     status.textContent = 'Checking and publishing video…';
     await call('publishReel',{id});
     job.done = true;
+    if(productionMedia&&document.body.dataset.v==='reels')loadFeed();
     dialog.close();
     window.toast?.('Video published.');
   } catch (error) {
