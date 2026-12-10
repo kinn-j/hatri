@@ -67,3 +67,13 @@ BEGIN
  DELETE FROM hatri_discussion_reports WHERE uid=NEW.uid;
  DELETE FROM hatri_discussion_budget WHERE scope='user:'||NEW.uid;
 END;
+
+-- Budget records cannot recreate an erased user's account-linked metadata.
+CREATE TRIGGER IF NOT EXISTS hatri_discussion_budget_erased_insert
+BEFORE INSERT ON hatri_discussion_budget
+WHEN substr(NEW.scope,1,5)='user:' AND EXISTS(SELECT 1 FROM hatri_kitchen_erasure WHERE uid=substr(NEW.scope,6))
+BEGIN SELECT RAISE(ABORT,'kitchen_erased'); END;
+CREATE TRIGGER IF NOT EXISTS hatri_discussion_budget_erased_update
+BEFORE UPDATE ON hatri_discussion_budget
+WHEN substr(NEW.scope,1,5)='user:' AND EXISTS(SELECT 1 FROM hatri_kitchen_erasure WHERE uid=substr(NEW.scope,6))
+BEGIN SELECT RAISE(ABORT,'kitchen_erased'); END;
