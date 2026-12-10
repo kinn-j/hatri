@@ -1,0 +1,109 @@
+name: Catalogue R2 copy and verify
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/catalogue-r2-copy.yml'
+      - 'scripts/catalogue-r2-copy.py'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Inventory only, or copy and verify every object'
+        type: choice
+        options:
+          - inventory
+          - copy
+        default: inventory
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalogue-r2-copy-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate and inventory committed image files
+        run: |
+          python -m py_compile scripts/catalogue-r2-copy.py
+          python scripts/catalogue-r2-copy.py inventory --manifest "$RUNNER_TEMP/hatri-image-manifest.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path(os.environ['RUNNER_TEMP']) / 'hatri-image-manifest.json'
+          m = json.loads(p.read_text())
+          assert m['files'] == len(m['images']) > 0
+          assert m['total_bytes'] == sum(r['bytes'] for r in m['images'])
+          assert m['objects'] == len({r['key'] for r in m['images']})
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
+              out.write('## Committed image inventory\n\n')
+              for k in ('commit','files','total_bytes','objects','object_bytes'):
+                  out.write(f'- {k}: {m[k]}\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalogue-image-inventory
+          path: ${{ runner.temp }}/hatri-image-manifest.json
+          retention-days: 30
+          if-no-files-found: error
+
+  copy-and-verify:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'copy'
+    needs: inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: catalogue-image-inventory
+          path: ${{ runner.temp }}/catalogue-inventory
+      - name: Check AWS CLI support
+        run: |
+          aws --version
+          aws s3api put-object --generate-cli-skeleton input > "$RUNNER_TEMP/put-object-schema.json"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          assert 'IfNoneMatch' in json.loads((Path(os.environ['RUNNER_TEMP']) / 'put-object-schema.json').read_text()), 'AWS CLI lacks conditional writes'
+          PY
+      - name: Copy and verify exact image bytes
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.HATRI_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.HATRI_R2_SECRET_ACCESS_KEY }}
+          HATRI_R2_ENDPOINT: ${{ secrets.HATRI_R2_ENDPOINT }}
+          AWS_DEFAULT_REGION: auto
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_PAGER: ''
+        run: |
+          set -euo pipefail
+          for key in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY HATRI_R2_ENDPOINT; do
+            if [ -z "${!key}" ]; then echo "::error::Required R2 credential is missing"; exit 1; fi
+          done
+          manifest="$RUNNER_TEMP/catalogue-inventory/hatri-image-manifest.json"
+          python scripts/catalogue-r2-copy.py copy --manifest "$manifest"
+          python scripts/catalogue-r2-copy.py verify --manifest "$manifest"
+          echo 'All image objects passed copy and independent SHA-256 read-back. No originals removed.' >> "$GITHUB_STEP_SUMMARY"
+          cp "$manifest" "$RUNNER_TEMP/catalogue-verified-manifest.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalogue-verified-manifest
+          path: ${{ runner.temp }}/catalogue-verified-manifest.json
+          retention-days: 90
+          if-no-files-found: error
