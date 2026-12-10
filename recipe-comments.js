@@ -8,6 +8,192 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
 const app=getApp(),auth=getAuth(app),db=getFirestore(app);
+
+
+// The existing bilingual discussion UI uses this small adapter when the
+// reviewed production release explicitly selects D1. No Firebase fallback.
+function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageVisible=()=>!document.hidden&&navigator.onLine!==false,clock=()=>Date.now(),schedule=(fn,ms)=>setTimeout(fn,ms),cancel=id=>clearTimeout(id),uuid=()=>crypto.randomUUID()}={}){
+  const endpoint='https://hatri-api.kinjangid09.workers.dev/community/comments';
+  const subscriptions=new Set(),pendingCreates=new Map();
+  const currentUid=()=>auth.currentUser?.uid||null;
+  const fail=code=>Object.assign(Error(code),{code});
+  const sameUser=user=>auth.currentUser===user;
+  async function request(method,params,body,expectedUid){
+    const user=auth.currentUser||null;
+    if(expectedUid!==undefined&&expectedUid!==(user?.uid||null))throw fail('account-changed');
+    const token=user?await user.getIdToken():null;
+    if(!sameUser(user)&&!(user===null&&!auth.currentUser))throw fail('account-changed');
+    if(method==='POST'&&!token)throw fail('unauthenticated');
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),10000);
+    try{
+      const response=await fetcher(endpoint+(params?'?'+new URLSearchParams(params):''),{
+        method,headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{})},
+        credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal,...(body?{body:JSON.stringify(body)}:{})
+      });
+      const data=await response.json();
+      if(!sameUser(user)&&!(user===null&&!auth.currentUser))throw fail('account-changed');
+      if(!response.ok)throw fail(data?.error||'discussion-unavailable');
+      return data;
+    }finally{clearTimeout(timer);}
+  }
+  const validItem=r=>r&&typeof r.id==='string'&&typeof r.text==='string'&&Number.isSafeInteger(r.createdAt)&&Number.isSafeInteger(r.likes)&&Number.isSafeInteger(r.replies)&&typeof r.mine==='boolean'&&typeof r.liked==='boolean'&&typeof r.reported==='boolean';
+  function collection(base,...parts){
+    if(parts.length===3&&parts[0]==='recipeComments'&&parts[2]==='entries'){
+      const recipe=decodeURIComponent(parts[1]);return {kind:'entries',recipe,parent:null};
+    }
+    if(base?.kind==='message'&&parts.length===1&&['replies','likes','reports'].includes(parts[0]))
+      return {kind:parts[0],recipe:base.recipe,parent:base.id,message:base};
+    throw fail('invalid-reference');
+  }
+  function doc(base,uid){
+    if(!['likes','reports'].includes(base?.kind))throw fail('invalid-reference');
+    return {...base,uid};
+  }
+  const orderBy=(_field,direction)=>direction;
+  const limit=size=>size;
+  const query=(ref,sort,size)=>({ref,sort,size});
+  const serverTimestamp=()=>null;
+  function item(row,recipe,uid){
+    const ref={kind:'message',recipe,id:row.id,parent:row.parentId,row,viewer:uid,path:recipe+'/'+row.id};
+    return {id:row.id,ref,data:()=>({uid:row.mine?uid:undefined,text:row.text,createdAt:{toDate:()=>new Date(row.createdAt)},editedAt:row.editedAt})};
+  }
+  async function list(q,uid){
+    const all=[],cap=Math.min(q.size,1100);let offset=0;
+    while(all.length<cap){
+      const size=Math.min(100,cap-all.length);
+      const params={recipe:q.ref.recipe,sort:q.sort==='asc'?'oldest':'newest',limit:String(size),offset:String(offset)};
+      if(q.ref.parent!==null)params.parent=q.ref.parent;
+      const result=await request('GET',params,undefined,uid);
+      if(!Array.isArray(result?.items)||result.items.length>size||!result.items.every(validItem))throw fail('invalid-reply');
+      all.push(...result.items);
+      if(result.next===null)break;
+      if(result.next!==offset+size||result.items.length!==size)throw fail('invalid-reply');
+      offset=result.next;
+      if(offset>1000)break;
+    }
+    return all;
+  }
+  let timer=null,busy=false;
+  function wake(){
+    if(timer!==null||busy||!subscriptions.size)return;
+    timer=schedule(()=>{timer=null;void pump();},250);
+  }
+  async function pump(){
+    if(busy)return;
+    const now=clock();
+    const next=[...subscriptions].filter(s=>s.due<=now).sort((a,b)=>a.due-b.due)[0];
+    if(!next||!pageVisible()){
+      if(subscriptions.size&&timer===null)timer=schedule(()=>{timer=null;void pump();},1000);
+      return;
+    }
+    busy=true;
+    const uid=currentUid(),generation=next.generation;
+    try{
+      const rows=await list(next.q,uid);
+      if(!subscriptions.has(next)||uid!==currentUid()||generation!==next.generation)return;
+      const signature=JSON.stringify([uid,rows]);
+      if(signature!==next.signature){
+        next.signature=signature;
+        const docs=rows.map(r=>item(r,next.q.ref.recipe,uid));
+        next.success({docs,size:docs.length,forEach:fn=>docs.forEach(fn)});
+      }
+    }catch(error){
+      if(subscriptions.has(next)&&uid===currentUid()&&generation===next.generation&&error.code!=='account-changed'){
+        // A transient failure must not permanently suppress the recovery render.
+        next.signature=null;next.failure(error);
+      }
+    }finally{
+      next.due=generation===next.generation?clock()+15000:clock();
+      busy=false;wake();
+    }
+  }
+  function onSnapshot(q,success,failure){
+    const sub={q,success,failure,due:clock(),generation:0,signature:null};
+    subscriptions.add(sub);wake();
+    return ()=>{subscriptions.delete(sub);if(!subscriptions.size&&timer!==null){cancel(timer);timer=null;}};
+  }
+  function invalidate(recipe){
+    for(const sub of subscriptions)if(sub.q.ref.recipe===recipe){sub.due=clock();sub.generation++;sub.signature=null;}
+    wake();
+  }
+  async function mutate(ref,body,uid=currentUid()){
+    const result=await request('POST',null,{recipe:ref.recipe,...body},uid);
+    invalidate(ref.recipe);return result;
+  }
+  async function addDoc(ref,data){
+    const uid=currentUid();
+    if(!uid||data.uid!==uid)throw fail('account-changed');
+    // Preserve the request ID for a retry after an ambiguous network failure.
+    for(const [key,v] of pendingCreates)if(v.expires<=clock()||v.uid!==uid)pendingCreates.delete(key);
+    const key=JSON.stringify([uid,ref.recipe,ref.parent,data.text]);
+    if(!pendingCreates.has(key)){
+      if(pendingCreates.size>=20)pendingCreates.delete(pendingCreates.keys().next().value);
+      pendingCreates.set(key,{id:uuid(),expires:clock()+300000,uid});
+    }
+    const id=pendingCreates.get(key).id;
+    const result=await mutate(ref,{action:'create',id,parent:ref.parent,text:data.text},uid);
+    if(result?.id!==id)throw fail('invalid-reply');
+    pendingCreates.delete(key);return {id};
+  }
+  async function getDoc(ref){
+    if(ref.uid!==currentUid())throw fail('account-changed');
+    const message=ref.message;
+    if(message.viewer!==currentUid()){
+      const result=await request('GET',{recipe:ref.recipe,id:message.id},undefined,ref.uid);
+      if(!Array.isArray(result?.items)||result.items.length!==1||!validItem(result.items[0]))throw fail('not-found');
+      message.row=result.items[0];message.viewer=ref.uid;
+    }
+    const value=ref.kind==='likes'?message.row.liked:message.row.reported;
+    return {exists:()=>value};
+  }
+  async function getCountFromServer(ref){
+    const count=ref.kind==='likes'?ref.message.row.likes:ref.message.row.replies;
+    return {data:()=>({count})};
+  }
+  async function setDoc(ref,data){
+    if(ref.uid!==currentUid())throw fail('account-changed');
+    const message=ref.message,id=message.id;
+    if(ref.kind==='likes'){
+      const result=await mutate(ref,{action:'like',id,liked:true},ref.uid);
+      if(result?.liked!==true)throw fail('invalid-reply');
+      if(!message.row.liked)message.row.likes++;
+      message.row.liked=true;
+    }else{
+      const result=await mutate(ref,{action:'report',id,reason:data.reason},ref.uid);
+      if(result?.reported!==true)throw fail('invalid-reply');
+      message.row.reported=true;
+    }
+  }
+  async function deleteDoc(ref){
+    if(ref.kind==='likes'){
+      if(ref.uid!==currentUid())throw fail('account-changed');
+      const result=await mutate(ref,{action:'like',id:ref.message.id,liked:false},ref.uid);
+      if(result?.liked!==false)throw fail('invalid-reply');
+      if(ref.message.row.liked)ref.message.row.likes=Math.max(0,ref.message.row.likes-1);
+      ref.message.row.liked=false;
+      return;
+    }
+    if(ref.kind!=='message'||ref.viewer!==currentUid()||!ref.row.mine)throw fail('account-changed');
+    const result=await mutate(ref,{action:'delete',id:ref.id},ref.viewer);
+    if(result?.deleted!==true)throw fail('invalid-reply');
+  }
+  async function updateDoc(ref,data){
+    if(ref.kind!=='message'||ref.viewer!==currentUid()||!ref.row.mine)throw fail('account-changed');
+    const result=await mutate(ref,{action:'edit',id:ref.id,text:data.text},ref.viewer);
+    if(result?.id!==ref.id)throw fail('invalid-reply');
+  }
+  function reset(){
+    pendingCreates.clear();
+    for(const sub of subscriptions){sub.signature=null;sub.due=clock();sub.generation++;}
+    wake();
+  }
+  return {collection,doc,addDoc,setDoc,deleteDoc,getDoc,updateDoc,getCountFromServer,onSnapshot,query,orderBy,limit,serverTimestamp,reset};
+}
+
+const useD1=location.origin==='https://kinn-j.github.io'&&document.querySelector('meta[name="hatri-discussions-backend"]')?.content==='d1-v1';
+const discussion=useD1?createD1DiscussionAdapter(auth):{collection,doc,addDoc,setDoc,deleteDoc,getDoc,updateDoc,getCountFromServer,onSnapshot,query,orderBy,limit,serverTimestamp};
+function startDiscussionUI({collection,doc,addDoc,setDoc,deleteDoc,getDoc,updateDoc,getCountFromServer,onSnapshot,query,orderBy,limit,serverTimestamp}){
 let viewer=null;
 const active=new Map();
 const STRINGS={
@@ -56,7 +242,11 @@ const STRINGS={
     remaining:'अक्षर बाकी',like:'लाइक करें',unlike:'लाइक हटाएँ'
   }
 };
-function t(key){return STRINGS[document.documentElement.lang==='hi'?'hi':'en'][key];}
+function t(key){
+  const lang=document.documentElement.lang==='hi'?'hi':'en';
+  if(useD1&&['loadError','replyPermission','replyPostPermission','actionError'].includes(key))return lang==='hi'?'टिप्पणी सेवा अभी उपलब्ध नहीं है। इंटरनेट जाँचें और फिर कोशिश करें।':'Discussion service is unavailable. Check your connection and try again.';
+  return STRINGS[lang][key];
+}
 function el(tag,cls,content){
   const node=document.createElement(tag);
   if(cls)node.className=cls;
@@ -404,9 +594,21 @@ function scan(){
 }
 onAuthStateChanged(auth,user=>{
   viewer=user?.isAnonymous?null:user;
+  if(useD1){
+    discussion.reset();
+    for(const state of active.values()){
+      state.snapshot=null;state.edits.clear();
+      for(const thread of state.threads.values()){thread.unsubscribe?.();thread.unsubscribe=null;thread.draft='';}
+      state.threads.clear();
+      const list=state.section.querySelector('.dish-comment-list');if(list)list.textContent='…';
+    }
+  }
   for(const state of active.values()){state.authStatus();state.subscribe();}
 });
 new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
 new MutationObserver(()=>{for(const state of active.values())state.applyLocale();})
   .observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 scan();
+
+}
+startDiscussionUI(discussion);
