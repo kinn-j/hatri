@@ -606,6 +606,107 @@ async function productionKitchen(request,env,url,headers,lookup,accountCheck){
   }catch(error){return String(error?.message||"").includes("kitchen_erased")?reply({error:"kitchen_erased"},410):reply({error:"primary_unavailable"},503);}
 }
 
+
+// Fresh-launch discussion API. No legacy data import or live route switch.
+const DISCUSSION_PATH="/community/comments";
+const DISCUSSION_ID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
+const discussionRecipe=v=>typeof v==="string"&&v.length>=1&&v.length<=200&&v.trim()===v&&!/[\u0000-\u001f\u007f]/.test(v);
+const discussionId=v=>typeof v==="string"&&DISCUSSION_ID.test(v);
+const discussionText=v=>typeof v==="string"&&v.length>=1&&v.length<=1000&&v.trim()===v&&v.trim().length>0;
+async function discussionResponse(request,env,url,headers,lookup,accountCheck){
+  const origin=request.headers.get("Origin");
+  headers["Vary"]="Origin";
+  if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;
+  const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
+  if(origin&&origin!=="https://kinn-j.github.io")return reply({error:"forbidden"},403);
+  if(env?.PRODUCTION_DISCUSSIONS!=="1")return reply({error:"discussion_disabled"},503);
+  if(request.method==="OPTIONS"){
+    const method=request.headers.get("Access-Control-Request-Method");
+    const requested=(request.headers.get("Access-Control-Request-Headers")||"").toLowerCase().split(",").map(s=>s.trim()).filter(Boolean);
+    if(origin!=="https://kinn-j.github.io"||!["GET","POST"].includes(method)||requested.some(h=>!["authorization","content-type"].includes(h)))return reply({error:"forbidden"},403);
+    return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":"GET, POST","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"300"}});
+  }
+  if(!["GET","POST"].includes(request.method))return reply({error:"method_not_allowed"},405);
+  const raw=request.headers.get("Authorization");
+  const token=/^Bearer ([A-Za-z0-9_.-]+)$/i.exec(raw||"")?.[1];
+  let identity=null,authTime;
+  if(raw!==null||request.method==="POST"){
+    try{identity=await verifyFirebaseToken(token,lookup);authTime=json(token.split(".")[1]).auth_time;}catch{return reply({error:"unauthorized"},401);}
+  }
+  const uid=identity?.uid||"";
+  const db=env.DB;
+  const stmt=(sql,...args)=>db.prepare(sql).bind(...args);
+  const erased=()=>stmt("SELECT 1 AS erased FROM hatri_kitchen_erasure WHERE uid=?",uid).first();
+  try{
+    if(request.method==="GET"){
+      const q=url.searchParams,allowed=["recipe","parent","sort","limit","offset"];
+      if([...q.keys()].some(k=>!allowed.includes(k)||q.getAll(k).length!==1))return reply({error:"invalid_query"},400);
+      const recipe=q.get("recipe"),parent=q.get("parent"),sort=q.get("sort")||"newest";
+      const size=q.get("limit")??"30",offset=q.get("offset")??"0";
+      if(!discussionRecipe(recipe)||(parent!==null&&!discussionId(parent))||!["newest","oldest"].includes(sort)||!/^\d{1,3}$/.test(size)||Number(size)<1||Number(size)>100||!/^\d{1,4}$/.test(offset)||Number(offset)>1000)return reply({error:"invalid_query"},400);
+      if(identity&&await erased())return reply({error:"kitchen_erased"},410);
+      const direction=sort==="oldest"?"ASC":"DESC";
+      const result=await stmt("SELECT m.id,m.parent_id AS parentId,m.body AS text,m.created_at AS createdAt,m.edited_at AS editedAt,(m.uid=?) AS mine, (SELECT count(*) FROM hatri_discussion_likes l WHERE l.message_id=m.id) AS likes, EXISTS(SELECT 1 FROM hatri_discussion_likes l WHERE l.message_id=m.id AND l.uid=?) AS liked, EXISTS(SELECT 1 FROM hatri_discussion_reports r WHERE r.message_id=m.id AND r.uid=?) AS reported, (SELECT count(*) FROM hatri_discussion_messages r WHERE r.recipe=m.recipe AND r.parent_id=m.id) AS replies FROM hatri_discussion_messages m WHERE m.recipe=? AND m.parent_id IS ? ORDER BY m.created_at "+direction+",m.id "+direction+" LIMIT ? OFFSET ?",uid,uid,uid,recipe,parent,Number(size)+1,Number(offset)).all();
+      const rows=result.results||[];
+      const next=rows.length>Number(size)&&Number(offset)+Number(size)<=1000?Number(offset)+Number(size):null;
+      return reply({items:rows.slice(0,Number(size)).map(r=>({...r,mine:!!r.mine,liked:!!r.liked,reported:!!r.reported})),next});
+    }
+    if(url.search)return reply({error:"invalid_query"},400);
+    let body;
+    try{body=await boundedJson(request);}catch(e){return reply({error:"invalid_body"},e.message==="too_large"?413:400);}
+    const actions={create:"action,id,parent,recipe,text",edit:"action,id,recipe,text",delete:"action,id,recipe",like:"action,id,liked,recipe",report:"action,id,reason,recipe"};
+    if(!preferenceMap(body)||typeof body.action!=="string"||!Object.hasOwn(actions,body.action)||Object.keys(body).sort().join(",")!==actions[body.action]||!discussionRecipe(body.recipe)||!discussionId(body.id))return reply({error:"invalid_body"},400);
+    const {action,id,recipe}=body;
+    if(identity.provider==="anonymous"&&action!=="like")return reply({error:"registered_account_required"},403);
+    if((action==="create"||action==="edit")&&!discussionText(body.text))return reply({error:"invalid_body"},400);
+    if(action==="create"&&body.parent!==null&&!discussionId(body.parent))return reply({error:"invalid_body"},400);
+    if(action==="like"&&typeof body.liked!=="boolean")return reply({error:"invalid_body"},400);
+    if(action==="report"&&!["spam","harassment","inappropriate","other"].includes(body.reason))return reply({error:"invalid_body"},400);
+    if(await erased())return reply({error:"kitchen_erased"},410);
+    // Limit provider work and free-tier write consumption. Read traffic is
+    // separately bounded per page; this is not an unlimited-use guarantee.
+    const day=Math.floor(Date.now()/86400000);
+    const budget=async(scope,cap)=>stmt("INSERT INTO hatri_discussion_budget(scope,day,used) VALUES(?,?,1) ON CONFLICT(scope) DO UPDATE SET day=excluded.day,used=CASE WHEN hatri_discussion_budget.day<excluded.day THEN 1 ELSE hatri_discussion_budget.used+1 END WHERE hatri_discussion_budget.day<excluded.day OR (hatri_discussion_budget.day=excluded.day AND hatri_discussion_budget.used<?)",scope,day,cap).run();
+    if((await budget("global",2000)).meta?.changes!==1)return reply({error:"discussion_daily_budget"},429);
+    try{if(await accountCheck(token,uid,authTime,env.FIREBASE_WEB_API_KEY)!==true)return reply({error:"account_check_failed"},403);}catch{return reply({error:"account_check_failed"},403);}
+    if((await budget("user:"+uid,60)).meta?.changes!==1)return reply({error:"discussion_user_budget"},429);
+    if(await erased())return reply({error:"kitchen_erased"},410);
+    const get=()=>stmt("SELECT id,recipe,parent_id,uid,body FROM hatri_discussion_messages WHERE id=? AND recipe=?",id,recipe).first();
+    if(action==="create"){
+      const result=await stmt("INSERT INTO hatri_discussion_messages(id,recipe,parent_id,uid,body,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING",id,recipe,body.parent,uid,body.text,Date.now()).run();
+      if(result.meta?.changes===1)return reply({id});
+      const existing=await get();
+      return existing?.uid===uid&&existing.parent_id===body.parent&&existing.body===body.text?reply({id}):reply({error:"discussion_conflict"},409);
+    }
+    const row=await get();
+    if(!row)return action==="delete"?reply({deleted:true}):reply({error:"not_found"},404);
+    if(action==="edit"||action==="delete"){
+      if(row.uid!==uid)return reply({error:"forbidden"},403);
+      if(action==="edit"){
+        const result=await stmt("UPDATE hatri_discussion_messages SET body=?,edited_at=MAX(created_at,?) WHERE id=? AND recipe=? AND uid=?",body.text,Date.now(),id,recipe,uid).run();
+        return result.meta?.changes===1?reply({id}):reply({error:"not_found"},404);
+      }
+      await stmt("DELETE FROM hatri_discussion_messages WHERE id=? AND recipe=? AND uid=?",id,recipe,uid).run();
+      return reply({deleted:true});
+    }
+    if(action==="like"){
+      if(body.liked)await stmt("INSERT INTO hatri_discussion_likes(message_id,uid) SELECT id,? FROM hatri_discussion_messages WHERE id=? AND recipe=? ON CONFLICT(message_id,uid) DO NOTHING",uid,id,recipe).run();
+      else await stmt("DELETE FROM hatri_discussion_likes WHERE message_id=? AND uid=?",id,uid).run();
+      if(!await get())return reply({error:"not_found"},404);
+      return reply({liked:body.liked});
+    }
+    if(row.uid===uid)return reply({error:"forbidden"},403);
+    await stmt("INSERT INTO hatri_discussion_reports(message_id,uid,reason,created_at) SELECT id,?,?,? FROM hatri_discussion_messages WHERE id=? AND recipe=? ON CONFLICT(message_id,uid) DO NOTHING",uid,body.reason,Date.now(),id,recipe).run();
+    if(!await get())return reply({error:"not_found"},404);
+    return reply({reported:true});
+  }catch(error){
+    const message=String(error?.message||"");
+    if(message.includes("kitchen_erased")||message.includes("discussion_update_invalid")&&await erased().catch(()=>false))return reply({error:"kitchen_erased"},410);
+    if(message.includes("discussion_parent_invalid")||message.includes("FOREIGN KEY constraint failed"))return reply({error:"not_found"},404);
+    return reply({error:"discussion_unavailable"},503);
+  }
+}
+
 export function createWorker(lookup=googleKey, report=reason=>console.warn("hatri_auth_rejected",reason), accountCheck=checkRehearsalAccount, readDocument=primaryDocument) {
   return {
     async fetch(request, env) {
@@ -623,6 +724,7 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
         if(request.method!=="GET"||url.search)return respond({error:"invalid_request"},400);
         return respond({storage:"d1-kitchen-v1",enabled:["read","write"].includes(env?.PRODUCTION_KITCHEN_MODE)},200);
       }
+      if(url.pathname===DISCUSSION_PATH)return discussionResponse(request,env,url,headers,lookup,accountCheck);
       if(url.pathname===KITCHEN_PATH)return productionKitchen(request,env,url,headers,lookup,accountCheck);
       if(url.pathname===PRIVATE_PATH)return privatePreferences(request,env,url,headers,lookup);
       if(url.pathname===REHEARSAL_PATH)return rehearsal(request,env,url,headers,lookup,accountCheck);
