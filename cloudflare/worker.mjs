@@ -1,3 +1,4 @@
+import {MEDIA_PATH,mediaResponse,cleanupMedia} from './media.mjs';
 // Phase 2: read-only health and authenticated identity probe; no user data access.
 const PROJECT = "hatri-5b44d";
 const KEY_ENDPOINTS = [
@@ -770,7 +771,7 @@ async function activityResponse(request,env,url,headers,lookup,accountCheck){
 
 export function createWorker(lookup=googleKey, report=reason=>console.warn("hatri_auth_rejected",reason), accountCheck=checkRehearsalAccount, readDocument=primaryDocument) {
   return {
-    async scheduled(_event,env,ctx){ctx.waitUntil(expireActivity(env));},
+    async scheduled(_event,env,ctx){ctx.waitUntil(expireActivity(env));ctx.waitUntil(cleanupMedia(env));},
     async fetch(request, env) {
       const url = new URL(request.url);
       const headers = {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
@@ -788,16 +789,18 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
         if(request.method!=="GET"||url.search)return respond({error:"invalid_request"},400);
         const required={
           kitchen:["hatri_kitchens","hatri_kitchen_daily_budget","hatri_kitchen_erasure","hatri_kitchen_erase_payload","hatri_kitchen_no_recreate","hatri_kitchen_no_restore"],
+          media:["hatri_media","hatri_media_reports","hatri_media_garbage","hatri_media_budget","hatri_media_reserve","hatri_media_update_guard","hatri_media_enqueue_delete","hatri_media_report_guard","hatri_media_budget_insert_guard","hatri_media_budget_update_guard","hatri_media_account_erasure"],
           activity:["hatri_activity_consent","hatri_activity_events","hatri_activity_budget","hatri_activity_owner_time","hatri_activity_expiry","hatri_activity_consent_fence_insert","hatri_activity_consent_fence_update","hatri_activity_event_guard","hatri_activity_account_erasure"],
           discussions:["hatri_discussion_messages","hatri_discussion_likes","hatri_discussion_reports","hatri_discussion_budget","hatri_discussion_parent_guard","hatri_discussion_message_update_guard","hatri_discussion_message_erased","hatri_discussion_like_erased","hatri_discussion_report_erased","hatri_discussion_account_erasure","hatri_discussion_budget_erased_insert","hatri_discussion_budget_erased_update"]
         };
         try{
-          const names=[...required.kitchen,...required.discussions,...required.activity];
+          const names=[...required.kitchen,...required.discussions,...required.activity,...required.media];
           const result=await env.DB.prepare("SELECT name FROM sqlite_master WHERE name IN ("+names.map(()=>"?").join(",")+")").bind(...names).all();
           const found=new Set((result.results||[]).map(r=>r.name));
-          const schema={kitchen:required.kitchen.every(n=>found.has(n)),discussions:required.discussions.every(n=>found.has(n)),activity:required.activity.every(n=>found.has(n))};
-          const enabled={kitchen:env.PRODUCTION_KITCHEN_MODE==="write",discussions:env.PRODUCTION_DISCUSSIONS==="1",erasure:env.PRODUCTION_KITCHEN_ERASURE==="1",activity:env.PRODUCTION_ACTIVITY==="1"};
-          return respond({schema,enabled},schema.kitchen&&schema.discussions&&schema.activity?200:503);
+          const schema={kitchen:required.kitchen.every(n=>found.has(n)),discussions:required.discussions.every(n=>found.has(n)),activity:required.activity.every(n=>found.has(n)),media:required.media.every(n=>found.has(n))};
+          const enabled={kitchen:env.PRODUCTION_KITCHEN_MODE==="write",discussions:env.PRODUCTION_DISCUSSIONS==="1",erasure:env.PRODUCTION_KITCHEN_ERASURE==="1",activity:env.PRODUCTION_ACTIVITY==="1",media:env.PRODUCTION_MEDIA==="1"};
+          const bindings={media:!!env.MEDIA&&typeof env.MEDIA.head==="function"&&typeof env.MEDIA.put==="function"&&typeof env.MEDIA.get==="function"&&typeof env.MEDIA.delete==="function"};
+          return respond({schema,enabled,bindings},schema.kitchen&&schema.discussions&&schema.activity&&schema.media&&bindings.media?200:503);
         }catch{return respond({error:"launch_schema_unavailable"},503);}
       }
       if(url.pathname==="/kitchen/status"){
@@ -808,6 +811,7 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
         if(request.method!=="GET"||url.search)return respond({error:"invalid_request"},400);
         return respond({storage:"d1-kitchen-v1",enabled:["read","write"].includes(env?.PRODUCTION_KITCHEN_MODE)},200);
       }
+      if(url.pathname===MEDIA_PATH||url.pathname.startsWith(MEDIA_PATH+'/'))return mediaResponse(request,env,url,headers,{verifyToken:token=>verifyFirebaseToken(token,lookup),accountCheck,boundedJson,claimsFor:token=>json(token.split('.')[1])});
       if(url.pathname===ACTIVITY_PATH)return activityResponse(request,env,url,headers,lookup,accountCheck);
       if(url.pathname===DISCUSSION_PATH)return discussionResponse(request,env,url,headers,lookup,accountCheck);
       if(url.pathname===KITCHEN_PATH)return productionKitchen(request,env,url,headers,lookup,accountCheck);
