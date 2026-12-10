@@ -639,16 +639,17 @@ async function discussionResponse(request,env,url,headers,lookup,accountCheck){
   const erased=()=>stmt("SELECT 1 AS erased FROM hatri_kitchen_erasure WHERE uid=?",uid).first();
   try{
     if(request.method==="GET"){
-      const q=url.searchParams,allowed=["recipe","parent","sort","limit","offset"];
+      const q=url.searchParams,allowed=["recipe","parent","sort","limit","offset","id"];
       if([...q.keys()].some(k=>!allowed.includes(k)||q.getAll(k).length!==1))return reply({error:"invalid_query"},400);
-      const recipe=q.get("recipe"),parent=q.get("parent"),sort=q.get("sort")||"newest";
+      const recipe=q.get("recipe"),parent=q.get("parent"),sort=q.get("sort")||"newest",id=q.get("id");
+      if(id!==null&&(!discussionId(id)||[...q.keys()].some(k=>!["recipe","id"].includes(k))))return reply({error:"invalid_query"},400);
       const size=q.get("limit")??"30",offset=q.get("offset")??"0";
       if(!discussionRecipe(recipe)||(parent!==null&&!discussionId(parent))||!["newest","oldest"].includes(sort)||!/^\d{1,3}$/.test(size)||Number(size)<1||Number(size)>100||!/^\d{1,4}$/.test(offset)||Number(offset)>1000)return reply({error:"invalid_query"},400);
       if(identity&&await erased())return reply({error:"kitchen_erased"},410);
       const direction=sort==="oldest"?"ASC":"DESC";
-      const result=await stmt("SELECT m.id,m.parent_id AS parentId,m.body AS text,m.created_at AS createdAt,m.edited_at AS editedAt,(m.uid=?) AS mine, (SELECT count(*) FROM hatri_discussion_likes l WHERE l.message_id=m.id) AS likes, EXISTS(SELECT 1 FROM hatri_discussion_likes l WHERE l.message_id=m.id AND l.uid=?) AS liked, EXISTS(SELECT 1 FROM hatri_discussion_reports r WHERE r.message_id=m.id AND r.uid=?) AS reported, (SELECT count(*) FROM hatri_discussion_messages r WHERE r.recipe=m.recipe AND r.parent_id=m.id) AS replies FROM hatri_discussion_messages m WHERE m.recipe=? AND m.parent_id IS ? ORDER BY m.created_at "+direction+",m.id "+direction+" LIMIT ? OFFSET ?",uid,uid,uid,recipe,parent,Number(size)+1,Number(offset)).all();
+      const result=await stmt("SELECT m.id,m.parent_id AS parentId,m.body AS text,m.created_at AS createdAt,m.edited_at AS editedAt,(m.uid=?) AS mine, (SELECT count(*) FROM hatri_discussion_likes l WHERE l.message_id=m.id) AS likes, EXISTS(SELECT 1 FROM hatri_discussion_likes l WHERE l.message_id=m.id AND l.uid=?) AS liked, EXISTS(SELECT 1 FROM hatri_discussion_reports r WHERE r.message_id=m.id AND r.uid=?) AS reported, (SELECT count(*) FROM hatri_discussion_messages r WHERE r.recipe=m.recipe AND r.parent_id=m.id) AS replies FROM hatri_discussion_messages m WHERE m.recipe=? AND "+(id!==null?"m.id=?":"m.parent_id IS ?")+" ORDER BY m.created_at "+direction+",m.id "+direction+" LIMIT ? OFFSET ?",uid,uid,uid,recipe,id!==null?id:parent,id!==null?1:Number(size)+1,Number(offset)).all();
       const rows=result.results||[];
-      const next=rows.length>Number(size)&&Number(offset)+Number(size)<=1000?Number(offset)+Number(size):null;
+      const next=id===null&&rows.length>Number(size)&&Number(offset)+Number(size)<=1000?Number(offset)+Number(size):null;
       return reply({items:rows.slice(0,Number(size)).map(r=>({...r,mine:!!r.mine,liked:!!r.liked,reported:!!r.reported})),next});
     }
     if(url.search)return reply({error:"invalid_query"},400);
@@ -716,6 +717,27 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
       // CORS is not authentication; non-browser clients still require a token.
       const origin=request.headers.get("Origin");
       if(["/catalogue/manifest","/catalogue/recipes","/catalogue/ingredients"].includes(url.pathname))return catalogueResponse(request,env,url,headers);
+      // Public capability check exposes only booleans, never account records.
+      // Run against the actual deployed binding before enabling the client flags.
+      if(url.pathname==="/launch/status"){
+        headers["Vary"]="Origin";
+        if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;
+        const respond=(body,status)=>new Response(JSON.stringify(body),{status,headers});
+        if(origin&&origin!=="https://kinn-j.github.io")return respond({error:"forbidden"},403);
+        if(request.method!=="GET"||url.search)return respond({error:"invalid_request"},400);
+        const required={
+          kitchen:["hatri_kitchens","hatri_kitchen_daily_budget","hatri_kitchen_erasure","hatri_kitchen_erase_payload","hatri_kitchen_no_recreate","hatri_kitchen_no_restore"],
+          discussions:["hatri_discussion_messages","hatri_discussion_likes","hatri_discussion_reports","hatri_discussion_budget","hatri_discussion_parent_guard","hatri_discussion_message_update_guard","hatri_discussion_message_erased","hatri_discussion_like_erased","hatri_discussion_report_erased","hatri_discussion_account_erasure","hatri_discussion_budget_erased_insert","hatri_discussion_budget_erased_update"]
+        };
+        try{
+          const names=[...required.kitchen,...required.discussions];
+          const result=await env.DB.prepare("SELECT name FROM sqlite_master WHERE name IN ("+names.map(()=>"?").join(",")+")").bind(...names).all();
+          const found=new Set((result.results||[]).map(r=>r.name));
+          const schema={kitchen:required.kitchen.every(n=>found.has(n)),discussions:required.discussions.every(n=>found.has(n))};
+          const enabled={kitchen:env.PRODUCTION_KITCHEN_MODE==="write",discussions:env.PRODUCTION_DISCUSSIONS==="1",erasure:env.PRODUCTION_KITCHEN_ERASURE==="1"};
+          return respond({schema,enabled},schema.kitchen&&schema.discussions?200:503);
+        }catch{return respond({error:"launch_schema_unavailable"},503);}
+      }
       if(url.pathname==="/kitchen/status"){
         headers["Vary"]="Origin";
         if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;

@@ -179,3 +179,68 @@ test('diagnostic is attached to visible profile drawer rather than legacy accoun
   assert.match(html,/id="rr-drawer-status"/);
   assert.doesNotMatch(auth.slice(auth.indexOf('function renderAccount()'),auth.indexOf('function localSnapshot()')), /Test backend connection/);
 });
+
+
+test('D1 adapter preserves guest privacy, pagination, ownership, retry IDs and foreground refresh',async()=>{
+ const vm=require('node:vm');
+ const source=read('recipe-comments.js'),start=source.indexOf('function createD1DiscussionAdapter('),end=source.indexOf('\nconst useD1=',start);
+ assert.ok(start>=0&&end>start);
+ const context=vm.createContext({URLSearchParams,AbortController,setTimeout,clearTimeout});
+ const create=vm.runInContext(source.slice(start,end)+'\ncreateD1DiscussionAdapter',context);
+ let now=0,visible=false,seq=0,serial=0,failCreate=true;
+ const jobs=new Map(),calls=[],snapshots=[],errors=[];
+ const user={uid:'cook',getIdToken:async()=> 'cook-token'};
+ const auth={currentUser:null};
+ const root='00000000-0000-4000-8000-000000000001';
+ const make=(id=root,mine=false)=>({id,parentId:null,text:'A comment',createdAt:100,editedAt:null,mine,liked:false,reported:false,likes:2,replies:1});
+ const adapter=create(auth,{clock:()=>now,pageVisible:()=>visible,schedule:(fn,ms)=>{jobs.set(++serial,{fn,due:now+ms});return serial;},cancel:id=>jobs.delete(id),uuid:()=> 'id-'+(++seq),fetcher:async(url,opts)=>{
+   const parsed=new URL(url),body=opts.body?JSON.parse(opts.body):null;
+   calls.push({url:parsed,method:opts.method,body,headers:opts.headers});
+   assert.equal(parsed.origin,'https://hatri-api.kinjangid09.workers.dev');assert.equal(opts.credentials,'omit');
+   if(body){
+     if(body.action==='create'&&failCreate){failCreate=false;throw Error('lost response');}
+     return {ok:true,json:async()=>body.action==='like'?{liked:body.liked}:body.action==='report'?{reported:true}:body.action==='delete'?{deleted:true}:{id:body.id}};
+   }
+   const offset=Number(parsed.searchParams.get('offset')||0),size=Number(parsed.searchParams.get('limit')||1);
+   const items=parsed.searchParams.has('id')?[make(root,!!auth.currentUser)]:Array.from({length:Math.min(size,105-offset)},(_,i)=>make('row-'+(offset+i),!!auth.currentUser));
+   return {ok:true,json:async()=>({items,next:parsed.searchParams.has('id')||offset+size>=105?null:offset+size})};
+ }});
+ async function advance(ms){
+   now+=ms;
+   for(const [id,job] of [...jobs])if(job.due<=now){jobs.delete(id);job.fn();}
+   for(let i=0;i<30;i++)await Promise.resolve();
+ }
+ const entries=adapter.collection({},'recipeComments',encodeURIComponent('Dal & Rice'),'entries');
+ let stop=adapter.onSnapshot(adapter.query(entries,'desc',105),x=>snapshots.push(x),e=>errors.push(e));
+ await advance(250);assert.equal(calls.length,0,'hidden pages do not poll');
+ visible=true;await advance(1000);
+ assert.equal(calls.length,2);assert.equal(snapshots.length,1);assert.equal(snapshots[0].size,105);
+ assert.equal(snapshots[0].docs[0].data().uid,null,'guest cannot be an owner');
+ assert.equal(calls[0].url.searchParams.get('recipe'),'Dal & Rice');assert.equal(calls[0].headers.Authorization,undefined);
+ const ref=snapshots[0].docs[0].ref;
+ assert.equal((await adapter.getCountFromServer(adapter.collection(ref,'likes'))).data().count,2);
+ assert.equal(calls.length,2,'counts use the page response');
+ await assert.rejects(adapter.updateDoc(ref,{text:'not mine'}),/account-changed/);
+ auth.currentUser=user;adapter.reset();await advance(1000);
+ assert.equal(snapshots.at(-1).docs[0].data().uid,'cook');
+ const mine=snapshots.at(-1).docs[0].ref,like=adapter.doc(adapter.collection(mine,'likes'),'cook');
+ assert.equal((await adapter.getDoc(like)).exists(),false);
+ await adapter.setDoc(like,{});
+ assert.equal((await adapter.getDoc(like)).exists(),true);
+ assert.equal((await adapter.getCountFromServer(adapter.collection(mine,'likes'))).data().count,3);
+ await adapter.deleteDoc(like);
+ assert.equal((await adapter.getDoc(like)).exists(),false);
+ await assert.rejects(adapter.addDoc(entries,{uid:'cook',text:'A post'}),/lost response/);
+ await adapter.addDoc(entries,{uid:'cook',text:'A post'});
+ const creates=calls.filter(x=>x.body?.action==='create');
+ assert.equal(creates.length,2);assert.equal(creates[0].body.id,creates[1].body.id);
+ assert.equal(Object.hasOwn(creates[0].body,'uid'),false);
+ await adapter.updateDoc(mine,{text:'Edited'});
+ await adapter.deleteDoc(mine);
+ auth.currentUser={uid:'other',getIdToken:async()=> 'other-token'};
+ await assert.rejects(adapter.deleteDoc(mine),/account-changed/);
+ stop();const count=calls.length;await advance(60000);assert.equal(calls.length,count);
+ assert.equal(errors.length,0);
+ assert.match(source,/meta\[name="hatri-discussions-backend"\]/);
+ assert.doesNotMatch(read('index.html'),/<meta[^>]+name=["']hatri-discussions-backend["'][^>]+content=["']d1-v1["']/i);
+});

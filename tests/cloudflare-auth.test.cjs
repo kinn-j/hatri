@@ -640,6 +640,12 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    assert.equal((await worker.fetch(request('GET',null,undefined,'?recipe=Dal&recipe=Rice'),env)).status,400);
    assert.equal((await worker.fetch(request('GET',null,undefined,'?recipe=Dal','https://evil.test'),env)).status,403);
    assert.deepEqual(await read(),{items:[],next:null});
+   const ready=await worker.fetch(new Request('https://example.test/launch/status'),env);
+   assert.equal(ready.status,200);
+   assert.deepEqual(await ready.json(),{schema:{kitchen:true,discussions:true},enabled:{kitchen:false,discussions:true,erasure:false}});
+   const unavailable=await worker.fetch(new Request('https://example.test/launch/status'),{DB:{prepare(){throw Error('unavailable')}}});
+   assert.equal(unavailable.status,503);
+   assert.equal((await worker.fetch(new Request('https://example.test/launch/status',{method:'POST'}),env)).status,400);
    const create={action:'create',id:root,parent:null,text:'Delicious'};
    await post(null,create,401);
    await post(guest,create,403);
@@ -667,6 +673,11 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    assert.equal(publicRoot.mine,false);assert.equal(publicRoot.liked,false);assert.equal(publicRoot.reported,false);
    assert.equal(Object.hasOwn(publicRoot,'uid'),false);
    assert.equal((await read(guest)).items.find(x=>x.id===root).liked,true);
+   const direct=await read(guest,'?recipe=Dal&id='+root);
+   assert.equal(direct.items.length,1);assert.equal(direct.items[0].id,root);
+   assert.equal(direct.items[0].liked,true);assert.equal(direct.next,null);
+   assert.deepEqual(await read(null,'?recipe=Rice&id='+root),{items:[],next:null});
+   assert.equal((await worker.fetch(request('GET',null,undefined,'?recipe=Dal&id='+root+'&limit=1'),env)).status,400);
    assert.equal((await read(second)).items.find(x=>x.id===root).reported,true);
    assert.equal((await read({})).items.find(x=>x.id===root).mine,true);
    assert.equal((await read(null,'?recipe=Dal&parent='+root)).items[0].id,reply);
