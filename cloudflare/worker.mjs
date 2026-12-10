@@ -708,8 +708,69 @@ async function discussionResponse(request,env,url,headers,lookup,accountCheck){
   }
 }
 
+
+const ACTIVITY_PATH="/private/activity";
+const ACTIVITY_DAY=86400000;
+const activityEvents=new Set(["page_view","recipe_search","profile_open","filters_open","filters_apply","category_select","pantry_browse","pantry_edit","cart_add","cart_edit","decide","mode_change","recipe_open"]);
+const activitySurfaces=new Set(["recipes","pantry","plan","order","kitchen","winter","christmas"]);
+async function expireActivity(env,now=Date.now()){
+  // Bounded indexed cleanup; schedule daily on the Worker. No user data returned.
+  if(env?.PRODUCTION_ACTIVITY!=="1")return;
+  await env.DB.prepare("DELETE FROM hatri_activity_events WHERE rowid IN (SELECT rowid FROM hatri_activity_events WHERE created_at<? ORDER BY created_at LIMIT 5000)").bind(now-90*ACTIVITY_DAY).run();
+}
+async function activityResponse(request,env,url,headers,lookup,accountCheck){
+  const origin=request.headers.get("Origin");
+  headers["Vary"]="Origin";
+  if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;
+  const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
+  if(origin&&origin!=="https://kinn-j.github.io")return reply({error:"forbidden"},403);
+  if(env?.PRODUCTION_ACTIVITY!=="1")return reply({error:"activity_disabled"},503);
+  if(url.search)return reply({error:"invalid_query"},400);
+  if(request.method==="OPTIONS"){
+    const requested=(request.headers.get("Access-Control-Request-Headers")||"").toLowerCase().split(",").map(s=>s.trim()).filter(Boolean);
+    if(origin!=="https://kinn-j.github.io"||request.headers.get("Access-Control-Request-Method")!=="POST"||!requested.includes("authorization")||requested.some(h=>!["authorization","content-type"].includes(h)))return reply({error:"forbidden"},403);
+    return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":"POST","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"300"}});
+  }
+  if(request.method!=="POST")return reply({error:"method_not_allowed"},405);
+  const token=/^Bearer ([A-Za-z0-9_.-]+)$/i.exec(request.headers.get("Authorization")||"")?.[1];
+  let identity,authTime;
+  try{identity=await verifyFirebaseToken(token,lookup);authTime=json(token.split(".")[1]).auth_time;}catch{return reply({error:"unauthorized"},401);}
+  if(identity.provider==="anonymous")return reply({error:"registered_account_required"},403);
+  let body;
+  try{body=await boundedJson(request);}catch(e){return reply({error:"invalid_body"},e.message==="too_large"?413:400);}
+  if(!preferenceMap(body)||!discussionId(body.clientId))return reply({error:"invalid_body"},400);
+  const keys=Object.keys(body).sort().join(",");
+  const isConsent=body.action==="consent"&&keys==="action,clientId,enabled"&&typeof body.enabled==="boolean";
+  const isEvent=body.action==="event"&&keys==="action,clientId,detail,event,sequence,sessionId,surface"&&discussionId(body.sessionId)&&Number.isInteger(body.sequence)&&body.sequence>=1&&body.sequence<=150&&activityEvents.has(body.event)&&activitySurfaces.has(body.surface)&&(body.event==="recipe_open"?typeof body.detail==="string"&&/^[a-z0-9-]{1,110}$/.test(body.detail):body.detail==="");
+  if(!isConsent&&!isEvent)return reply({error:"invalid_body"},400);
+  const uid=identity.uid,now=Date.now(),day=Math.floor(now/ACTIVITY_DAY);
+  const stmt=(sql,...args)=>env.DB.prepare(sql).bind(...args);
+  try{
+    if(await stmt("SELECT 1 AS erased FROM hatri_kitchen_erasure WHERE uid=?",uid).first())return reply({error:"kitchen_erased"},410);
+    // Never prevent a user from revoking consent due to the event budget.
+    if(!isConsent||body.enabled){
+      const admitted=await stmt("INSERT INTO hatri_activity_budget(id,day,used) VALUES(1,?,1) ON CONFLICT(id) DO UPDATE SET day=excluded.day,used=CASE WHEN hatri_activity_budget.day<excluded.day THEN 1 ELSE hatri_activity_budget.used+1 END WHERE hatri_activity_budget.day<excluded.day OR (hatri_activity_budget.day=excluded.day AND hatri_activity_budget.used<1000)",day).run();
+      if(admitted.meta?.changes!==1)return reply({error:"activity_daily_budget"},429);
+    }
+    try{if(await accountCheck(token,uid,authTime,env.FIREBASE_WEB_API_KEY)!==true)return reply({error:"account_check_failed"},403);}catch{return reply({error:"account_check_failed"},403);}
+    if(isConsent){
+      await stmt("INSERT INTO hatri_activity_consent(uid,client_id,enabled,updated_at) VALUES(?,?,?,?) ON CONFLICT(uid,client_id) DO UPDATE SET enabled=excluded.enabled,updated_at=excluded.updated_at WHERE enabled<>excluded.enabled",uid,body.clientId,Number(body.enabled),now).run();
+      return reply({enabled:body.enabled});
+    }
+    // The INSERT itself checks consent and daily/pacing limits atomically.
+    // No search text, pantry contents, or arbitrary event fields are stored.
+    const result=await stmt("INSERT INTO hatri_activity_events(uid,session_id,sequence,client_id,event,surface,detail,created_at) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM hatri_activity_consent WHERE uid=? AND client_id=? AND enabled=1) AND NOT EXISTS(SELECT 1 FROM hatri_activity_events WHERE uid=? AND created_at>?) AND (SELECT count(*) FROM hatri_activity_events WHERE uid=? AND created_at>=?)<150 ON CONFLICT(uid,session_id,sequence) DO NOTHING",uid,body.sessionId,body.sequence,body.clientId,body.event,body.surface,body.detail,now,uid,body.clientId,uid,now-150,uid,day*ACTIVITY_DAY).run();
+    return reply({accepted:result.meta?.changes===1});
+  }catch(error){
+    const message=String(error?.message||"");
+    if(message.includes("kitchen_erased")||message.includes("activity_forbidden"))return reply({error:"activity_forbidden"},403);
+    return reply({error:"activity_unavailable"},503);
+  }
+}
+
 export function createWorker(lookup=googleKey, report=reason=>console.warn("hatri_auth_rejected",reason), accountCheck=checkRehearsalAccount, readDocument=primaryDocument) {
   return {
+    async scheduled(_event,env,ctx){ctx.waitUntil(expireActivity(env));},
     async fetch(request, env) {
       const url = new URL(request.url);
       const headers = {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
@@ -727,15 +788,16 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
         if(request.method!=="GET"||url.search)return respond({error:"invalid_request"},400);
         const required={
           kitchen:["hatri_kitchens","hatri_kitchen_daily_budget","hatri_kitchen_erasure","hatri_kitchen_erase_payload","hatri_kitchen_no_recreate","hatri_kitchen_no_restore"],
+          activity:["hatri_activity_consent","hatri_activity_events","hatri_activity_budget","hatri_activity_owner_time","hatri_activity_expiry","hatri_activity_consent_fence_insert","hatri_activity_consent_fence_update","hatri_activity_event_guard","hatri_activity_account_erasure"],
           discussions:["hatri_discussion_messages","hatri_discussion_likes","hatri_discussion_reports","hatri_discussion_budget","hatri_discussion_parent_guard","hatri_discussion_message_update_guard","hatri_discussion_message_erased","hatri_discussion_like_erased","hatri_discussion_report_erased","hatri_discussion_account_erasure","hatri_discussion_budget_erased_insert","hatri_discussion_budget_erased_update"]
         };
         try{
-          const names=[...required.kitchen,...required.discussions];
+          const names=[...required.kitchen,...required.discussions,...required.activity];
           const result=await env.DB.prepare("SELECT name FROM sqlite_master WHERE name IN ("+names.map(()=>"?").join(",")+")").bind(...names).all();
           const found=new Set((result.results||[]).map(r=>r.name));
-          const schema={kitchen:required.kitchen.every(n=>found.has(n)),discussions:required.discussions.every(n=>found.has(n))};
-          const enabled={kitchen:env.PRODUCTION_KITCHEN_MODE==="write",discussions:env.PRODUCTION_DISCUSSIONS==="1",erasure:env.PRODUCTION_KITCHEN_ERASURE==="1"};
-          return respond({schema,enabled},schema.kitchen&&schema.discussions?200:503);
+          const schema={kitchen:required.kitchen.every(n=>found.has(n)),discussions:required.discussions.every(n=>found.has(n)),activity:required.activity.every(n=>found.has(n))};
+          const enabled={kitchen:env.PRODUCTION_KITCHEN_MODE==="write",discussions:env.PRODUCTION_DISCUSSIONS==="1",erasure:env.PRODUCTION_KITCHEN_ERASURE==="1",activity:env.PRODUCTION_ACTIVITY==="1"};
+          return respond({schema,enabled},schema.kitchen&&schema.discussions&&schema.activity?200:503);
         }catch{return respond({error:"launch_schema_unavailable"},503);}
       }
       if(url.pathname==="/kitchen/status"){
@@ -746,6 +808,7 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
         if(request.method!=="GET"||url.search)return respond({error:"invalid_request"},400);
         return respond({storage:"d1-kitchen-v1",enabled:["read","write"].includes(env?.PRODUCTION_KITCHEN_MODE)},200);
       }
+      if(url.pathname===ACTIVITY_PATH)return activityResponse(request,env,url,headers,lookup,accountCheck);
       if(url.pathname===DISCUSSION_PATH)return discussionResponse(request,env,url,headers,lookup,accountCheck);
       if(url.pathname===KITCHEN_PATH)return productionKitchen(request,env,url,headers,lookup,accountCheck);
       if(url.pathname===PRIVATE_PATH)return privatePreferences(request,env,url,headers,lookup);
