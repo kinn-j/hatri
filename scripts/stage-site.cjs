@@ -3,6 +3,7 @@ const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {buildSync} = require('esbuild');
 const {Script} = require('node:vm');
+const {releaseMetas}=require('./launch-release.cjs');
 
 const root = path.resolve(__dirname,'..');
 const output = path.resolve(process.argv[2] || path.join(root,'dist'));
@@ -45,7 +46,8 @@ const policy = [
 const siteKey = process.env.HATRI_APP_CHECK_SITE_KEY;
 if (siteKey && !/^[A-Za-z0-9_-]{12,160}$/.test(siteKey)) throw Error('Invalid App Check site key.');
 html = html.replace('<head>', '<head>\n<meta http-equiv="Content-Security-Policy" content="' + policy + '">' +
-  (siteKey ? '\n<meta name="hatri-app-check" content="' + siteKey + '">' : ''));
+  (siteKey ? '\n<meta name="hatri-app-check" content="' + siteKey + '">' : '') +
+  releaseMetas(JSON.parse(read('cloudflare/production-release.json'))));
 write('index.html',html);
 
 const bundledModules = ['auth.js','activity.js','recipe-comments.js','recipe-reels.js'];
