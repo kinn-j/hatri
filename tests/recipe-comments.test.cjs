@@ -244,3 +244,38 @@ test('D1 adapter preserves guest privacy, pagination, ownership, retry IDs and f
  assert.match(source,/meta\[name="hatri-discussions-backend"\]/);
  assert.doesNotMatch(read('index.html'),/<meta[^>]+name=["']hatri-discussions-backend["'][^>]+content=["']d1-v1["']/i);
 });
+
+
+test('R2 Reels adapter uses fixed endpoints, strict request shapes and account isolation',async()=>{
+ const vm=require('node:vm'),source=read('recipe-reels.js');
+ const start=source.indexOf('const MEDIA_API='),end=source.indexOf('function action(label, handler)',start);
+ assert.ok(start>=0&&end>start);
+ const id='00000000-0000-4000-8000-000000000001',base='https://hatri-api.kinjangid09.workers.dev/community/reels';
+ const user={uid:'cook',getIdToken:async()=> 'cook-token'},auth={currentUser:user},calls=[];
+ let response={id,upload:'/community/reels/'+id+'/upload'},switchAccount=false;
+ const ctx=vm.createContext({signedInUser:user,auth,location:{origin:'https://kinn-j.github.io'},document:{querySelector:()=>({content:'r2-v1'})},AbortController,setTimeout,clearTimeout,fetch:async(url,options)=>{
+   calls.push({url,options,body:options.body&&JSON.parse(options.body)});
+   if(switchAccount)auth.currentUser={uid:'other'};
+   return {ok:true,json:async()=>response};
+ },httpsCallable(){throw Error('Legacy fallback forbidden');}});
+ const api=vm.runInContext(source.slice(start,end)+'\n({call,mediaURL,mediaRequest,productionMedia})',ctx);
+ assert.equal(api.productionMedia,true);
+ const job=await api.call('startReel',{title:' Dal ',recipeName:'Dal',caption:' Lunch ',credit:' Cook ',subtitles:'',subtitleLanguage:'hi',contentType:'video/mp4',sizeBytes:32,uid:'forged'});
+ assert.equal(job.policy.url,base+'/'+id+'/upload');
+ assert.equal(job.policy.production,true);
+ assert.equal(calls[0].body.caption,'Lunch');assert.equal(calls[0].body.action,'start');assert.equal(Object.hasOwn(calls[0].body,'uid'),false);
+ assert.equal(calls[0].options.headers.Authorization,'Bearer cook-token');
+ assert.equal(calls[0].options.redirect,'error');assert.equal(calls[0].options.credentials,'omit');
+ assert.throws(()=>api.mediaURL('https://evil.test/'+id,id,'media'),/Video host/);
+ response={items:[{id,url:'/community/reels/'+id+'/media',owner:true}]};
+ assert.equal((await api.call('playReel',{id})).url,base+'/'+id+'/media');
+ response={items:[{id,url:'https://evil.test/video'}]};
+ await assert.rejects(api.call('playReel',{id}),/Video host/);
+ response={id};switchAccount=true;
+ await assert.rejects(api.call('publishReel',{id}),/Account changed/);
+ assert.match(source,/if\(productionMedia\)\{[\s\S]*?xhr\.open\('PUT',policy\.url\)/);
+ assert.match(source,/xhr\.send\(file\)/);
+ assert.match(source,/!document\.hidden&&navigator\.onLine!==false/);
+ assert.doesNotMatch(read('index.html'),/<meta[^>]+name=["']hatri-media-backend["'][^>]+content=["']r2-v1["']/i);
+ assert.ok(read('scripts/stage-site.cjs').includes("media-src 'self' blob: https://storage.googleapis.com https://hatri-api.kinjangid09.workers.dev"));
+});
