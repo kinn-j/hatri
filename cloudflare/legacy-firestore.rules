@@ -1,0 +1,10 @@
+// Fresh-launch cutover only. Do not deploy until the D1/R2 replacement is verified.
+// Authentication is independent of Firestore. This file does not delete data.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
