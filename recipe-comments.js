@@ -56,7 +56,7 @@ function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageV
   const serverTimestamp=()=>null;
   function item(row,recipe,uid){
     const ref={kind:'message',recipe,id:row.id,parent:row.parentId,row,viewer:uid,path:recipe+'/'+row.id};
-    return {id:row.id,ref,data:()=>({uid:row.mine?uid:undefined,text:row.text,createdAt:{toDate:()=>new Date(row.createdAt)},editedAt:row.editedAt})};
+    return {id:row.id,ref,data:()=>({uid:row.mine?uid:null,text:row.text,createdAt:{toDate:()=>new Date(row.createdAt)},editedAt:row.editedAt})};
   }
   async function list(q,uid){
     const all=[],cap=Math.min(q.size,1100);let offset=0;
