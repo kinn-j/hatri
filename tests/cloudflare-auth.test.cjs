@@ -589,3 +589,109 @@ test('fresh-launch kitchen erasure SQL atomically removes payload and rejects st
  const result=spawnSync(process.platform==='win32'?'python':'python3',['-c',code,path.join(dir,'0007_fresh_launch_kitchens.sql'),path.join(dir,'0008_kitchen_erasure.sql')],{encoding:'utf8'});
  assert.ifError(result.error);assert.equal(result.status,0,result.stderr);
 });
+
+
+test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade and account erasure',async()=>{
+ const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{spawnSync}=require('node:child_process');
+ const {createWorker}=await import('../cloudflare/worker.mjs');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-discussion-'));
+ const file=path.join(dir,'test.sqlite');
+ const python=process.platform==='win32'?'python':'python3';
+ const migrations=path.join(__dirname,'../cloudflare/migrations');
+ const code=[
+ 'import sqlite3,sys,json,pathlib',
+ 'db=sqlite3.connect(sys.argv[1])',
+ 'db.row_factory=sqlite3.Row',
+ 'db.execute("PRAGMA foreign_keys=ON")',
+ 'd=json.load(sys.stdin)',
+ 'if d["mode"]=="schema":',
+ ' for f in d["files"]: db.executescript(pathlib.Path(f).read_text())',
+ ' result={}',
+ 'else:',
+ ' cur=db.execute(d["sql"],d["args"])',
+ ' if d["mode"]=="first":',
+ '  row=cur.fetchone();result=dict(row) if row else None',
+ ' elif d["mode"]=="all": result={"results":[dict(r) for r in cur.fetchall()]}',
+ ' else: result={"meta":{"changes":cur.rowcount}}',
+ 'db.commit()',
+ 'print(json.dumps(result))'
+ ].join('\n');
+ function sql(mode,query,args=[]){
+   const input=mode==='schema'?{mode,files:args}:{mode,sql:query,args};
+   const result=spawnSync(python,['-c',code,file],{input:JSON.stringify(input),encoding:'utf8'});
+   if(result.status!==0)throw Error(result.stderr||String(result.error||'sqlite failure'));
+   return JSON.parse(result.stdout);
+ }
+ try{
+   sql('schema','',['0007_fresh_launch_kitchens.sql','0008_kitchen_erasure.sql','0009_discussions.sql','0009_discussions.sql'].map(x=>path.join(migrations,x)));
+   const db={prepare(query){return {bind(...args){return {first:async()=>sql('first',query,args),all:async()=>sql('all',query,args),run:async()=>sql('run',query,args)};}};}};
+   const worker=createWorker(lookup,()=>{},async(_token,uid)=>uid!=='revoked');
+   const env={DB:db,PRODUCTION_DISCUSSIONS:'1'};
+   const base='https://example.test/community/comments';
+   const root='00000000-0000-4000-8000-000000000001',reply='00000000-0000-4000-8000-000000000002',other='00000000-0000-4000-8000-000000000003',extra='00000000-0000-4000-8000-000000000004';
+   const guest={sub:'guest',firebase:{sign_in_provider:'anonymous'}},second={sub:'other'};
+   function request(method,who,body,query='',origin='https://kinn-j.github.io'){
+     return new Request(base+query,{method,headers:{Origin:origin,...(who===null?{}:{Authorization:'Bearer '+token(who)}),...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+   }
+   const post=async(who,body,status=200)=>{const response=await worker.fetch(request('POST',who,{recipe:'Dal',...body}),env);assert.equal(response.status,status,JSON.stringify(await response.clone().json()));return response.json();};
+   const read=async(who=null,query='?recipe=Dal')=>{const response=await worker.fetch(request('GET',who,undefined,query),env);assert.equal(response.status,200);return response.json();};
+   assert.equal((await worker.fetch(request('GET',null,undefined,'?recipe=Dal'),{})).status,503);
+   assert.equal((await worker.fetch(request('GET',null,undefined,'?recipe=Dal&limit=101'),env)).status,400);
+   assert.equal((await worker.fetch(request('GET',null,undefined,'?recipe=Dal&recipe=Rice'),env)).status,400);
+   assert.equal((await worker.fetch(request('GET',null,undefined,'?recipe=Dal','https://evil.test'),env)).status,403);
+   assert.deepEqual(await read(),{items:[],next:null});
+   const create={action:'create',id:root,parent:null,text:'Delicious'};
+   await post(null,create,401);
+   await post(guest,create,403);
+   await post({sub:'revoked'},create,403);
+   await post({}, {...create,uid:'other'},400);
+   await post({},create);
+   await post({},create); // idempotent retry
+   await post(second,create,409);
+   await post(second,{action:'create',id:reply,parent:root,text:'Agreed'});
+   await post(second,{action:'create',id:other,parent:null,text:'Another comment'});
+   await post(second,{action:'create',id:extra,parent:reply,text:'Nested'},404);
+   await post(second,{action:'create',id:extra,parent:root,recipe:'Rice',text:'Wrong recipe'},404);
+   await post(second,{action:'edit',id:root,text:'Not mine'},403);
+   await post(second,{action:'delete',id:root},403);
+   await post({}, {action:'edit',id:root,text:'Really delicious'});
+   await post(guest,{action:'like',id:root,liked:true});
+   await post(guest,{action:'like',id:root,liked:true});
+   await post(second,{action:'report',id:root,reason:'other'});
+   await post({}, {action:'report',id:root,reason:'spam'},403);
+   const publicRows=await read();
+   assert.equal(publicRows.items.length,2);
+   const publicRoot=publicRows.items.find(x=>x.id===root);
+   assert.equal(publicRoot.text,'Really delicious');
+   assert.equal(publicRoot.likes,1);assert.equal(publicRoot.replies,1);
+   assert.equal(publicRoot.mine,false);assert.equal(publicRoot.liked,false);assert.equal(publicRoot.reported,false);
+   assert.equal(Object.hasOwn(publicRoot,'uid'),false);
+   assert.equal((await read(guest)).items.find(x=>x.id===root).liked,true);
+   assert.equal((await read(second)).items.find(x=>x.id===root).reported,true);
+   assert.equal((await read({})).items.find(x=>x.id===root).mine,true);
+   assert.equal((await read(null,'?recipe=Dal&parent='+root)).items[0].id,reply);
+   const page=await read(null,'?recipe=Dal&limit=1&sort=oldest');
+   assert.equal(page.items.length,1);assert.equal(page.next,1);
+   const next=await read(null,'?recipe=Dal&limit=1&sort=oldest&offset=1');
+   assert.notEqual(next.items[0].id,page.items[0].id);assert.equal(next.next,null);
+   await post(guest,{action:'like',id:root,liked:false});
+   assert.equal((await read()).items.find(x=>x.id===root).likes,0);
+   await post(guest,{action:'like',id:root,liked:true});
+   await post({}, {action:'delete',id:root});
+   assert.equal((await read(null,'?recipe=Dal&parent='+root)).items.length,0);
+   assert.equal(sql('first','SELECT count(*) AS n FROM hatri_discussion_likes').n,0);
+   assert.equal(sql('first','SELECT count(*) AS n FROM hatri_discussion_reports').n,0);
+   await post({}, {...create,id:extra});
+   await post({}, {action:'like',id:other,liked:true});
+   await post({}, {action:'report',id:other,reason:'spam'});
+   sql('run','INSERT INTO hatri_kitchen_erasure(uid,erased_at) VALUES(?,?)',['cook-123',Date.now()]);
+   assert.deepEqual((await read()).items.map(x=>x.id),[other]);
+   assert.equal(sql('first','SELECT count(*) AS n FROM hatri_discussion_likes').n,0);
+   assert.equal(sql('first','SELECT count(*) AS n FROM hatri_discussion_reports').n,0);
+   assert.equal(sql('first','SELECT count(*) AS n FROM hatri_discussion_budget WHERE scope=?',['user:cook-123']).n,0);
+   await post({},create,410);
+   assert.throws(()=>sql('run','INSERT INTO hatri_discussion_messages(id,recipe,parent_id,uid,body,created_at) VALUES(?,?,?,?,?,?)',[root,'Dal',null,'cook-123','Stale',1]),/kitchen_erased/);
+   sql('run','UPDATE hatri_discussion_budget SET used=60 WHERE scope=?',['user:other']);
+   await post(second,{action:'like',id:other,liked:true},429);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
