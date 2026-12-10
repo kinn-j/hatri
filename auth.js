@@ -25,6 +25,7 @@ const configured = ['apiKey', 'authDomain', 'projectId', 'appId']
   .every(key => !!FIREBASE_CONFIG[key]);
 const isClaude = !!(window.claude && window.claude.use);
 let auth = null;
+let googleSignInPending = false;
 let database = null;
 let currentUser = null;
 let loadedUid = null;
@@ -920,7 +921,13 @@ document.addEventListener('click', async event => {
   const action = button.dataset.rrAuth;
   try {
     if (action === 'google') {
-      await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
+      if (googleSignInPending) return;
+      googleSignInPending = true;
+      try {
+        await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
+      } finally {
+        googleSignInPending = false;
+      }
     } else if (action === 'logout') {
       // Stop scheduling before sign-out, even if Firebase is slow.
       syncState?.privateQueue?.stop();
