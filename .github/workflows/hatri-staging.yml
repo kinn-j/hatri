@@ -1,0 +1,111 @@
+name: Hatri staging preview
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/hatri-staging.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hatri-staging-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Build the isolated frontend and Worker
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const preview = 'https://hatri-staging.kinjangid09.workers.dev';
+          const replace = (filename, oldOrigin, newOrigin) => {
+            const source = fs.readFileSync(filename, 'utf8');
+            if (!source.includes(oldOrigin)) throw Error('Missing expected origin in ' + filename);
+            fs.writeFileSync(filename, source.replaceAll(oldOrigin, newOrigin));
+          };
+          for (const filename of ['auth.js', 'preferences.js', 'catalogue-preview.js', 'recipe-reels.js', 'recipe-comments.js', 'scripts/stage-site.cjs']) {
+            replace(filename, 'https://hatri-api.kinjangid09.workers.dev', preview);
+          }
+          for (const filename of ['auth.js', 'recipe-reels.js', 'recipe-comments.js', 'cloudflare/worker.mjs', 'cloudflare/media.mjs']) {
+            replace(filename, 'https://kinn-j.github.io', preview);
+          }
+          fs.writeFileSync('cloudflare/production-release.json', '{"mode":"cloudflare"}\n');
+
+          const firebaseKey = fs.readFileSync('auth.js', 'utf8').match(/\bapiKey:\s*'([^']+)'/)?.[1];
+          if (!firebaseKey) throw Error('Missing Firebase web configuration');
+          const config = {
+            name: 'hatri-staging',
+            main: './dist-worker/worker.mjs',
+            compatibility_date: '2026-12-10',
+            workers_dev: true,
+            preview_urls: false,
+            assets: {
+              directory: './dist',
+              run_worker_first: ['/auth/*', '/community/*', '/kitchen/*', '/launch/*', '/private/*']
+            },
+            d1_databases: [{
+              binding: 'DB',
+              database_name: 'hatri-staging',
+              database_id: '349f65a0-9e80-49aa-979d-8ebbb2b309a9'
+            }],
+            r2_buckets: [{binding: 'MEDIA', bucket_name: 'hatri-staging-media'}],
+            triggers: {crons: ['0 3 * * *']},
+            vars: {
+              FIREBASE_WEB_API_KEY: firebaseKey,
+              PRIVATE_PREFERENCES_PILOT: '0',
+              PRODUCTION_KITCHEN_MODE: 'write',
+              PRODUCTION_DISCUSSIONS: '1',
+              PRODUCTION_ACTIVITY: '1',
+              PRODUCTION_MEDIA: '1',
+              PRODUCTION_LEGACY_RETIRED: '0',
+              PRODUCTION_KITCHEN_ERASURE: '0'
+            }
+          };
+          fs.writeFileSync('wrangler.staging.json', JSON.stringify(config, null, 2));
+          NODE
+          npm run build
+          npm run build:worker
+          node <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('dist/index.html', 'utf8');
+          const config = JSON.parse(fs.readFileSync('wrangler.staging.json'));
+          const expected = require('./scripts/launch-release.cjs').releaseMetas({mode:'cloudflare'});
+          if (!html.includes(expected)) throw Error('Staging release flags are missing');
+          if (html.includes('hatri-api.kinjangid09.workers.dev')) throw Error('Production Worker referenced');
+          if (config.vars.PRODUCTION_KITCHEN_ERASURE !== '0') throw Error('Erasure must stay disabled with shared Firebase Auth');
+          NODE
+      - name: Validate Worker packaging
+        run: npx --yes wrangler@4 deploy --config wrangler.staging.json --dry-run --outdir staging-package
+      - name: Deploy staging from main
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: a6f5643d2eb8927aef9e25596b8b587d
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Set the HATRI_STAGING_CLOUDFLARE_TOKEN repository Actions secret."
+            exit 1
+          fi
+          npx --yes wrangler@4 deploy --config wrangler.staging.json
+          node - <<'NODE'
+          const {verifyLaunch} = require('./scripts/launch-release.cjs');
+          const origin = 'https://hatri-staging.kinjangid09.workers.dev';
+          (async () => {
+            const status = await fetch(origin + '/launch/status', {redirect:'error', signal:AbortSignal.timeout(15000)});
+            if (!status.ok) throw Error('Staging status returned ' + status.status);
+            verifyLaunch(await status.json(), 'cloudflare');
+            const site = await fetch(origin + '/', {redirect:'error', signal:AbortSignal.timeout(15000)});
+            if (!site.ok || !(await site.text()).includes('hatri-kitchen-backend')) throw Error('Staging frontend unavailable');
+          })().catch(error => { console.error(error.message); process.exitCode = 1; });
+          NODE
