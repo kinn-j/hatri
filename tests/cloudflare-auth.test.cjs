@@ -623,7 +623,7 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    return JSON.parse(result.stdout);
  }
  try{
-   sql('schema','',['0007_fresh_launch_kitchens.sql','0008_kitchen_erasure.sql','0009_discussions.sql','0009_discussions.sql'].map(x=>path.join(migrations,x)));
+   sql('schema','',['0007_fresh_launch_kitchens.sql','0008_kitchen_erasure.sql','0009_discussions.sql','0009_discussions.sql','0010_activity.sql','0010_activity.sql'].map(x=>path.join(migrations,x)));
    const db={prepare(query){return {bind(...args){return {first:async()=>sql('first',query,args),all:async()=>sql('all',query,args),run:async()=>sql('run',query,args)};}};}};
    const worker=createWorker(lookup,()=>{},async(_token,uid)=>uid!=='revoked');
    const env={DB:db,PRODUCTION_DISCUSSIONS:'1'};
@@ -642,7 +642,7 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    assert.deepEqual(await read(),{items:[],next:null});
    const ready=await worker.fetch(new Request('https://example.test/launch/status'),env);
    assert.equal(ready.status,200);
-   assert.deepEqual(await ready.json(),{schema:{kitchen:true,discussions:true},enabled:{kitchen:false,discussions:true,erasure:false}});
+   assert.deepEqual(await ready.json(),{schema:{kitchen:true,discussions:true,activity:true},enabled:{kitchen:false,discussions:true,erasure:false,activity:false}});
    const unavailable=await worker.fetch(new Request('https://example.test/launch/status'),{DB:{prepare(){throw Error('unavailable')}}});
    assert.equal(unavailable.status,503);
    assert.equal((await worker.fetch(new Request('https://example.test/launch/status',{method:'POST'}),env)).status,400);
@@ -704,5 +704,44 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    assert.throws(()=>sql('run','INSERT INTO hatri_discussion_messages(id,recipe,parent_id,uid,body,created_at) VALUES(?,?,?,?,?,?)',[root,'Dal',null,'cook-123','Stale',1]),/kitchen_erased/);
    sql('run','UPDATE hatri_discussion_budget SET used=60 WHERE scope=?',['user:other']);
    await post(second,{action:'like',id:other,liked:true},429);
+   const activityEnv={...env,PRODUCTION_ACTIVITY:'1'};
+   const device='00000000-0000-4000-8000-000000000011',session='00000000-0000-4000-8000-000000000012';
+   const consent={action:'consent',clientId:device,enabled:true};
+   const event={action:'event',clientId:device,sessionId:session,sequence:1,event:'recipe_open',surface:'recipes',detail:'dal'};
+   const person={sub:'activity-cook'};
+   const send=async(who,body,status=200,e=activityEnv)=>{
+     const response=await worker.fetch(new Request('https://example.test/private/activity',{method:'POST',headers:{Origin:'https://kinn-j.github.io','Content-Type':'application/json',...(who===null?{}:{Authorization:'Bearer '+token(who)})},body:JSON.stringify(body)}),e);
+     assert.equal(response.status,status,JSON.stringify(await response.clone().json()));return response.json();
+   };
+   await send(person,consent,503,env);
+   await send(null,consent,401);
+   await send(guest,consent,403);
+   await send({sub:'revoked'},consent,403);
+   await send(person,{...event,detail:'arbitrary user search'},400);
+   await send(person,{...consent,uid:'other'},400);
+   assert.deepEqual(await send(person,event),{accepted:false});
+   assert.deepEqual(await send(person,consent),{enabled:true});
+   assert.deepEqual(await send(person,event),{accepted:true});
+   assert.deepEqual(await send(person,event),{accepted:false});
+   assert.equal(sql('first','SELECT count(*) AS n FROM hatri_activity_events').n,1);
+   // Consent is per device, not transferable to a different device/account.
+   assert.deepEqual(await send(second,event),{accepted:false});
+   assert.deepEqual(await send(person,{...event,clientId:'00000000-0000-4000-8000-000000000099',sequence:2}),{accepted:false});
+   assert.deepEqual(await send(person,{...consent,enabled:false}),{enabled:false});
+   assert.deepEqual(await send(person,{...event,sequence:2}),{accepted:false});
+   sql('run','UPDATE hatri_activity_budget SET used=1000');
+   await send(person,consent,429);
+   assert.deepEqual(await send(person,{...consent,enabled:false}),{enabled:false});
+   // Retention job removes old events but leaves recent events/consent alone.
+   sql('run','UPDATE hatri_activity_events SET created_at=?',[Date.now()-91*86400000]);
+   let cleanup;await worker.scheduled({},activityEnv,{waitUntil(p){cleanup=p;}});await cleanup;
+   assert.equal(sql('first','SELECT count(*) AS n FROM hatri_activity_events').n,0);
+   sql('run','UPDATE hatri_activity_budget SET used=1');
+   await send(person,consent);assert.deepEqual(await send(person,event),{accepted:true});
+   sql('run','INSERT INTO hatri_kitchen_erasure(uid,erased_at) VALUES(?,?)',['activity-cook',Date.now()]);
+   assert.equal(sql('first','SELECT count(*) AS n FROM hatri_activity_events').n,0);
+   assert.equal(sql('first','SELECT count(*) AS n FROM hatri_activity_consent WHERE uid=?',['activity-cook']).n,0);
+   await send(person,consent,410);
+
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
