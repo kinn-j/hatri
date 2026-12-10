@@ -717,6 +717,27 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
       // CORS is not authentication; non-browser clients still require a token.
       const origin=request.headers.get("Origin");
       if(["/catalogue/manifest","/catalogue/recipes","/catalogue/ingredients"].includes(url.pathname))return catalogueResponse(request,env,url,headers);
+      // Public capability check exposes only booleans, never account records.
+      // Run against the actual deployed binding before enabling the client flags.
+      if(url.pathname==="/launch/status"){
+        headers["Vary"]="Origin";
+        if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;
+        const respond=(body,status)=>new Response(JSON.stringify(body),{status,headers});
+        if(origin&&origin!=="https://kinn-j.github.io")return respond({error:"forbidden"},403);
+        if(request.method!=="GET"||url.search)return respond({error:"invalid_request"},400);
+        const required={
+          kitchen:["hatri_kitchens","hatri_kitchen_daily_budget","hatri_kitchen_erasure","hatri_kitchen_erase_payload","hatri_kitchen_no_recreate","hatri_kitchen_no_restore"],
+          discussions:["hatri_discussion_messages","hatri_discussion_likes","hatri_discussion_reports","hatri_discussion_budget","hatri_discussion_parent_guard","hatri_discussion_message_update_guard","hatri_discussion_message_erased","hatri_discussion_like_erased","hatri_discussion_report_erased","hatri_discussion_account_erasure","hatri_discussion_budget_erased_insert","hatri_discussion_budget_erased_update"]
+        };
+        try{
+          const names=[...required.kitchen,...required.discussions];
+          const result=await env.DB.prepare("SELECT name FROM sqlite_master WHERE name IN ("+names.map(()=>"?").join(",")+")").bind(...names).all();
+          const found=new Set((result.results||[]).map(r=>r.name));
+          const schema={kitchen:required.kitchen.every(n=>found.has(n)),discussions:required.discussions.every(n=>found.has(n))};
+          const enabled={kitchen:env.PRODUCTION_KITCHEN_MODE==="write",discussions:env.PRODUCTION_DISCUSSIONS==="1",erasure:env.PRODUCTION_KITCHEN_ERASURE==="1"};
+          return respond({schema,enabled},schema.kitchen&&schema.discussions?200:503);
+        }catch{return respond({error:"launch_schema_unavailable"},503);}
+      }
       if(url.pathname==="/kitchen/status"){
         headers["Vary"]="Origin";
         if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;
