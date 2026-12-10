@@ -183,3 +183,28 @@ test('production Worker builds as one self-contained ES module with its trusted 
   assert.ok(result.outputFiles[0].text.includes('mediaResponse'));
   assert.equal(Object.values(result.metafile.outputs)[0].imports.length,0);
 });
+
+
+test('fresh launch release defaults to legacy and requires all live prerequisites',async()=>{
+ const {releaseMode,releaseMetas,verifyLaunch,checkLive}=require('../scripts/launch-release.cjs');
+ const config=require('../cloudflare/production-release.json');
+ assert.equal(releaseMode(config),config.mode);
+ assert.equal(releaseMetas({mode:'legacy'}),'');
+ for(const bad of [{},{mode:'unknown'},{mode:'cloudflare',extra:true},null])assert.throws(()=>releaseMode(bad));
+ const flags=releaseMetas({mode:'cloudflare'});
+ for(const name of ['hatri-kitchen-backend','hatri-discussions-backend','hatri-activity-backend','hatri-media-backend'])assert.ok(flags.includes(name));
+ assert.ok(!flags.includes('hatri-account-deletion'));
+ assert.ok(releaseMetas({mode:'cloudflare-erasure'}).includes('hatri-account-deletion'));
+ const ready={schema:{kitchen:true,discussions:true,activity:true,media:true},enabled:{kitchen:true,discussions:true,activity:true,media:true,erasure:false},bindings:{media:true},legacy:{pilotDisabled:true,retired:false}};
+ assert.equal(verifyLaunch(ready,'cloudflare'),true);
+ for(const group of ['schema','enabled','bindings','legacy']){
+   const key=group==='legacy'?'pilotDisabled':group==='schema'||group==='enabled'?'activity':'media';
+   assert.throws(()=>verifyLaunch({...ready,[group]:{...ready[group],[key]:false}},'cloudflare'),/prerequisites missing/);
+ }
+ assert.throws(()=>verifyLaunch(ready,'cloudflare-erasure'),/legacy.retired/);
+ const erased={...ready,enabled:{...ready.enabled,erasure:true},legacy:{...ready.legacy,retired:true}};
+ assert.equal(verifyLaunch(erased,'cloudflare-erasure'),true);
+ assert.throws(()=>verifyLaunch(erased,'cloudflare'),/enabled.erasure/);
+ assert.equal(await checkLive('cloudflare',async(url,options)=>{assert.equal(url,'https://hatri-api.kinjangid09.workers.dev/launch/status');assert.equal(options.redirect,'error');return {status:200,json:async()=>ready};}),true);
+ await assert.rejects(checkLive('cloudflare',async()=>({status:503})),/HTTP 503/);
+});

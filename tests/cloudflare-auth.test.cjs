@@ -522,8 +522,10 @@ test('primary cohort SQL leaves live pilot untouched and archives terminal rows 
 test('fresh-launch kitchen erasure is gated, authenticated, recent and account-scoped',async()=>{
  const {createWorker}=await import('../cloudflare/worker.mjs');
  const worker=createWorker(lookup,()=>{},async(_token,uid)=>uid!=='revoked');
+ let missingSchema=false;
  const erased=new Set(),rows=new Map([['cook-123',{revision:1,payload:JSON.stringify(primaryPayload),updated_at:10000}],['other',{revision:1,payload:JSON.stringify(primaryPayload),updated_at:10000}]]);
  const db={prepare(sql){return {bind(...args){return {
+   all:async()=>{assert.match(sql,/sqlite_master/);return {results:(missingSchema?args.slice(1):args).map(name=>({name}))};},
    first:async()=>{if(sql.includes('hatri_kitchen_erasure'))return erased.has(args[0])?{erased:1}:null;if(sql.includes('hatri_kitchens'))return rows.get(args[0])||null;throw Error('unexpected read');},
    run:async()=>{if(sql.includes('hatri_kitchen_daily_budget'))return {meta:{changes:1}};
      if(sql.startsWith('INSERT INTO hatri_kitchen_erasure')){const changed=!erased.has(args[0]);erased.add(args[0]);rows.delete(args[0]);return {meta:{changes:changed?1:0}};}
@@ -531,10 +533,15 @@ test('fresh-launch kitchen erasure is gated, authenticated, recent and account-s
    }
  };}};}};
  const env={PRODUCTION_KITCHEN_MODE:'write',DB:db};
- const enabled={...env,PRODUCTION_KITCHEN_ERASURE:'1'};
+ const enabled={...env,PRODUCTION_KITCHEN_ERASURE:'1',PRODUCTION_LEGACY_RETIRED:'1',PRODUCTION_DISCUSSIONS:'1',PRODUCTION_ACTIVITY:'1',PRODUCTION_MEDIA:'1',MEDIA:{head(){},get(){},put(){},delete(){}}};
  const req=(method,claims={},body,origin='https://kinn-j.github.io')=>new Request('https://example.test/private/kitchen',{method,headers:{Authorization:'Bearer '+token(claims),Origin:origin,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
  assert.equal((await worker.fetch(req('DELETE'),env)).status,405);
- assert.equal((await worker.fetch(req('DELETE'),{...enabled,PRODUCTION_KITCHEN_MODE:'read'})).status,503);
+ assert.equal((await worker.fetch(req('DELETE'),{...enabled,PRODUCTION_KITCHEN_MODE:'read'})).status,405);
+ assert.equal((await worker.fetch(req('DELETE'),{...enabled,PRODUCTION_LEGACY_RETIRED:'0'})).status,405);
+ assert.equal((await worker.fetch(req('DELETE'),{...enabled,PRIVATE_PREFERENCES_PILOT:'1'})).status,405);
+ assert.equal((await worker.fetch(req('DELETE'),{...enabled,PRODUCTION_MEDIA:'0'})).status,405);
+ assert.equal((await worker.fetch(req('DELETE'),{...enabled,MEDIA:undefined})).status,503);
+ missingSchema=true;assert.equal((await worker.fetch(req('DELETE'),enabled)).status,503);missingSchema=false;
  assert.equal((await worker.fetch(new Request('https://example.test/private/kitchen',{method:'DELETE'}),enabled)).status,401);
  assert.equal((await worker.fetch(req('DELETE',{firebase:{sign_in_provider:'anonymous'}}),enabled)).status,403);
  assert.equal((await worker.fetch(req('DELETE',{auth_time:now-600}),enabled)).status,403);
@@ -642,7 +649,7 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    assert.deepEqual(await read(),{items:[],next:null});
    const ready=await worker.fetch(new Request('https://example.test/launch/status'),{...env,MEDIA:{head(){},put(){},get(){},delete(){}}});
    assert.equal(ready.status,200);
-   assert.deepEqual(await ready.json(),{schema:{kitchen:true,discussions:true,activity:true,media:true},enabled:{kitchen:false,discussions:true,erasure:false,activity:false,media:false},bindings:{media:true}});
+   assert.deepEqual(await ready.json(),{schema:{kitchen:true,discussions:true,activity:true,media:true},enabled:{kitchen:false,discussions:true,erasure:false,activity:false,media:false},bindings:{media:true},legacy:{pilotDisabled:true,retired:false}});
    const unavailable=await worker.fetch(new Request('https://example.test/launch/status'),{DB:{prepare(){throw Error('unavailable')}}});
    assert.equal(unavailable.status,503);
    assert.equal((await worker.fetch(new Request('https://example.test/launch/status',{method:'POST'}),env)).status,400);
