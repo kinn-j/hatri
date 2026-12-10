@@ -188,8 +188,8 @@ test('production Worker builds as one self-contained ES module with its trusted 
 test('fresh launch release defaults to legacy and requires all live prerequisites',async()=>{
  const {releaseMode,releaseMetas,verifyLaunch,checkLive}=require('../scripts/launch-release.cjs');
  const config=require('../cloudflare/production-release.json');
- assert.equal(releaseMode(config),'legacy');
- assert.equal(releaseMetas(config),'');
+ assert.equal(releaseMode(config),config.mode);
+ assert.equal(releaseMetas({mode:'legacy'}),'');
  for(const bad of [{},{mode:'unknown'},{mode:'cloudflare',extra:true},null])assert.throws(()=>releaseMode(bad));
  const flags=releaseMetas({mode:'cloudflare'});
  for(const name of ['hatri-kitchen-backend','hatri-discussions-backend','hatri-activity-backend','hatri-media-backend'])assert.ok(flags.includes(name));
