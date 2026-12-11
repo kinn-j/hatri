@@ -28,3 +28,24 @@ test('catalogue delivery is gated, read-only, typed, and has a bundled fallback'
   assert.equal(await (await serve(req(),env,entries,null)).text(),'bundled');
   assert.equal(fallbacks,3);
 });
+
+test('strict live audit rejects fallback and reports the actual failure reason',async()=>{
+ const {catalogueImageResponse:serve}=await import('../cloudflare/catalogue-images.mjs');
+ const entries={'images/test.webp':{sha256:'a'.repeat(64),bytes:4}};
+ let fallbackPath;
+ const env={CATALOGUE_IMAGES:'1',CATALOGUE_FALLBACK_PREFIX:'1',CATALOGUE:{get:async()=>null},ASSETS:{fetch:async req=>{fallbackPath=new URL(req.url).pathname;return new Response('safe');}}};
+ const audit=new Request('https://example.test/images/test.webp?catalogue-audit=1',{headers:{'Cache-Control':'no-cache'}});
+ const normal=new Request('https://example.test/images/test.webp?v=1');
+ const missing=await serve(audit,env,entries,null);
+ assert.equal(missing.status,503);
+ assert.equal(missing.headers.get('X-Hatri-Image-Reason'),'object_missing');
+ assert.equal(fallbackPath,undefined);
+ const fallback=await serve(normal,env,entries,null);
+ assert.equal(await fallback.text(),'safe');
+ assert.equal(fallbackPath,'/__bundled_catalogue/images/test.webp');
+ assert.equal(fallback.headers.get('Cache-Control'),'no-store');
+ env.CATALOGUE.get=async()=>{throw Error('unavailable');};
+ assert.equal((await serve(audit,env,entries,null)).headers.get('X-Hatri-Image-Reason'),'r2_read_failed');
+ delete env.CATALOGUE;
+ assert.equal((await serve(audit,env,entries,null)).headers.get('X-Hatri-Image-Reason'),'binding_missing');
+});

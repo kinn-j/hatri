@@ -5,6 +5,8 @@ on:
     paths:
       - .github/workflows/hatri-staging.yml
       - cloudflare/catalogue-images.mjs
+      - cloudflare/worker.mjs
+      - tests/catalogue-r2-delivery.test.cjs
       - cloudflare/catalogue-image-manifest.json
       - scripts/catalogue-r2-copy.py
   workflow_dispatch:
@@ -61,6 +63,7 @@ jobs:
             main: './dist-worker/worker.mjs',
             compatibility_date: '2026-12-10',
             workers_dev: true,
+            compatibility_flags: ['assets_navigation_has_no_effect'],
             preview_urls: false,
             assets: {
               directory: './dist',
@@ -82,6 +85,7 @@ jobs:
               PRODUCTION_ACTIVITY: '1',
               PRODUCTION_MEDIA: '1',
               CATALOGUE_IMAGES: '1',
+              CATALOGUE_FALLBACK_PREFIX: '1',
               PRODUCTION_LEGACY_RETIRED: '0',
               PRODUCTION_KITCHEN_ERASURE: '0'
             }
@@ -89,6 +93,19 @@ jobs:
           fs.writeFileSync('wrangler.staging.json', JSON.stringify(config, null, 2));
           NODE
           npm run build
+          # Eliminate matching static assets at canonical image paths in staging.
+          # Keep the original bytes at a separate fallback URL; never touch source files.
+          node <<'NODE'
+          const fs=require('node:fs'),path=require('node:path');
+          const entries=require('./cloudflare/catalogue-image-manifest.json');
+          for(const name of Object.keys(entries)){
+            const src=path.join('dist',name), dest=path.join('dist','__bundled_catalogue',name);
+            if(!fs.existsSync(src))throw Error('Missing staged photo: '+name);
+            fs.mkdirSync(path.dirname(dest),{recursive:true});
+            fs.renameSync(src,dest);
+          }
+          NODE
+          node --test tests/catalogue-r2-delivery.test.cjs
           npm run build:worker
           node <<'NODE'
           const fs = require('node:fs');
@@ -128,8 +145,8 @@ jobs:
               while(next<entries.length){
                 const row=entries[next++];
                 const path=row.path.split('/').map(encodeURIComponent).join('/');
-                const response=await fetch(origin+'/'+path,{redirect:'error',headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(30000)});
-                if(!response.ok||response.headers.get('X-Hatri-Image-Source')!=='r2')throw Error('R2 delivery failed: '+row.path);
+                const response=await fetch(origin+'/'+path+'?catalogue-audit='+encodeURIComponent(process.env.GITHUB_RUN_ID),{redirect:'error',headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(30000)});
+                if(!response.ok||response.headers.get('X-Hatri-Image-Source')!=='r2')throw Error('R2 delivery failed: '+row.path+' HTTP '+response.status+' source='+(response.headers.get('X-Hatri-Image-Source')||'absent')+' reason='+(response.headers.get('X-Hatri-Image-Reason')||'absent'));
                 const bytes=Buffer.from(await response.arrayBuffer());
                 if(bytes.length!==row.bytes||createHash('sha256').update(bytes).digest('hex')!==row.sha256)throw Error('Image byte mismatch: '+row.path);
                 verified++;
