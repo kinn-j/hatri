@@ -30,6 +30,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Validate deployment release gate before restoring fixtures
+        run: node --test tests/verified-release-gate.test.cjs
       - name: Require completed catalogue cleanup
         run: |
           python3 - <<'PY'
