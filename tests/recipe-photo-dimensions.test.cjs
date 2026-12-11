@@ -96,10 +96,19 @@ function photoBaseline(){
   }
   // Use the working tree (not only HEAD) so local, uncommitted photo
   // edits are checked too. The manifest comparison also catches new paths.
-  return {
-    manifest:JSON.parse(git(['show',base+':images/photos.json'])),
-    changed:new Set(git(['diff','--name-only','--no-renames','-z',base,'--','images/']).split('\0').filter(Boolean))
-  };
+  const changed=new Set(git(['diff','--name-only','--no-renames','-z',base,'--','images/']).split('\0').filter(Boolean));
+  const archivePath=path.join(root,'cloudflare/catalogue-archive.json');
+  if(fs.existsSync(archivePath)){
+    const {createHash}=require('node:crypto');
+    for(const row of JSON.parse(fs.readFileSync(archivePath,'utf8')).images){
+      if(!changed.has(row.path))continue;
+      try{
+        const previous=execFileSync('git',['show',base+':'+row.path],{cwd:root,maxBuffer:32*1024*1024,stdio:['ignore','pipe','pipe']});
+        if(previous.length===row.bytes&&createHash('sha256').update(previous).digest('hex')===row.sha256)changed.delete(row.path);
+      }catch{}
+    }
+  }
+  return {manifest:JSON.parse(git(['show',base+':images/photos.json'])),changed};
 }
 function needsFullResolution(file,manifest,baseline){
   return baseline.changed.has('images/'+file)||

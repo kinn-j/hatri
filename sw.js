@@ -1,7 +1,8 @@
 /* Hatri website shell. Increase cache version when shipping changes. */
-const CACHE = 'hatri-v150-catalogue-delivery';
+const CACHE = 'hatri-v151-catalogue-delivery';
 // Only the explicitly verified production Pages build enables this origin.
 const CATALOGUE_IMAGE_ORIGIN = '';
+const R2_ONLY = false;
 const MEAL_PREVIEW = './images/meal-previews.webp?v=acabad01e62a';
 const NORTH_INDIA_MEAL_PREVIEW = './images/meal-previews-north-india.webp?v=e34b7697a905';
 // Recipe photos retain their versioned URLs across app-shell releases.
@@ -60,6 +61,7 @@ async function fetchCataloguePhoto(request, options) {
       } catch { /* Retain the original static fallback until cleanup is approved. */ }
     }
   }
+  if(R2_ONLY&&isBundledPhoto(new URL(request.url || request)))return new Response(null,{status:503,headers:{'Cache-Control':'no-store'}});
   return fetch(request, options);
 }
 const SHELL = ['./', './index.html', './preferences.js', './auth.js', './recipe-comments.js', './recipe-reels.js', './vrat-recipes.js', './instagram-recipes.js', './quick-north-recipes.js', './desi-recipes.js', './additional-recipes.js', './street-food-recipes.js', './north-chaat-recipes.js', './north-chaat-hindi.js', './no-cook-recipes.js', './no-cook-hindi.js', './indian-flatbreads.js', './indian-flatbreads-hindi.js', './cafe-recipes.js', './cafe-recipes-hindi.js', './north-india-recipes.js', './north-india-hindi.js', './rajasthani-recipes.js', './seasonal-recipes.js', './winter-recipes.js', './activity.js', './international-recipes.js', './hero-carousel.js', './ingredient-images.js', './recipe-details.js', './recipe-method-reviews.js', './manifest.webmanifest',
@@ -150,6 +152,26 @@ self.addEventListener('fetch', event => {
         }
         return res;
       }catch{return Response.error();}
+    })());
+    return;
+  }
+  if(R2_ONLY&&url.origin===CATALOGUE_IMAGE_ORIGIN&&url.pathname.startsWith('/images/')){
+    event.respondWith((async()=>{
+      const canonical=new URL(url.pathname.slice(1),scope);
+      canonical.search=url.search;
+      const retry=canonical.searchParams.get('photo-retry')==='1';
+      canonical.searchParams.delete('photo-retry');
+      let cache,saved;
+      try{
+        cache=await caches.open(PHOTO_CACHE);
+        if(!retry)saved=await cache.match(canonical.href)||await caches.match(canonical.href,{cacheName:CACHE});
+      }catch{}
+      if(saved)return saved;
+      try{
+        const res=await fetchCataloguePhoto(new Request(canonical.href),retry?{cache:'reload'}:undefined);
+        if(res.ok&&cache)await storePhoto(cache,canonical.href,res.clone(),PHOTO_LIMIT,isBundledPhoto).catch(()=>{});
+        return res;
+      }catch{return new Response(null,{status:503,headers:{'Cache-Control':'no-store'}});}
     })());
     return;
   }

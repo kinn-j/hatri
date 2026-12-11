@@ -5,7 +5,7 @@ on:
       r2_images:
         description: 'Enable verified R2-first catalogue image delivery (false rolls back)'
         type: boolean
-        default: false
+        default: true
         required: true
 
 permissions:
@@ -34,6 +34,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Require R2-only publishing after archive removal
+        env:
+          R2_ENABLED: ${{ inputs.r2_images }}
+        run: |
+          if [ -f cloudflare/catalogue-archive.json ]; then
+            test "$R2_ENABLED" = true
+          fi
       - name: Require successful image-only production deployment on exact main commit
         if: inputs.r2_images
         env:

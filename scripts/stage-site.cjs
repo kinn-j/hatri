@@ -13,6 +13,19 @@ fs.mkdirSync(output,{recursive:true});
 const read = name => fs.readFileSync(path.join(root,name),'utf8').replace(/\r\n?/g,'\n');
 const write = (name,content) => fs.writeFileSync(path.join(output,name),content);
 let html = read('index.html');
+const archivePath=path.join(root,'cloudflare/catalogue-archive.json');
+const archive=fs.existsSync(archivePath)?JSON.parse(fs.readFileSync(archivePath,'utf8')):null;
+const r2Only=!!archive&&process.env.HATRI_R2_IMAGE_DELIVERY==='1';
+const r2Origin='https://hatri-catalogue-images.kinjangid09.workers.dev';
+if(r2Only){
+  // First visit must work even before a service worker controls the page.
+  html=html.replaceAll('./images/',r2Origin+'/images/');
+  html=html.replace('id+"?v="+(dishPhotoRevisions[id]||38)',JSON.stringify(r2Origin+'/')+'+id+"?v="+(dishPhotoRevisions[id]||38)');
+  const original='return typeof HATRI_STATIC_ATLAS!==\'undefined\'&&Object.prototype.hasOwnProperty.call(HATRI_STATIC_ATLAS,original)?HATRI_STATIC_ATLAS[original]:original;';
+  if(!html.includes(original))throw Error('Ingredient display mapping changed');
+  html=html.replace(original,'var display=typeof HATRI_STATIC_ATLAS!==\'undefined\'&&Object.prototype.hasOwnProperty.call(HATRI_STATIC_ATLAS,original)?HATRI_STATIC_ATLAS[original]:original;return typeof display==="string"&&display.startsWith("images/")?'+JSON.stringify(r2Origin+'/')+'+display:display;');
+  if(!html.includes(JSON.stringify(r2Origin+'/')+'+id+"?v="'))throw Error('Recipe image mapping changed');
+}
 // The deployed app must not depend on WebKit issuing service-worker fetches
 // for a nested module graph during an offline reload. Keep source modules
 // separate for development, but publish one closed, same-origin boot bundle.
@@ -37,10 +50,10 @@ const policy = [
   "script-src 'self' https://apis.google.com https://www.google.com/recaptcha/ https://www.gstatic.com " + hashes.join(' '),
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
-  "img-src 'self' data: blob: https://*.googleusercontent.com https://huggingface.co https://*.huggingface.co https://*.hf.co",
+  "img-src 'self' data: blob: https://*.googleusercontent.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://hatri-catalogue-images.kinjangid09.workers.dev",
   "media-src 'self' blob: https://storage.googleapis.com https://hatri-api.kinjangid09.workers.dev",
   "frame-src https://*.firebaseapp.com https://accounts.google.com https://www.google.com/recaptcha/ https://recaptcha.google.com",
-  "connect-src 'self' https://hatri-api.kinjangid09.workers.dev https://*.googleapis.com https://*.firebaseapp.com https://*.cloudfunctions.net https://*.run.app https://www.google.com/recaptcha/ https://www.gstatic.com https://huggingface.co http://localhost:9099 http://localhost:8080 http://localhost:5001 http://127.0.0.1:9099 http://127.0.0.1:8080 http://127.0.0.1:5001",
+  "connect-src 'self' https://hatri-api.kinjangid09.workers.dev https://*.googleapis.com https://*.firebaseapp.com https://*.cloudfunctions.net https://*.run.app https://www.google.com/recaptcha/ https://www.gstatic.com https://huggingface.co https://hatri-catalogue-images.kinjangid09.workers.dev http://localhost:9099 http://localhost:8080 http://localhost:5001 http://127.0.0.1:9099 http://127.0.0.1:8080 http://127.0.0.1:5001",
   "form-action 'self' https://storage.googleapis.com"
 ].join('; ');
 const siteKey = process.env.HATRI_APP_CHECK_SITE_KEY;
@@ -95,7 +108,11 @@ try {
 let stagedWorker = read('sw.js');
 if (process.env.HATRI_R2_IMAGE_DELIVERY === '1') {
   stagedWorker = replaceRequired(stagedWorker, "const CATALOGUE_IMAGE_ORIGIN = '';", "const CATALOGUE_IMAGE_ORIGIN = 'https://hatri-catalogue-images.kinjangid09.workers.dev';");
-  stagedWorker = replaceRequired(stagedWorker, "const CACHE = 'hatri-v150-catalogue-delivery';", "const CACHE = 'hatri-v150-catalogue-r2';");
+  stagedWorker = replaceRequired(stagedWorker, "const CACHE = 'hatri-v151-catalogue-delivery';", "const CACHE = 'hatri-v151-catalogue-r2';");
+}
+if(r2Only){
+  stagedWorker=replaceRequired(stagedWorker,'const R2_ONLY = false;','const R2_ONLY = true;');
+  stagedWorker=replaceRequired(stagedWorker,"const CACHE = 'hatri-v151-catalogue-r2';","const CACHE = 'hatri-v151-catalogue-only';");
 }
 new Script(stagedWorker, {filename:'sw.js'});
 for (const name of bundledModules.filter(name => name !== 'auth.js')) {
@@ -112,6 +129,7 @@ for (const directory of ['images','icons']) {
       const name=path.join(relative,entry.name);
       if(entry.isDirectory()) { copyMedia(name); continue; }
       if(!entry.isFile())continue;
+      if(r2Only&&directory==='images'&&entry.name!=='photos.json')continue;
       if(!/\.(?:webp|png|avif|jpe?g|ico)$/i.test(entry.name)
         && !(relative===directory&&directory==='images'&&entry.name==='photos.json'))continue;
       fs.mkdirSync(path.dirname(path.join(output,name)),{recursive:true});
@@ -131,10 +149,28 @@ if(fs.existsSync(atlasManifest)){
     if(!/^[a-f0-9]{64}$/.test(atlas.sourceHashes?.[source]||''))throw Error('Missing reviewed source hash');
   }
   for(const target of unique){
-    const content=fs.readFileSync(path.join(output,target));bytes+=content.length;
-    if(createHash('sha256').update(content).digest('hex')!==path.basename(target,'.webp'))throw Error('Static atlas checksum mismatch');
+    if(r2Only){
+      const row=archive.images.find(r=>r.path===target);
+      if(!row||row.sha256!==path.basename(target,'.webp'))throw Error('Static atlas checksum mismatch');
+      bytes+=row.bytes;
+    }else{
+      const content=fs.readFileSync(path.join(output,target));bytes+=content.length;
+      if(createHash('sha256').update(content).digest('hex')!==path.basename(target,'.webp'))throw Error('Static atlas checksum mismatch');
+    }
   }
   if(bytes>32*1024*1024||bytes!==atlas.bytes||unique.size!==atlas.uniqueFiles)throw Error('Static atlas budget or inventory mismatch');
   fs.appendFileSync(path.join(output,'ingredient-images.js'),'\nvar HATRI_STATIC_ATLAS='+JSON.stringify(atlas.urls)+';\n');
+}
+if(r2Only){
+  const expected=new Set(archive.images.map(row=>row.path));
+  for(const name of expected)fs.rmSync(path.join(output,name),{force:true});
+  function check(dir){
+    for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
+      const file=path.join(dir,entry.name);
+      if(entry.isDirectory())check(file);
+      else if(/\.(webp|png|avif|jpe?g|ico)$/i.test(entry.name))throw Error('Unexpected local catalogue image: '+file);
+    }
+  }
+  check(path.join(output,'images'));
 }
 console.log('Hatri site staged at',output);
