@@ -30,12 +30,20 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Restore verified catalogue test fixtures from R2
+        run: python3 scripts/catalogue-cleanup.py fixtures
       - run: npm run test:preflight
       - name: Validate source and offline release against the base
         env:
           HATRI_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
         run: node --test tests/static-regression.cjs
       - run: npm run build
+      - name: Validate image-free production package
+        run: |
+          if [ -f cloudflare/catalogue-archive.json ]; then
+            HATRI_R2_IMAGE_DELIVERY=1 npm run build -- "$RUNNER_TEMP/r2-only-dist"
+            test -z "$(find "$RUNNER_TEMP/r2-only-dist/images" -type f ! -name photos.json -print -quit)"
+          fi
       # Match the exact Playwright package installed by npm ci. The official
       # image contains both browsers and their Linux dependencies, so slow
       # runner APT mirrors can no longer consume the whole regression budget.
