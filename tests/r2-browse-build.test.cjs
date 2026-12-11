@@ -21,6 +21,21 @@ test('R2-only release uses thumbnail browse URLs and retains detail originals',(
   assert.ok(html.includes('HATRI_PROGRESSIVE_BROWSE=true,MEAL_BATCH=9'));
   assert.ok(html.includes('DISH_BATCH=24,dishPageKey'));
   assert.ok(html.includes('hatri-photographic-first-paint'));
+  // Exercise the real render function before the later scheduler script is
+  // evaluated. Production first render must not depend on that script.
+  const renderCode=html.slice(html.indexOf('var renderedHTML=new WeakMap();'),html.indexOf('function renderKey('));
+  const element={},template={content:{}};
+  let renders=0;
+  const renderEarly=new Function('document','syncRenderedChildren',renderCode+';return renderHTML;')({createElement:()=>template},()=>renders++);
+  renderEarly(element,'first');
+  assert.equal(renders,1);
+  assert.equal(template.innerHTML,'first');
+  // Warmup should still be called once the later script is available.
+  let warmed=0;
+  const renderLate=new Function('document','syncRenderedChildren','schedulePhotoWarmup',renderCode+';return renderHTML;')({createElement:()=>template},()=>{},()=>warmed++);
+  renderLate(element,'second');
+  assert.equal(warmed,1);
+
   assert.ok(html.includes('.recipe-photo-fallback,.meal-preview-fallback{display:none!important}'));
   const policy=html.match(/function photoPrefetchPolicy\(connection\)\{[\s\S]*?\n\}/)[0];
   const limit=new Function(policy+';return photoPrefetchPolicy;')();
