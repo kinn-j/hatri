@@ -35,7 +35,7 @@ function applyPerformance(html,rows,replaceRequired){
  // Reuse the existing deterministic compatibility computation within each
  // allocation run, including alternate variants. Never change eligible sets.
  html=replaceRequired(html,'function buildMeals(){\n  var pools=',
-  'function buildMeals(){\n  var pairCache=new Map();function compatible(main,dish,role){var key=main.n+"\\u0000"+dish.n+"\\u0000"+role;if(!pairCache.has(key))pairCache.set(key,pairOK(main,dish,role));return pairCache.get(key)}\n  var pools=');
+  'function buildMeals(){\n  var pairCache=new Map();function compatible(main,dish,role){var key=main.n+"\\u0000"+dish.n+"\\u0000"+role;if(pairCache.has(key))return pairCache.get(key);var ok=pairOK(main,dish,role);if(pairCache.size<20000)pairCache.set(key,ok);return ok}\n  var pools=');
  html=replaceRequired(html,'if(!pairOK(main,dish,role))continue;','if(!compatible(main,dish,role))continue;');
  return html;
 }
