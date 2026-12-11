@@ -31,6 +31,10 @@ jobs:
       - name: Build the isolated frontend and Worker
         shell: bash
         run: |
+          if [ -f cloudflare/catalogue-archive.json ]; then
+            python3 scripts/catalogue-cleanup.py fixtures
+            python3 scripts/catalogue-cleanup.py worker
+          else
           python3 scripts/catalogue-r2-copy.py inventory --manifest "$RUNNER_TEMP/staging-catalogue-inventory.json"
           python3 - <<'PY'
           import json, os
@@ -40,6 +44,7 @@ jobs:
           assert images
           Path('cloudflare/catalogue-image-manifest.json').write_text(json.dumps(images, separators=(',',':')))
           PY
+          fi
           node <<'NODE'
           const fs = require('node:fs');
           const preview = 'https://hatri-staging.kinjangid09.workers.dev';
