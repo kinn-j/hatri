@@ -1,5 +1,5 @@
 /* Hatri website shell. Increase cache version when shipping changes. */
-const CACHE = 'hatri-v154-catalogue-delivery';
+const CACHE = 'hatri-v155-catalogue-delivery';
 // Only the explicitly verified production Pages build enables this origin.
 const CATALOGUE_IMAGE_ORIGIN = '';
 const R2_ONLY = false;
@@ -7,7 +7,7 @@ const MEAL_PREVIEW = './images/meal-previews.webp?v=acabad01e62a';
 const NORTH_INDIA_MEAL_PREVIEW = './images/meal-previews-north-india.webp?v=e34b7697a905';
 // Recipe photos retain their versioned URLs across app-shell releases.
 const PHOTO_CACHE = 'hatri-recipe-photos';
-const PHOTO_LIMIT = 240;
+const PHOTO_LIMIT = R2_ONLY ? 600 : 240;
 const INGREDIENT_CACHE = 'hatri-ingredient-photos-v1';
 const REMOTE_PHOTO_LIMIT = 224;
 const scope = new URL(self.registration.scope);
@@ -97,6 +97,8 @@ self.addEventListener('install', event => {
       const photos = SHELL.filter(path => isBundledPhoto(new URL(path,scope)));
       await cache.addAll(SHELL.filter(path => !photos.includes(path)).map(path => new Request(new URL(path,scope), {cache:'reload'})));
       for (const path of photos) {
+        // Browse thumbnails are fetched on demand; the large legacy atlases are unused in R2-only mode.
+        if (R2_ONLY && (path === MEAL_PREVIEW || path === NORTH_INDIA_MEAL_PREVIEW)) continue;
         const url = new URL(path,scope);
         const response = await fetchCataloguePhoto(new Request(url,{cache:'reload'}),{cache:'reload'});
         if (!response.ok || !/^image\//i.test(response.headers.get('Content-Type') || '')) throw Error('Invalid shell photo: '+path);
@@ -104,6 +106,7 @@ self.addEventListener('install', event => {
       }
     }
     for (const path of SHELL) {
+      if (R2_ONLY && (path === MEAL_PREVIEW || path === NORTH_INDIA_MEAL_PREVIEW)) continue;
       const url = new URL(path,scope).href;
       const saved = await cache.match(url, {ignoreVary:true});
       if (!saved || !saved.ok) throw Error('Incomplete Hatri offline shell: ' + path);
@@ -169,7 +172,7 @@ self.addEventListener('fetch', event => {
       const imageResponse=async response=>{
         // A basic synthetic response can satisfy the original no-cors image
         // request even when the stored response was fetched with CORS.
-        return new Response(await response.arrayBuffer(),{status:response.status,headers:response.headers});
+        return new Response(response.body,{status:response.status,headers:response.headers});
       };
       if(saved)return imageResponse(saved);
       try{

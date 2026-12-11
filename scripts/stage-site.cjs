@@ -20,13 +20,16 @@ const r2Origin='https://hatri-catalogue-images.kinjangid09.workers.dev';
 if(r2Only){
   // First visit must work even before a service worker controls the page.
   html=html.replaceAll('./images/',r2Origin+'/images/');
+  html=replaceRequired(html,'HATRI_PROGRESSIVE_BROWSE=false,MEAL_BATCH=9','HATRI_PROGRESSIVE_BROWSE=true,MEAL_BATCH=9');
+  html=replaceRequired(html,'DISH_BATCH=60,dishPageKey','DISH_BATCH=24,dishPageKey');
   // Browse with small individual photos instead of the large shared atlas.
   html=replaceRequired(html,'preview=mealPreview(mealPreviewInfo(bundledPhotoPath(key)))','preview=""');
   html=replaceRequired(html,'(eager?"":"loading=\'lazy\' fetchpriority=\'low\' ")','(eager?"":"loading=\'lazy\' ")');
   html=replaceRequired(html,'escapeHTML(photoSrc(id))','escapeHTML(photoSrc(id)+(!eager&&id.startsWith("images/")?"&thumb=1":""))');
   html=replaceRequired(html,'url("+photoSrc(photo)+")','url("+photoSrc(photo)+(photo.startsWith("images/")?"&thumb=1":"")+")');
-  // Skip offscreen layout and painting while retaining every meal and dish.
-  html=html.replace('</head>', '<style>.mealgrid>.mtile,.tgrid>.tile{content-visibility:auto;contain-intrinsic-size:auto 180px}</style></head>');
+  // The bounded meal window is already small. Keep meal photos in normal
+  // layout to avoid interaction between skipped layout and native lazy loading.
+  html=html.replace('</head>', '<style>.tgrid>.tile{content-visibility:auto;contain-intrinsic-size:auto 180px}</style></head>');
   html=html.replace('retry.origin===location.origin&&retry.pathname.includes("/images/")','(retry.origin===location.origin||retry.origin==='+JSON.stringify(r2Origin)+')&&retry.pathname.includes("/images/")');
   html=html.replace(/<link rel="preload" as="image" href="[^"]+" fetchpriority="high">/,match=>'<link rel="preconnect" href="'+r2Origin+'" crossorigin>'+match);
 
@@ -118,11 +121,11 @@ try {
 let stagedWorker = read('sw.js');
 if (process.env.HATRI_R2_IMAGE_DELIVERY === '1') {
   stagedWorker = replaceRequired(stagedWorker, "const CATALOGUE_IMAGE_ORIGIN = '';", "const CATALOGUE_IMAGE_ORIGIN = 'https://hatri-catalogue-images.kinjangid09.workers.dev';");
-  stagedWorker = replaceRequired(stagedWorker, "const CACHE = 'hatri-v154-catalogue-delivery';", "const CACHE = 'hatri-v154-catalogue-r2';");
+  stagedWorker = replaceRequired(stagedWorker, "const CACHE = 'hatri-v155-catalogue-delivery';", "const CACHE = 'hatri-v155-catalogue-r2';");
 }
 if(r2Only){
   stagedWorker=replaceRequired(stagedWorker,'const R2_ONLY = false;','const R2_ONLY = true;');
-  stagedWorker=replaceRequired(stagedWorker,"const CACHE = 'hatri-v154-catalogue-r2';","const CACHE = 'hatri-v154-catalogue-only';");
+  stagedWorker=replaceRequired(stagedWorker,"const CACHE = 'hatri-v155-catalogue-r2';","const CACHE = 'hatri-v155-catalogue-only';");
 }
 new Script(stagedWorker, {filename:'sw.js'});
 for (const name of bundledModules.filter(name => name !== 'auth.js')) {

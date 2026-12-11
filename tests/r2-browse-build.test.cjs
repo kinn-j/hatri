@@ -18,7 +18,9 @@ test('R2-only release uses thumbnail browse URLs and retains detail originals',(
   assert.ok(!render('personal-id').includes('thumb=1'));
   assert.ok(html.includes('preview=""'));
   assert.ok(html.includes('content-visibility:auto'));
-  assert.ok(fs.readFileSync(path.join(dir,'sw.js'),'utf8').includes('hatri-v154-catalogue-only'));
+  assert.ok(html.includes('HATRI_PROGRESSIVE_BROWSE=true,MEAL_BATCH=9'));
+  assert.ok(html.includes('DISH_BATCH=24,dishPageKey'));
+  assert.ok(fs.readFileSync(path.join(dir,'sw.js'),'utf8').includes('hatri-v155-catalogue-only'));
   assert.deepEqual(fs.readdirSync(path.join(dir,'images')).filter(x=>/\.(webp|png|jpg|jpeg|avif)$/i.test(x)),[]);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
