@@ -33,7 +33,7 @@ if(r2Only){
   html=html.replace('id+"?v="+(dishPhotoRevisions[id]||38)',JSON.stringify(r2Origin+'/')+'+id+"?v="+(dishPhotoRevisions[id]||38)');
   const original='return typeof HATRI_STATIC_ATLAS!==\'undefined\'&&Object.prototype.hasOwnProperty.call(HATRI_STATIC_ATLAS,original)?HATRI_STATIC_ATLAS[original]:original;';
   if(!html.includes(original))throw Error('Ingredient display mapping changed');
-  html=html.replace(original,'var display=typeof HATRI_STATIC_ATLAS!==\'undefined\'&&Object.prototype.hasOwnProperty.call(HATRI_STATIC_ATLAS,original)?HATRI_STATIC_ATLAS[original]:original;return typeof display==="string"&&display.startsWith("images/")?'+JSON.stringify(r2Origin+'/')+'+display:display;');
+  html=html.replace(original,'var display=typeof HATRI_STATIC_ATLAS!==\'undefined\'&&Object.prototype.hasOwnProperty.call(HATRI_STATIC_ATLAS,original)?HATRI_STATIC_ATLAS[original]:original;return typeof display==="string"&&display.startsWith("images/")?'+JSON.stringify(r2Origin+'/')+'+display+"?thumb=1":display;');
   if(!html.includes(JSON.stringify(r2Origin+'/')+'+id+"?v="'))throw Error('Recipe image mapping changed');
 }
 // The deployed app must not depend on WebKit issuing service-worker fetches
