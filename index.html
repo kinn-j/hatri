@@ -3578,7 +3578,8 @@ function buildMeals(){
     function choices(main,items,role,theme){
       var missing=new Set(missOf(items)),selected=new Set(items.map(function(item){return keys.get(item)})),options=[];
       var needsProtein=role==="Main"&&wProt&&sumP(items)<2;
-      for(var dish of pools[role]){
+      // Main courses must match their theme; never scan unrelated regional pools.
+      for(var dish of (role==='Main'?groups[theme]||[]:pools[role])){
         var key=keys.get(dish);
         if(used.has(key)||selected.has(key))continue;
         var local=themes.get(dish)===theme;
