@@ -1548,7 +1548,7 @@ function card(m,expanded){
 // remains available: there is no maximum number of dishes or meal suggestions.
 var DISH_BATCH=60,dishPageKey="",dishPageLimit=DISH_BATCH,dishPageObserver=null;
 // Production browse renders a small window; the full eligible collection is retained.
-var HATRI_PROGRESSIVE_BROWSE=false,MEAL_BATCH=9,mealPageKey="",mealPageLimit=MEAL_BATCH,mealPageObserver=null;
+var HATRI_PROGRESSIVE_BROWSE=false,MEAL_BATCH=9,mealPageKey="",mealPageLimit=MEAL_BATCH,mealPageObserver=null,mealRenderIndex=0;
 var browseSnapshot=null;
 function browseStateKey(){
   return JSON.stringify([have,sel,TS,OS,RS,nonveg,hostel,app,wSide,wProt,tmax,crs,seedStr,MEALS.length]);
@@ -1674,6 +1674,7 @@ function renderResults(){
   var html="",openTiles=new Set(Array.from(r.querySelectorAll("details.tile[open]"),function(tile){return tile.dataset.recipe}));
   if(!Object.keys(have).length)html="<div class='card' style='display:flex;gap:10px;align-items:center;justify-content:space-between'><span class='sub'>Pick ingredients to see what you can cook right now</span><button class='btn sm primary' data-view='pantry'>Pick ingredients</button></div>";
   if(sel.meal){
+    mealRenderIndex=0;
     var listed=HATRI_PROGRESSIVE_BROWSE?meals.slice(0,mealPageLimit):meals;
     var ready=meals.filter(function(meal){return !meal.miss.length}).length;
     var counts=[6,5,4].map(function(n){return meals.filter(function(m){return m.items.length===n}).length});
@@ -3666,13 +3667,16 @@ function mealPreview(info){
     "<image href='"+info.asset+"' width='"+(info.columns*mealPreviewSize)+"' height='"+(info.rows*mealPreviewSize)+"'></image></svg>";
 }
 function mealTileHTML(c){
+  // First row is already within the bounded browse window. Do not rely on
+  // WebKit lazy loading to start these immediately visible thumbnails.
+  var priority=HATRI_PROGRESSIVE_BROWSE&&mealRenderIndex++<3;
   var items=c.items,n=items.length;
   var ims=items.map(function(m){
     var key=pslug(m.n),im=IMG[key],preview=mealPreview(mealPreviewInfo(bundledPhotoPath(key)));
     var g=CCOL[m.cu]||CCOL.Everyday;
     var background="linear-gradient(135deg,"+g[0]+","+g[1]+")";
     var fallback="<i class='meal-preview-fallback' aria-hidden='true'>"+emo(m.n)+"</i>";
-    return "<span class='mc' style='background:"+background+"'>"+fallback+preview+(im?recipeImage(im):"")+"<span class='meal-caption'>"+escapeHTML(dn(m.n))+"</span></span>";
+    return "<span class='mc' style='background:"+background+"'>"+fallback+preview+(im?(priority?recipeImage(im).replace("loading='lazy'","loading='eager'"):recipeImage(im)):"")+"<span class='meal-caption'>"+escapeHTML(dn(m.n))+"</span></span>";
   }).join("");
   var ok=!c.miss.length;
   return "<details class='mtile' data-mk='"+encodeURIComponent(c.key)+"'><summary role='button' data-open-meal aria-haspopup='dialog' aria-controls='mealTray'><div class='mos n"+n+"'>"+ims+
