@@ -43,7 +43,7 @@ jobs:
             name:'hatri-catalogue-images',main:'cloudflare/catalogue-public.mjs',
             compatibility_date:'2026-12-10',workers_dev:true,preview_urls:false,
             r2_buckets:[{binding:'CATALOGUE',bucket_name:'hatri-catalogue'}],
-            vars:{CATALOGUE_IMAGES:'1'}
+            vars:{CATALOGUE_IMAGES:'1',CATALOGUE_RELEASE:process.env.GITHUB_SHA}
           }));
           NODE
           npx --yes wrangler@4 deploy --config wrangler.catalogue.json --dry-run --outdir catalogue-worker-package
@@ -59,6 +59,18 @@ jobs:
           const {createHash}=require('node:crypto');
           const entries=Object.values(require('./cloudflare/catalogue-image-manifest.json'));
           const origin='https://hatri-catalogue-images.kinjangid09.workers.dev';
+          const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+          async function readiness(){
+            for(let i=0;i<24;i++){
+              try{
+                const response=await fetch(origin+'/catalogue-ready?attempt='+process.env.GITHUB_RUN_ID+'-'+i,{redirect:'error',headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(10000)});
+                if(response.ok&&(await response.json()).revision===process.env.GITHUB_SHA)return;
+                console.log('Awaiting exact release: HTTP '+response.status);
+              }catch(e){console.log('Awaiting release: '+e.message);}
+              if(i<23)await sleep(5000);
+            }
+            throw Error('Exact deployed Worker release did not become ready');
+          }
           let next=0, verified=0;
           async function audit(){
             while(next<entries.length){
@@ -71,7 +83,7 @@ jobs:
               verified++;
             }
           }
-          Promise.all(Array.from({length:4},audit)).then(()=>{
+          readiness().then(()=>Promise.all(Array.from({length:4},audit))).then(()=>{
             if(verified!==entries.length)throw Error('Incomplete audit');
             console.log('Verified all '+verified+' production R2 image paths');
           }).catch(e=>{console.error(e.message);process.exitCode=1;});
