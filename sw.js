@@ -1,5 +1,7 @@
 /* Hatri website shell. Increase cache version when shipping changes. */
-const CACHE = 'hatri-v149-launch-gate';
+const CACHE = 'hatri-v150-catalogue-delivery';
+// Only the explicitly verified production Pages build enables this origin.
+const CATALOGUE_IMAGE_ORIGIN = '';
 const MEAL_PREVIEW = './images/meal-previews.webp?v=acabad01e62a';
 const NORTH_INDIA_MEAL_PREVIEW = './images/meal-previews-north-india.webp?v=e34b7697a905';
 // Recipe photos retain their versioned URLs across app-shell releases.
@@ -44,6 +46,22 @@ function isBundledPhoto(url) {
   return url.href.startsWith(new URL('images/', self.registration.scope).href) &&
     /[.](webp|png|jpe?g|avif)$/i.test(url.pathname);
 }
+async function fetchCataloguePhoto(request, options) {
+  if (CATALOGUE_IMAGE_ORIGIN) {
+    const url = new URL(request.url || request);
+    if (isBundledPhoto(url)) {
+      const relative = url.pathname.slice(new URL('images/', scope).pathname.length);
+      const remote = new URL('/images/' + relative, CATALOGUE_IMAGE_ORIGIN);
+      remote.search = url.search;
+      try {
+        const response = await fetch(remote.href, {mode:'cors', credentials:'omit', redirect:'error', cache:options?.cache || 'default', signal:AbortSignal.timeout(8000)});
+        if (response.ok && response.headers.get('X-Hatri-Image-Source') === 'r2' &&
+            /^image\//i.test(response.headers.get('Content-Type') || '')) return response;
+      } catch { /* Retain the original static fallback until cleanup is approved. */ }
+    }
+  }
+  return fetch(request, options);
+}
 const SHELL = ['./', './index.html', './preferences.js', './auth.js', './recipe-comments.js', './recipe-reels.js', './vrat-recipes.js', './instagram-recipes.js', './quick-north-recipes.js', './desi-recipes.js', './additional-recipes.js', './street-food-recipes.js', './north-chaat-recipes.js', './north-chaat-hindi.js', './no-cook-recipes.js', './no-cook-hindi.js', './indian-flatbreads.js', './indian-flatbreads-hindi.js', './cafe-recipes.js', './cafe-recipes-hindi.js', './north-india-recipes.js', './north-india-hindi.js', './rajasthani-recipes.js', './seasonal-recipes.js', './winter-recipes.js', './activity.js', './international-recipes.js', './hero-carousel.js', './ingredient-images.js', './recipe-details.js', './recipe-method-reviews.js', './manifest.webmanifest',
   './hindi-catalog.js', './recipe-pantry-hindi.js', './translation.js', './catalogue-preview.js', './icons/icon-192x192.png', './icons/icon-512x512.png',
   './icons/apple-touch-icon.png', './icons/favicon.png', './images/hatri-pantry-header.webp', './images/hatri-dinner-header.webp', './images/hatri-christmas-header.webp', './images/mushroom-barley-soup.webp', MEAL_PREVIEW, NORTH_INDIA_MEAL_PREVIEW];
@@ -71,7 +89,18 @@ self.addEventListener('install', event => {
     const cache = await caches.open(CACHE);
     // Bypass the browser HTTP cache when installing a new version so one shell
     // never combines newly deployed HTML with stale local scripts.
-    await cache.addAll(SHELL.map(path => new Request(new URL(path,scope), {cache:'reload'})));
+    if (!CATALOGUE_IMAGE_ORIGIN) {
+      await cache.addAll(SHELL.map(path => new Request(new URL(path,scope), {cache:'reload'})));
+    } else {
+      const photos = SHELL.filter(path => isBundledPhoto(new URL(path,scope)));
+      await cache.addAll(SHELL.filter(path => !photos.includes(path)).map(path => new Request(new URL(path,scope), {cache:'reload'})));
+      for (const path of photos) {
+        const url = new URL(path,scope);
+        const response = await fetchCataloguePhoto(new Request(url,{cache:'reload'}),{cache:'reload'});
+        if (!response.ok || !/^image\//i.test(response.headers.get('Content-Type') || '')) throw Error('Invalid shell photo: '+path);
+        await cache.put(url.href,response);
+      }
+    }
     for (const path of SHELL) {
       const url = new URL(path,scope).href;
       const saved = await cache.match(url, {ignoreVary:true});
@@ -137,7 +166,7 @@ self.addEventListener('fetch', event => {
       } catch { /* Photos can still load when device storage is unavailable. */ }
       if (saved && url.searchParams.has('v')) return saved;
       try {
-        const response = await fetch(req, retry ? {cache: 'reload'} : undefined);
+        const response = await fetchCataloguePhoto(req, retry ? {cache: 'reload'} : undefined);
         if (!response.ok || !/^image\//i.test(response.headers.get('content-type') || '')) {
           return saved || response;
         }
