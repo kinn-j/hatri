@@ -20,7 +20,22 @@ test('R2-only release uses thumbnail browse URLs and retains detail originals',(
   assert.ok(html.includes('content-visibility:auto'));
   assert.ok(html.includes('HATRI_PROGRESSIVE_BROWSE=true,MEAL_BATCH=9'));
   assert.ok(html.includes('DISH_BATCH=24,dishPageKey'));
-  assert.ok(fs.readFileSync(path.join(dir,'sw.js'),'utf8').includes('hatri-v155-catalogue-only'));
+  assert.ok(html.includes('hatri-photographic-first-paint'));
+  assert.ok(html.includes('.recipe-photo-fallback,.meal-preview-fallback{display:none!important}'));
+  const policy=html.match(/function photoPrefetchPolicy\(connection\)\{[\s\S]*?\n\}/)[0];
+  const limit=new Function(policy+';return photoPrefetchPolicy;')();
+  assert.equal(limit({saveData:true,effectiveType:'4g'}),0);
+  assert.equal(limit({effectiveType:'3g'}),0);
+  assert.equal(limit({effectiveType:'4g'}),2);
+  assert.equal(limit(undefined),2);
+  const category=html.slice(html.indexOf('function slTile('),html.indexOf('function slRow('));
+  const renderCategory=new Function('HATRI_PROGRESSIVE_BROWSE','recipeImage','escapeHTML',category+';return slTile;')(true,render,x=>x);
+  const tile=renderCategory("data-crs='meal'","🍛","Meals","79 dishes",false,["#aaa","#bbb"],"images/test.webp");
+  assert.match(tile,/photo-backed/);
+  assert.ok(tile.includes(origin+'images/test.webp?v=38&thumb=1'));
+  assert.doesNotMatch(tile,/🍛|linear-gradient/);
+
+  assert.ok(fs.readFileSync(path.join(dir,'sw.js'),'utf8').includes('hatri-v156-catalogue-only'));
   assert.deepEqual(fs.readdirSync(path.join(dir,'images')).filter(x=>/\.(webp|png|jpg|jpeg|avif)$/i.test(x)),[]);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
