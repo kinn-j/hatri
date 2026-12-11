@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Build bounded browse thumbnails from verified originals. Never modify originals."""
+import argparse, concurrent.futures, hashlib, io, json, os
+from pathlib import Path
+from PIL import Image, ImageOps
+ROOT=Path(__file__).resolve().parents[1]
+ROWS=json.loads((ROOT/'cloudflare/catalogue-archive.json').read_text())['images']
+BUCKET='hatri-catalogue'
+def thumbnail(data):
+    with Image.open(io.BytesIO(data)) as source:
+        image=ImageOps.exif_transpose(source).convert('RGB')
+        image.thumbnail((320,320),Image.Resampling.LANCZOS)
+        for quality in (76,66,56,46,36):
+            out=io.BytesIO()
+            image.save(out,'WEBP',quality=quality,method=4)
+            if out.tell()<=32768: return out.getvalue()
+        image.thumbnail((224,224),Image.Resampling.LANCZOS)
+        out=io.BytesIO()
+        image.save(out,'WEBP',quality=45,method=4)
+        if out.tell()>32768: raise RuntimeError('Thumbnail exceeds budget')
+        return out.getvalue()
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--upload',action='store_true')
+    parser.add_argument('--output',type=Path,required=True)
+    args=parser.parse_args()
+    client=None
+    if args.upload:
+        import boto3
+        endpoint=os.environ['HATRI_R2_ENDPOINT'].rstrip('/')
+        if not endpoint.startswith('https://') or not endpoint.endswith('.r2.cloudflarestorage.com'): raise RuntimeError('Invalid R2 endpoint')
+        client=boto3.client('s3',endpoint_url=endpoint,region_name='auto')
+    unique={r['sha256']:r for r in ROWS if not Path(r['path']).name.startswith('meal-previews')}
+    def build(row):
+        if client:
+            data=client.get_object(Bucket=BUCKET,Key=row['key'])['Body'].read()
+        else:
+            data=(ROOT/row['path']).read_bytes()
+        if len(data)!=row['bytes'] or hashlib.sha256(data).hexdigest()!=row['sha256']: raise RuntimeError('Original checksum mismatch: '+row['path'])
+        thumb=thumbnail(data)
+        sha=hashlib.sha256(thumb).hexdigest()
+        key='catalogue/thumb-v1/'+sha+'.webp'
+        if client:
+            # Same content-addressed bytes are safe to reuse; originals are never written.
+            try:
+                client.put_object(Bucket=BUCKET,Key=key,Body=thumb,ContentType='image/webp',IfNoneMatch='*')
+            except client.exceptions.ClientError as error:
+                if error.response['ResponseMetadata']['HTTPStatusCode']!=412: raise
+            verified=client.get_object(Bucket=BUCKET,Key=key)['Body'].read()
+            if verified!=thumb: raise RuntimeError('Thumbnail readback mismatch')
+        return row['sha256'],dict(sha256=sha,bytes=len(thumb),key=key)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        thumbs=dict(pool.map(build,unique.values()))
+    result={r['path']:thumbs[r['sha256']] for r in ROWS if r['sha256'] in thumbs}
+    args.output.write_text(json.dumps(result,separators=(',',':')))
+    print('Verified thumbnails:',len(result),'total unique bytes:',sum(r['bytes'] for r in thumbs.values()))
+if __name__=='__main__': main()
