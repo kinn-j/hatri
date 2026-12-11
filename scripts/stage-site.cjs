@@ -93,6 +93,11 @@ try {
 // Only the staged worker drops the now-bundled dependencies. The source app
 // still uses and precaches its original separate modules for development.
 let stagedWorker = read('sw.js');
+if (process.env.HATRI_R2_IMAGE_DELIVERY === '1') {
+  stagedWorker = replaceRequired(stagedWorker, "const CATALOGUE_IMAGE_ORIGIN = '';", "const CATALOGUE_IMAGE_ORIGIN = 'https://hatri-catalogue-images.kinjangid09.workers.dev';");
+  stagedWorker = replaceRequired(stagedWorker, "const CACHE = 'hatri-v150-catalogue-delivery';", "const CACHE = 'hatri-v150-catalogue-r2';");
+}
+new Script(stagedWorker, {filename:'sw.js'});
 for (const name of bundledModules.filter(name => name !== 'auth.js')) {
   stagedWorker = replaceRequired(stagedWorker, "'./" + name + "', ", '');
 }
