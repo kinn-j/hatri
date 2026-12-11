@@ -22,16 +22,16 @@ if(r2Only){
   html=html.replaceAll('./images/',r2Origin+'/images/');
   // Cross-origin SVG image subresources are unreliable. Use a CSS sprite
   // in production, preserving the exact tile coordinates and fallback.
-  html=html.replace(/function mealPreview\(info\)\{[\s\S]*?\n\}/, [
-    'function mealPreview(info){',
-    '  if(!info)return "";',
-    '  var x=info.index%info.columns,y=Math.floor(info.index/info.columns);',
-    '  var posX=info.columns>1?100*x/(info.columns-1):0,posY=info.rows>1?100*y/(info.rows-1):0;',
-    '  return "<span class=\'meal-preview\' aria-hidden=\'true\' style=\'background-image:url("+escapeHTML(info.asset)+");background-size:"+(info.columns*100)+"% "+(info.rows*100)+"%;background-position:"+posX+"% "+posY+"%;background-repeat:no-repeat\'></span>";',
-    '}'
-  ].join('\n'));
+  html=html.replace(/function mealPreview\(info\)\{[\s\S]*?\n\}/, function(){
+    return `function mealPreview(info){
+      if(!info)return "";
+      var x=info.index%info.columns,y=Math.floor(info.index/info.columns);
+      var posX=info.columns>1?100*x/(info.columns-1):0,posY=info.rows>1?100*y/(info.rows-1):0;
+      return "<span class='meal-preview' aria-hidden='true' style='background-image:url("+escapeHTML(info.asset)+");background-size:"+(info.columns*100)+"% "+(info.rows*100)+"%;background-position:"+posX+"% "+posY+"%;background-repeat:no-repeat'></span>";
+    }`;
+  });
   if(!html.includes('var posX=info.columns'))throw Error('Meal sprite conversion failed');
-  html=html.replace('(im?recipeImage(im):"")+"<span class=\'meal-caption\'>','(!preview&&im?recipeImage(im):"")+"<span class=\'meal-caption\'>');
+  html=replaceRequired(html, `(im?recipeImage(im):"")+"<span class='meal-caption'>`, `(!preview&&im?recipeImage(im):"")+"<span class='meal-caption'>`);
   html=html.replace('retry.origin===location.origin&&retry.pathname.includes("/images/")','(retry.origin===location.origin||retry.origin==='+JSON.stringify(r2Origin)+')&&retry.pathname.includes("/images/")');
   html=html.replace(/<link rel="preload" as="image" href="[^"]+" fetchpriority="high">/,match=>'<link rel="preconnect" href="'+r2Origin+'" crossorigin>'+match);
 
