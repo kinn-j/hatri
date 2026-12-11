@@ -6,6 +6,7 @@ on:
       - 'cloudflare/catalogue-public.mjs'
       - 'cloudflare/catalogue-images.mjs'
       - 'tests/catalogue-public.test.cjs'
+      - 'scripts/catalogue-thumbnails.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,7 +16,7 @@ concurrency:
 jobs:
   delivery:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,6 +52,18 @@ jobs:
           }));
           NODE
           npx --yes wrangler@4 deploy --config wrangler.catalogue.json --dry-run --outdir catalogue-worker-package
+      - name: Generate and verify R2 thumbnails before production deployment
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.HATRI_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.HATRI_R2_SECRET_ACCESS_KEY }}
+          HATRI_R2_ENDPOINT: ${{ secrets.HATRI_R2_ENDPOINT }}
+          AWS_EC2_METADATA_DISABLED: 'true'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/thumbnail-venv"
+          "$RUNNER_TEMP/thumbnail-venv/bin/pip" install Pillow==11.3.0 boto3==1.40.45
+          "$RUNNER_TEMP/thumbnail-venv/bin/python" scripts/catalogue-thumbnails.py --upload --output "$RUNNER_TEMP/thumbs.json"
+          node -e 'const fs=require("fs"),p="cloudflare/catalogue-image-manifest.json",m=JSON.parse(fs.readFileSync(p)),t=JSON.parse(fs.readFileSync(process.argv[1])); for(const [k,v] of Object.entries(t)){if(!m[k])throw Error(k);m[k].thumbnail=v} fs.writeFileSync(p,JSON.stringify(m))' "$RUNNER_TEMP/thumbs.json"
       - name: Deploy isolated image Worker and verify every image
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         env:
@@ -84,6 +97,11 @@ jobs:
               if(!res.ok||res.headers.get('X-Hatri-Image-Source')!=='r2'||res.headers.get('Access-Control-Allow-Origin')!=='*')throw Error('R2 delivery failed: '+row.path+' '+res.status+' '+res.headers.get('X-Hatri-Image-Reason'));
               const body=Buffer.from(await res.arrayBuffer());
               if(body.length!==row.bytes||createHash('sha256').update(body).digest('hex')!==row.sha256)throw Error('Checksum mismatch: '+row.path);
+              if(row.thumbnail){
+                const thumb=await fetch(origin+'/'+path+'?thumb=1&catalogue-audit='+process.env.GITHUB_RUN_ID,{headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(30000)});
+                const bytes=Buffer.from(await thumb.arrayBuffer());
+                if(!thumb.ok||bytes.length!==row.thumbnail.bytes||bytes.length>32768||createHash('sha256').update(bytes).digest('hex')!==row.thumbnail.sha256)throw Error('Thumbnail audit failed: '+row.path);
+              }
               verified++;
             }
           }

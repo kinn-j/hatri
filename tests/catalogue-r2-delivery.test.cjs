@@ -49,3 +49,18 @@ test('strict live audit rejects fallback and reports the actual failure reason',
  delete env.CATALOGUE;
  assert.equal((await serve(audit,env,entries,null)).headers.get('X-Hatri-Image-Reason'),'binding_missing');
 });
+
+test('browse thumbnail uses a distinct immutable key and enforces its size',async()=>{
+ const {catalogueImageResponse:serve}=await import('../cloudflare/catalogue-images.mjs');
+ const bytes=Buffer.from('thumbnail fixture'),sha256=createHash('sha256').update(bytes).digest('hex');
+ const entries={'images/test.webp':{sha256:'a'.repeat(64),bytes:99999,thumbnail:{sha256,bytes:bytes.length}}};
+ let key;
+ const env={CATALOGUE_IMAGES:'1',CATALOGUE:{get:async k=>{key=k;return {size:bytes.length,body:new Response(bytes).body}}}};
+ const response=await serve(new Request('https://example.test/images/test.webp?thumb=1'),env,entries,null);
+ assert.equal(response.status,200);
+ assert.equal(key,'catalogue/thumb-v1/'+sha256+'.webp');
+ assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes);
+ const missing=await serve(new Request('https://example.test/images/test.webp?thumb=1&catalogue-audit=1',{headers:{'Cache-Control':'no-cache'}}),env,{'images/test.webp':{sha256,bytes:bytes.length}},null);
+ assert.equal(missing.status,503);
+ assert.equal(missing.headers.get('X-Hatri-Image-Reason'),'thumbnail_missing');
+});
