@@ -30,6 +30,20 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Require completed catalogue cleanup
+        run: |
+          python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          m=json.loads(Path('cloudflare/catalogue-archive.json').read_text())
+          rows=m['images']
+          assert m['format']==1 and len(rows)>=1488
+          paths={r['path'] for r in rows}
+          assert len(paths)==len(rows)
+          tracked=set(subprocess.check_output(['git','ls-files','-z']).decode().split('\0'))
+          assert not paths.intersection(tracked), 'Archived photo still tracked'
+          assert not [p for p in tracked if p.startswith('images/') and Path(p).suffix.lower() in ('.webp','.png','.jpg','.jpeg','.avif','.ico')], 'Unexpected tracked catalogue photos'
+          PY
       - name: Restore verified catalogue test fixtures from R2
         run: python3 scripts/catalogue-cleanup.py fixtures
       - run: npm run test:preflight
