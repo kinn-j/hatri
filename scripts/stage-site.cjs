@@ -20,6 +20,8 @@ const r2Origin='https://hatri-catalogue-images.kinjangid09.workers.dev';
 if(r2Only){
   // First visit must work even before a service worker controls the page.
   html=html.replaceAll('./images/',r2Origin+'/images/');
+  html=replaceRequired(html,'HATRI_PROGRESSIVE_BROWSE=false,MEAL_BATCH=9','HATRI_PROGRESSIVE_BROWSE=true,MEAL_BATCH=9');
+  html=replaceRequired(html,'DISH_BATCH=60,dishPageKey','DISH_BATCH=24,dishPageKey');
   // Browse with small individual photos instead of the large shared atlas.
   html=replaceRequired(html,'preview=mealPreview(mealPreviewInfo(bundledPhotoPath(key)))','preview=""');
   html=replaceRequired(html,'(eager?"":"loading=\'lazy\' fetchpriority=\'low\' ")','(eager?"":"loading=\'lazy\' ")');
@@ -118,11 +120,11 @@ try {
 let stagedWorker = read('sw.js');
 if (process.env.HATRI_R2_IMAGE_DELIVERY === '1') {
   stagedWorker = replaceRequired(stagedWorker, "const CATALOGUE_IMAGE_ORIGIN = '';", "const CATALOGUE_IMAGE_ORIGIN = 'https://hatri-catalogue-images.kinjangid09.workers.dev';");
-  stagedWorker = replaceRequired(stagedWorker, "const CACHE = 'hatri-v154-catalogue-delivery';", "const CACHE = 'hatri-v154-catalogue-r2';");
+  stagedWorker = replaceRequired(stagedWorker, "const CACHE = 'hatri-v155-catalogue-delivery';", "const CACHE = 'hatri-v155-catalogue-r2';");
 }
 if(r2Only){
   stagedWorker=replaceRequired(stagedWorker,'const R2_ONLY = false;','const R2_ONLY = true;');
-  stagedWorker=replaceRequired(stagedWorker,"const CACHE = 'hatri-v154-catalogue-r2';","const CACHE = 'hatri-v154-catalogue-only';");
+  stagedWorker=replaceRequired(stagedWorker,"const CACHE = 'hatri-v155-catalogue-r2';","const CACHE = 'hatri-v155-catalogue-only';");
 }
 new Script(stagedWorker, {filename:'sw.js'});
 for (const name of bundledModules.filter(name => name !== 'auth.js')) {
