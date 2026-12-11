@@ -2931,52 +2931,6 @@ var bundledPhotos={},uploadedPhotos={},IMG={},UPL=false,db=null,assets=null,upSl
 // Advance the photo revision with the service worker when replacing bundled images.
 // Revisions for replaced photo files; keep unrelated photo cache entries reusable.
 var dishPhotoRevisions={"images/chane-ka-saag.webp":39,"images/chaulai-ka-saag.webp":39,"images/haryanvi-methi-gajar.webp":39,"images/kachnar-ki-sabzi.webp":39,"images/kashmiri-hedar-yakhni.webp":39,"images/rajasthani-pithod-ki-sabzi.webp":39,"images/semal-ki-sabzi.webp":39,"images/singhare-ki-sabzi.webp":39};
-// Foreground images always win. Warm only nearby, real-size browse thumbnails,
- // using the actual elements so the browser and service worker share one request.
-var photoWarmFrame=0,photoWarmPending=new Set();
-function photoPrefetchPolicy(connection){
-  if(connection&&(connection.saveData||/^(slow-2g|2g|3g)$/.test(connection.effectiveType||"")))return 0;
-  return 2;
-}
-function schedulePhotoWarmup(){
-  if(!HATRI_PROGRESSIVE_BROWSE||photoWarmFrame)return;
-  photoWarmFrame=requestAnimationFrame(function(){photoWarmFrame=0;warmNearbyPhotos()});
-}
-function photoDistance(img,width,height){
-  var r=img.getBoundingClientRect();
-  if(!r.width||!r.height||r.right<=0||r.left>=width)return Infinity;
-  // Respect the horizontally scrollable category rail, including clipped tiles.
-  var rail=img.closest(".sls");
-  if(rail){var clip=rail.getBoundingClientRect();if(r.right<=clip.left||r.left>=clip.right)return Infinity;}
-  return r.bottom<0?-r.bottom:r.top>height?r.top-height:0;
-}
-function warmNearbyPhotos(){
-  if(document.hidden||!navigator.onLine)return;
-  var width=window.innerWidth,height=window.innerHeight,foregroundPending=false,near=[];
-  photoWarmPending.forEach(function(img){if(!img.isConnected||img.complete||img.hidden)photoWarmPending.delete(img)});
-  document.querySelectorAll("#slides img.recipe-photo,#results .mtile img.recipe-photo,#results details.tile .ti img.recipe-photo,#mealTray[open] .ti img.recipe-photo,#dtray[open] .dt-photo img.recipe-photo").forEach(function(img){
-    if(img.hidden||img.complete)return;
-    var distance=photoDistance(img,width,height);
-    if(distance===0){
-      foregroundPending=true;
-      if(img.loading!=="eager"){img.dataset.photoWarm="1";img.setAttribute("fetchpriority","high");img.loading="eager";}
-    }else if(distance<=height*2&&img.loading==="lazy")near.push({img:img,distance:distance});
-  });
-  if(foregroundPending)return;
-  var slots=photoPrefetchPolicy(navigator.connection)-photoWarmPending.size;
-  if(slots<=0)return;
-  near.sort(function(a,b){return a.distance-b.distance});
-  near.slice(0,slots).forEach(function(entry){
-    var img=entry.img;photoWarmPending.add(img);
-    img.dataset.photoWarm="1";img.setAttribute("fetchpriority","low");img.loading="eager";
-  });
-}
-document.addEventListener("load",function(e){if(e.target.matches?.("img.recipe-photo"))schedulePhotoWarmup()},true);
-document.addEventListener("error",function(e){if(e.target.matches?.("img.recipe-photo"))schedulePhotoWarmup()},true);
-window.addEventListener("scroll",schedulePhotoWarmup,{passive:true,capture:true});
-window.addEventListener("resize",schedulePhotoWarmup,{passive:true});
-window.addEventListener("online",schedulePhotoWarmup);
-document.addEventListener("visibilitychange",schedulePhotoWarmup);
 function photoSrc(id){return id.indexOf("images/")===0?id+"?v="+(dishPhotoRevisions[id]||38):"/_blob/"+id}
 function recipeImage(id,eager){return "<img class='recipe-photo' alt='' "+(eager?"":"loading='lazy' fetchpriority='low' ")+"decoding='async' src='"+escapeHTML(photoSrc(id))+"'>"}
 // Most bundled photos use the recipe slug. Resolve aliases on the first render too.
@@ -6642,6 +6596,54 @@ function refreshTableClock(){var key=tableClockKey();if(key!==tableClock){tableC
 document.addEventListener("visibilitychange",function(){if(!document.hidden)refreshTableClock()});window.addEventListener("pageshow",refreshTableClock);setInterval(refreshTableClock,60000);
 // Register the already-bundled offline shell on HTTPS and localhost.
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){/* Online use still works if offline support is blocked. */})})}
+// Foreground images always win. Warm only nearby, real-size browse thumbnails,
+ // using the actual elements so the browser and service worker share one request.
+var photoWarmFrame=0,photoWarmPending=new Set();
+function photoPrefetchPolicy(connection){
+  if(connection&&(connection.saveData||/^(slow-2g|2g|3g)$/.test(connection.effectiveType||"")))return 0;
+  return 2;
+}
+function schedulePhotoWarmup(){
+  if(!HATRI_PROGRESSIVE_BROWSE||!photoWarmPending||photoWarmFrame)return;
+  photoWarmFrame=requestAnimationFrame(function(){photoWarmFrame=0;warmNearbyPhotos()});
+}
+function photoDistance(img,width,height){
+  var r=img.getBoundingClientRect();
+  if(!r.width||!r.height||r.right<=0||r.left>=width)return Infinity;
+  // Respect the horizontally scrollable category rail, including clipped tiles.
+  var rail=img.closest(".sls");
+  if(rail){var clip=rail.getBoundingClientRect();if(r.right<=clip.left||r.left>=clip.right)return Infinity;}
+  return r.bottom<0?-r.bottom:r.top>height?r.top-height:0;
+}
+function warmNearbyPhotos(){
+  if(document.hidden||!navigator.onLine)return;
+  var width=window.innerWidth,height=window.innerHeight,foregroundPending=false,near=[];
+  photoWarmPending.forEach(function(img){if(!img.isConnected||img.complete||img.hidden)photoWarmPending.delete(img)});
+  document.querySelectorAll("#slides img.recipe-photo,#results .mtile img.recipe-photo,#results details.tile .ti img.recipe-photo,#mealTray[open] .ti img.recipe-photo,#dtray[open] .dt-photo img.recipe-photo").forEach(function(img){
+    if(img.hidden||img.complete)return;
+    var distance=photoDistance(img,width,height);
+    if(distance===0){
+      foregroundPending=true;
+      if(img.loading!=="eager"){img.dataset.photoWarm="1";img.setAttribute("fetchpriority","high");img.loading="eager";}
+    }else if(distance<=height*2&&img.loading==="lazy")near.push({img:img,distance:distance});
+  });
+  if(foregroundPending)return;
+  var slots=photoPrefetchPolicy(navigator.connection)-photoWarmPending.size;
+  if(slots<=0)return;
+  near.sort(function(a,b){return a.distance-b.distance});
+  near.slice(0,slots).forEach(function(entry){
+    var img=entry.img;photoWarmPending.add(img);
+    img.dataset.photoWarm="1";img.setAttribute("fetchpriority","low");img.loading="eager";
+  });
+}
+document.addEventListener("load",function(e){if(e.target.matches?.("img.recipe-photo"))schedulePhotoWarmup()},true);
+document.addEventListener("error",function(e){if(e.target.matches?.("img.recipe-photo"))schedulePhotoWarmup()},true);
+window.addEventListener("scroll",schedulePhotoWarmup,{passive:true,capture:true});
+window.addEventListener("resize",schedulePhotoWarmup,{passive:true});
+window.addEventListener("online",schedulePhotoWarmup);
+document.addEventListener("visibilitychange",schedulePhotoWarmup);
+
+schedulePhotoWarmup();
 // All synchronous app initialization and the first Suggestions render are complete.
 document.dispatchEvent(new Event("hatri:ready"));
 </script>
