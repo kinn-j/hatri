@@ -41,11 +41,15 @@ def main():
         sha=hashlib.sha256(thumb).hexdigest()
         key='catalogue/thumb-v1/'+sha+'.webp'
         if client:
-            # Same content-addressed bytes are safe to reuse; originals are never written.
+            # Reuse existing immutable objects on repeat releases. Never overwrite.
             try:
-                client.put_object(Bucket=BUCKET,Key=key,Body=thumb,ContentType='image/webp',IfNoneMatch='*')
+                client.head_object(Bucket=BUCKET,Key=key)
             except client.exceptions.ClientError as error:
-                if error.response['ResponseMetadata']['HTTPStatusCode']!=412: raise
+                if error.response['ResponseMetadata']['HTTPStatusCode']!=404: raise
+                try:
+                    client.put_object(Bucket=BUCKET,Key=key,Body=thumb,ContentType='image/webp',IfNoneMatch='*')
+                except client.exceptions.ClientError as conflict:
+                    if conflict.response['ResponseMetadata']['HTTPStatusCode']!=412: raise
             verified=client.get_object(Bucket=BUCKET,Key=key)['Body'].read()
             if verified!=thumb: raise RuntimeError('Thumbnail readback mismatch')
         return row['sha256'],dict(sha256=sha,bytes=len(thumb),key=key)
