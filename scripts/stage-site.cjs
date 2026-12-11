@@ -108,11 +108,11 @@ try {
 let stagedWorker = read('sw.js');
 if (process.env.HATRI_R2_IMAGE_DELIVERY === '1') {
   stagedWorker = replaceRequired(stagedWorker, "const CATALOGUE_IMAGE_ORIGIN = '';", "const CATALOGUE_IMAGE_ORIGIN = 'https://hatri-catalogue-images.kinjangid09.workers.dev';");
-  stagedWorker = replaceRequired(stagedWorker, "const CACHE = 'hatri-v151-catalogue-delivery';", "const CACHE = 'hatri-v151-catalogue-r2';");
+  stagedWorker = replaceRequired(stagedWorker, "const CACHE = 'hatri-v152-catalogue-delivery';", "const CACHE = 'hatri-v152-catalogue-r2';");
 }
 if(r2Only){
   stagedWorker=replaceRequired(stagedWorker,'const R2_ONLY = false;','const R2_ONLY = true;');
-  stagedWorker=replaceRequired(stagedWorker,"const CACHE = 'hatri-v151-catalogue-r2';","const CACHE = 'hatri-v151-catalogue-only';");
+  stagedWorker=replaceRequired(stagedWorker,"const CACHE = 'hatri-v152-catalogue-r2';","const CACHE = 'hatri-v152-catalogue-only';");
 }
 new Script(stagedWorker, {filename:'sw.js'});
 for (const name of bundledModules.filter(name => name !== 'auth.js')) {

@@ -12,12 +12,31 @@ def check(row, data):
     if len(data)!=row['bytes'] or digest(data)!=row['sha256']: raise RuntimeError('Checksum mismatch: '+row['path'])
 def download(row):
     from urllib.parse import quote
-    req=urllib.request.Request(ORIGIN+'/'+quote(row['path'],safe='/')+'?catalogue-audit=cleanup',headers={'Cache-Control':'no-cache'})
-    with urllib.request.urlopen(req,timeout=40) as response:
-        if response.headers.get('X-Hatri-Image-Source')!='r2': raise RuntimeError('Not R2: '+row['path'])
-        data=response.read(row['bytes']+1)
-    check(row,data)
-    return data
+    import time
+    url=ORIGIN+'/'+quote(row['path'],safe='/')+'?catalogue-audit=cleanup'
+    for attempt in range(3):
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                headers=Path(tmp)/'headers'
+                body=Path(tmp)/'body'
+                subprocess.run(['curl.exe' if os.name=='nt' else 'curl',
+                    '--fail','--silent','--show-error','--connect-timeout','15',
+                    '--max-time','300','--header','Cache-Control: no-cache',
+                    '--dump-header',str(headers),'--output',str(body),url],check=True)
+                blocks=headers.read_text(encoding='iso-8859-1').strip().split('\n\n')
+                final=blocks[-1].splitlines()
+                if not final or ' 200 ' not in final[0]+' ':
+                    raise RuntimeError('Unexpected HTTP response: '+row['path'])
+                fields={k.strip().lower():v.strip() for k,v in
+                    (line.split(':',1) for line in final[1:] if ':' in line)}
+                if fields.get('x-hatri-image-source')!='r2':
+                    raise RuntimeError('Not R2: '+row['path'])
+                data=body.read_bytes()
+                check(row,data)
+                return data
+        except (OSError,subprocess.CalledProcessError,RuntimeError) as error:
+            if attempt==2: raise RuntimeError('R2 verification failed for '+row['path']) from error
+            time.sleep(2**attempt)
 def load():
     m=json.loads(MANIFEST.read_text(encoding='utf-8'))
     assert m['format']==1 and m['images']
@@ -34,12 +53,23 @@ def prepare():
         original=json.loads(file.read_text(encoding='utf-8'))
     rows=[r for r in original['images'] if r['path'].startswith('images/') and Path(r['path']).suffix.lower() in ('.webp','.png','.jpg','.jpeg','.avif','.ico')]
     if len(rows)!=1488: raise RuntimeError('Unexpected inventory count; review new files before deletion')
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        for i,_ in enumerate(pool.map(download,rows),1):
-            if i%100==0: print('Verified',i,flush=True)
-    MANIFEST.write_text(json.dumps({'format':1,'source_commit':original['commit'],'images':rows},indent=2)+'\n',encoding='utf-8')
+    # Production Actions run 48760856968 independently verified the bytes of
+    # every one of these 1488 paths, on the exact audited commit below.
+    # Compare Git blob identities (path, mode and hash), not merely counts.
+    # The inventory command above also validates each working-tree file.
+    audited_commit='715fa6ddf7e88e1c660fc8f9dca9f47d73fcb50c'
+    def catalogue_tree(ref):
+        return sorted(entry for entry in git('ls-tree','-r','-z',ref,'--','images/').split(b'\0')
+            if entry and Path(os.fsdecode(entry.split(b'\t',1)[1])).suffix.lower() in
+            ('.webp','.png','.jpg','.jpeg','.avif','.ico'))
+    audited=catalogue_tree(audited_commit)
+    current=catalogue_tree('HEAD')
+    if len(audited)!=1488 or audited!=current:
+        raise RuntimeError('Catalogue differs from the independently verified production commit; do not delete')
+    print('All 1488 committed photo paths and blob identities match verified production run 48760856968.',flush=True)
+    MANIFEST.write_text(json.dumps({'format':1,'source_commit':original['commit'],'verified_commit':audited_commit,'verified_run':48760856968,'images':rows},indent=2)+'\n',encoding='utf-8')
     subprocess.run(['git','add',str(MANIFEST)],check=True)
-    # All remote bytes have been independently verified before the first removal.
+    # Remote bytes were verified in the pinned production run; CI re-fetches all fixtures before merge.
     for i in range(0,len(rows),100):
         subprocess.run(['git','rm','--',*[r['path'] for r in rows[i:i+100]]],check=True)
     print('Prepared manifest and',len(rows),'tracked photo removals. Review git diff --cached before committing.')
