@@ -27,8 +27,9 @@ if(r2Only){
   html=replaceRequired(html,'(eager?"":"loading=\'lazy\' fetchpriority=\'low\' ")','(eager?"":"loading=\'lazy\' ")');
   html=replaceRequired(html,'escapeHTML(photoSrc(id))','escapeHTML(photoSrc(id)+(!eager&&id.startsWith("images/")?"&thumb=1":""))');
   html=replaceRequired(html,'url("+photoSrc(photo)+")','url("+photoSrc(photo)+(photo.startsWith("images/")?"&thumb=1":"")+")');
-  // Skip offscreen layout and painting while retaining every meal and dish.
-  html=html.replace('</head>', '<style>.mealgrid>.mtile,.tgrid>.tile{content-visibility:auto;contain-intrinsic-size:auto 180px}</style></head>');
+  // The bounded meal window is already small. Keep meal photos in normal
+  // layout to avoid interaction between skipped layout and native lazy loading.
+  html=html.replace('</head>', '<style>.tgrid>.tile{content-visibility:auto;contain-intrinsic-size:auto 180px}</style></head>');
   html=html.replace('retry.origin===location.origin&&retry.pathname.includes("/images/")','(retry.origin===location.origin||retry.origin==='+JSON.stringify(r2Origin)+')&&retry.pathname.includes("/images/")');
   html=html.replace(/<link rel="preload" as="image" href="[^"]+" fetchpriority="high">/,match=>'<link rel="preconnect" href="'+r2Origin+'" crossorigin>'+match);
 
