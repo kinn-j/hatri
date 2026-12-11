@@ -3235,3 +3235,65 @@ test('unified Cook search scopes and compact pantry retain selection', async () 
     assert.ok(await pantry.isVisible());
   }finally{await context.close()}
 });
+
+
+test('R2-only production browse renders a bounded first page and expands without recomputing meals', {timeout:90_000}, async()=>{
+  const originalStage=stagedSite;
+  const dir=await fs.mkdtemp(path.join(os.tmpdir(),'hatri-r2-browse-'));
+  let context;
+  try{
+    const build=spawnSync(process.execPath,['scripts/stage-site.cjs',dir],{
+      cwd:root,env:{...process.env,HATRI_R2_IMAGE_DELIVERY:'1'},encoding:'utf8',timeout:30_000
+    });
+    assert.equal(build.status,0,build.stderr||build.stdout);
+    stagedSite=dir;
+    context=await browser.newContext({viewport:{width:390,height:700},serviceWorkers:'block',reducedMotion:'reduce'});
+    await context.route(/^https?:\/\/(?!127\.0\.0\.1)/,route=>route.abort());
+    // Serve verified catalogue fixtures through the production cross-origin
+    // URLs; the actual published package contains no photo binaries.
+    await context.route('https://hatri-catalogue-images.kinjangid09.workers.dev/images/**',async route=>{
+      const name=decodeURIComponent(new URL(route.request().url()).pathname);
+      const file=path.resolve(root,'.'+name);
+      if(!file.startsWith(path.join(root,'images')+path.sep))return route.abort();
+      try{
+        const data=await fs.readFile(file);
+        return route.fulfill({body:data,contentType:mime[path.extname(file)]||'image/webp',headers:{'Access-Control-Allow-Origin':'*','X-Hatri-Image-Source':'r2'}});
+      }catch{return route.abort();}
+    });
+    await context.addInitScript(()=>{
+      // Record the exact synchronous first render before scrolling or
+      // intersection callbacks can expand the initial recommendation window.
+      document.addEventListener('hatri:ready',()=>{
+        window.initialBrowse={count:document.querySelectorAll('#results .mtile').length,
+          dishes:document.querySelectorAll('#results details.tile').length,
+          total:Number(document.querySelector('.meal-sets')?.dataset.totalMeals||0)};
+      });
+    });
+    const page=await context.newPage();
+    page.setDefaultTimeout(15_000);
+    await page.goto(new URL(releasePrefix,url).href,{waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>window.initialBrowse&&window.MFREADY===true);
+    const initial=await page.evaluate(()=>window.initialBrowse);
+    assert.ok(initial.total>9,'all eligible meals still counted');
+    assert.equal(initial.count,9,'only nine initial meal cards');
+    assert.ok(initial.dishes<=24,'bounded initial individual dish cards');
+    const result=await page.evaluate(()=>{
+      const before=browseSnapshot,old=mealPageLimit;
+      mealPageLimit+=MEAL_BATCH;renderResults();
+      return {reused:before===browseSnapshot,count:document.querySelectorAll('#results .mtile').length,
+        expected:Math.min(old+MEAL_BATCH,browseSnapshot.meals.length),
+        thumb:[...document.querySelectorAll('#results .mtile img.recipe-photo')].every(img=>new URL(img.src).searchParams.get('thumb')==='1')};
+    });
+    assert.equal(result.reused,true,'paging reuses computed recommendations');
+    assert.equal(result.count,result.expected);
+    assert.equal(result.thumb,true,'meal images use thumbnail routes');
+    const image=page.locator('#results .mtile img.recipe-photo').first();
+    await image.scrollIntoViewIfNeeded();
+    await image.evaluate(img=>img.decode());
+    assert.ok(await image.evaluate(img=>img.naturalWidth>0));
+  } finally {
+    await context?.close();
+    stagedSite=originalStage;
+    await fs.rm(dir,{recursive:true,force:true});
+  }
+});
