@@ -1547,6 +1547,34 @@ function card(m,expanded){
 // Rendering is progressive for mobile performance, but every matching recipe
 // remains available: there is no maximum number of dishes or meal suggestions.
 var DISH_BATCH=60,dishPageKey="",dishPageLimit=DISH_BATCH,dishPageObserver=null;
+// Production browse renders a small window; the full eligible collection is retained.
+var HATRI_PROGRESSIVE_BROWSE=false,MEAL_BATCH=9,mealPageKey="",mealPageLimit=MEAL_BATCH,mealPageObserver=null;
+var browseSnapshot=null;
+function browseStateKey(){
+  return JSON.stringify([have,sel,TS,OS,RS,nonveg,hostel,app,wSide,wProt,tmax,crs,seedStr,MEALS.length]);
+}
+function browseSuggestions(){
+  var key=browseStateKey(),catalogue=typeof hatriVerifiedCatalogue==="undefined"?null:hatriVerifiedCatalogue;
+  if(!HATRI_PROGRESSIVE_BROWSE)return {key:key,dishes:score(true),meals:sel.meal?buildMeals():[]};
+  if(!browseSnapshot||browseSnapshot.key!==key||browseSnapshot.catalogue!==catalogue){
+    browseSnapshot={key:key,catalogue:catalogue,dishes:score(true),meals:sel.meal?buildMeals():[]};
+  }
+  return browseSnapshot;
+}
+function mealPageFooter(visible,total){
+  return visible<total?"<div class='load-more' data-more-meals='1'><p class='sub'>"+visible+" of "+total+" meals shown</p><button type='button' class='btn primary' data-load-meals='1'>Show more meals</button></div>":"";
+}
+function observeMoreMeals(){
+  if(mealPageObserver){mealPageObserver.disconnect();mealPageObserver=null}
+  var sentinel=$("results").querySelector("[data-more-meals]");
+  if(!sentinel||typeof IntersectionObserver==="undefined")return;
+  mealPageObserver=new IntersectionObserver(function(entries){
+    if(!entries.some(function(entry){return entry.isIntersecting}))return;
+    mealPageObserver.disconnect();mealPageObserver=null;
+    mealPageLimit+=MEAL_BATCH;renderResults();
+  },{rootMargin:"200px 0px"});
+  mealPageObserver.observe(sentinel);
+}
 function dishPage(key){
   if(dishPageKey!==key){dishPageKey=key;dishPageLimit=DISH_BATCH}
   return dishPageLimit;
@@ -1635,9 +1663,10 @@ function renderResults(){
   renderTop();
   var r=$("results"),rq=($("rq")&&$("rq").value||"").trim().toLowerCase();
   document.body.classList.toggle("searching",!!rq);
-  if(rq){renderSearch(r,rq);return}
+  if(rq){if(mealPageObserver){mealPageObserver.disconnect();mealPageObserver=null}renderSearch(r,rq);return}
   smartSearchActive=false;smartSearchScope="all";
-  var vrat=vratOnly(),dishes=score(true),meals=sel.meal?buildMeals():[];
+  var snapshot=browseSuggestions(),vrat=vratOnly(),dishes=snapshot.dishes,meals=snapshot.meals;
+  if(mealPageKey!==snapshot.key){mealPageKey=snapshot.key;mealPageLimit=MEAL_BATCH}
   if(!shuffleActive&&!sel.all)dishes=tablePersonalize(dishes);
   if(shuffleActive){dishes=shuffledSuggestions(dishes);if(sel.meal)meals=shuffledMeals(meals)}
   var title=vrat?("Vrat dishes"):("Browse recipes");
@@ -1645,7 +1674,7 @@ function renderResults(){
   var html="",openTiles=new Set(Array.from(r.querySelectorAll("details.tile[open]"),function(tile){return tile.dataset.recipe}));
   if(!Object.keys(have).length)html="<div class='card' style='display:flex;gap:10px;align-items:center;justify-content:space-between'><span class='sub'>Pick ingredients to see what you can cook right now</span><button class='btn sm primary' data-view='pantry'>Pick ingredients</button></div>";
   if(sel.meal){
-    var listed=meals;
+    var listed=HATRI_PROGRESSIVE_BROWSE?meals.slice(0,mealPageLimit):meals;
     var ready=meals.filter(function(meal){return !meal.miss.length}).length;
     var counts=[6,5,4].map(function(n){return meals.filter(function(m){return m.items.length===n}).length});
     html+="<section class='meal-sets' data-total-meals='"+meals.length+"'><h2>"+("Whole meals")+" <small>· "+meals.length+" "+("complete sets")+"</small></h2>"+
@@ -1659,14 +1688,14 @@ function renderResults(){
            n===4?"<p class='sub'>Rice and curd omitted after longer combinations are exhausted.</p>":"")+
           suggestionGroups(group,true)+"</div>":"";
       }).join("")):"<p class='sub'>"+("No complete meals match these filters.")+"</p>");
-    html+="</section>";
+    html+=mealPageFooter(listed.length,meals.length)+"</section>";
   }
   var totalDishes=dishes.length,pageSize=dishPage("browse:"+JSON.stringify([sel,TS,OS,RS,nonveg,hostel,app]));
   var visibleDishes=dishes.slice(0,pageSize);
   if(visibleDishes.length)html+="<div class='sec'><h2>"+title+"</h2><small>"+totalDishes+" "+("dishes")+" · "+visibleDishes.length+" shown</small></div>"+
     (sel.all?"<p class='sub'>All catalog dishes in your current Veg/Hostel Mode. Time, region and occasion filters are paused.</p>":"")+(shuffleActive?"<div class='suggestion-block shuffled-dishes'><div class='sec'><h2>Shuffled recipes</h2><small>Random picks from all "+totalDishes+" eligible dishes · pantry availability shown on each card</small></div><div class='tgrid'>"+visibleDishes.map(function(dish){return tileHTML(dish,!openTiles.has(encodeURIComponent(dish.n)))}).join("")+"</div></div>":suggestionGroups(visibleDishes,false,openTiles))+dishPageFooter(visibleDishes.length,totalDishes);
   else if(!meals.length)html+="<p class='card empty'>"+(vrat?("No vrat dishes match these filters."):("No dishes match these filters."))+"</p>";
-  renderHTML(r,html);observeMoreDishes();
+  renderHTML(r,html);observeMoreDishes();observeMoreMeals();
 }
 function suggestionGroups(items,meals,openTiles){
   var ready=[],nearby=[],soak=[],shopping=[];
@@ -1709,6 +1738,7 @@ document.addEventListener("click",function(e){
     }
     toast(wasSaved?savedText("Removed from saved recipes"):savedText("Recipe saved"));
   }
+  else if(t.dataset.loadMeals!==undefined){mealPageLimit+=MEAL_BATCH;renderResults();e.preventDefault()}
   else if(t.dataset.loadMore!==undefined){dishPageLimit=Infinity;renderResults();e.preventDefault()}
   else if(t.dataset.tableDish!==undefined){e.preventDefault();var recipe=MEALS[Number(t.dataset.tableDish)];if(recipe)changeTableSelection({kind:"dish",name:recipe[0]})}
   else if(t.dataset.tableMeal!==undefined){e.preventDefault();var meal=MEALK[decodeURIComponent(t.dataset.tableMeal)];if(meal)changeTableSelection({kind:"meal",names:meal.items.map(function(item){return item.n}),theme:meal.theme})}
@@ -1721,7 +1751,7 @@ document.addEventListener("click",function(e){
   else if(t.dataset.i){if(!isDefaultStaple(t.dataset.i)){have[t.dataset.i]?delete have[t.dataset.i]:have[t.dataset.i]=1;delete cart[t.dataset.i]}all()}
   else if(t.dataset.rate){var pr=t.dataset.rate.split("|");saveMy(pr[0],{rating:+pr[1]}).catch(function(e){toast("Couldn’t save — "+((e&&e.code)||"please try again"))})}
   else if(t.dataset.cp){CPslug=t.dataset.cp;$("fileIn2").click()}
-  else if(t.dataset.shuffle){shuffleActive=true;shuffleOrder=[];mealShufflePool=null;dishPageLimit=DISH_BATCH;renderResults();$("results").scrollIntoView({block:"start",behavior:"instant"})}
+  else if(t.dataset.shuffle){shuffleActive=true;shuffleOrder=[];mealShufflePool=null;mealPageLimit=MEAL_BATCH;dishPageLimit=DISH_BATCH;renderResults();$("results").scrollIntoView({block:"start",behavior:"instant"})}
   else if(t.dataset.wp){wProt=!wProt;renderCuis();renderResults()}
   else if(t.dataset.cat){curCat=+t.dataset.cat;$("q").value="";renderIngs()}
   else if(t.dataset.view){setView(t.dataset.view)}
