@@ -1362,7 +1362,8 @@ function renderHTML(el,html){
   template.innerHTML=html;
   syncRenderedChildren(el,template.content);
   renderedHTML.set(el,html);
-  if(typeof HATRI_PROGRESSIVE_BROWSE!=="undefined"&&HATRI_PROGRESSIVE_BROWSE)schedulePhotoWarmup();
+  // Rendering also runs before the final browser initialization script.
+  if(typeof schedulePhotoWarmup==="function")schedulePhotoWarmup();
 }
 function renderKey(node){
   if(node.nodeType!==1)return "";
