@@ -3292,6 +3292,18 @@ test('R2-only production browse renders a bounded first page and expands without
     assert.equal(result.reused,true,'paging reuses computed recommendations');
     assert.equal(result.count,result.expected);
     assert.equal(result.thumb,true,'meal images use thumbnail routes');
+    phase='check photographic placeholders and adaptive loading policy';
+    const appearance=await bounded(page.evaluate(()=>{
+      const category=document.querySelector('#slides .sl.photo-backed img.recipe-photo');
+      const fallback=document.querySelector('#results .meal-preview-fallback');
+      const cell=document.querySelector('#results .mos .mc');
+      return {category:!!category&&new URL(category.src).searchParams.get('thumb')==='1',
+        hiddenFallback:!!fallback&&getComputedStyle(fallback).display==='none',
+        neutral:!!cell&&getComputedStyle(cell).backgroundImage==='none',
+        saveData:photoPrefetchPolicy({saveData:true}),slow:photoPrefetchPolicy({effectiveType:'3g'}),fast:photoPrefetchPolicy({effectiveType:'4g'})};
+    }),phase);
+    assert.deepEqual(appearance,{category:true,hiddenFallback:true,neutral:true,saveData:0,slow:0,fast:2});
+
     phase='verify eager thumbnail loads and has decoded pixels';
     const imageSelector='#results .mtile img.recipe-photo';
     const first=page.locator(imageSelector).first();
