@@ -17,8 +17,13 @@ test('R2-only release uses thumbnail browse URLs and retains detail originals',(
   assert.ok(!render('images/test.webp',true).includes('thumb=1'));
   assert.ok(!render('personal-id').includes('thumb=1'));
   assert.ok(html.includes('preview=""'));
+  assert.ok(html.includes('MEAL_BATCH=6'));
+  assert.ok(html.includes('DISH_BATCH=18'));
+  assert.ok(html.includes('"images/kheer-kadam.webp":"images/kheer-kadam.png"'));
+  assert.ok(html.includes('"images/kesar-rajbhog.webp":"images/kesar-rajbhog.png"'));
+  assert.ok(!fs.readFileSync(path.join(dir,'sw.js'),'utf8').includes(', MEAL_PREVIEW, NORTH_INDIA_MEAL_PREVIEW];'));
   assert.ok(html.includes('content-visibility:auto'));
-  assert.ok(fs.readFileSync(path.join(dir,'sw.js'),'utf8').includes('hatri-v154-catalogue-only'));
+  assert.ok(fs.readFileSync(path.join(dir,'sw.js'),'utf8').includes('hatri-v155-catalogue-only'));
   assert.deepEqual(fs.readdirSync(path.join(dir,'images')).filter(x=>/\.(webp|png|jpg|jpeg|avif)$/i.test(x)),[]);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
