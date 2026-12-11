@@ -1,3 +1,4 @@
+import {catalogueImageResponse} from './catalogue-images.mjs';
 import {MEDIA_PATH,mediaResponse,cleanupMedia} from './media.mjs';
 // Phase 2: read-only health and authenticated identity probe; no user data access.
 const PROJECT = "hatri-5b44d";
@@ -801,8 +802,10 @@ async function activityResponse(request,env,url,headers,lookup,accountCheck){
 export function createWorker(lookup=googleKey, report=reason=>console.warn("hatri_auth_rejected",reason), accountCheck=checkRehearsalAccount, readDocument=primaryDocument) {
   return {
     async scheduled(_event,env,ctx){ctx.waitUntil(expireActivity(env));ctx.waitUntil(cleanupMedia(env));},
-    async fetch(request, env) {
+    async fetch(request, env, ctx) {
       const url = new URL(request.url);
+      const image=await catalogueImageResponse(request,env,undefined,undefined,ctx);
+      if(image)return image;
       const headers = {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
       // Only the published GitHub Pages origin may read the browser auth probe.
       // CORS is not authentication; non-browser clients still require a token.
