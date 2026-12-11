@@ -1,5 +1,5 @@
 /* Hatri website shell. Increase cache version when shipping changes. */
-const CACHE = 'hatri-v152-catalogue-delivery';
+const CACHE = 'hatri-v153-catalogue-delivery';
 // Only the explicitly verified production Pages build enables this origin.
 const CATALOGUE_IMAGE_ORIGIN = '';
 const R2_ONLY = false;
@@ -55,7 +55,7 @@ async function fetchCataloguePhoto(request, options) {
       const remote = new URL('/images/' + relative, CATALOGUE_IMAGE_ORIGIN);
       remote.search = url.search;
       try {
-        const response = await fetch(remote.href, {mode:'cors', credentials:'omit', redirect:'error', cache:options?.cache || 'default', signal:AbortSignal.timeout(8000)});
+        const response = await fetch(remote.href, {mode:'cors', credentials:'omit', redirect:'error', cache:options?.cache || 'default', signal:AbortSignal.timeout(45000)});
         if (response.ok && response.headers.get('X-Hatri-Image-Source') === 'r2' &&
             /^image\//i.test(response.headers.get('Content-Type') || '')) return response;
       } catch { /* Retain the original static fallback until cleanup is approved. */ }
@@ -166,11 +166,20 @@ self.addEventListener('fetch', event => {
         cache=await caches.open(PHOTO_CACHE);
         if(!retry)saved=await cache.match(canonical.href)||await caches.match(canonical.href,{cacheName:CACHE});
       }catch{}
-      if(saved)return saved;
+      const imageResponse=async response=>{
+        // A basic synthetic response can satisfy the original no-cors image
+        // request even when the stored response was fetched with CORS.
+        return new Response(await response.arrayBuffer(),{status:response.status,headers:response.headers});
+      };
+      if(saved)return imageResponse(saved);
       try{
         const res=await fetchCataloguePhoto(new Request(canonical.href),retry?{cache:'reload'}:undefined);
-        if(res.ok&&cache)await storePhoto(cache,canonical.href,res.clone(),PHOTO_LIMIT,isBundledPhoto).catch(()=>{});
-        return res;
+        if(res.ok&&cache){
+          const write=storePhoto(cache,canonical.href,res.clone(),PHOTO_LIMIT,isBundledPhoto).catch(()=>{});
+          // Do not make visible photos wait behind serial disk-cache writes.
+          event.waitUntil(write);
+        }
+        return imageResponse(res);
       }catch{return new Response(null,{status:503,headers:{'Cache-Control':'no-store'}});}
     })());
     return;
