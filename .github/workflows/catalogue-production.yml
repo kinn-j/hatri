@@ -1,0 +1,78 @@
+name: Hatri production image delivery
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/catalogue-production.yml'
+      - 'cloudflare/catalogue-public.mjs'
+      - 'cloudflare/catalogue-images.mjs'
+      - 'tests/catalogue-public.test.cjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: catalogue-production-${{ github.event_name }}
+  cancel-in-progress: false
+jobs:
+  delivery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/catalogue-public.test.cjs tests/catalogue-r2-delivery.test.cjs
+      - name: Build isolated image-only Worker
+        run: |
+          python3 scripts/catalogue-r2-copy.py inventory --manifest "$RUNNER_TEMP/production-image-inventory.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          rows=json.loads((Path(os.environ['RUNNER_TEMP'])/'production-image-inventory.json').read_text())['images']
+          images={r['path']:r for r in rows if r['path'].startswith('images/') and Path(r['path']).suffix.lower() in ('.webp','.png','.jpg','.jpeg','.avif','.ico')}
+          assert images
+          Path('cloudflare/catalogue-image-manifest.json').write_text(json.dumps(images,separators=(',',':')))
+          PY
+          node - <<'NODE'
+          const fs=require('node:fs');
+          fs.writeFileSync('wrangler.catalogue.json',JSON.stringify({
+            name:'hatri-catalogue-images',main:'cloudflare/catalogue-public.mjs',
+            compatibility_date:'2026-12-10',workers_dev:true,preview_urls:false,
+            r2_buckets:[{binding:'CATALOGUE',bucket_name:'hatri-catalogue'}],
+            vars:{CATALOGUE_IMAGES:'1'}
+          }));
+          NODE
+          npx --yes wrangler@4 deploy --config wrangler.catalogue.json --dry-run --outdir catalogue-worker-package
+      - name: Deploy isolated image Worker and verify every image
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: a6f5643d2eb8927aef9e25596b8b587d
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          npx --yes wrangler@4 deploy --config wrangler.catalogue.json
+          node - <<'NODE'
+          const {createHash}=require('node:crypto');
+          const entries=Object.values(require('./cloudflare/catalogue-image-manifest.json'));
+          const origin='https://hatri-catalogue-images.kinjangid09.workers.dev';
+          let next=0, verified=0;
+          async function audit(){
+            while(next<entries.length){
+              const row=entries[next++];
+              const path=row.path.split('/').map(encodeURIComponent).join('/');
+              const res=await fetch(origin+'/'+path+'?catalogue-audit='+process.env.GITHUB_RUN_ID,{redirect:'error',headers:{'Cache-Control':'no-cache',Origin:'https://kinn-j.github.io'},signal:AbortSignal.timeout(30000)});
+              if(!res.ok||res.headers.get('X-Hatri-Image-Source')!=='r2'||res.headers.get('Access-Control-Allow-Origin')!=='*')throw Error('R2 delivery failed: '+row.path+' '+res.status+' '+res.headers.get('X-Hatri-Image-Reason'));
+              const body=Buffer.from(await res.arrayBuffer());
+              if(body.length!==row.bytes||createHash('sha256').update(body).digest('hex')!==row.sha256)throw Error('Checksum mismatch: '+row.path);
+              verified++;
+            }
+          }
+          Promise.all(Array.from({length:4},audit)).then(()=>{
+            if(verified!==entries.length)throw Error('Incomplete audit');
+            console.log('Verified all '+verified+' production R2 image paths');
+          }).catch(e=>{console.error(e.message);process.exitCode=1;});
+          NODE
