@@ -1,5 +1,5 @@
 /* Hatri website shell. Increase cache version when shipping changes. */
-const CACHE = 'hatri-v154-catalogue-delivery';
+const CACHE = 'hatri-v155-catalogue-delivery';
 // Only the explicitly verified production Pages build enables this origin.
 const CATALOGUE_IMAGE_ORIGIN = '';
 const R2_ONLY = false;
@@ -166,10 +166,12 @@ self.addEventListener('fetch', event => {
         cache=await caches.open(PHOTO_CACHE);
         if(!retry)saved=await cache.match(canonical.href)||await caches.match(canonical.href,{cacheName:CACHE});
       }catch{}
-      const imageResponse=async response=>{
+      const imageResponse=response=>{
         // A basic synthetic response can satisfy the original no-cors image
         // request even when the stored response was fetched with CORS.
-        return new Response(await response.arrayBuffer(),{status:response.status,headers:response.headers});
+        const headers=new Headers(response.headers);
+        for(const name of ['content-encoding','transfer-encoding'])headers.delete(name);
+        return new Response(response.body,{status:response.status,headers});
       };
       if(saved)return imageResponse(saved);
       try{
