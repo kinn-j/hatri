@@ -129,6 +129,7 @@ for (const directory of ['images','icons']) {
       const name=path.join(relative,entry.name);
       if(entry.isDirectory()) { copyMedia(name); continue; }
       if(!entry.isFile())continue;
+      if(r2Only&&directory==='images'&&entry.name!=='photos.json')continue;
       if(!/\.(?:webp|png|avif|jpe?g|ico)$/i.test(entry.name)
         && !(relative===directory&&directory==='images'&&entry.name==='photos.json'))continue;
       fs.mkdirSync(path.dirname(path.join(output,name)),{recursive:true});
@@ -148,8 +149,14 @@ if(fs.existsSync(atlasManifest)){
     if(!/^[a-f0-9]{64}$/.test(atlas.sourceHashes?.[source]||''))throw Error('Missing reviewed source hash');
   }
   for(const target of unique){
-    const content=fs.readFileSync(path.join(output,target));bytes+=content.length;
-    if(createHash('sha256').update(content).digest('hex')!==path.basename(target,'.webp'))throw Error('Static atlas checksum mismatch');
+    if(r2Only){
+      const row=archive.images.find(r=>r.path===target);
+      if(!row||row.sha256!==path.basename(target,'.webp'))throw Error('Static atlas checksum mismatch');
+      bytes+=row.bytes;
+    }else{
+      const content=fs.readFileSync(path.join(output,target));bytes+=content.length;
+      if(createHash('sha256').update(content).digest('hex')!==path.basename(target,'.webp'))throw Error('Static atlas checksum mismatch');
+    }
   }
   if(bytes>32*1024*1024||bytes!==atlas.bytes||unique.size!==atlas.uniqueFiles)throw Error('Static atlas budget or inventory mismatch');
   fs.appendFileSync(path.join(output,'ingredient-images.js'),'\nvar HATRI_STATIC_ATLAS='+JSON.stringify(atlas.urls)+';\n');
