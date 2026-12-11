@@ -28,6 +28,9 @@ jobs:
       - run: node --test tests/catalogue-public.test.cjs tests/catalogue-r2-delivery.test.cjs
       - name: Build isolated image-only Worker
         run: |
+          if [ -f cloudflare/catalogue-archive.json ]; then
+            python3 scripts/catalogue-cleanup.py worker
+          else
           python3 scripts/catalogue-r2-copy.py inventory --manifest "$RUNNER_TEMP/production-image-inventory.json"
           python3 - <<'PY'
           import json, os
@@ -37,6 +40,7 @@ jobs:
           assert images
           Path('cloudflare/catalogue-image-manifest.json').write_text(json.dumps(images,separators=(',',':')))
           PY
+          fi
           node - <<'NODE'
           const fs=require('node:fs');
           fs.writeFileSync('wrangler.catalogue.json',JSON.stringify({
