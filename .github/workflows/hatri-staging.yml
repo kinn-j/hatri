@@ -4,6 +4,9 @@ on:
   pull_request:
     paths:
       - .github/workflows/hatri-staging.yml
+      - cloudflare/catalogue-images.mjs
+      - cloudflare/catalogue-image-manifest.json
+      - scripts/catalogue-r2-copy.py
   workflow_dispatch:
 
 permissions:
@@ -26,6 +29,15 @@ jobs:
       - name: Build the isolated frontend and Worker
         shell: bash
         run: |
+          python3 scripts/catalogue-r2-copy.py inventory --manifest "$RUNNER_TEMP/staging-catalogue-inventory.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          manifest=json.loads((Path(os.environ['RUNNER_TEMP'])/'staging-catalogue-inventory.json').read_text())
+          images={r['path']:r for r in manifest['images'] if r['path'].startswith('images/') and Path(r['path']).suffix.lower() in ('.webp','.png','.jpg','.jpeg','.avif','.ico')}
+          assert images
+          Path('cloudflare/catalogue-image-manifest.json').write_text(json.dumps(images, separators=(',',':')))
+          PY
           node <<'NODE'
           const fs = require('node:fs');
           const preview = 'https://hatri-staging.kinjangid09.workers.dev';
@@ -52,14 +64,15 @@ jobs:
             preview_urls: false,
             assets: {
               directory: './dist',
-              run_worker_first: ['/auth/*', '/community/*', '/kitchen/*', '/launch/*', '/private/*']
+              binding: 'ASSETS',
+              run_worker_first: ['/auth/*', '/community/*', '/kitchen/*', '/launch/*', '/private/*', '/images/*']
             },
             d1_databases: [{
               binding: 'DB',
               database_name: 'hatri-staging',
               database_id: '349f65a0-9e80-49aa-979d-8ebbb2b309a9'
             }],
-            r2_buckets: [{binding: 'MEDIA', bucket_name: 'hatri-staging-media'}],
+            r2_buckets: [{binding: 'MEDIA', bucket_name: 'hatri-staging-media'}, {binding: 'CATALOGUE', bucket_name: 'hatri-catalogue'}],
             triggers: {crons: ['0 3 * * *']},
             vars: {
               FIREBASE_WEB_API_KEY: firebaseKey,
@@ -68,6 +81,7 @@ jobs:
               PRODUCTION_DISCUSSIONS: '1',
               PRODUCTION_ACTIVITY: '1',
               PRODUCTION_MEDIA: '1',
+              CATALOGUE_IMAGES: '1',
               PRODUCTION_LEGACY_RETIRED: '0',
               PRODUCTION_KITCHEN_ERASURE: '0'
             }
@@ -107,5 +121,22 @@ jobs:
             verifyLaunch(await status.json(), 'cloudflare');
             const site = await fetch(origin + '/', {redirect:'error', signal:AbortSignal.timeout(15000)});
             if (!site.ok || !(await site.text()).includes('hatri-kitchen-backend')) throw Error('Staging frontend unavailable');
+            const entries=Object.values(require('./cloudflare/catalogue-image-manifest.json'));
+            const {createHash}=require('node:crypto');
+            let next=0, verified=0;
+            async function audit(){
+              while(next<entries.length){
+                const row=entries[next++];
+                const path=row.path.split('/').map(encodeURIComponent).join('/');
+                const response=await fetch(origin+'/'+path,{redirect:'error',headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(30000)});
+                if(!response.ok||response.headers.get('X-Hatri-Image-Source')!=='r2')throw Error('R2 delivery failed: '+row.path);
+                const bytes=Buffer.from(await response.arrayBuffer());
+                if(bytes.length!==row.bytes||createHash('sha256').update(bytes).digest('hex')!==row.sha256)throw Error('Image byte mismatch: '+row.path);
+                verified++;
+              }
+            }
+            await Promise.all(Array.from({length:4},audit));
+            if(verified!==entries.length)throw Error('Incomplete image audit');
+            console.log('Verified all '+verified+' deployed catalogue image paths directly against R2 bytes');
           })().catch(error => { console.error(error.message); process.exitCode = 1; });
           NODE
