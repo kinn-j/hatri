@@ -1,0 +1,476 @@
+[
+  {
+    "name": "Gujarati Vagharelo Bhaat",
+    "hindiName": "गुजराती वघारेलो भात",
+    "region": "Gujarat",
+    "category": "Rice",
+    "vegetarian": true,
+    "pairing": "Curd",
+    "photoPath": "images/gujarati-vagharelo-bhaat.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 25,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "¾ cup rice",
+        "1½ cups water",
+        "1 tbsp oil",
+        "½ tsp mustard",
+        "¼ tsp turmeric",
+        "1 green chilli",
+        "6 curry leaves",
+        "½ tsp salt"
+      ],
+      "hi": [
+        "¾ कप चावल",
+        "1½ कप पानी",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच राई",
+        "¼ छोटा चम्मच हल्दी",
+        "1 हरी मिर्च",
+        "6 करी पत्ते",
+        "½ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Cook rinsed rice until tender, spread briefly. Temper mustard, curry leaves and chilli in oil; add turmeric and rice. Toss gently until steaming hot and serve with curd."
+      ],
+      "hi": [
+        "धुले चावल नरम पकाएँ और थोड़ी देर फैलाएँ। तेल में राई, करी पत्ता और मिर्च का तड़का लगाएँ; हल्दी और चावल डालें। अच्छी तरह गरम होने तक धीरे चलाकर दही के साथ परोसें।"
+      ]
+    },
+    "source": "https://cookpad.com/in-gu/recipes/15656569",
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Khari Bhaat",
+    "hindiName": "गुजराती खारी भात",
+    "region": "Gujarat",
+    "category": "Rice",
+    "vegetarian": true,
+    "pairing": "Gujarati kadhi",
+    "photoPath": "images/gujarati-khari-bhaat.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "¾ cup rice",
+        "1 small onion",
+        "¼ cup peas",
+        "1 tbsp ghee",
+        "½ tsp cumin",
+        "2 cloves",
+        "1½ cups water",
+        "½ tsp salt"
+      ],
+      "hi": [
+        "¾ कप चावल",
+        "1 छोटा प्याज़",
+        "¼ कप मटर",
+        "1 बड़ा चम्मच घी",
+        "½ छोटा चम्मच जीरा",
+        "2 लौंग",
+        "1½ कप पानी",
+        "½ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soften onion with cumin and cloves in ghee. Stir in rinsed rice and peas. Add water and salt; cover and cook on low until tender, rest 5 minutes."
+      ],
+      "hi": [
+        "घी में जीरा, लौंग और प्याज़ भूनें। धुले चावल व मटर डालें। पानी और नमक डालकर ढकें और धीमी आँच पर पकाएँ; पाँच मिनट रखें।"
+      ]
+    },
+    "source": null,
+    "review": "Verify distinguishing ingredients versus veg pulao.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Tuvar Lilva Bhaat",
+    "hindiName": "गुजराती तुवर लीला भात",
+    "region": "Gujarat",
+    "category": "Rice",
+    "vegetarian": true,
+    "pairing": "Papad and curd",
+    "photoPath": "images/gujarati-tuvar-lilva-bhaat.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 25,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "¾ cup rice",
+        "½ cup fresh pigeon peas",
+        "1 tbsp oil",
+        "½ tsp cumin",
+        "1 green chilli",
+        "¼ tsp turmeric",
+        "1½ cups water",
+        "½ tsp salt"
+      ],
+      "hi": [
+        "¾ कप चावल",
+        "½ कप ताज़ी तुवर",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच जीरा",
+        "1 हरी मिर्च",
+        "¼ छोटा चम्मच हल्दी",
+        "1½ कप पानी",
+        "½ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Simmer fresh pigeon peas until partly tender. Temper cumin and chilli in oil, add turmeric, drained rice, peas and water. Cover until rice and peas are fully tender; rest and fluff."
+      ],
+      "hi": [
+        "ताज़ी तुवर आधी नरम होने तक उबालें। तेल में जीरा-मिर्च का तड़का लगाकर हल्दी, धुले चावल, तुवर और पानी डालें। ढककर दोनों नरम पकाएँ और चावल खोलें।"
+      ]
+    },
+    "source": null,
+    "review": "Review pigeonpeas ID.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Sindhi Bhuga Chawal",
+    "hindiName": "सिंधी भूगा चावल",
+    "region": "Sindhi",
+    "category": "Rice",
+    "vegetarian": true,
+    "pairing": "Sai bhaji",
+    "photoPath": "images/sindhi-bhuga-chawal.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 25,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "¾ cup rice",
+        "1 large onion",
+        "1 tbsp oil",
+        "½ tsp cumin",
+        "1 bay leaf",
+        "2 cloves",
+        "¼ tsp chilli powder",
+        "½ tsp salt",
+        "1½ cups water"
+      ],
+      "hi": [
+        "¾ कप चावल",
+        "1 बड़ा प्याज़",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच जीरा",
+        "1 तेजपत्ता",
+        "2 लौंग",
+        "¼ छोटा चम्मच मिर्च पाउडर",
+        "½ छोटा चम्मच नमक",
+        "1½ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Cook sliced onion slowly in oil until deep golden, not burnt. Add cumin, cloves and bay leaf, then rinsed rice and chilli. Add water and salt, cover until cooked, rest and serve."
+      ],
+      "hi": [
+        "प्याज़ तेल में धीमी आँच पर गहरा सुनहरा करें, जलाएँ नहीं। जीरा, लौंग, तेजपत्ता, फिर धुले चावल और मिर्च डालें। पानी व नमक डालकर ढकें, पकने पर कुछ देर रखें।"
+      ]
+    },
+    "source": "https://www.archanaskitchen.com/recipe/sindhi-bhuga-chawal-recipe",
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Sindhi Sai Chawal",
+    "hindiName": "सिंधी साई चावल",
+    "region": "Sindhi",
+    "category": "Rice",
+    "vegetarian": true,
+    "pairing": "Papad and curd",
+    "photoPath": "images/sindhi-sai-chawal.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 25,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "¾ cup rice",
+        "½ cup coriander",
+        "¼ cup mint",
+        "2 garlic cloves",
+        "1 green chilli",
+        "1 tbsp oil",
+        "½ tsp salt",
+        "1½ cups water"
+      ],
+      "hi": [
+        "¾ कप चावल",
+        "½ कप धनिया",
+        "¼ कप पुदीना",
+        "2 लहसुन कलियाँ",
+        "1 हरी मिर्च",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच नमक",
+        "1½ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Blend washed herbs, garlic and chilli with a little measured water. Sauté paste briefly in oil, add rinsed rice, remaining water and salt. Cover and cook until tender."
+      ],
+      "hi": [
+        "धुले हरे मसाले, लहसुन और मिर्च थोड़ा नपा पानी डालकर पीसें। तेल में पेस्ट भूनकर चावल, बाकी पानी और नमक डालें। ढककर नरम पकाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Review name and distinctness from coriander rice.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Punjabi Wadiyan Pulao",
+    "hindiName": "पंजाबी वड़ियाँ पुलाव",
+    "region": "Punjab",
+    "category": "Rice",
+    "vegetarian": true,
+    "pairing": "Raita",
+    "photoPath": "images/punjabi-wadiyan-pulao.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 30,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "¾ cup rice",
+        "40 g dried urad wadi",
+        "1 onion",
+        "1 tbsp ghee",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "1¾ cups water"
+      ],
+      "hi": [
+        "¾ कप चावल",
+        "40 ग्राम सूखी उड़द वड़ी",
+        "1 प्याज़",
+        "1 बड़ा चम्मच घी",
+        "½ छोटा चम्मच जीरा",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच नमक",
+        "1¾ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Break wadi into pieces and brown lightly in ghee. Add cumin, sliced onion and turmeric; soften onion. Add water and simmer until wadi is nearly tender, then add rinsed rice and salt; cover and cook thoroughly."
+      ],
+      "hi": [
+        "वड़ी तोड़कर घी में हल्की भूनें। जीरा, प्याज़ और हल्दी डालें। प्याज़ नरम कर पानी डालें; वड़ी लगभग नरम हो जाए तो धुले चावल और नमक डालकर ढकें और पूरी तरह पकाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Use one identity only with Wadiyan Te Chawal.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Haryanvi Cholia Pulao",
+    "hindiName": "हरियाणवी छोलिया पुलाव",
+    "region": "Haryana",
+    "category": "Rice",
+    "vegetarian": true,
+    "pairing": "Curd",
+    "photoPath": "images/haryanvi-cholia-pulao.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 25,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "¾ cup rice",
+        "½ cup fresh green chickpeas",
+        "1 tbsp ghee",
+        "½ tsp cumin",
+        "1 green chilli",
+        "½ tsp salt",
+        "1½ cups water"
+      ],
+      "hi": [
+        "¾ कप चावल",
+        "½ कप ताज़े हरे चने",
+        "1 बड़ा चम्मच घी",
+        "½ छोटा चम्मच जीरा",
+        "1 हरी मिर्च",
+        "½ छोटा चम्मच नमक",
+        "1½ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Cook fresh chickpeas in boiling water until nearly tender. Temper cumin and chilli in ghee, add rice and drained chickpeas. Add measured water and salt and cook covered until both are tender."
+      ],
+      "hi": [
+        "हरे चने उबलते पानी में लगभग नरम पकाएँ। घी में जीरा और मिर्च चटकाकर चावल व छने चने डालें। नपा पानी और नमक डालकर ढकें और नरम पकाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Verify regional tag.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Uttarakhand Bhangjeera Rice",
+    "hindiName": "उत्तराखंडी भांगजीरा चावल",
+    "region": "Uttarakhand",
+    "category": "Rice",
+    "vegetarian": true,
+    "pairing": "Dal",
+    "photoPath": "images/uttarakhand-bhangjeera-rice.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "¾ cup rice",
+        "1 tsp food-grade bhangjeera (Perilla) seeds",
+        "1 tsp ghee",
+        "½ tsp salt",
+        "1½ cups water"
+      ],
+      "hi": [
+        "¾ कप चावल",
+        "1 छोटा चम्मच खाने योग्य भांगजीरा (पेरिला) बीज",
+        "1 छोटा चम्मच घी",
+        "½ छोटा चम्मच नमक",
+        "1½ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Toast correctly identified culinary perilla seeds until fragrant. Add ghee, rinsed rice, salt and water. Cover and simmer until rice is tender; rest and fluff."
+      ],
+      "hi": [
+        "सही पहचान वाले खाने योग्य पेरिला बीज खुशबू आने तक भूनें। घी, धुले चावल, नमक और पानी डालें। ढककर चावल नरम पकाएँ और कुछ देर रखकर खोलें।"
+      ]
+    },
+    "source": null,
+    "review": "Regional-inspired adaptation, verify identity; not cannabis.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Karnataka Menthe Bath",
+    "hindiName": "कर्नाटक मेंथे भात",
+    "region": "Karnataka",
+    "category": "Rice",
+    "vegetarian": true,
+    "pairing": "Curd",
+    "photoPath": "images/karnataka-menthe-bath.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 25,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "¾ cup rice",
+        "1 cup chopped methi",
+        "1 onion",
+        "1 tbsp oil",
+        "½ tsp mustard",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "1½ cups water"
+      ],
+      "hi": [
+        "¾ कप चावल",
+        "1 कप कटी मेथी",
+        "1 प्याज़",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच राई",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच नमक",
+        "1½ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Temper mustard, sauté onion and washed methi until wilted. Add turmeric and rinsed rice; stir in water and salt. Cover and cook until rice is tender."
+      ],
+      "hi": [
+        "राई चटकाकर प्याज़ और धुली मेथी भूनें। हल्दी और धुले चावल डालें; पानी और नमक मिलाएँ। ढककर चावल नरम पकाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Review spice blend and duplicate check.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Tamil Kadalai Sadam",
+    "hindiName": "तमिल कडलाई सादम",
+    "region": "Tamil Nadu",
+    "category": "Rice",
+    "vegetarian": true,
+    "pairing": "Appalam",
+    "photoPath": "images/tamil-kadalai-sadam.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 30,
+    "restOrSoakMinutes": 480,
+    "amounts": {
+      "en": [
+        "¾ cup rice",
+        "⅓ cup dry chickpeas",
+        "1 tbsp oil",
+        "½ tsp mustard",
+        "6 curry leaves",
+        "1 dried chilli",
+        "½ tsp salt",
+        "1½ cups water"
+      ],
+      "hi": [
+        "¾ कप चावल",
+        "⅓ कप सूखे चने",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच राई",
+        "6 करी पत्ते",
+        "1 सूखी मिर्च",
+        "½ छोटा चम्मच नमक",
+        "1½ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak chickpeas overnight, drain and cook in fresh water until fully soft. Cook rice separately. Temper mustard, curry leaves and chilli; toss cooked rice and drained chickpeas with salt until steaming."
+      ],
+      "hi": [
+        "चना रातभर भिगोकर पानी फेंकें और ताज़े पानी में पूरी नरमी तक पकाएँ। चावल अलग पकाएँ। राई, करी पत्ता और मिर्च का तड़का लगाकर चावल, छने चने और नमक गरम करें।"
+      ]
+    },
+    "source": null,
+    "review": "Verify traditional chickpea vs groundnut variant.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  }
+]
