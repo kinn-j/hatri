@@ -227,7 +227,7 @@ test('time options live in More filters and share its draft, apply and reset flo
   assert.match(more, /\["t","r","o"\]\.forEach\(mfSelectAll\)/);
 });
 
-test('compact Suggestions filter and carousel-adjacent pantry reuse existing controls', () => {
+test('compact category filter and carousel-adjacent pantry reuse existing controls', () => {
   const hero=src.indexOf('<section class="hero"'),pantry=src.indexOf('<details class="home-pantry-explorer" id="homePantryExplorer">');
   const categories=src.indexOf('<div id="slides"></div>');
   assert.ok(hero>=0&&pantry>hero&&categories>pantry,'pantry summary follows the hero and precedes recipe categories');
@@ -236,13 +236,16 @@ test('compact Suggestions filter and carousel-adjacent pantry reuse existing con
   assert.doesNotMatch(src,/Choose ingredients on this page/);
   assert.doesNotMatch(src,/class="home-pantry-add"[^>]*data-view="pantry"/);
   const toolbar=src.slice(categories,src.indexOf('id="suggestions-up"'));
-  assert.match(toolbar,/class="suggestions-actions"/);
-  assert.match(toolbar,/class="mf-trigger" data-mf-open/);
+  assert.doesNotMatch(toolbar,/data-mf-open/);
   assert.doesNotMatch(toolbar.slice(0,toolbar.indexOf('id="suggestionChips"')),/data-shuffle="1"/);
   assert.match(src,/<button class="fab shuffle-fab"[^>]*data-shuffle="1"/);
   assert.match(src,/body\[data-v="recipes"\][^\n]*\.shuffle-fab\{display:flex\}/);
   const slides=src.slice(src.indexOf('function renderSlides(counts){'),src.indexOf('/* Advanced filters keep the existing'));
-  assert.doesNotMatch(slides,/⚙️|<button type='button' class='mf-trigger'/);
+  assert.match(slides,/category-actions/);
+  assert.match(slides,/data-mf-open/);
+  assert.match(slides,/data-category-expand/);
+  assert.doesNotMatch(slides,/data-crs='all'>See all/);
+  assert.match(src,/#slides \.slr\.cr\.expanded \.sls\{display:grid/);
   assert.match(slides,/renderHTML\(\$\("suggestionChips"\),/);
   assert.match(src,/\.mf-count\[hidden\]\{display:none\}/);
 });

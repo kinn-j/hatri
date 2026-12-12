@@ -751,9 +751,7 @@ body[data-v="table"] [data-vs="table"]{display:block}
     </div>
     <div class="ttabs" id="ttabs"></div><div class="trow"><button class="pkb" data-view="pantry">🧺 <span class="en">Pantry</span> <b id="pkCount"></b></button><button data-view="plan">⚙️ <span class="en">Filters</span><b id="fcount"></b></button></div><div class="achips" id="achips"></div></div>
     <div id="slides"></div>
-    <div class="suggestions-heading"><h2 class="sh" id="suggestions-title">Suggestions</h2><div class="suggestions-actions">
-      <button type="button" class="mf-trigger" data-mf-open aria-haspopup="dialog" aria-controls="moreFiltersDialog" aria-label="Filters"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/><circle cx="8" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/></svg><span>Filters</span><span class="mf-count" id="moreFilterCount" hidden></span></button>
-    </div></div>
+    <div class="suggestions-heading"><h2 class="sh" id="suggestions-title">Suggestions</h2></div>
     <div id="suggestionChips" aria-live="polite"></div>
     <button class="fab shuffle-fab" type="button" data-shuffle="1" aria-label="Shuffle suggestions" title="Shuffle suggestions">
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><g fill="currentColor" stroke="none"><circle cx="7.5" cy="7.5" r="1.5"/><circle cx="16.5" cy="7.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="7.5" cy="16.5" r="1.5"/><circle cx="16.5" cy="16.5" r="1.5"/></g></svg>
@@ -835,7 +833,7 @@ body[data-v="table"] [data-vs="table"]{display:block}
 </dialog>
 <dialog id="moreFiltersDialog" class="mf-dialog" aria-labelledby="mf-dialog-title">
   <div class="mf-handle" aria-hidden="true"></div>
-  <header class="mf-head"><div><h2 id="mf-dialog-title">More filters</h2><p>Fine-tune your recipe suggestions</p></div><button type="button" class="mf-close" data-mf-close aria-label="Close filters">×</button></header>
+  <header class="mf-head"><div><h2 id="mf-dialog-title">More filters</h2><p>Find matching dish categories</p></div><button type="button" class="mf-close" data-mf-close aria-label="Close filters">×</button></header>
   <div id="mf-content" class="mf-content"></div>
   <footer class="mf-footer"><button type="button" class="mf-reset" data-mf-reset>Reset filters</button><button type="button" class="mf-apply" data-mf-apply>Apply filters</button></footer>
 </dialog>
@@ -5187,24 +5185,50 @@ function slTile(attr,emo,lab,sub,on,pal,photo){
 function slRow(classes,title,tiles,actions,summary){
   // Keep the rail keyed when the selection summary is inserted above it.
   // Otherwise the DOM reconciler can recycle the rail as the summary, losing scrollLeft.
-  return "<div class='slr "+classes+"'><div class='slh'><h3>"+title+"</h3>"+(actions||"")+"</div>"+(summary||"")+"<div class='sls' data-scroll-strip='categories'>"+tiles+"</div></div>";
+  return "<div class='slr "+classes+"'><div class='slh'><h3>"+title+"</h3>"+(actions||"")+"</div>"+(summary||"")+"<div class='sls' data-scroll-strip='categories' id='dishCategoryRail'>"+tiles+"</div></div>";
+}
+var categoriesExpanded=false;
+// Filter the category rail, independently of the selected dish types. Keep
+// selected categories and the full-catalog All dishes escape hatch available.
+function matchingCategoryIds(){
+  var available=new Set();
+  for(var recipe of MEALS){
+    if(!matchesFilters(recipe,true))continue;
+    if(wholeMealDish(recipe[0]))available.add("meal");
+    if(timeOK(recipe))for(var category of cats(recipe))available.add(category);
+  }
+  return available;
 }
 function renderSlides(counts){
   var el=$("slides");if(!el||!MFREADY)return;
   var hasPhotos=Object.keys(IMG).length>0;
-  var cat=CRS.map(function(o){
-    var id=o[0],icon=id==="all"?"📋":o[1].split(" ")[0];
-    return slTile("data-crs='"+id+"'",icon,categoryLabel(o),(counts[id]||0)+" "+("dishes"),!!sel[id],PAL.cat,hasPhotos?photoFor(id):null);
-  }).join("");
   var summary=[];
   if(restr(TS,tIds()))summary.push("Time");
   if(restr(RS,rIds()))summary.push("Region");
   if(restr(OS,oIds()))summary.push("Occasion");
-  var count=$("moreFilterCount"),trigger=document.querySelector(".suggestions-actions [data-mf-open]");
-  if(count&&trigger){count.hidden=!summary.length;count.textContent=String(summary.length);count.setAttribute("aria-label",summary.length+" active filter groups");trigger.setAttribute("aria-label",summary.length?"Filters, "+summary.length+" active groups":"Filters")}
+  var available=summary.length?matchingCategoryIds():null;
+  var cat=CRS.map(function(o){
+    var id=o[0],icon=id==="all"?"📋":o[1].split(" ")[0];
+    var hidden=available&&id!=="all"&&!sel[id]&&!available.has(id);
+    return slTile("data-crs='"+id+"'"+(hidden?" hidden":""),icon,categoryLabel(o),(counts[id]||0)+" "+("dishes"),!!sel[id],PAL.cat,hasPhotos?photoFor(id):null);
+  }).join("");
+  var actions="<div class=\"suggestions-actions category-actions\"><button type=\"button\" class=\"mf-trigger\" data-mf-open aria-haspopup=\"dialog\" aria-controls=\"moreFiltersDialog\" aria-label=\"Filters\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M4 7h16M7 12h10M10 17h4\"/><circle cx=\"8\" cy=\"7\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15\" cy=\"12\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/></svg><span>Filters</span><span class=\"mf-count\" id=\"moreFilterCount\" hidden></span></button><button type=\"button\" data-category-expand aria-controls=\"dishCategoryRail\" aria-expanded=\"false\">See all</button></div>";
+  if(categoriesExpanded)actions=actions.replace('aria-expanded="false">See all','aria-expanded="true">Show less');
+  // Render the badge declaratively so translation, focus and node identity
+  // survive changes to the category grid or the active filters.
+  if(summary.length)actions=actions.replace('id="moreFilterCount" hidden></span>','id="moreFilterCount" aria-label="'+summary.length+' active filter groups">'+summary.length+'</span>')
+    .replace('aria-label="Filters"','aria-label="Filters, '+summary.length+' active groups"');
   renderHTML($("suggestionChips"),CRS.some(function(option){return option[0]!=="all"&&!!sel[option[0]]})?categorySelection():"");
-  renderHTML(el,slRow("cr","What you can cook",cat,"<button type='button' data-crs='all'>See all</button>"));
+  renderHTML(el,slRow("cr"+(categoriesExpanded?" expanded":""),"What you can cook",cat,actions));
 }
+document.addEventListener("click",function(e){
+  var toggle=e.target.closest&&e.target.closest("[data-category-expand]");
+  if(!toggle)return;
+  categoriesExpanded=!categoriesExpanded;
+  renderSlides(categoryCounts());
+  // This is a presentation-only action, not a selection or a shuffle.
+  if(!categoriesExpanded)$("dishCategoryRail").scrollLeft=0;
+});
 /* Advanced filters keep the existing multi-select rules, but edit a draft until Apply. */
 var mfDraft=null,mfReturnFocus=null;
 function mfList(k){return k==="t"?tIds():k==="r"?rIds():oIds()}
@@ -6774,6 +6798,26 @@ body:has(#homePantryExplorer[open]):not(.searching) .shuffle-fab{display:none}
  .hero{margin-top:12px!important}
  main#planner{padding:4px 12px 70px!important}
  #slides .slr.cr .sls{margin:0 -12px;padding:6px 12px 8px;gap:6px}
+}
+/* The category rail becomes an in-place responsive grid, without replacing cards. */
+#slides .category-actions{margin-left:auto;gap:10px}
+#slides .category-actions .mf-trigger{min-height:34px;padding:5px 9px;font-size:12px}
+#slides [data-category-expand]{white-space:nowrap;min-height:36px}
+#slides [data-category-expand]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#slides .slr.cr .sl[hidden]{display:none!important}
+#slides .slr.cr.expanded .sls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible;scroll-snap-type:none;margin:0;padding:8px 2px 12px;gap:12px}
+#slides .slr.cr.expanded .sl{width:100%;height:auto;min-height:112px;aspect-ratio:1.25;min-width:0}
+@media(max-width:700px){
+ #slides .slr.cr.expanded .sls{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ #slides .slr.cr.expanded .sl{min-height:100px;aspect-ratio:1.05}
+ #slides .category-actions{gap:5px}
+ #slides .category-actions .mf-trigger{gap:4px;padding:5px 7px}
+ #slides .category-actions .mf-trigger svg{width:15px;height:15px}
+}
+@media(max-width:360px){
+ #slides .slh{flex-wrap:wrap}
+ #slides .category-actions{margin-left:0}
+ #slides .slr.cr.expanded .sls{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style>
 </body>

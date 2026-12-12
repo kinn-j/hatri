@@ -39,7 +39,7 @@ globalThis.HatriTranslation = (() => {
     "Your pantry":"आपकी रसोई", "ingredients selected":"सामग्री चुनी गई", "Add items":"सामग्री जोड़ें",
     "Choose ingredients on this page":"यहीं सामग्री चुनें", "What you can cook":"आप क्या बना सकते हैं",
     "Cook homepage":"पकाने का मुख्य पृष्ठ", "Your pantry summary":"आपकी रसोई की सामग्री का सारांश",
-    "Search recipes or ingredients":"व्यंजन या सामग्री खोजें", "See all":"सभी देखें", "Ready to cook":"बनाने के लिए तैयार", "Ready":"तैयार", "to buy":"खरीदना है",
+    "Search recipes or ingredients":"व्यंजन या सामग्री खोजें", "See all":"सभी देखें", "Show less":"कम दिखाएँ", "Find matching dish categories":"मेल खाने वाली व्यंजन श्रेणियाँ खोजें", "Ready to cook":"बनाने के लिए तैयार", "Ready":"तैयार", "to buy":"खरीदना है",
     "Planner":"योजना", "My Kitchen":"मेरी रसोई", "Features":"सुविधाएँ", "Account":"खाता",
     "Profile":"प्रोफ़ाइल", "Settings":"सेटिंग्स", "Appearance":"दिखावट", "Day":"दिन", "Night":"रात",
     "Saved recipes":"सेव की गई रेसिपियाँ", "♡ Saved recipes":"♡ सेव की गई रेसिपियाँ", "saved recipes":"सेव की गई रेसिपियाँ", "saved recipe":"सेव की गई रेसिपी",
