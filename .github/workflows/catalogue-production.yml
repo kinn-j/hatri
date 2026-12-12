@@ -6,6 +6,8 @@ on:
       - 'cloudflare/catalogue-public.mjs'
       - 'cloudflare/catalogue-images.mjs'
       - 'tests/catalogue-public.test.cjs'
+      - 'tests/catalogue-r2-delivery.test.cjs'
+      - 'scripts/stage-site.cjs'
       - 'scripts/catalogue-thumbnails.py'
       - 'scripts/audit-catalogue.cjs'
       - 'tests/catalogue-audit.test.cjs'
@@ -49,6 +51,7 @@ jobs:
           fs.writeFileSync('wrangler.catalogue.json',JSON.stringify({
             name:'hatri-catalogue-images',main:'cloudflare/catalogue-public.mjs',
             compatibility_date:'2026-12-10',workers_dev:true,preview_urls:false,
+            cache:{enabled:true},
             r2_buckets:[{binding:'CATALOGUE',bucket_name:'hatri-catalogue'}],
             vars:{CATALOGUE_IMAGES:'1',CATALOGUE_RELEASE:process.env.GITHUB_SHA}
           }));
@@ -65,7 +68,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/thumbnail-venv"
           "$RUNNER_TEMP/thumbnail-venv/bin/pip" install Pillow==11.3.0 boto3==1.40.45
           "$RUNNER_TEMP/thumbnail-venv/bin/python" scripts/catalogue-thumbnails.py --upload --output "$RUNNER_TEMP/thumbs.json"
-          node -e 'const fs=require("fs"),p="cloudflare/catalogue-image-manifest.json",m=JSON.parse(fs.readFileSync(p)),t=JSON.parse(fs.readFileSync(process.argv[1])); for(const [k,v] of Object.entries(t)){if(!m[k])throw Error(k);m[k].thumbnail=v} fs.writeFileSync(p,JSON.stringify(m))' "$RUNNER_TEMP/thumbs.json"
+          node -e 'const fs=require("fs"),p="cloudflare/catalogue-image-manifest.json",m=JSON.parse(fs.readFileSync(p)),t=JSON.parse(fs.readFileSync(process.argv[1])); for(const [k,v] of Object.entries(t)){if(!m[k])throw Error(k);const {detail,...thumbnail}=v;if(!detail)throw Error("Missing detail variant: "+k);m[k].thumbnail=thumbnail;m[k].detail=detail} fs.writeFileSync(p,JSON.stringify(m))' "$RUNNER_TEMP/thumbs.json"
       - name: Deploy isolated image Worker and verify every image
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         env:

@@ -6431,9 +6431,9 @@ body[data-v="saved"] .home-intro,body[data-v="saved"] .hero,body[data-v="saved"]
 }
 
 /* Consistent two-line title slots and bottom-aligned actions on individual dish cards. */
-.tgrid>.tile[data-recipe]{display:flex;flex-direction:column}
-.tgrid>.tile[data-recipe]>summary{display:flex;flex-direction:column;flex:1 1 auto;min-width:0}
-.tgrid>.tile[data-recipe]>summary>.ti{flex:none}
+ .tgrid>.tile[data-recipe]{display:flex;flex-direction:column;align-items:stretch}
+.tgrid>.tile[data-recipe]>summary{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;width:100%;align-self:stretch}
+.tgrid>.tile[data-recipe]>summary>.ti{flex:none;width:100%;min-width:0}
 .tgrid>.tile[data-recipe]>summary>.tx{flex:1 1 auto;min-width:0}
 .tgrid>.tile[data-recipe] .tx>b,#results .tgrid>.tile[data-recipe] .tx>b{
   --dish-title-size:14.5px;font-size:var(--dish-title-size);line-height:1.25;
@@ -6689,7 +6689,7 @@ function photoDistance(img,width,height){
   var r=img.getBoundingClientRect();
   if(!r.width||!r.height||r.right<=0||r.left>=width)return Infinity;
   // Respect the horizontally scrollable category rail, including clipped tiles.
-  var rail=img.closest(".sls");
+  var rail=img.closest(".sls,.pantry-grid");
   if(rail){var clip=rail.getBoundingClientRect();if(r.right<=clip.left||r.left>=clip.right)return Infinity;}
   return r.bottom<0?-r.bottom:r.top>height?r.top-height:0;
 }
@@ -6697,27 +6697,28 @@ function warmNearbyPhotos(){
   if(document.hidden||!navigator.onLine)return;
   var width=window.innerWidth,height=window.innerHeight,foregroundPending=false,near=[];
   photoWarmPending.forEach(function(img){if(!img.isConnected||img.complete||img.hidden)photoWarmPending.delete(img)});
-  document.querySelectorAll("#slides img.recipe-photo,#results .mtile img.recipe-photo,#results details.tile .ti img.recipe-photo,#mealTray[open] .ti img.recipe-photo,#dtray[open] .dt-photo img.recipe-photo").forEach(function(img){
+  document.querySelectorAll("#slides img.recipe-photo,#results .mtile img.recipe-photo,#results details.tile .ti img.recipe-photo,#mealTray[open] .ti img.recipe-photo,#dtray[open] .dt-photo img.recipe-photo,#homePantryExplorer[open] .pantry-photo-image,#results .pantry-photo-image").forEach(function(img){
     if(img.hidden||img.complete)return;
     var distance=photoDistance(img,width,height);
     if(distance===0){
       foregroundPending=true;
-      if(img.loading!=="eager"){img.dataset.photoWarm="1";img.setAttribute("fetchpriority","high");img.loading="eager";}
+      if(img.loading!=="eager"){img.dataset.photoWarm="1";img.setAttribute("fetchpriority","auto");img.loading="eager";}
     }else if(distance<=height*2&&img.loading==="lazy")near.push({img:img,distance:distance});
   });
   if(foregroundPending)return;
   var slots=photoPrefetchPolicy(navigator.connection)-photoWarmPending.size-shuffleWarmInFlight.size;
   if(slots<=0)return;
-  slots=warmNextShuffle(slots);
-  if(slots<=0)return;
   near.sort(function(a,b){return a.distance-b.distance});
-  near.slice(0,slots).forEach(function(entry){
+  var upcoming=near.slice(0,slots);
+  upcoming.forEach(function(entry){
     var img=entry.img;photoWarmPending.add(img);
     img.dataset.photoWarm="1";img.setAttribute("fetchpriority","low");img.loading="eager";
   });
+  // Nearby scrolling wins over speculative shuffle requests.
+  warmNextShuffle(slots-upcoming.length);
 }
-document.addEventListener("load",function(e){if(e.target.matches?.("img.recipe-photo"))schedulePhotoWarmup()},true);
-document.addEventListener("error",function(e){if(e.target.matches?.("img.recipe-photo"))schedulePhotoWarmup()},true);
+document.addEventListener("load",function(e){if(e.target.matches?.("img.recipe-photo,.pantry-photo-image"))schedulePhotoWarmup()},true);
+document.addEventListener("error",function(e){if(e.target.matches?.("img.recipe-photo,.pantry-photo-image"))schedulePhotoWarmup()},true);
 window.addEventListener("scroll",schedulePhotoWarmup,{passive:true,capture:true});
 window.addEventListener("resize",schedulePhotoWarmup,{passive:true});
 window.addEventListener("online",schedulePhotoWarmup);

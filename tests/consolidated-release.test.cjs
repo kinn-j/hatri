@@ -67,3 +67,16 @@ test('optional CDN build keeps exact browse and shuffle URLs, detail originals a
    new Script(sw);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('optional public CDN supports verified bounded detail variants while accepting older manifests',async()=>{
+ const detail=Buffer.from('detail'),variant={sha256:sha(detail),bytes:detail.length,key:'catalogue/thumb-v1/'+sha(detail)+'.webp'};
+ const config=directCatalogue(archive,{[row.path]:{...row,thumbnail:thumb,detail:variant}},origin);
+ assert.deepEqual(config.mapping[row.path],[row.key,thumb.key,variant.key]);
+ const calls=[];
+ await verifyDirectCatalogue(config,async url=>{
+   calls.push(url);
+   return new Response(url.endsWith(row.key)?original:url.endsWith(thumb.key)?thumbnail:detail,{headers:{'Content-Type':'image/webp','Access-Control-Allow-Origin':'*'}});
+ });
+ assert.deepEqual(calls,[origin+'/'+row.key,origin+'/'+thumb.key,origin+'/'+variant.key]);
+ assert.throws(()=>directCatalogue(archive,{[row.path]:{...row,thumbnail:thumb,detail:{...variant,key:'private/object'}}},origin));
+});

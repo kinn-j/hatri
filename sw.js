@@ -1,5 +1,5 @@
 /* Hatri website shell. Increase cache version when shipping changes. */
-const CACHE = 'hatri-v165-catalogue-delivery';
+const CACHE = 'hatri-v166-catalogue-delivery';
 // Only the explicitly verified production Pages build enables this origin.
 const CATALOGUE_IMAGE_ORIGIN = '';
 const DIRECT_CDN_ORIGIN = '';
@@ -66,6 +66,33 @@ async function fetchCataloguePhoto(request, options) {
   }
   if(R2_ONLY&&isBundledPhoto(new URL(request.url || request)))return new Response(null,{status:503,headers:{'Cache-Control':'no-store'}});
   return fetch(request, options);
+}
+// Coalesce simultaneous requests for the same bounded public variant. Do not
+// retain large originals or account/community media in this in-flight map.
+const catalogueVariantRequests = new Map();
+async function fetchSharedCataloguePhoto(request,options){
+  const url=new URL(request.url),variant=url.searchParams.get('thumb');
+  if(!R2_ONLY||!isBundledPhoto(url)||!['1','2'].includes(variant)||options?.cache==='reload')
+    return fetchCataloguePhoto(request,options);
+  const key=url.href;
+  let pending=catalogueVariantRequests.get(key);
+  if(!pending){
+    pending=(async()=>{
+      const response=await fetchCataloguePhoto(request,options);
+      const headers=new Headers(response.headers);
+      for(const name of ['content-encoding','content-length','transfer-encoding'])headers.delete(name);
+      if(!response.ok)return {bytes:null,headers,status:response.status};
+      const bytes=await response.arrayBuffer();
+      const limit=variant==='1'?32768:184320;
+      if(bytes.byteLength>limit||!bytes.byteLength)return {bytes:null,headers:{'Cache-Control':'no-store'},status:503};
+      return {bytes,headers,status:response.status};
+    })();
+    catalogueVariantRequests.set(key,pending);
+    const clear=()=>{if(catalogueVariantRequests.get(key)===pending)catalogueVariantRequests.delete(key);};
+    pending.then(clear,clear);
+  }
+  const {bytes,headers,status}=await pending;
+  return new Response(bytes,{headers,status});
 }
 const SHELL = ['./', './index.html', './preferences.js', './auth.js', './recipe-comments.js', './recipe-reels.js', './recipe-explore.js', './vrat-recipes.js', './instagram-recipes.js', './quick-north-recipes.js', './desi-recipes.js', './additional-recipes.js', './street-food-recipes.js', './north-chaat-recipes.js', './north-chaat-hindi.js', './no-cook-recipes.js', './no-cook-hindi.js', './indian-flatbreads.js', './indian-flatbreads-hindi.js', './cafe-recipes.js', './cafe-recipes-hindi.js', './north-india-recipes.js', './north-india-hindi.js', './rajasthani-recipes.js', './seasonal-recipes.js', './winter-recipes.js', './activity.js', './international-recipes.js', './hero-carousel.js', './ingredient-images.js', './recipe-details.js', './recipe-method-reviews.js', './manifest.webmanifest',
   './hindi-catalog.js', './recipe-pantry-hindi.js', './translation.js', './catalogue-preview.js', './icons/icon-192x192.png', './icons/icon-512x512.png',
@@ -208,13 +235,15 @@ self.addEventListener('fetch', event => {
         if(!retry)saved=await cache.match(canonical.href)||await caches.match(canonical.href,{cacheName:CACHE});
       }catch{}
       const imageResponse=async response=>{
-        // A basic synthetic response can satisfy the original no-cors image
-        // request even when the stored response was fetched with CORS.
-        return new Response(response.body,{status:response.status,headers:response.headers});
+        // Fetch exposes decoded bytes; transfer encodings from the upstream
+        // response must not be applied to the synthetic image a second time.
+        const headers=new Headers(response.headers);
+        for(const name of ['content-encoding','content-length','transfer-encoding'])headers.delete(name);
+        return new Response(response.body,{status:response.status,headers});
       };
-      if(saved)return imageResponse(saved);
+      if(saved?.ok&&/^image\//i.test(saved.headers.get('Content-Type')||''))return imageResponse(saved);
       try{
-        const res=await fetchCataloguePhoto(new Request(canonical.href),retry?{cache:'reload'}:undefined);
+        const res=await fetchSharedCataloguePhoto(new Request(canonical.href),retry?{cache:'reload'}:undefined);
         if(res.ok&&cache){
           const write=storePhoto(cache,canonical.href,res.clone(),PHOTO_LIMIT,isBundledPhoto).catch(()=>{});
           // Do not make visible photos wait behind serial disk-cache writes.

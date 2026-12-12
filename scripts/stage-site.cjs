@@ -35,7 +35,9 @@ if(r2Only){
   // The bounded meal window is already small. Keep meal photos in normal
   // layout to avoid interaction between skipped layout and native lazy loading.
   html=html.replace('</head>', `<style id="hatri-photographic-first-paint">
-    .tgrid>.tile{content-visibility:auto;contain-intrinsic-size:auto 180px}
+    /* The progressive window already limits DOM work; skipped flex layout can collapse card width. */
+    .tgrid>.tile[data-recipe]>summary{width:100%;align-self:stretch}
+    .tgrid>.tile[data-recipe]>summary>.ti{width:100%;min-width:0}
     .mos .mc,.tile .ti,.dt-photo,.meal-dish-opener .tile{background:var(--surface,#f5f5f5)!important}
     .recipe-photo-fallback,.meal-preview-fallback{display:none!important}
     #slides .sl.photo-backed{position:relative;overflow:hidden;isolation:isolate;background:#283630!important}
@@ -57,15 +59,26 @@ if(direct){
   // Embed only reviewed public catalogue keys; no bucket credentials or user data.
   const mapping=JSON.stringify(direct.mapping).replaceAll('<','\\u003c');
   const origin=JSON.stringify(direct.origin);
-  const lookup='var HATRI_DIRECT_CATALOGUE='+mapping+';\nfunction directCataloguePhoto(id,thumb){var keys=Object.prototype.hasOwnProperty.call(HATRI_DIRECT_CATALOGUE,id)?HATRI_DIRECT_CATALOGUE[id]:null;return keys?'+origin+'+"/"+(thumb&&keys[1]?keys[1]:keys[0]):"";}';
-  html=replaceRequired(html,'function photoSrc(id){return id.indexOf("images/")===0?'+JSON.stringify(r2Origin+'/')+'+id+"?v="+(dishPhotoRevisions[id]||38):"/_blob/"+id}',lookup+'\nfunction photoSrc(id,thumb){return directCataloguePhoto(id,thumb)||(id.indexOf("images/")===0?'+JSON.stringify(r2Origin+'/')+'+id+"?v="+(dishPhotoRevisions[id]||38)+(thumb?"&thumb=1":""):"/_blob/"+id)}');
-  html=replaceRequired(html,'escapeHTML(photoSrc(id)+(!eager&&id.startsWith("images/")?"&thumb=1":""))','escapeHTML(photoSrc(id,!eager))');
+  const lookup='var HATRI_DIRECT_CATALOGUE='+mapping+';\nfunction directCataloguePhoto(id,thumb){var keys=Object.prototype.hasOwnProperty.call(HATRI_DIRECT_CATALOGUE,id)?HATRI_DIRECT_CATALOGUE[id]:null;return keys?'+origin+'+"/"+(thumb===2?(keys[2]||keys[0]):thumb&&keys[1]?keys[1]:keys[0]):"";}';
+  html=replaceRequired(html,'function photoSrc(id){return id.indexOf("images/")===0?'+JSON.stringify(r2Origin+'/')+'+id+"?v="+(dishPhotoRevisions[id]||38):"/_blob/"+id}',lookup+'\nfunction photoSrc(id,thumb){return directCataloguePhoto(id,thumb)||(id.indexOf("images/")===0?'+JSON.stringify(r2Origin+'/')+'+id+"?v="+(dishPhotoRevisions[id]||38)+(thumb===2?"&thumb=2":thumb?"&thumb=1":""):"/_blob/"+id)}');
+  html=replaceRequired(html,'escapeHTML(photoSrc(id)+(!eager&&id.startsWith("images/")?"&thumb=1":""))','escapeHTML(photoSrc(id,eager?2:true))');
   html=replaceRequired(html,'photoSrc(id)+(HATRI_PROGRESSIVE_BROWSE&&id.startsWith("images/")?"&thumb=1":"")','photoSrc(id,HATRI_PROGRESSIVE_BROWSE)');
   html=replaceRequired(html,'photoSrc(photo)+(photo.startsWith("images/")?"&thumb=1":"")','photoSrc(photo,true)');
   html=replaceRequired(html,JSON.stringify(r2Origin+'/')+'+display+"?thumb=1"','(directCataloguePhoto(display,true)||'+JSON.stringify(r2Origin+'/')+'+display+"?thumb=1")');
   html=replaceRequired(html,'(retry.origin===location.origin||retry.origin==='+JSON.stringify(r2Origin)+')&&retry.pathname.includes("/images/")','((retry.origin===location.origin||retry.origin==='+JSON.stringify(r2Origin)+')&&retry.pathname.includes("/images/"))||retry.origin==='+origin+'&&retry.pathname.startsWith("/catalogue/")');
   html=html.replace('</head>','<link rel="preconnect" href="'+direct.origin+'" crossorigin></head>');
 }
+if(r2Only&&!direct){
+  // Version from the reviewed content inventory, not a manually maintained number.
+  const revisions=JSON.stringify(Object.fromEntries(archive.images.map(row=>[row.path,row.sha256]))).replaceAll('<','\\u003c');
+  const base=JSON.stringify(r2Origin+'/');
+  const original='function photoSrc(id){return id.indexOf("images/")===0?'+base+'+id+"?v="+(dishPhotoRevisions[id]||38):"/_blob/"+id}';
+  html=replaceRequired(html,original,'var HATRI_IMAGE_REVISIONS='+revisions+';\nfunction catalogueRevisionQuery(id){var hash=Object.prototype.hasOwnProperty.call(HATRI_IMAGE_REVISIONS,id)?HATRI_IMAGE_REVISIONS[id]:"";return hash?"&rev="+hash+"-v1":"";}\n'+original.replace('dishPhotoRevisions[id]||38)','dishPhotoRevisions[id]||38)+catalogueRevisionQuery(id)'));
+  html=replaceRequired(html,base+'+display+"?thumb=1"',base+'+display+"?thumb=1"+catalogueRevisionQuery(display)');
+  html=replaceRequired(html,'escapeHTML(photoSrc(id)+(!eager&&id.startsWith("images/")?"&thumb=1":""))','escapeHTML(photoSrc(id)+(id.startsWith("images/")?(eager?"&thumb=2":"&thumb=1"):""))');
+  html=html.replaceAll('cartThumbnail(photo?photoSrc(photo):','cartThumbnail(photo?photoSrc(photo)+(photo.startsWith("images/")?"&thumb=1":""):');
+}
+if(r2Only&&direct)html=html.replaceAll('cartThumbnail(photo?photoSrc(photo):','cartThumbnail(photo?photoSrc(photo,true):');
 // The deployed app must not depend on WebKit issuing service-worker fetches
 // for a nested module graph during an offline reload. Keep source modules
 // separate for development, but publish one closed, same-origin boot bundle.

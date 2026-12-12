@@ -25,3 +25,24 @@ test('R2-first photo delivery keeps local fallback and excludes unrelated routes
  assert.equal(calls.length,1);
  assert.equal(calls[0].url,'https://kinn-j.github.io/hatri/images/photos.json');
 });
+
+test('concurrent bounded R2 catalogue photo requests share one download and independent bodies',async()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
+ const origin='https://hatri-catalogue-images.kinjangid09.workers.dev';
+ let calls=0,release;
+ const gate=new Promise(resolve=>{release=resolve;});
+ const ctx={URL,Request,Response,Headers,AbortSignal,self:{registration:{scope:'https://kinn-j.github.io/hatri/'},addEventListener(){}},fetch:async()=>{
+   calls++;await gate;
+   return new Response('photo',{headers:{'X-Hatri-Image-Source':'r2','Content-Type':'image/webp'}});
+ }};
+ vm.createContext(ctx);
+ vm.runInContext(source.replace("const CATALOGUE_IMAGE_ORIGIN = '';","const CATALOGUE_IMAGE_ORIGIN = '"+origin+"';").replace('const R2_ONLY = false;','const R2_ONLY = true;'),ctx);
+ const photo=new Request('https://kinn-j.github.io/hatri/images/a.webp?v=38&thumb=1');
+ const a=ctx.fetchSharedCataloguePhoto(photo),b=ctx.fetchSharedCataloguePhoto(photo);
+ assert.equal(calls,1);
+ release();
+ assert.deepEqual(await Promise.all([a,b].map(async response=>(await response).text())),['photo','photo']);
+ assert.equal(calls,1);
+ await ctx.fetchSharedCataloguePhoto(photo);
+ assert.equal(calls,2,'no permanent in-memory retention');
+});
