@@ -110,3 +110,29 @@ required. Do not enable `PRODUCTION_MEDIA` or remove the existing Reels path
 until these pass. Public playback is served through the Worker after checking
 publication; deleting a post immediately revokes new playback requests, and
 physical R2 cleanup is retried on the scheduled job.
+
+## Consolidated release controls and quota protection
+
+Regression restores historical, checksum-verified catalogue bytes from Git
+when available; new or changed manifest entries are checked against R2.
+Production image audits remain independent and mandatory. Do not repeat
+the full staging deployment/audit solely to rerun a browser regression.
+
+Optional direct public CDN: attach a custom hostname to **hatri-catalogue
+only** (never the private MEDIA bucket). Configure public GET/HEAD CORS for
+the Pages origin and cache immutable content-addressed paths under
+`/catalogue/sha256/` and `/catalogue/thumb-v1/`. Set the GitHub Actions
+repository variable `HATRI_CATALOGUE_CDN_ORIGIN` to that HTTPS origin.
+The exact successful image deployment supplies its verified manifest to
+Pages; publication checks actual bytes and CORS for both representative
+original and thumbnail before using direct URLs. Clear the variable and
+republish to return to the image Worker. Private media never uses the CDN.
+
+After staged authenticated checks and live Worker configuration are
+complete, the reviewed Pages workflow can select `cloudflare` using the
+persistent GitHub Actions repository variable `HATRI_RELEASE_MODE`.
+Without this variable the committed release mode is used. Publication
+fails closed if the live status check fails, and the generated shell cache
+changes with the selected mode. This does not automate destructive legacy
+retirement or attest to browser/account tests. Only after the original
+erasure prerequisites pass may the operator select `cloudflare-erasure`.
