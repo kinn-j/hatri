@@ -1,0 +1,456 @@
+[
+  {
+    "name": "Gujarati Papdi Lot Chaat",
+    "hindiName": "गुजराती पापड़ी लोट चाट",
+    "region": "Gujarat",
+    "category": "Chaat",
+    "vegetarian": true,
+    "pairing": "Chutneys",
+    "photoPath": "images/gujarati-papdi-lot-chaat.webp",
+    "status": "candidate-not-published",
+    "note": "original adaptation",
+    "serves": 2,
+    "prep": 10,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "½ cup rice flour",
+        "1¼ cups water",
+        "½ tsp cumin",
+        "¼ tsp salt",
+        "2 tbsp curd",
+        "1 tbsp green chutney",
+        "1 tbsp tamarind chutney",
+        "1 tbsp sev"
+      ],
+      "hi": [
+        "½ कप चावल आटा",
+        "1¼ कप पानी",
+        "½ छोटा चम्मच जीरा",
+        "¼ छोटा चम्मच नमक",
+        "2 बड़े चम्मच दही",
+        "1 बड़ा चम्मच हरी चटनी",
+        "1 बड़ा चम्मच इमली चटनी",
+        "1 बड़ा चम्मच सेव"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Cook rice flour into a fully cooked khichu with boiling water, cumin and salt. Cool slightly and portion into small dumplings; top with chilled curd, chutneys and sev just before serving."
+      ],
+      "hi": [
+        "उबलते पानी, जीरा और नमक में चावल आटे का पूरी तरह पका खीचू बनाएँ। थोड़ा ठंडा करके छोटे भाग करें; परोसने से पहले दही, चटनी और सेव डालें।"
+      ]
+    },
+    "source": null,
+    "review": "Original chaat adaptation; link Khichu component.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Rajasthani Moth Papdi Chaat",
+    "hindiName": "राजस्थानी मोठ पापड़ी चाट",
+    "region": "Rajasthan",
+    "category": "Chaat",
+    "vegetarian": true,
+    "pairing": "Curd and chutneys",
+    "photoPath": "images/rajasthani-moth-papdi-chaat.webp",
+    "status": "candidate-not-published",
+    "note": "original adaptation",
+    "serves": 2,
+    "prep": 10,
+    "cook": 35,
+    "restOrSoakMinutes": 480,
+    "amounts": {
+      "en": [
+        "⅓ cup dried moth",
+        "6 papdi",
+        "¼ cup curd",
+        "1 tbsp tamarind chutney",
+        "1 tbsp green chutney",
+        "¼ tsp chaat masala"
+      ],
+      "hi": [
+        "⅓ कप सूखे मोठ",
+        "6 पापड़ी",
+        "¼ कप दही",
+        "1 बड़ा चम्मच इमली चटनी",
+        "1 बड़ा चम्मच हरी चटनी",
+        "¼ छोटा चम्मच चाट मसाला"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak moth overnight, drain and cook in fresh water until fully tender; drain and cool. Arrange papdi, top with moth, curd, chutneys and chaat masala. Serve immediately."
+      ],
+      "hi": [
+        "मोठ रातभर भिगोकर पानी फेंकें और ताज़े पानी में पूरी नरम पकाएँ; छानकर ठंडा करें। पापड़ी पर मोठ, दही, चटनी और चाट मसाला लगाकर तुरंत परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "Original adaptation.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Rajasthani Bajra Crackers Chaat",
+    "hindiName": "राजस्थानी बाजरा क्रैकर चाट",
+    "region": "Rajasthan",
+    "category": "Chaat",
+    "vegetarian": true,
+    "pairing": "Curd and chutneys",
+    "photoPath": "images/rajasthani-bajra-crackers-chaat.webp",
+    "status": "candidate-not-published",
+    "note": "original adaptation",
+    "serves": 2,
+    "prep": 20,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "½ cup bajra flour",
+        "2 tbsp atta",
+        "¼ tsp salt",
+        "¼ cup warm water",
+        "1 tsp oil",
+        "¼ cup curd",
+        "1 tbsp green chutney",
+        "1 tbsp tamarind chutney"
+      ],
+      "hi": [
+        "½ कप बाजरा आटा",
+        "2 बड़े चम्मच गेहूँ आटा",
+        "¼ छोटा चम्मच नमक",
+        "¼ कप गुनगुना पानी",
+        "1 छोटा चम्मच तेल",
+        "¼ कप दही",
+        "1 बड़ा चम्मच हरी चटनी",
+        "1 बड़ा चम्मच इमली चटनी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Make firm dough, roll thin and cut small rounds. Prick, brush with oil and cook on low tawa heat until crisp on both sides. Cool and top with curd and chutneys."
+      ],
+      "hi": [
+        "सख्त लोई बनाकर पतला बेलें और छोटे गोल काटें। छेद कर तेल लगाएँ, धीमी आँच पर दोनों ओर कुरकुरे सेंकें। ठंडा कर दही-चटनी लगाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Original adaptation; verify crispness.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Rajasthani Kachri Chaat",
+    "hindiName": "राजस्थानी काचरी चाट",
+    "region": "Rajasthan",
+    "category": "Chaat",
+    "vegetarian": true,
+    "pairing": "Chutney",
+    "photoPath": "images/rajasthani-kachri-chaat.webp",
+    "status": "candidate-not-published",
+    "note": "original adaptation; cooked kachri",
+    "serves": 2,
+    "prep": 10,
+    "cook": 15,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "150 g food-grade fresh kachri",
+        "1 tsp oil",
+        "¼ tsp roasted cumin",
+        "1 tsp lemon juice",
+        "¼ tsp salt",
+        "1 tbsp coriander"
+      ],
+      "hi": [
+        "150 ग्राम खाने योग्य ताज़ी काचरी",
+        "1 छोटा चम्मच तेल",
+        "¼ छोटा चम्मच भुना जीरा",
+        "1 छोटा चम्मच नींबू रस",
+        "¼ छोटा चम्मच नमक",
+        "1 बड़ा चम्मच धनिया"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Use only identified edible non-bitter kachri, wash and cut. Pan-cook with oil until soft and lightly browned. Toss with cumin, lemon, salt and coriander."
+      ],
+      "hi": [
+        "केवल सही पहचान वाली खाने योग्य बिना कड़वाहट की काचरी लें, धोकर काटें। तेल में नरम और हल्की सुनहरी पकाएँ। जीरा, नींबू, नमक व धनिया मिलाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Original adaptation; verify ingredient and duplicate.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Punjabi Cholia Chaat",
+    "hindiName": "पंजाबी छोलिया चाट",
+    "region": "Punjab",
+    "category": "Chaat",
+    "vegetarian": true,
+    "pairing": "Lemon and chutney",
+    "photoPath": "images/punjabi-cholia-chaat.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 15,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "1 cup fresh shelled green chickpeas",
+        "1 small onion",
+        "1 tomato",
+        "1 tbsp lemon juice",
+        "½ tsp chaat masala",
+        "1 tbsp coriander"
+      ],
+      "hi": [
+        "1 कप ताज़े छिले हरे चने",
+        "1 छोटा प्याज़",
+        "1 टमाटर",
+        "1 बड़ा चम्मच नींबू रस",
+        "½ छोटा चम्मच चाट मसाला",
+        "1 बड़ा चम्मच धनिया"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Boil shelled green chickpeas until tender and drain. Cool slightly, mix with chopped onion, tomato, lemon and coriander. Season and serve."
+      ],
+      "hi": [
+        "हरे चने नरम उबालकर छानें। थोड़ा ठंडा करके प्याज़, टमाटर, नींबू व धनिया मिलाएँ। चाट मसाला डालें।"
+      ]
+    },
+    "source": null,
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Punjabi Wadi Chaat",
+    "hindiName": "पंजाबी वड़ी चाट",
+    "region": "Punjab",
+    "category": "Chaat",
+    "vegetarian": true,
+    "pairing": "Curd and chutneys",
+    "photoPath": "images/punjabi-wadi-chaat.webp",
+    "status": "candidate-not-published",
+    "note": "original adaptation; fully cooked wadi",
+    "serves": 2,
+    "prep": 10,
+    "cook": 25,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "60 g dried urad wadi",
+        "1 tbsp oil",
+        "¼ cup curd",
+        "1 tbsp tamarind chutney",
+        "1 tbsp mint chutney",
+        "¼ tsp chaat masala",
+        "1 cup water"
+      ],
+      "hi": [
+        "60 ग्राम सूखी उड़द वड़ी",
+        "1 बड़ा चम्मच तेल",
+        "¼ कप दही",
+        "1 बड़ा चम्मच इमली चटनी",
+        "1 बड़ा चम्मच पुदीना चटनी",
+        "¼ छोटा चम्मच चाट मसाला",
+        "1 कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Break wadi and simmer in water until thoroughly tender and cooked through; drain well. Pan-sear pieces in oil until edges crisp. Cool slightly, add curd, chutneys and masala."
+      ],
+      "hi": [
+        "वड़ी तोड़कर पानी में पूरी तरह नरम पकाएँ और छानें। तेल में किनारे कुरकुरे सेंकें। थोड़ा ठंडा कर दही, चटनी और मसाला डालें।"
+      ]
+    },
+    "source": null,
+    "review": "Original adaptation; do not eat dried raw wadi.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Kumaoni Gahat Chaat",
+    "hindiName": "कुमाऊँनी गहत चाट",
+    "region": "Uttarakhand",
+    "category": "Chaat",
+    "vegetarian": true,
+    "pairing": "Lemon and chutney",
+    "photoPath": "images/kumaoni-gahat-chaat.webp",
+    "status": "candidate-not-published",
+    "note": "original adaptation; fully cooked horse gram",
+    "serves": 2,
+    "prep": 10,
+    "cook": 35,
+    "restOrSoakMinutes": 480,
+    "amounts": {
+      "en": [
+        "½ cup dried horse gram",
+        "¼ onion",
+        "1 tomato",
+        "1 tbsp lemon juice",
+        "¼ tsp cumin powder",
+        "¼ tsp salt",
+        "1 tbsp coriander"
+      ],
+      "hi": [
+        "½ कप सूखा गहत",
+        "¼ प्याज़",
+        "1 टमाटर",
+        "1 बड़ा चम्मच नींबू रस",
+        "¼ छोटा चम्मच जीरा पाउडर",
+        "¼ छोटा चम्मच नमक",
+        "1 बड़ा चम्मच धनिया"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak horse gram overnight, discard water, rinse and pressure-cook until fully soft. Drain and cool. Mix with chopped vegetables, lemon, cumin and salt; garnish."
+      ],
+      "hi": [
+        "गहत रातभर भिगोकर पानी फेंकें और प्रेशर कुकर में पूरी नरम पकाएँ। छानकर ठंडा करें। सब्ज़ियाँ, नींबू, जीरा और नमक मिलाकर धनिया डालें।"
+      ]
+    },
+    "source": null,
+    "review": "Original adaptation.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Delhi Daulat ki Chaat",
+    "hindiName": "दिल्ली दौलत की चाट",
+    "region": "Delhi",
+    "category": "Chaat",
+    "vegetarian": true,
+    "pairing": "Saffron and pistachio",
+    "photoPath": "images/delhi-daulat-ki-chaat.webp",
+    "status": "candidate-not-published",
+    "note": "sweet milk foam; overlap Sweet",
+    "serves": 2,
+    "prep": 15,
+    "cook": 15,
+    "restOrSoakMinutes": 120,
+    "amounts": {
+      "en": [
+        "½ cup chilled pasteurized whipping cream",
+        "¼ cup chilled pasteurized whole milk",
+        "1 tbsp powdered sugar",
+        "3 saffron strands",
+        "1 tbsp pistachios"
+      ],
+      "hi": [
+        "½ कप ठंडी पाश्चुरीकृत व्हिपिंग क्रीम",
+        "¼ कप ठंडा पाश्चुरीकृत दूध",
+        "1 बड़ा चम्मच पिसी चीनी",
+        "3 केसर धागे",
+        "1 बड़ा चम्मच पिस्ता"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Chill clean bowl, cream and milk in refrigerator. Whip over an ice bath until airy, add sugar gently. Spoon light foam into chilled cups, garnish with saffron and pistachios; serve immediately or refrigerate. Never leave dairy outdoors overnight."
+      ],
+      "hi": [
+        "साफ कटोरा, क्रीम और दूध फ्रिज में ठंडे करें। बर्फ वाले बर्तन पर रखकर फेंटें, चीनी धीरे मिलाएँ। झाग ठंडे कपों में डालकर केसर-पिस्ता लगाएँ; तुरंत परोसें या फ्रिज में रखें। दूध रातभर बाहर न रखें।"
+      ]
+    },
+    "source": "https://food.ndtv.com/recipe-daulat-ki-chaat-955864/amp/1",
+    "review": "Food-safe home adaptation; classify sweet with optional chaat tag.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Delhi Soya Chaap Chaat",
+    "hindiName": "दिल्ली सोया चाप चाट",
+    "region": "Delhi",
+    "category": "Chaat",
+    "vegetarian": true,
+    "pairing": "Mint chutney",
+    "photoPath": "images/delhi-soya-chaap-chaat.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 15,
+    "cook": 20,
+    "restOrSoakMinutes": 15,
+    "amounts": {
+      "en": [
+        "200 g ready-made vegetarian soya chaap",
+        "2 tbsp curd",
+        "½ tsp tandoori masala",
+        "1 tsp oil",
+        "1 tbsp lemon juice",
+        "1 tbsp mint chutney",
+        "¼ onion"
+      ],
+      "hi": [
+        "200 ग्राम तैयार शाकाहारी सोया चाप",
+        "2 बड़े चम्मच दही",
+        "½ छोटा चम्मच तंदूरी मसाला",
+        "1 छोटा चम्मच तेल",
+        "1 बड़ा चम्मच नींबू रस",
+        "1 बड़ा चम्मच पुदीना चटनी",
+        "¼ प्याज़"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Follow package preparation instructions; remove sticks, cut and coat with curd and masala. Pan-grill until cooked and piping hot, then toss with onion, lemon and chutney."
+      ],
+      "hi": [
+        "पैकेट के निर्देशों के अनुसार चाप तैयार करें; डंडी निकालकर काटें, दही और मसाले में लगाएँ। तवे पर पूरी तरह पकाकर गरम करें, फिर प्याज़, नींबू और चटनी मिलाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Compare existing tawa chaap.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Puffed Rajgira Chaat",
+    "hindiName": "फूला राजगीरा चाट",
+    "region": "Pan-Indian",
+    "category": "Chaat",
+    "vegetarian": true,
+    "pairing": "Lemon and chutney",
+    "photoPath": "images/puffed-rajgira-chaat.webp",
+    "status": "candidate-not-published",
+    "note": "original adaptation",
+    "serves": 2,
+    "prep": 10,
+    "cook": 0,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "1 cup ready-to-eat puffed amaranth",
+        "¼ cucumber",
+        "1 small tomato",
+        "1 tbsp lemon juice",
+        "¼ tsp chaat masala",
+        "1 tbsp coriander",
+        "1 tbsp roasted peanuts"
+      ],
+      "hi": [
+        "1 कप तैयार फूला राजगीरा",
+        "¼ खीरा",
+        "1 छोटा टमाटर",
+        "1 बड़ा चम्मच नींबू रस",
+        "¼ छोटा चम्मच चाट मसाला",
+        "1 बड़ा चम्मच धनिया",
+        "1 बड़ा चम्मच भुनी मूंगफली"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Dice washed vegetables and mix with peanuts, lemon and masala. Fold in ready-to-eat puffed amaranth just before serving so it stays crisp."
+      ],
+      "hi": [
+        "धुली सब्ज़ियाँ काटकर मूंगफली, नींबू और मसाला मिलाएँ। परोसने के ठीक पहले तैयार फूला राजगीरा मिलाएँ ताकि कुरकुरा रहे।"
+      ]
+    },
+    "source": null,
+    "review": "Original adaptation; ready-to-eat pantry product.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  }
+]
