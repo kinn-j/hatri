@@ -1,0 +1,412 @@
+[
+  {
+    "name": "Gujarati Variyali Sharbat",
+    "hindiName": "गुजराती वरियाली शरबत",
+    "region": "Gujarat",
+    "category": "Drink",
+    "vegetarian": true,
+    "pairing": "Fennel garnish",
+    "photoPath": "images/gujarati-variyali-sharbat.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 5,
+    "cook": 5,
+    "restOrSoakMinutes": 30,
+    "amounts": {
+      "en": [
+        "1 tbsp fennel seeds",
+        "2 cups water",
+        "2 tsp sugar",
+        "1 tsp lemon juice"
+      ],
+      "hi": [
+        "1 बड़ा चम्मच सौंफ",
+        "2 कप पानी",
+        "2 छोटे चम्मच चीनी",
+        "1 छोटा चम्मच नींबू रस"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Crush fennel lightly and steep in hot drinking water 30 minutes. Strain, dissolve sugar, chill and add lemon. Serve cold."
+      ],
+      "hi": [
+        "सौंफ हल्की कूटकर गरम पीने के पानी में 30 मिनट रखें। छानकर चीनी घोलें, ठंडा करें और नींबू डालें। ठंडा परोसें।"
+      ]
+    },
+    "source": "https://food.ndtv.com/recipe-variyali-sharbat-958096",
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Gol Pani",
+    "hindiName": "गुजराती गोल पानी",
+    "region": "Gujarat",
+    "category": "Drink",
+    "vegetarian": true,
+    "pairing": "Jaggery and lemon",
+    "photoPath": "images/gujarati-gol-pani.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 5,
+    "cook": 0,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "2 cups chilled drinking water",
+        "2 tbsp grated jaggery",
+        "1 tbsp lemon juice",
+        "¼ tsp roasted cumin powder",
+        "pinch of salt"
+      ],
+      "hi": [
+        "2 कप ठंडा पीने का पानी",
+        "2 बड़े चम्मच कद्दूकस गुड़",
+        "1 बड़ा चम्मच नींबू रस",
+        "¼ छोटा चम्मच भुना जीरा",
+        "चुटकी नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Dissolve jaggery in water and strain if needed. Stir in lemon, cumin and salt; pour over clean ice and serve immediately."
+      ],
+      "hi": [
+        "पानी में गुड़ घोलें और जरूरत हो तो छानें। नींबू, जीरा और नमक मिलाएँ; साफ बर्फ के साथ तुरंत परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "Verify regional formulation.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gond Katira Sharbat",
+    "hindiName": "गोंद कतीरा शरबत",
+    "region": "North Indian",
+    "category": "Drink",
+    "vegetarian": true,
+    "pairing": "Chilled glass",
+    "photoPath": "images/gond-katira-sharbat.webp",
+    "status": "candidate-not-published",
+    "note": "food-grade tragacanth fully hydrated",
+    "serves": 2,
+    "prep": 5,
+    "cook": 0,
+    "restOrSoakMinutes": 480,
+    "amounts": {
+      "en": [
+        "1 tsp food-grade tragacanth gum",
+        "1 cup water for soaking",
+        "1½ cups chilled water",
+        "2 tsp sugar",
+        "1 tsp rose syrup optional"
+      ],
+      "hi": [
+        "1 छोटा चम्मच खाने योग्य गोंद कतीरा",
+        "भिगोने के लिए 1 कप पानी",
+        "1½ कप ठंडा पानी",
+        "2 छोटे चम्मच चीनी",
+        "1 छोटा चम्मच गुलाब शरबत वैकल्पिक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Hydrate the gum in plenty of water in the refrigerator overnight until completely expanded and soft; never swallow dry gum. Mix a small portion of hydrated gel with chilled water and sugar, adding rose syrup if desired. Serve promptly."
+      ],
+      "hi": [
+        "गोंद कतीरा फ्रिज में भरपूर पानी में रातभर पूरी तरह फूलकर नरम होने तक भिगोएँ; सूखा गोंद न निगलें। फूले जेल का थोड़ा भाग ठंडे पानी और चीनी में मिलाएँ; चाहें तो गुलाब शरबत डालें। तुरंत परोसें।"
+      ]
+    },
+    "source": "https://www.downtoearth.org.in/food/good-old-sap-63083",
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Phalsa Sharbat",
+    "hindiName": "फालसा शरबत",
+    "region": "North Indian",
+    "category": "Drink",
+    "vegetarian": true,
+    "pairing": "Fresh phalsa",
+    "photoPath": "images/phalsa-sharbat.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 0,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "1 cup ripe phalsa berries",
+        "2 cups chilled drinking water",
+        "2 tsp sugar",
+        "¼ tsp black salt"
+      ],
+      "hi": [
+        "1 कप पके फालसे",
+        "2 कप ठंडा पीने का पानी",
+        "2 छोटे चम्मच चीनी",
+        "¼ छोटा चम्मच काला नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash berries, mash with sugar and part of the water. Strain through a fine sieve to remove seeds. Dilute, season with black salt and serve chilled."
+      ],
+      "hi": [
+        "फालसे धोकर चीनी और थोड़े पानी के साथ मसलें। बारीक छलनी से बीज निकालें। बाकी पानी और काला नमक मिलाकर ठंडा परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Jamun Sharbat",
+    "hindiName": "जामुन शरबत",
+    "region": "North Indian",
+    "category": "Drink",
+    "vegetarian": true,
+    "pairing": "Jamun and mint",
+    "photoPath": "images/jamun-sharbat.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 0,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "1 cup ripe jamun flesh, pits removed",
+        "2 cups drinking water",
+        "1 tsp lemon juice",
+        "2 tsp sugar",
+        "¼ tsp black salt"
+      ],
+      "hi": [
+        "1 कप पके जामुन का बिना गुठली गूदा",
+        "2 कप पीने का पानी",
+        "1 छोटा चम्मच नींबू रस",
+        "2 छोटे चम्मच चीनी",
+        "¼ छोटा चम्मच काला नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash jamun and remove every pit. Blend flesh with water and sugar; strain if desired. Add lemon and black salt and chill."
+      ],
+      "hi": [
+        "जामुन धोकर सभी गुठलियाँ निकालें। गूदा पानी और चीनी में पीसें; चाहें तो छानें। नींबू व काला नमक मिलाकर ठंडा करें।"
+      ]
+    },
+    "source": null,
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Punjabi Milk Soda",
+    "hindiName": "पंजाबी मिल्क सोडा",
+    "region": "Punjab",
+    "category": "Drink",
+    "vegetarian": true,
+    "pairing": "Chilled glass",
+    "photoPath": "images/punjabi-milk-soda.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 5,
+    "cook": 0,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "1 cup chilled pasteurized milk",
+        "1 cup chilled plain carbonated water",
+        "1–2 tsp sugar"
+      ],
+      "hi": [
+        "1 कप ठंडा पाश्चुरीकृत दूध",
+        "1 कप ठंडा सादा सोडा पानी",
+        "1–2 छोटे चम्मच चीनी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Dissolve sugar in milk in a chilled glass. Slowly pour in soda water, stir gently and drink immediately; do not store the mixed drink."
+      ],
+      "hi": [
+        "ठंडे गिलास में दूध और चीनी घोलें। धीरे सोडा पानी डालकर हल्के मिलाएँ और तुरंत पिएँ; मिश्रण रखकर न छोड़ें।"
+      ]
+    },
+    "source": null,
+    "review": "Use plain soda, no alcohol.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Haryanvi Jau Sharbat",
+    "hindiName": "हरियाणवी जौ शरबत",
+    "region": "Haryana",
+    "category": "Drink",
+    "vegetarian": true,
+    "pairing": "Lemon",
+    "photoPath": "images/haryanvi-jau-sharbat.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 5,
+    "cook": 35,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "¼ cup pearled barley",
+        "3 cups water",
+        "1 tbsp jaggery",
+        "1 tsp lemon juice"
+      ],
+      "hi": [
+        "¼ कप छिला जौ",
+        "3 कप पानी",
+        "1 बड़ा चम्मच गुड़",
+        "1 छोटा चम्मच नींबू रस"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse barley and simmer in water until soft, 30–35 minutes. Strain cooking liquid, dissolve jaggery and chill promptly. Add lemon before serving."
+      ],
+      "hi": [
+        "जौ धोकर पानी में 30–35 मिनट नरम उबालें। पानी छानकर गुड़ घोलें और जल्दी ठंडा करें। परोसने से पहले नींबू डालें।"
+      ]
+    },
+    "source": null,
+    "review": "Verify regional form; cooked barley can be used separately.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Uttarakhand Buransh Sharbat",
+    "hindiName": "उत्तराखंडी बुरांश शरबत",
+    "region": "Uttarakhand",
+    "category": "Drink",
+    "vegetarian": true,
+    "pairing": "Chilled glass",
+    "photoPath": "images/uttarakhand-buransh-sharbat.webp",
+    "status": "candidate-not-published",
+    "note": "food-grade edible Rhododendron arboreum flowers only",
+    "serves": 2,
+    "prep": 10,
+    "cook": 10,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "½ cup commercially sourced food-grade buransh petals",
+        "2 cups water",
+        "2 tbsp sugar",
+        "1 tsp lemon juice"
+      ],
+      "hi": [
+        "½ कप व्यावसायिक खाने योग्य बुरांश की पंखुड़ियाँ",
+        "2 कप पानी",
+        "2 बड़े चम्मच चीनी",
+        "1 छोटा चम्मच नींबू रस"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Use only verified edible Rhododendron arboreum petals sold for food; never substitute wild or ornamental flowers. Simmer briefly, strain, dissolve sugar and chill. Add lemon and serve."
+      ],
+      "hi": [
+        "केवल खाने के लिए बेची गई प्रमाणित खाने योग्य बुरांश की पंखुड़ियाँ लें; जंगली या सजावटी फूल न लें। थोड़ा उबालकर छानें, चीनी घोलें और ठंडा करें। नींबू डालकर परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "Hold until exact species, safe edible part and preparation are independently verified.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Kashmiri Babri Beol",
+    "hindiName": "कश्मीरी बबरी ब्योल",
+    "region": "Jammu & Kashmir",
+    "category": "Drink",
+    "vegetarian": true,
+    "pairing": "Hydrated basil seeds and milk",
+    "photoPath": "images/kashmiri-babri-beol.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 5,
+    "cook": 0,
+    "restOrSoakMinutes": 20,
+    "amounts": {
+      "en": [
+        "2 tsp food-grade basil seeds",
+        "½ cup drinking water for soaking",
+        "1½ cups chilled pasteurized milk",
+        "2 tsp sugar",
+        "¼ tsp cardamom",
+        "1 tbsp coconut"
+      ],
+      "hi": [
+        "2 छोटे चम्मच खाने योग्य सब्ज़ा",
+        "भिगोने के लिए ½ कप पीने का पानी",
+        "1½ कप ठंडा पाश्चुरीकृत दूध",
+        "2 छोटे चम्मच चीनी",
+        "¼ छोटा चम्मच इलायची",
+        "1 बड़ा चम्मच नारियल"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak basil seeds until fully swollen, adding water if needed. Stir into cold milk with sugar, cardamom and coconut. Serve immediately."
+      ],
+      "hi": [
+        "सब्ज़ा पूरी तरह फूलने तक भिगोएँ; जरूरत हो तो और पानी डालें। ठंडे दूध में चीनी, इलायची और नारियल के साथ मिलाएँ। तुरंत परोसें।"
+      ]
+    },
+    "source": "https://foundandfeasted.co.uk/recipes/kan-sharbat/",
+    "review": "Use Babri Beol Sharbat or Kan Sharbat as display alias; seeds alone are not a dish.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Ladakhi Gur Gur Chai",
+    "hindiName": "लद्दाखी गुर गुर चाय",
+    "region": "Ladakh",
+    "category": "Drink",
+    "vegetarian": true,
+    "pairing": "Traditional cup and khambir",
+    "photoPath": "images/ladakhi-gur-gur-chai.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 5,
+    "cook": 10,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "1 tsp black tea leaves",
+        "1½ cups water",
+        "½ cup milk",
+        "1 tbsp unsalted butter",
+        "¼ tsp salt"
+      ],
+      "hi": [
+        "1 छोटा चम्मच काली चाय पत्ती",
+        "1½ कप पानी",
+        "½ कप दूध",
+        "1 बड़ा चम्मच बिना नमक मक्खन",
+        "¼ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Simmer tea leaves in water for 5 minutes and strain. Add milk and salt, bring to a gentle simmer. Remove from heat and whisk in butter until emulsified; serve warm. Do not seal hot liquid in a blender."
+      ],
+      "hi": [
+        "चाय पत्ती पानी में पाँच मिनट उबालकर छानें। दूध और नमक डालकर हल्का उबालें। आँच बंद कर मक्खन अच्छी तरह फेंटकर मिलाएँ; गरम परोसें। गरम तरल बंद ब्लेंडर में न चलाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Home adaptation; traditional brick tea and churned butter version requires verification.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  }
+]
