@@ -1,0 +1,438 @@
+[
+  {
+    "name": "Gujarati Padvali Rotli",
+    "hindiName": "गुजराती पड़वाली रोटली",
+    "region": "Gujarat",
+    "category": "Bread",
+    "vegetarian": true,
+    "pairing": "Dal and pickle",
+    "photoPath": "images/gujarati-padvali-rotli.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 15,
+    "cook": 15,
+    "restOrSoakMinutes": 20,
+    "amounts": {
+      "en": [
+        "1 cup atta",
+        "2 tsp oil",
+        "½ tsp salt",
+        "½ cup water",
+        "1 tsp ghee"
+      ],
+      "hi": [
+        "1 कप आटा",
+        "2 छोटे चम्मच तेल",
+        "½ छोटा चम्मच नमक",
+        "½ कप पानी",
+        "1 छोटा चम्मच घी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead a soft dough with flour, salt and water; rest 20 minutes. Divide into eight small balls. Roll two discs, oil and dust the inner surfaces, stack and roll thin. Cook both sides on a hot tawa, separate layers carefully and brush with ghee."
+      ],
+      "hi": [
+        "आटा, नमक और पानी से नरम लोई गूँधकर 20 मिनट रखें। आठ पेड़े बनाएँ। दो छोटी रोटियाँ बेलें, बीच में तेल और सूखा आटा लगाकर साथ बेलें। तवे पर दोनों ओर सेंकें, परतें अलग कर घी लगाएँ।"
+      ]
+    },
+    "source": "https://gujarati.indianexpress.com/lifestyle/gujarati-padwali-roti-recipe-soft-double-layered-padvali-rotli-for-aamras-rp-11767434",
+    "review": "Pair with aamras when seasonal.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Crispy Wheat Bhakri",
+    "hindiName": "गुजराती कुरकुरी गेहूँ भाखरी",
+    "region": "Gujarat",
+    "category": "Bread",
+    "vegetarian": true,
+    "pairing": "Chai and pickle",
+    "photoPath": "images/gujarati-crispy-wheat-bhakri.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 25,
+    "restOrSoakMinutes": 10,
+    "amounts": {
+      "en": [
+        "1 cup coarse atta",
+        "2 tbsp ghee",
+        "½ tsp salt",
+        "⅓ cup water"
+      ],
+      "hi": [
+        "1 कप मोटा गेहूँ आटा",
+        "2 बड़े चम्मच घी",
+        "½ छोटा चम्मच नमक",
+        "⅓ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rub ghee into flour and salt; add water gradually to make a stiff dough. Rest 10 minutes, divide into four and roll thick discs. Prick with a fork and cook on low-medium tawa heat, pressing gently, until both sides are crisp and the centre is cooked."
+      ],
+      "hi": [
+        "आटे और नमक में घी मिलाएँ; थोड़ा-थोड़ा पानी डालकर सख्त लोई बनाएँ। दस मिनट बाद चार मोटी भाखरी बेलें। काँटे से छेद करें और धीमी-मध्यम आँच पर दबाते हुए दोनों ओर कुरकुरी तथा अंदर से पकी होने तक सेंकें।"
+      ]
+    },
+    "source": null,
+    "review": "Review coarse-flour identity versus existing bhakri.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Dabla Roti",
+    "hindiName": "गुजराती डाबला रोटी",
+    "region": "Gujarat",
+    "category": "Bread",
+    "vegetarian": true,
+    "pairing": "Curd and green chutney",
+    "photoPath": "images/gujarati-dabla-roti.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 20,
+    "cook": 20,
+    "restOrSoakMinutes": 10,
+    "amounts": {
+      "en": [
+        "1 cup atta",
+        "½ cup chopped methi",
+        "2 tbsp besan",
+        "¼ tsp ajwain",
+        "½ tsp salt",
+        "½ cup water",
+        "2 tsp oil"
+      ],
+      "hi": [
+        "1 कप आटा",
+        "½ कप कटी मेथी",
+        "2 बड़े चम्मच बेसन",
+        "¼ छोटा चम्मच अजवाइन",
+        "½ छोटा चम्मच नमक",
+        "½ कप पानी",
+        "2 छोटे चम्मच तेल"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix flour, methi, besan and spices into a soft dough. Rest, divide into four and pat into thick discs. Cook on a tawa with a little oil until browned and cooked inside."
+      ],
+      "hi": [
+        "आटा, मेथी, बेसन और मसाले मिलाकर नरम लोई गूँधें। दस मिनट रखकर चार मोटी रोटियाँ थपथपाकर बनाएँ। तवे पर थोड़ा तेल लगाकर दोनों ओर और अंदर तक पकाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Regional name and method not verified; do not release until checked.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Sindhi Juar Jo Dodo",
+    "hindiName": "सिंधी ज्वार जो डोडो",
+    "region": "Sindhi",
+    "category": "Bread",
+    "vegetarian": true,
+    "pairing": "Curd and pickle",
+    "photoPath": "images/sindhi-juar-jo-dodo.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "1 cup jowar flour",
+        "¼ cup finely chopped onion",
+        "1 tbsp coriander",
+        "1 green chilli",
+        "½ tsp salt",
+        "½ cup warm water",
+        "2 tsp oil"
+      ],
+      "hi": [
+        "1 कप ज्वार का आटा",
+        "¼ कप बारीक प्याज़",
+        "1 बड़ा चम्मच धनिया",
+        "1 हरी मिर्च",
+        "½ छोटा चम्मच नमक",
+        "½ कप गुनगुना पानी",
+        "2 छोटे चम्मच तेल"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix flour and aromatics with warm water. Pat four small thick rounds between palms or parchment. Cook on a greased tawa, turning gently, until both sides are browned and centre cooked."
+      ],
+      "hi": [
+        "आटा, प्याज़, धनिया और मिर्च में नमक तथा गुनगुना पानी मिलाएँ। हथेली या कागज़ के बीच चार मोटी रोटियाँ थपथपाएँ। तेल लगे तवे पर पलटकर दोनों ओर और अंदर तक पकाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Review against existing jowar onion bhakri.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Himachali Babru",
+    "hindiName": "हिमाचली बाबरू",
+    "region": "Himachal Pradesh",
+    "category": "Bread",
+    "vegetarian": true,
+    "pairing": "Tamarind chutney",
+    "photoPath": "images/himachali-babru.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 25,
+    "cook": 20,
+    "restOrSoakMinutes": 480,
+    "amounts": {
+      "en": [
+        "1 cup atta",
+        "¼ cup whole black urad",
+        "½ tsp salt",
+        "½ tsp cumin",
+        "½ cup water",
+        "oil for frying"
+      ],
+      "hi": [
+        "1 कप आटा",
+        "¼ कप साबुत काली उड़द",
+        "½ छोटा चम्मच नमक",
+        "½ छोटा चम्मच जीरा",
+        "½ कप पानी",
+        "तलने का तेल"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak urad overnight; drain, rinse, boil until fully tender and mash dry with cumin. Knead flour and salt with water. Stuff six dough balls, roll carefully and fry in hot oil until golden and thoroughly cooked; drain."
+      ],
+      "hi": [
+        "उड़द रातभर भिगोकर धोएँ, पूरी नरम उबालें और जीरे के साथ सूखा मसलें। आटा, नमक और पानी गूँधें। छह पेड़ों में भरावन भरकर बेलें और गरम तेल में सुनहरा व पूरी तरह पकने तक तलें।"
+      ]
+    },
+    "source": "https://himachalpedia.com/food/",
+    "review": "Use stuffed black-gram version.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Himachali Aktori",
+    "hindiName": "हिमाचली अक्टोरी",
+    "region": "Himachal Pradesh",
+    "category": "Bread",
+    "vegetarian": true,
+    "pairing": "Ghee",
+    "photoPath": "images/himachali-aktori.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 15,
+    "restOrSoakMinutes": 5,
+    "amounts": {
+      "en": [
+        "¾ cup kuttu flour",
+        "¼ cup atta",
+        "1 tbsp sugar",
+        "½ cup milk",
+        "¼ cup water",
+        "2 tsp ghee"
+      ],
+      "hi": [
+        "¾ कप कुट्टू का आटा",
+        "¼ कप गेहूँ आटा",
+        "1 बड़ा चम्मच चीनी",
+        "½ कप दूध",
+        "¼ कप पानी",
+        "2 छोटे चम्मच घी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Whisk flours, sugar, milk and water into a thick pourable batter. Rest 5 minutes. Pour four thick pancakes on a ghee-coated tawa, cook over medium-low heat until set, turn and cook the centres fully."
+      ],
+      "hi": [
+        "आटे, चीनी, दूध और पानी का गाढ़ा घोल बनाएँ। पाँच मिनट रखें। घी लगे तवे पर चार मोटे चीले डालें; धीमी-मध्यम आँच पर जमने तक पकाएँ, पलटकर अंदर तक सेंकें।"
+      ]
+    },
+    "source": "https://himachalpedia.com/food/",
+    "review": "Buckwheat flour home adaptation; leaf-based traditional form needs review.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Himachali Bhaturu",
+    "hindiName": "हिमाचली भटूरू",
+    "region": "Himachal Pradesh",
+    "category": "Bread",
+    "vegetarian": true,
+    "pairing": "Dal and pickle",
+    "photoPath": "images/himachali-bhaturu.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 15,
+    "cook": 20,
+    "restOrSoakMinutes": 90,
+    "amounts": {
+      "en": [
+        "1½ cups atta",
+        "½ tsp instant yeast",
+        "½ tsp salt",
+        "½ tsp sugar",
+        "¾ cup water",
+        "1 tsp oil"
+      ],
+      "hi": [
+        "1½ कप आटा",
+        "½ छोटा चम्मच यीस्ट",
+        "½ छोटा चम्मच नमक",
+        "½ छोटा चम्मच चीनी",
+        "¾ कप पानी",
+        "1 छोटा चम्मच तेल"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead a soft dough with flour, yeast, salt, sugar and water. Cover in a warm place until risen, about 60–90 minutes. Shape four thick rounds and cook on a lightly oiled tawa over low-medium heat until puffed and fully cooked."
+      ],
+      "hi": [
+        "आटा, यीस्ट, नमक, चीनी और पानी गूँधें। ढककर गरम जगह 60–90 मिनट फूलने दें। चार मोटी रोटियाँ बनाकर हल्के तेल वाले तवे पर धीमी-मध्यम आँच में अंदर तक पकाएँ।"
+      ]
+    },
+    "source": "https://link.springer.com/article/10.1186/s42779-024-00236-4",
+    "review": "Commercial yeast home adaptation.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Ladakhi Paba",
+    "hindiName": "लद्दाखी पाबा",
+    "region": "Ladakh",
+    "category": "Bread",
+    "vegetarian": true,
+    "pairing": "Tangtur and cooked vegetables",
+    "photoPath": "images/ladakhi-paba.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 5,
+    "cook": 15,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "¾ cup roasted barley flour",
+        "¼ cup roasted pea flour",
+        "¾ cup water",
+        "¼ tsp salt",
+        "1 tsp ghee"
+      ],
+      "hi": [
+        "¾ कप भुना जौ आटा",
+        "¼ कप भुना मटर आटा",
+        "¾ कप पानी",
+        "¼ छोटा चम्मच नमक",
+        "1 छोटा चम्मच घी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Heat water with salt. Stir in both flours gradually, stirring vigorously over low heat until a smooth thick cooked mass forms. Cook through, then shape warm portions with a spoon and serve with vegetables."
+      ],
+      "hi": [
+        "पानी में नमक डालकर गरम करें। दोनों आटे धीरे डालकर धीमी आँच पर लगातार चलाएँ और गाढ़ा पका मिश्रण बनाएँ। पूरी तरह पकाकर चम्मच से भाग बनाएँ और सब्ज़ियों के साथ परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "Review grain IDs, authenticity and bread classification.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Rajasthani Tikar",
+    "hindiName": "राजस्थानी टिक्कर",
+    "region": "Rajasthan",
+    "category": "Bread",
+    "vegetarian": true,
+    "pairing": "Lahsun chutney and curd",
+    "photoPath": "images/rajasthani-tikar.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 15,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "½ cup atta",
+        "½ cup makki flour",
+        "¼ cup chopped onion",
+        "¼ cup tomato",
+        "1 green chilli",
+        "½ tsp salt",
+        "⅓ cup warm water",
+        "2 tsp ghee"
+      ],
+      "hi": [
+        "½ कप आटा",
+        "½ कप मक्की आटा",
+        "¼ कप प्याज़",
+        "¼ कप टमाटर",
+        "1 हरी मिर्च",
+        "½ छोटा चम्मच नमक",
+        "⅓ कप गुनगुना पानी",
+        "2 छोटे चम्मच घी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix flours with finely chopped vegetables, chilli and salt. Add warm water to bind. Pat four thick discs and cook on a tawa with ghee, turning until well browned and cooked through."
+      ],
+      "hi": [
+        "दोनों आटे, बारीक सब्ज़ियाँ, मिर्च और नमक मिलाएँ। गुनगुना पानी डालकर बाँधें। चार मोटी रोटियाँ थपथपाएँ और घी लगाकर तवे पर दोनों ओर अंदर तक पकाएँ।"
+      ]
+    },
+    "source": "https://cookpad.com/eng/recipes/14676821",
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Punjabi Choori Roti",
+    "hindiName": "पंजाबी चूरी रोटी",
+    "region": "Punjab",
+    "category": "Bread",
+    "vegetarian": true,
+    "pairing": "Milk",
+    "photoPath": "images/punjabi-choori-roti.webp",
+    "status": "candidate-not-published",
+    "note": "review: may be sweet roti preparation rather than distinct bread",
+    "serves": 2,
+    "prep": 10,
+    "cook": 15,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "1 cup atta",
+        "½ cup water",
+        "2 tbsp ghee",
+        "2 tbsp jaggery"
+      ],
+      "hi": [
+        "1 कप आटा",
+        "½ कप पानी",
+        "2 बड़े चम्मच घी",
+        "2 बड़े चम्मच गुड़"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead flour and water; roll four rotis and cook fully on a hot tawa. While warm, crumble the rotis into fine pieces. Mix with ghee and grated jaggery and serve warm."
+      ],
+      "hi": [
+        "आटा और पानी गूँधकर चार रोटियाँ बेलें और तवे पर पूरी पकाएँ। गरम रोटियाँ बारीक चूरें। घी और कद्दूकस गुड़ मिलाकर गरम परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "Review duplicate with Haryanvi Gur Ghee Churi; classify sweet if retained.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  }
+]
