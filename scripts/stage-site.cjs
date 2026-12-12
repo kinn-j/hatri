@@ -80,6 +80,13 @@ html = replaceRequired(html, '<script type="module" src="./recipe-comments.js"><
 // WebKit module-loader revalidation during disconnected document reloads.
 html = replaceRequired(html, '<script type="module" id="authScript" src="./auth.js"></script>', '<script defer id="authScript" src="./auth.js"></script>');
 html = replaceRequired(html, 'import("./recipe-reels.js")', 'window.HatriLoadReels()');
+// Legacy rollback builds retain the existing video experience; Cloudflare releases use Explore only.
+if(release.mode!=='legacy'){
+  html=replaceRequired(html,'aria-label="Reels"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="4"/><path d="m10 8 6 4-6 4z"/></svg><span class="en">Reels</span>','aria-label="Explore"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-3 5-5 3 3-5z"/></svg><span class="en">Explore</span>');
+  html=replaceRequired(html,'<h1 id="reels-title">Reels</h1>','<h1 id="reels-title">Explore</h1>');
+  html=replaceRequired(html,'Loading community videos…','Loading photos…');
+  html=replaceRequired(html,'Could not load community videos.','Could not load Explore.');
+}
 const hashes = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
   .map(match => match[1]).filter(Boolean)
   .map(body => "'sha256-" + createHash('sha256').update(body).digest('base64') + "'");
@@ -90,7 +97,7 @@ const policy = [
   "script-src 'self' https://apis.google.com https://www.google.com/recaptcha/ https://www.gstatic.com " + hashes.join(' '),
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
-  "img-src 'self' data: blob: https://*.googleusercontent.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://hatri-catalogue-images.kinjangid09.workers.dev",
+  "img-src 'self' data: blob: https://*.googleusercontent.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://hatri-catalogue-images.kinjangid09.workers.dev https://hatri-api.kinjangid09.workers.dev",
   "media-src 'self' blob: https://storage.googleapis.com https://hatri-api.kinjangid09.workers.dev",
   "frame-src https://*.firebaseapp.com https://accounts.google.com https://www.google.com/recaptcha/ https://recaptcha.google.com",
   "connect-src 'self' https://hatri-api.kinjangid09.workers.dev https://*.googleapis.com https://*.firebaseapp.com https://*.cloudfunctions.net https://*.run.app https://www.google.com/recaptcha/ https://www.gstatic.com https://huggingface.co https://hatri-catalogue-images.kinjangid09.workers.dev http://localhost:9099 http://localhost:8080 http://localhost:5001 http://127.0.0.1:9099 http://127.0.0.1:8080 http://127.0.0.1:5001",
@@ -103,7 +110,7 @@ html = html.replace('<head>', '<head>\n<meta http-equiv="Content-Security-Policy
   releaseMetas(release));
 write('index.html',html);
 
-const bundledModules = ['auth.js','activity.js','recipe-comments.js','recipe-reels.js'];
+const bundledModules = ['auth.js','activity.js','recipe-comments.js','recipe-reels.js','recipe-explore.js'];
 const modules = ['hero-carousel.js','preferences.js',
   ...[...html.matchAll(/<script\b[^>]*\bsrc="\.\/([a-z-]+\.js)"/g)].map(match => match[1])];
 for (const name of new Set(modules)) {
@@ -124,7 +131,7 @@ try {
     stdin:{contents:[
       "import './auth.js';",
       "import './recipe-comments.js';",
-      "window.HatriLoadReels = () => import('./recipe-reels.js');"
+      release.mode==='legacy'?"window.HatriLoadReels = () => import('./recipe-reels.js');":"window.HatriLoadReels = () => import('./recipe-explore.js');"
     ].join('\n'),resolveDir:bundleInputs,sourcefile:'hatri-account-entry.js'},
     absWorkingDir:root,platform:'browser',format:'esm',target:['es2022'],
     bundle:true,splitting:false,minify:true,write:false,metafile:true,
