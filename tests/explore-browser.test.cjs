@@ -35,7 +35,7 @@ test('Cloudflare Explore opens directly and survives a reload of the exact publi
   await context.route('https://hatri-api.kinjangid09.workers.dev/community/explore/*/photo',async route=>{
    imageRequests++;
    await new Promise(resolve=>setTimeout(resolve,350));
-   await route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAB4AAAAoCAIAAABmcd1FAAAALklEQVR4nO3MQQEAQAQAsHNpBJNTNil4bQEWXfl2/KVXrVar1Wq1Wq1Wq9WH9QCaVgGaHgDsgQAAAABJRU5ErkJggg==','base64')});
+   await route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAB4AAAAoCAIAAABmcd1FAAAALklEQVR4nO3MQQEAQAQAsHNxJBFKeCl4bQEW2fV2/KVXrVar1Wq1Wq1Wq9WH9QB97wE+NKnS9QAAAABJRU5ErkJggg==','base64')});
   });
   const page=await context.newPage();
   page.setDefaultTimeout(20000);

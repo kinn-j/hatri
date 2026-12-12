@@ -46,8 +46,8 @@ function setup() {
     save: () => {},
   });
   context.all = () => context.renderCart();
-  const displayStart=html.indexOf('function ingredientDisplayPhotoUrl(id){');
-  const displayEnd=html.indexOf('function ingredientTileHTML(id,label,on){',displayStart);
+  const displayStart=html.indexOf('function displayIngredientAtlasPhoto(url,enabled){');
+  const displayEnd=html.indexOf('function ingredientTileHTML(id,label,on,position){',displayStart);
   assert.ok(displayStart>=0&&displayEnd>displayStart);
   vm.runInContext(html.slice(displayStart,displayEnd),context);
   vm.runInContext(html.slice(cartStart, cartEnd), context);

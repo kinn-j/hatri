@@ -7,6 +7,9 @@ on:
       - cloudflare/catalogue-images.mjs
       - cloudflare/worker.mjs
       - cloudflare/explore.mjs
+      - cloudflare/ingredient-photo.mjs
+      - index.html
+      - scripts/stage-site.cjs
       - cloudflare/migrations/0012_explore.sql
       - recipe-explore.js
       - tests/catalogue-r2-delivery.test.cjs
@@ -59,7 +62,7 @@ jobs:
             if (!source.includes(oldOrigin)) throw Error('Missing expected origin in ' + filename);
             fs.writeFileSync(filename, source.replaceAll(oldOrigin, newOrigin));
           };
-          for (const filename of ['auth.js', 'preferences.js', 'catalogue-preview.js', 'recipe-reels.js', 'recipe-explore.js', 'recipe-comments.js', 'scripts/stage-site.cjs']) {
+          for (const filename of ['auth.js', 'preferences.js', 'catalogue-preview.js', 'recipe-reels.js', 'recipe-explore.js', 'recipe-comments.js', 'scripts/stage-site.cjs', 'index.html']) {
             replace(filename, 'https://hatri-api.kinjangid09.workers.dev', preview);
           }
           for (const filename of ['auth.js', 'recipe-reels.js', 'recipe-comments.js', 'cloudflare/worker.mjs', 'cloudflare/media.mjs', 'cloudflare/explore.mjs']) {
@@ -79,7 +82,7 @@ jobs:
             assets: {
               directory: './dist',
               binding: 'ASSETS',
-              run_worker_first: ['/auth/*', '/community/*', '/kitchen/*', '/launch/*', '/private/*', '/images/*']
+              run_worker_first: ['/auth/*', '/community/*', '/kitchen/*', '/launch/*', '/private/*', '/images/*', '/ingredient-photo/*']
             },
             d1_databases: [{
               binding: 'DB',
