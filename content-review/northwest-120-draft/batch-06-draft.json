@@ -1,0 +1,470 @@
+[
+  {
+    "name": "Gujarati Dahi Turiya",
+    "hindiName": "गुजराती दही तुरिया",
+    "region": "Gujarat",
+    "category": "Curd",
+    "vegetarian": true,
+    "pairing": "Rotli",
+    "photoPath": "images/gujarati-dahi-turiya.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "300 g ridge gourd",
+        "¾ cup curd",
+        "1 tsp besan",
+        "1 tbsp oil",
+        "½ tsp mustard",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "¼ cup water"
+      ],
+      "hi": [
+        "300 ग्राम तुरई",
+        "¾ कप दही",
+        "1 छोटा चम्मच बेसन",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच राई",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच नमक",
+        "¼ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Peel and chop ridge gourd; discard if bitter. Temper mustard in oil and cook gourd with turmeric and water until tender. Whisk curd with besan; lower heat and stir in slowly. Simmer while stirring until the besan cooks and season."
+      ],
+      "hi": [
+        "तुरई छीलकर काटें; कड़वी हो तो फेंकें। तेल में राई चटकाकर तुरई, हल्दी और पानी नरम पकाएँ। दही-बेसन फेंटें; धीमी आँच पर चलाते हुए डालें। बेसन पकने तक उबालें और नमक मिलाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Regional attribution requires review.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Dahi Dhokli",
+    "hindiName": "गुजराती दही ढोकली",
+    "region": "Gujarat",
+    "category": "Curd",
+    "vegetarian": true,
+    "pairing": "Rice",
+    "photoPath": "images/gujarati-dahi-dhokli.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 20,
+    "cook": 25,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "½ cup besan",
+        "1 tbsp atta",
+        "¾ cup curd",
+        "¼ tsp ajwain",
+        "½ tsp mustard",
+        "1 tbsp oil",
+        "½ tsp salt",
+        "1 cup water"
+      ],
+      "hi": [
+        "½ कप बेसन",
+        "1 बड़ा चम्मच आटा",
+        "¾ कप दही",
+        "¼ छोटा चम्मच अजवाइन",
+        "½ छोटा चम्मच राई",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच नमक",
+        "1 कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead flours and ajwain with water to a firm dough, roll and cut small squares. Whisk curd with remaining water; temper mustard in oil and add curd on low heat. Drop in dough squares and simmer, stirring gently, until fully cooked."
+      ],
+      "hi": [
+        "आटा-बेसन और अजवाइन पानी से गूँधकर बेलें और छोटे चौकोर काटें। दही बाकी पानी में फेंटें; तेल में राई चटकाकर धीमी आँच पर दही डालें। टुकड़े डालकर धीरे चलाते हुए पूरी तरह पकाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Verify distinction from gatte and dal dhokli.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Dahi Tindora",
+    "hindiName": "गुजराती दही टिंडोरा",
+    "region": "Gujarat",
+    "category": "Curd",
+    "vegetarian": true,
+    "pairing": "Rotli",
+    "photoPath": "images/gujarati-dahi-tindora.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "250 g tindora",
+        "½ cup curd",
+        "1 tsp besan",
+        "1 tbsp oil",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "¼ cup water"
+      ],
+      "hi": [
+        "250 ग्राम टिंडोरा",
+        "½ कप दही",
+        "1 छोटा चम्मच बेसन",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच जीरा",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच नमक",
+        "¼ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Slice tindora lengthwise; sauté with cumin and turmeric until tender. Whisk curd, besan and water; add on low heat, stirring constantly. Simmer until lightly thickened and season."
+      ],
+      "hi": [
+        "टिंडोरा लंबा काटकर जीरा और हल्दी के साथ नरम भूनें। दही, बेसन और पानी फेंटकर धीमी आँच पर लगातार चलाते हुए डालें। हल्का गाढ़ा होने तक पकाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Regional attribution requires review.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Rajasthani Dahi Mangodi",
+    "hindiName": "राजस्थानी दही मंगौड़ी",
+    "region": "Rajasthan",
+    "category": "Curd",
+    "vegetarian": true,
+    "pairing": "Bajra roti",
+    "photoPath": "images/rajasthani-dahi-mangodi.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 30,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "½ cup dried moong mangodi",
+        "¾ cup curd",
+        "1 tbsp besan",
+        "1 tbsp ghee",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "1½ cups water"
+      ],
+      "hi": [
+        "½ कप सूखी मूंग मंगौड़ी",
+        "¾ कप दही",
+        "1 बड़ा चम्मच बेसन",
+        "1 बड़ा चम्मच घी",
+        "½ छोटा चम्मच जीरा",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच नमक",
+        "1½ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Roast mangodi in ghee and simmer with water until completely tender. Whisk curd with besan and turmeric, add gradually on low heat and stir until gently boiling. Simmer 8 minutes and season."
+      ],
+      "hi": [
+        "मंगौड़ी घी में भूनकर पानी में पूरी नरम पकाएँ। दही, बेसन और हल्दी फेंटें, धीमी आँच पर धीरे डालकर हल्का उबाल आने तक चलाएँ। आठ मिनट पकाकर नमक मिलाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Rajasthani Dahi Papad Sabzi",
+    "hindiName": "राजस्थानी दही पापड़ सब्ज़ी",
+    "region": "Rajasthan",
+    "category": "Curd",
+    "vegetarian": true,
+    "pairing": "Roti",
+    "photoPath": "images/rajasthani-dahi-papad-sabzi.webp",
+    "status": "duplicate-hold",
+    "note": "hold: existing Rajasthani Papad ki Sabzi",
+    "serves": 2,
+    "prep": 5,
+    "cook": 15,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "3 urad papads",
+        "¾ cup curd",
+        "1 tbsp besan",
+        "1 tbsp ghee",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "¾ cup water"
+      ],
+      "hi": [
+        "3 उड़द पापड़",
+        "¾ कप दही",
+        "1 बड़ा चम्मच बेसन",
+        "1 बड़ा चम्मच घी",
+        "½ छोटा चम्मच जीरा",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच नमक",
+        "¾ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Roast papads and break into pieces. Whisk curd, besan and water; temper cumin in ghee, add turmeric and curd mixture while stirring. Simmer 8 minutes, add papad and serve after softening."
+      ],
+      "hi": [
+        "पापड़ सेंककर तोड़ें। दही, बेसन और पानी फेंटें; घी में जीरा चटकाकर हल्दी और दही का मिश्रण चलाते हुए डालें। आठ मिनट पकाकर पापड़ डालें और नरम होने पर परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "Duplicate hold: existing Rajasthani Papad ki Sabzi.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Rajasthani Dahi Moth",
+    "hindiName": "राजस्थानी दही मोठ",
+    "region": "Rajasthan",
+    "category": "Curd",
+    "vegetarian": true,
+    "pairing": "Bajra roti",
+    "photoPath": "images/rajasthani-dahi-moth.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 35,
+    "restOrSoakMinutes": 480,
+    "amounts": {
+      "en": [
+        "½ cup dried moth beans",
+        "¾ cup curd",
+        "1 tsp besan",
+        "1 tbsp ghee",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "2 cups water"
+      ],
+      "hi": [
+        "½ कप सूखे मोठ",
+        "¾ कप दही",
+        "1 छोटा चम्मच बेसन",
+        "1 बड़ा चम्मच घी",
+        "½ छोटा चम्मच जीरा",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच नमक",
+        "2 कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak moth overnight, drain and pressure-cook in fresh water until fully tender. Temper cumin and turmeric, whisk curd with besan and add on low heat while stirring. Add cooked beans and simmer until creamy."
+      ],
+      "hi": [
+        "मोठ रातभर भिगोकर पानी फेंकें और ताज़े पानी में प्रेशर कुकर में पूरी नरम पकाएँ। जीरा-हल्दी का तड़का लगाएँ, दही-बेसन फेंटकर धीमी आँच पर चलाते हुए डालें। मोठ डालकर गाढ़ा पकाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Check regional naming.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Himachali Mahani",
+    "hindiName": "हिमाचली माहणी",
+    "region": "Himachal Pradesh",
+    "category": "Curd",
+    "vegetarian": true,
+    "pairing": "Rice",
+    "photoPath": "images/himachali-mahani.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 5,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "1 cup curd",
+        "½ cup water",
+        "½ tsp cumin",
+        "¼ tsp salt",
+        "1 tsp jaggery",
+        "¼ tsp chilli powder"
+      ],
+      "hi": [
+        "1 कप दही",
+        "½ कप पानी",
+        "½ छोटा चम्मच जीरा",
+        "¼ छोटा चम्मच नमक",
+        "1 छोटा चम्मच गुड़",
+        "¼ छोटा चम्मच मिर्च पाउडर"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Dry-roast cumin and crush. Whisk curd with water, jaggery, salt and chilli; stir in cumin. Keep chilled until serving."
+      ],
+      "hi": [
+        "जीरा सूखा भूनकर कूटें। दही में पानी, गुड़, नमक और मिर्च फेंटें; जीरा मिलाएँ। परोसने तक ठंडा रखें।"
+      ]
+    },
+    "source": null,
+    "review": "Verify regional sour/sweet buttermilk form; some versions use cooked pulses.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Kumaoni Sana Hua Mooli",
+    "hindiName": "कुमाऊँनी सना हुआ मूली",
+    "region": "Uttarakhand",
+    "category": "Curd",
+    "vegetarian": true,
+    "pairing": "Roti",
+    "photoPath": "images/kumaoni-sana-hua-mooli.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 0,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "1 tender radish",
+        "½ cup curd",
+        "1 tbsp lemon juice",
+        "1 tbsp roasted food-grade hulled hemp seeds",
+        "¼ tsp salt",
+        "½ tsp sugar"
+      ],
+      "hi": [
+        "1 कोमल मूली",
+        "½ कप दही",
+        "1 बड़ा चम्मच नींबू रस",
+        "1 बड़ा चम्मच भुने खाने योग्य छिलका रहित भांग बीज",
+        "¼ छोटा चम्मच नमक",
+        "½ छोटा चम्मच चीनी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash and slice radish. Crush ready-roasted culinary hemp seeds, then mix with curd, lemon, salt and sugar. Toss radish and serve fresh."
+      ],
+      "hi": [
+        "मूली धोकर काटें। तैयार भुने खाने योग्य भांग बीज कूटकर दही, नींबू, नमक और चीनी में मिलाएँ। मूली डालकर ताज़ा परोसें।"
+      ]
+    },
+    "source": "https://www.euttaranchal.com/culture/sani-hui-mooli-and-nimbu-radish-and-lemon-with-spices.php",
+    "review": "Only compliant food-grade non-intoxicating seeds.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Kashmiri Doud Monji",
+    "hindiName": "कश्मीरी दूध मोंजि",
+    "region": "Jammu & Kashmir",
+    "category": "Curd",
+    "vegetarian": true,
+    "pairing": "Rice",
+    "photoPath": "images/kashmiri-doud-monji.webp",
+    "status": "candidate-not-published",
+    "note": "review: verify milk versus curd classification",
+    "serves": 2,
+    "prep": 10,
+    "cook": 25,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "250 g kohlrabi",
+        "¾ cup milk",
+        "1 tsp ghee",
+        "½ tsp fennel powder",
+        "¼ tsp dry ginger",
+        "½ tsp salt",
+        "¼ cup water"
+      ],
+      "hi": [
+        "250 ग्राम गांठ गोभी",
+        "¾ कप दूध",
+        "1 छोटा चम्मच घी",
+        "½ छोटा चम्मच सौंफ पाउडर",
+        "¼ छोटा चम्मच सोंठ",
+        "½ छोटा चम्मच नमक",
+        "¼ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Peel and cut kohlrabi. Simmer with water and spices until tender. Add milk and ghee and cook gently until sauce coats the vegetables; season."
+      ],
+      "hi": [
+        "गांठ गोभी छीलकर काटें। पानी और मसालों में नरम पकाएँ। दूध व घी डालकर धीमी आँच पर रस गाढ़ा करें और नमक मिलाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Hold: verify authentic name; milk-based dish is not Curd category.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Punjabi Dahi Wali Bhindi",
+    "hindiName": "पंजाबी दही वाली भिंडी",
+    "region": "Punjab",
+    "category": "Curd",
+    "vegetarian": true,
+    "pairing": "Phulka",
+    "photoPath": "images/punjabi-dahi-wali-bhindi.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 15,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "250 g okra",
+        "¾ cup curd",
+        "1 tsp besan",
+        "1 tbsp oil",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "½ tsp salt"
+      ],
+      "hi": [
+        "250 ग्राम भिंडी",
+        "¾ कप दही",
+        "1 छोटा चम्मच बेसन",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच जीरा",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash and dry okra, slice and sauté in oil until nearly cooked. Whisk curd and besan, add on low heat after cumin and turmeric, stirring constantly. Simmer until okra and besan are fully cooked."
+      ],
+      "hi": [
+        "भिंडी धोकर सुखाएँ, काटकर तेल में लगभग पूरी भूनें। दही-बेसन फेंटें, जीरा-हल्दी के बाद धीमी आँच पर लगातार चलाते हुए डालें। भिंडी और बेसन पूरी पकाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  }
+]
