@@ -582,7 +582,10 @@ test('production kitchen saves despite repeated renders and recovers pending edi
        bookmark:key=>{window.kitchen.core.savedRecipes[key]=1;queueSave();},
        render:queueSave,deadline:()=>syncState.primaryScheduledAt,
        flush:()=>{syncState.primaryNextAt=0;return flushPrimary(syncState);},
-       ready:()=>syncState.ready,message:()=>message,current:localSnapshot,close:()=>releasePrimary(syncState)})
+       ready:()=>syncState.ready,message:()=>message,current:localSnapshot,close:()=>releasePrimary(syncState),
+       resume:()=>resumePrimary(),cooldown:ms=>{syncState.primaryNextAt=Date.now()+ms;},
+       undo:key=>{delete window.kitchen.core.have[key];queueSave();},
+       runDue:async()=>{for(const [id,timer] of [...timers]){timers.delete(id);timer.fn();}await syncState.writing;}})
    `,ctx);
  }
  const first=open();await first.load();assert.equal(first.ready(),true);
@@ -606,6 +609,29 @@ test('production kitchen saves despite repeated renders and recovers pending edi
  // A new browser session must recover the confirmed cloud record, not rely on local cache.
  shared.session.clear();const clean=open();await clean.load();
  assert.equal(clean.current().core.have.carrot,1);assert.equal(clean.current().core.savedRecipes.dal,1);
+ // Simulate an independent browser saving a new revision while this browser
+ // is in its local write cooldown. Focus must schedule exactly one refresh.
+ clean.cooldown(4000);
+ shared.row={revision:4,preferences:JSON.parse(JSON.stringify(shared.row.preferences))};
+ shared.row.preferences.core.have.onion=1;
+ delete shared.row.preferences.core.have.carrot;
+ const beforeCalls=shared.calls.length;
+ clean.resume();clean.resume();
+ assert.equal(clean.deadline(),shared.now+4000);
+ assert.equal(shared.calls.length,beforeCalls);
+ shared.now+=4000;await clean.runDue();
+ assert.equal(clean.current().core.have.onion,1);
+ assert.equal(clean.current().core.have.carrot,undefined);
+ assert.deepEqual(shared.calls.slice(beforeCalls),['GET'],'foreground refresh must not overwrite remote changes');
+ // A local change, then undo, cannot cancel the queued foreground refresh.
+ clean.cooldown(3000);clean.edit('potato');clean.resume();clean.undo('potato');
+ shared.row={revision:5,preferences:JSON.parse(JSON.stringify(shared.row.preferences))};
+ shared.row.preferences.core.have.tomato=1;
+ const nextCalls=shared.calls.length;
+ shared.now+=3000;await clean.runDue();
+ assert.equal(clean.current().core.have.tomato,1);
+ assert.equal(clean.current().core.have.potato,undefined);
+ assert.deepEqual(shared.calls.slice(nextCalls),['GET']);
  await clean.close();shared.session.clear();
  const busy=open('busy');await busy.load();assert.equal(busy.ready(),false);
  assert.match(busy.message(),/active in another tab/);

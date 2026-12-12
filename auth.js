@@ -435,12 +435,15 @@ function applyCloud(data) {
 // dirty journal indefinitely. The server's five-second write fence remains.
 function schedulePrimarySave(state,delay,refresh=false){
   const due=Date.now()+delay;
+  // Coalesce a foreground refresh with a queued save, without dropping the
+  // read when local changes have since been undone.
+  if(refresh)state.primaryRefreshPending=true;
   if(state.primaryScheduledAt&&state.primaryScheduledAt<=due)return;
   clearTimeout(saveTimer);
   state.primaryScheduledAt=due;
   saveTimer=setTimeout(()=>{
     state.primaryScheduledAt=0;
-    if(primaryCurrent(state))void flushPrimary(state,refresh);
+    if(primaryCurrent(state))void flushPrimary(state,!!state.primaryRefreshPending);
   },delay);
 }
 function queueSave() {
@@ -703,7 +706,8 @@ async function seedPrimary(state){
 function flushPrimary(state,refresh=false){
   if(!state?.ready||!primaryCurrent(state)||!state.primaryRelease||state.primaryBlocked||state.primaryErased||state.deletionRunning)return Promise.resolve();
   if(state.writing)return state.writing;
-  clearTimeout(saveTimer);state.primaryScheduledAt=0;
+  refresh=refresh||!!state.primaryRefreshPending;
+  clearTimeout(saveTimer);state.primaryScheduledAt=0;state.primaryRefreshPending=false;
   const payload=localSnapshot();
   if(!persistPrimary(state,payload))return Promise.resolve();
   if(navigator.onLine===false){status('D1 offline. Changes are saved on this device.');return Promise.resolve();}
@@ -754,6 +758,13 @@ function resumePrimary(){
   const state=syncState;
   if(!state||state.backend!=='primary'||state.primaryBlocked||navigator.onLine===false)return;
   if(!state.ready){void loadPreferences(state);return;}
+  // Do not discard a focus/visibility refresh inside the write cooldown.
+  // flushPrimary schedules the trailing read at the existing deadline.
+  // Duplicate focus and visibility events share that same timer.
+  if(state.productionKitchen&&state.primaryNextAt>Date.now()){
+    schedulePrimarySave(state,state.primaryNextAt-Date.now(),true);
+    return;
+  }
   if(Date.now()>=state.primaryNextAt)void flushPrimary(state,true);
 }
 
@@ -815,6 +826,16 @@ window.addEventListener('focus',()=>syncState?.privateQueue?.resume());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncState?.privateQueue?.resume();});
 window.addEventListener('focus',resumePrimary);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resumePrimary();});
+// The in-place pantry opens without navigation or a window focus event.
+// Refresh only on a genuine open, at most once per 30 seconds for clean
+// kitchens; dirty edits still go through the ordinary five-second fence.
+document.addEventListener('toggle',event=>{
+  const state=syncState;
+  if(event.target?.id!=='homePantryExplorer'||!event.target.open||!state?.productionKitchen||state.primaryErased||state.deletionRunning)return;
+  if(state.ready&&HatriPreferences.equal(state.base,localSnapshot())&&Date.now()-(state.primaryPantryRefreshAt||0)<30000)return;
+  state.primaryPantryRefreshAt=Date.now();
+  resumePrimary();
+},true);
 
 // Existing recipe, filter and pantry handlers use these functions already.
 for (const fn of ['save', 'saveF', 'renderResults']) {
