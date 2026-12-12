@@ -7,8 +7,19 @@ directory, run `npm run build -- PATH`.
 
 Publish the resulting folder on a static HTTPS host. Set the publish directory
 to `dist` on Netlify or Cloudflare Pages. On GitHub Pages, select **GitHub
-Actions** in repository Pages settings and run **Publish Hatri Pages** on main.
-The workflow publishes the generated artifact. The app supports project-site
+Actions** in repository Pages settings. A successful regression on the exact
+current main commit automatically starts **Publish Hatri Pages**. The workflow
+reuses an audited live image revision when its build inputs are unchanged;
+otherwise it deploys and audits the catalogue before publishing. When retained
+verified variant metadata is available and the encoder is unchanged, only new
+or changed originals need encoding; all image paths are audited on deployment.
+For recovery, manually run **Publish Hatri Pages** on main (optional
+`force_images`). **Hatri production image delivery** is now a dry-run check.
+The private API Worker and D1 bindings remain operator-managed: if backend,
+migration or Firebase configuration changed since the last successful Pages
+publication, deploy and verify those changes separately, then manually run
+**Publish Hatri Pages** with `backend_verified` selected. Never select this
+without the corresponding deployment and live verification. The app supports project-site
 subdirectories. The repository also
 contains backend code, tests, documentation, and a historical app package.
 
