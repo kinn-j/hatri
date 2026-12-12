@@ -1,0 +1,438 @@
+[
+  {
+    "name": "Gujarati Raiwala Marcha",
+    "hindiName": "गुजराती राईवाला मर्चा",
+    "region": "Gujarat",
+    "category": "Side",
+    "vegetarian": true,
+    "pairing": "Thepla",
+    "photoPath": "images/gujarati-raiwala-marcha.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 5,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "100 g mild green chillies",
+        "2 tsp mustard seeds",
+        "1 tsp oil",
+        "1 tbsp lemon juice",
+        "¼ tsp salt"
+      ],
+      "hi": [
+        "100 ग्राम हल्की हरी मिर्च",
+        "2 छोटे चम्मच राई",
+        "1 छोटा चम्मच तेल",
+        "1 बड़ा चम्मच नींबू रस",
+        "¼ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash, dry and slit chillies. Heat oil and cracked mustard; sauté chillies until lightly softened. Cool, mix lemon and salt, refrigerate and use promptly."
+      ],
+      "hi": [
+        "मिर्च धोकर सुखाएँ और चीरें। तेल में दरदरी राई गरम करें; मिर्च हल्की नरम भूनें। ठंडा कर नींबू व नमक मिलाएँ, फ्रिज में रखें और शीघ्र इस्तेमाल करें।"
+      ]
+    },
+    "source": null,
+    "review": "Fresh condiment, not shelf-stable pickle.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Lasaniya Marcha",
+    "hindiName": "गुजराती लसणिया मर्चा",
+    "region": "Gujarat",
+    "category": "Side",
+    "vegetarian": true,
+    "pairing": "Bhakri",
+    "photoPath": "images/gujarati-lasaniya-marcha.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 10,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "100 g mild green chillies",
+        "4 garlic cloves",
+        "1 tbsp oil",
+        "½ tsp cumin",
+        "¼ tsp salt",
+        "1 tsp lemon juice"
+      ],
+      "hi": [
+        "100 ग्राम हल्की हरी मिर्च",
+        "4 लहसुन कलियाँ",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच जीरा",
+        "¼ छोटा चम्मच नमक",
+        "1 छोटा चम्मच नींबू रस"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Slit chillies and chop garlic. Temper cumin, sauté garlic and chillies until tender. Add salt and lemon off heat; serve fresh."
+      ],
+      "hi": [
+        "मिर्च चीरें और लहसुन काटें। जीरा चटकाकर लहसुन और मिर्च नरम भूनें। आँच बंद कर नमक और नींबू डालें, ताज़ा परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Gajar Marcha Sambharo",
+    "hindiName": "गुजराती गाजर मर्चा सांभारो",
+    "region": "Gujarat",
+    "category": "Side",
+    "vegetarian": true,
+    "pairing": "Fafda",
+    "photoPath": "images/gujarati-gajar-marcha-sambharo.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 8,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "1 carrot",
+        "2 mild green chillies",
+        "1 tsp oil",
+        "½ tsp mustard",
+        "¼ tsp turmeric",
+        "¼ tsp salt",
+        "1 tsp lemon juice"
+      ],
+      "hi": [
+        "1 गाजर",
+        "2 हल्की हरी मिर्च",
+        "1 छोटा चम्मच तेल",
+        "½ छोटा चम्मच राई",
+        "¼ छोटा चम्मच हल्दी",
+        "¼ छोटा चम्मच नमक",
+        "1 छोटा चम्मच नींबू रस"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Cut carrot and chilli into sticks. Temper mustard in oil, stir-fry with turmeric and salt until crisp-tender. Finish with lemon."
+      ],
+      "hi": [
+        "गाजर-मिर्च लंबी काटें। तेल में राई चटकाकर हल्दी और नमक के साथ हल्की कुरकुरी नरम भूनें। नींबू डालें।"
+      ]
+    },
+    "source": null,
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Methia Masala",
+    "hindiName": "गुजराती मेथिया मसाला",
+    "region": "Gujarat",
+    "category": "Side",
+    "vegetarian": true,
+    "pairing": "Khakhra",
+    "photoPath": "images/gujarati-methia-masala.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 5,
+    "cook": 5,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "2 tbsp split mustard",
+        "1 tbsp split fenugreek",
+        "1 tsp chilli powder",
+        "½ tsp salt",
+        "1 tsp oil"
+      ],
+      "hi": [
+        "2 बड़े चम्मच दरदरी राई",
+        "1 बड़ा चम्मच मेथी कुरिया",
+        "1 छोटा चम्मच मिर्च पाउडर",
+        "½ छोटा चम्मच नमक",
+        "1 छोटा चम्मच तेल"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Toast fenugreek and mustard lightly on low heat; cool. Mix with chilli and salt, stir in oil. Refrigerate in a clean jar and use promptly."
+      ],
+      "hi": [
+        "मेथी और राई धीमी आँच पर हल्की भूनकर ठंडी करें। मिर्च और नमक मिलाकर तेल डालें। साफ डिब्बे में फ्रिज में रखें और जल्दी उपयोग करें।"
+      ]
+    },
+    "source": null,
+    "review": "Verify dry masala category.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Rajasthani Badi Mirch Fry",
+    "hindiName": "राजस्थानी बड़ी मिर्च फ्राई",
+    "region": "Rajasthan",
+    "category": "Side",
+    "vegetarian": true,
+    "pairing": "Roti and dal",
+    "photoPath": "images/rajasthani-badi-mirch-fry.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 12,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "4 large mild chillies",
+        "2 tbsp besan",
+        "1 tbsp oil",
+        "½ tsp fennel",
+        "¼ tsp turmeric",
+        "½ tsp amchur",
+        "¼ tsp salt"
+      ],
+      "hi": [
+        "4 बड़ी हल्की मिर्च",
+        "2 बड़े चम्मच बेसन",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच सौंफ",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच अमचूर",
+        "¼ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Slit washed dry chillies. Toast besan in a little oil until cooked and nutty; mix with spices. Stuff chillies lightly, cover and pan-fry in remaining oil until tender."
+      ],
+      "hi": [
+        "धुली सूखी मिर्च चीरें। थोड़ा तेल में बेसन पूरी तरह भूनें और मसाले मिलाएँ। मिर्च में हल्का भरकर बाकी तेल में ढककर नरम सेंकें।"
+      ]
+    },
+    "source": null,
+    "review": "Compare existing Mirchi ke Tipore.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Kumaoni Bhang ki Chutney",
+    "hindiName": "कुमाऊँनी भांग के बीज की चटनी",
+    "region": "Uttarakhand",
+    "category": "Side",
+    "vegetarian": true,
+    "pairing": "Mandua roti",
+    "photoPath": "images/kumaoni-bhang-ki-chutney.webp",
+    "status": "candidate-not-published",
+    "note": "review: lawful food-grade hemp seed only; no intoxicating plant parts",
+    "serves": 2,
+    "prep": 5,
+    "cook": 5,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "2 tbsp legal food-grade hulled hemp seeds",
+        "1 green chilli",
+        "½ tsp cumin",
+        "1 tbsp lemon juice",
+        "¼ tsp salt",
+        "2 tbsp water"
+      ],
+      "hi": [
+        "2 बड़े चम्मच वैध खाने योग्य छिलका रहित भांग बीज",
+        "1 हरी मिर्च",
+        "½ छोटा चम्मच जीरा",
+        "1 बड़ा चम्मच नींबू रस",
+        "¼ छोटा चम्मच नमक",
+        "2 बड़े चम्मच पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Toast only compliant food-grade hemp seeds and cumin briefly; cool. Grind with chilli, lemon and salt, adding water to make a smooth chutney. Serve fresh."
+      ],
+      "hi": [
+        "केवल वैध खाने योग्य भांग बीज और जीरा हल्के भूनकर ठंडे करें। मिर्च, नींबू, नमक और पानी के साथ चटनी पीसें। ताज़ा परोसें।"
+      ]
+    },
+    "source": "https://basketofpahad.com/recipes",
+    "review": "No intoxicating plant parts.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Uttarakhand Jakhiya Aloo",
+    "hindiName": "उत्तराखंडी जखिया आलू",
+    "region": "Uttarakhand",
+    "category": "Side",
+    "vegetarian": true,
+    "pairing": "Dal and rice",
+    "photoPath": "images/uttarakhand-jakhiya-aloo.webp",
+    "status": "candidate-not-published",
+    "note": "review: compare Aloo Gutke and Thechwani",
+    "serves": 2,
+    "prep": 10,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "300 g potatoes",
+        "½ tsp jakhiya",
+        "1 tbsp edible mustard oil",
+        "1 dried red chilli",
+        "¼ tsp turmeric",
+        "½ tsp salt"
+      ],
+      "hi": [
+        "300 ग्राम आलू",
+        "½ छोटा चम्मच जखिया",
+        "1 बड़ा चम्मच खाने योग्य सरसों तेल",
+        "1 सूखी लाल मिर्च",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Boil potatoes until tender; cool briefly, peel and cube. Temper jakhiya and chilli in oil, add potato, turmeric and salt. Toss until lightly crisp."
+      ],
+      "hi": [
+        "आलू नरम उबालकर थोड़ा ठंडा करें, छीलकर काटें। तेल में जखिया व मिर्च चटकाएँ, आलू, हल्दी और नमक डालें। हल्के कुरकुरे भूनें।"
+      ]
+    },
+    "source": "https://basketofpahad.com/recipes",
+    "review": "Likely duplicate with Aloo ke Gutke; hold.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Uttarakhand Pisyun Loon",
+    "hindiName": "उत्तराखंडी पिस्यूँ लूण",
+    "region": "Uttarakhand",
+    "category": "Side",
+    "vegetarian": true,
+    "pairing": "Sliced fruit",
+    "photoPath": "images/uttarakhand-pisyun-loon.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 0,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "2 tbsp salt",
+        "1 green chilli",
+        "2 garlic cloves",
+        "2 tbsp coriander",
+        "¼ tsp turmeric"
+      ],
+      "hi": [
+        "2 बड़े चम्मच नमक",
+        "1 हरी मिर्च",
+        "2 लहसुन कलियाँ",
+        "2 बड़े चम्मच धनिया",
+        "¼ छोटा चम्मच हल्दी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash herbs and dry thoroughly. Pound a small amount of chilli, garlic and coriander into salt and turmeric. Use a pinch as a condiment; refrigerate remainder promptly and use fresh."
+      ],
+      "hi": [
+        "धनिया धोकर अच्छी तरह सुखाएँ। मिर्च, लहसुन और धनिया नमक व हल्दी में कूटें। चुटकी भर परोसें; बचा मिश्रण तुरंत फ्रिज में रखें और ताज़ा उपयोग करें।"
+      ]
+    },
+    "source": "https://basketofpahad.com/know",
+    "review": "Fresh seasoning; not a storage-stable product.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Kashmiri Muji Chetin",
+    "hindiName": "कश्मीरी मूजि चेतिन",
+    "region": "Jammu & Kashmir",
+    "category": "Side",
+    "vegetarian": true,
+    "pairing": "Rice and curry",
+    "photoPath": "images/kashmiri-muji-chetin.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 0,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "1 small radish",
+        "¼ cup curd",
+        "1 green chilli",
+        "¼ tsp cumin powder",
+        "¼ tsp salt"
+      ],
+      "hi": [
+        "1 छोटी मूली",
+        "¼ कप दही",
+        "1 हरी मिर्च",
+        "¼ छोटा चम्मच जीरा पाउडर",
+        "¼ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Grate washed radish and gently squeeze. Whisk curd with chilli, cumin and salt; fold in radish. Serve chilled."
+      ],
+      "hi": [
+        "धुली मूली कद्दूकस कर हल्की निचोड़ें। दही में मिर्च, जीरा और नमक फेंटें; मूली मिलाएँ। ठंडा परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "Check existing radish raita and Kumaoni Sana Hua Mooli for distinctness.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Kashmiri Anardana Chutney",
+    "hindiName": "कश्मीरी अनारदाना चटनी",
+    "region": "Jammu & Kashmir",
+    "category": "Side",
+    "vegetarian": true,
+    "pairing": "Paratha",
+    "photoPath": "images/kashmiri-anardana-chutney.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 0,
+    "restOrSoakMinutes": 10,
+    "amounts": {
+      "en": [
+        "2 tbsp dried anardana",
+        "¼ cup mint",
+        "¼ cup coriander",
+        "1 green chilli",
+        "¼ tsp salt",
+        "2 tbsp water"
+      ],
+      "hi": [
+        "2 बड़े चम्मच सूखा अनारदाना",
+        "¼ कप पुदीना",
+        "¼ कप धनिया",
+        "1 हरी मिर्च",
+        "¼ छोटा चम्मच नमक",
+        "2 बड़े चम्मच पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak anardana in drinking water 10 minutes. Grind with washed herbs, chilli and salt until coarse; adjust water and serve fresh."
+      ],
+      "hi": [
+        "अनारदाना पीने के पानी में दस मिनट भिगोएँ। धुले पुदीना-धनिया, मिर्च और नमक के साथ दरदरा पीसें; पानी समायोजित कर ताज़ा परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "Verify regional tag versus Himachali anardana chutney.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  }
+]
