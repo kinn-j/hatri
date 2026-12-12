@@ -27,10 +27,14 @@ function published(){
  return null;
 }
 function audit(sha){
+ // Only a real completed production audit, not a skipped step or PR dry run.
  for(const workflow of ['catalogue-production.yml','publish-pages.yml']){
-  for(const r of successfulRuns(workflow,sha)){
-   if(!['workflow_dispatch','workflow_run'].includes(r.event))continue;
-   if(jobs(r.id).some(j=>j.conclusion==='success'&&j.steps?.some(s=>s.name==='Deploy isolated image Worker and verify every image'&&s.conclusion==='success')))return r.id;
+  const runs=api('actions/workflows/'+workflow+'/runs?head_sha='+sha+'&branch=main&per_page=100').workflow_runs.filter(r=>r.head_sha===sha&&r.head_branch==='main'&&['workflow_dispatch','workflow_run'].includes(r.event)&&r.status==='completed'&&r.conclusion!=='cancelled');
+  for(const r of runs){
+   const auditJob=jobs(r.id).find(j=>j.steps?.some(s=>s.name==='Deploy isolated image Worker and verify every image'&&s.conclusion!=='skipped'));
+   if(!auditJob)continue;
+   if(r.conclusion!=='success'||auditJob.conclusion!=='success'||!auditJob.steps.some(s=>s.name==='Deploy isolated image Worker and verify every image'&&s.conclusion==='success'))return null;
+   return r.id;
   }
  }
  return null;
@@ -45,10 +49,14 @@ async function main(){
   live=(await res.json()).revision;
   if(!SHA.test(live))throw Error('Invalid live image revision');
   auditId=audit(live);
-  if(auditId&&process.env.CDN_ORIGIN)manifestAvailable=api('actions/runs/'+auditId+'/artifacts?per_page=100').artifacts.some(a=>a.name==='hatri-image-manifest-'+live&&!a.expired);
+  if(auditId)manifestAvailable=api('actions/runs/'+auditId+'/artifacts?per_page=100').artifacts.some(a=>a.name==='hatri-image-manifest-'+live&&!a.expired);
  }catch(e){console.warn('Image reuse unavailable: '+e.message);live='';auditId=null;}
- const result=plan({imageChanges:changes(live,sha),publishedChanges:changes(lastPublished,sha),audited:!!auditId,direct:!!process.env.CDN_ORIGIN,manifestAvailable,manualBackend:process.env.BACKEND_VERIFIED==='true',forceImages:process.env.FORCE_IMAGES==='true'});
- const output={deploy_images:String(!result.reuse),image_revision:result.reuse?live:sha,prior_audit:result.reuse?String(auditId):''};
+ const imageChanges=changes(live,sha);
+ const result=plan({imageChanges,publishedChanges:changes(lastPublished,sha),audited:!!auditId,direct:!!process.env.CDN_ORIGIN,manifestAvailable,manualBackend:process.env.BACKEND_VERIFIED==='true',forceImages:process.env.FORCE_IMAGES==='true'});
+ // Reuse variant metadata only when the encoder and its pinned dependency
+ // definition are unchanged, and the manifest belongs to a successful audit.
+ const incremental=!result.reuse&&auditId&&manifestAvailable&&Array.isArray(imageChanges)&&!imageChanges.some(p=>['scripts/catalogue-thumbnails.py','.github/workflows/catalogue-production.yml','.github/workflows/publish-pages.yml','package-lock.json'].includes(p))&&process.env.FORCE_IMAGES!=='true';
+ const output={deploy_images:String(!result.reuse),image_revision:result.reuse?live:sha,prior_audit:result.reuse?String(auditId):'',previous_manifest_run:incremental?String(auditId):'',previous_manifest_revision:incremental?live:''};
  fs.appendFileSync(process.env.GITHUB_OUTPUT,Object.entries(output).map(([k,v])=>k+'='+v+'\n').join(''));
  console.log('Release plan: '+JSON.stringify(output));
 }
