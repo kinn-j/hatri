@@ -1,0 +1,398 @@
+[
+  {
+    "name": "Gujarati Keri Dungli Kachumber",
+    "hindiName": "गुजराती कैरी डुंगली कचूमर",
+    "region": "Gujarat",
+    "category": "NoCook",
+    "vegetarian": true,
+    "pairing": "Rotli",
+    "photoPath": "images/gujarati-keri-dungli-kachumber.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 0,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "1 small raw mango",
+        "1 small onion",
+        "¼ tsp cumin powder",
+        "¼ tsp salt",
+        "½ tsp sugar"
+      ],
+      "hi": [
+        "1 छोटा कच्चा आम",
+        "1 छोटा प्याज़",
+        "¼ छोटा चम्मच जीरा पाउडर",
+        "¼ छोटा चम्मच नमक",
+        "½ छोटा चम्मच चीनी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash, peel and finely chop mango and onion. Mix with cumin, salt and sugar. Serve immediately alongside roti."
+      ],
+      "hi": [
+        "आम और प्याज़ धोकर छीलें और बारीक काटें। जीरा, नमक और चीनी मिलाएँ। रोटी के साथ तुरंत परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Dhana Dal Coconut Mix",
+    "hindiName": "गुजराती धना दाल नारियल मिक्स",
+    "region": "Gujarat",
+    "category": "NoCook",
+    "vegetarian": true,
+    "pairing": "Tea",
+    "photoPath": "images/gujarati-dhana-dal-coconut-mix.webp",
+    "status": "candidate-not-published",
+    "note": "ready-to-eat roasted coriander seeds",
+    "serves": 2,
+    "prep": 5,
+    "cook": 0,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "¼ cup ready-to-eat roasted split coriander seeds",
+        "2 tbsp unsweetened dry coconut flakes",
+        "¼ tsp salt",
+        "¼ tsp chilli powder"
+      ],
+      "hi": [
+        "¼ कप तैयार भुनी धना दाल",
+        "2 बड़े चम्मच बिना चीनी सूखा नारियल",
+        "¼ छोटा चम्मच नमक",
+        "¼ छोटा चम्मच मिर्च पाउडर"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix packaged ready-to-eat roasted coriander seeds with dry coconut and seasonings. Serve as a small dry snack."
+      ],
+      "hi": [
+        "तैयार भुनी धना दाल, सूखा नारियल और मसाले मिलाएँ। थोड़ा सूखा नाश्ता परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "Original snack adaptation; verify identity and use only ready-to-eat seeds.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Dahi Khajur Bowl",
+    "hindiName": "गुजराती दही खजूर बाउल",
+    "region": "Gujarat",
+    "category": "NoCook",
+    "vegetarian": true,
+    "pairing": "Nuts",
+    "photoPath": "images/gujarati-dahi-khajur-bowl.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 5,
+    "cook": 0,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "¾ cup chilled curd",
+        "4 pitted dates",
+        "1 tbsp almonds",
+        "¼ tsp cardamom"
+      ],
+      "hi": [
+        "¾ कप ठंडा दही",
+        "4 बीज रहित खजूर",
+        "1 बड़ा चम्मच बादाम",
+        "¼ छोटा चम्मच इलायची"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Chop dates and almonds. Whisk curd with cardamom and spoon into bowls; top with dates and nuts. Serve chilled."
+      ],
+      "hi": [
+        "खजूर और बादाम काटें। दही में इलायची फेंटकर कटोरों में डालें; ऊपर खजूर व मेवे रखें। ठंडा परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "Original regional-inspired adaptation.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Rajasthani Gur Chana Bites",
+    "hindiName": "राजस्थानी गुड़ चना बाइट्स",
+    "region": "Rajasthan",
+    "category": "NoCook",
+    "vegetarian": true,
+    "pairing": "Tea",
+    "photoPath": "images/rajasthani-gur-chana-bites.webp",
+    "status": "candidate-not-published",
+    "note": "ready-roasted gram",
+    "serves": 2,
+    "prep": 10,
+    "cook": 0,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "½ cup ready-to-eat roasted chana",
+        "3 tbsp soft grated jaggery",
+        "1 tsp ghee"
+      ],
+      "hi": [
+        "½ कप तैयार भुना चना",
+        "3 बड़े चम्मच नरम कद्दूकस गुड़",
+        "1 छोटा चम्मच घी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Coarsely crush roasted chana. Mix and knead with soft jaggery and ghee, pressing into small bites. If too crumbly, serve loose as a mix rather than cooking."
+      ],
+      "hi": [
+        "भुने चने दरदरे कूटें। नरम गुड़ और घी मिलाकर दबाते हुए छोटे लड्डू बनाएँ। बहुत भुरभुरा हो तो बिना पकाए मिश्रण की तरह परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "Original adaptation; compare existing gur chana laddoo.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Rajasthani Sattu Khajur Rolls",
+    "hindiName": "राजस्थानी सत्तू खजूर रोल",
+    "region": "Rajasthan",
+    "category": "NoCook",
+    "vegetarian": true,
+    "pairing": "Milk",
+    "photoPath": "images/rajasthani-sattu-khajur-rolls.webp",
+    "status": "candidate-not-published",
+    "note": "ready-roasted sattu",
+    "serves": 2,
+    "prep": 10,
+    "cook": 0,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "¼ cup ready-to-eat roasted chana sattu",
+        "6 soft pitted dates",
+        "1 tsp ghee",
+        "1 tbsp dry coconut"
+      ],
+      "hi": [
+        "¼ कप तैयार भुना चना सत्तू",
+        "6 नरम बीज रहित खजूर",
+        "1 छोटा चम्मच घी",
+        "1 बड़ा चम्मच सूखा नारियल"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mash dates, knead in roasted sattu and ghee. Shape into small logs and roll in coconut. Serve fresh."
+      ],
+      "hi": [
+        "खजूर मसलकर भुना सत्तू और घी मिलाएँ। छोटे रोल बनाकर नारियल में लपेटें और ताज़ा परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "Original adaptation.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Punjabi Mooli Lachha",
+    "hindiName": "पंजाबी मूली लच्छा",
+    "region": "Punjab",
+    "category": "NoCook",
+    "vegetarian": true,
+    "pairing": "Paratha",
+    "photoPath": "images/punjabi-mooli-lachha.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 0,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "1 tender radish",
+        "1 tbsp lemon juice",
+        "¼ tsp salt",
+        "¼ tsp roasted cumin powder",
+        "1 tbsp coriander"
+      ],
+      "hi": [
+        "1 कोमल मूली",
+        "1 बड़ा चम्मच नींबू रस",
+        "¼ छोटा चम्मच नमक",
+        "¼ छोटा चम्मच भुना जीरा पाउडर",
+        "1 बड़ा चम्मच धनिया"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash, peel and grate radish into long thin shreds. Toss with lemon, salt, ready-roasted cumin and coriander just before serving."
+      ],
+      "hi": [
+        "मूली धोकर छीलें और लंबा कद्दूकस करें। परोसने के ठीक पहले नींबू, नमक, तैयार भुना जीरा और धनिया मिलाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Check duplicate with existing mooli salad.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Haryanvi Gur Ghee Churi",
+    "hindiName": "हरियाणवी गुड़ घी चूरी",
+    "region": "Haryana",
+    "category": "NoCook",
+    "vegetarian": true,
+    "pairing": "Milk",
+    "photoPath": "images/haryanvi-gur-ghee-churi.webp",
+    "status": "candidate-not-published",
+    "note": "requires ready-made cooked roti; do not treat raw atta as ready",
+    "serves": 2,
+    "prep": 5,
+    "cook": 0,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "2 safely stored ready-to-eat rotis",
+        "2 tbsp soft jaggery",
+        "1 tbsp ghee"
+      ],
+      "hi": [
+        "2 सुरक्षित रखी तैयार पकी रोटियाँ",
+        "2 बड़े चम्मच नरम गुड़",
+        "1 बड़ा चम्मच घी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Use freshly cooked or properly refrigerated rotis. Crumble finely; mix with soft jaggery and ghee, rubbing gently. Serve promptly."
+      ],
+      "hi": [
+        "ताज़ी पकी या ठीक से फ्रिज में रखी रोटियाँ लें। बारीक चूरकर नरम गुड़ और घी हल्के हाथ मिलाएँ। तुरंत परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "Hold: overlaps Punjabi Choori Roti; ready roti is a component.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Himachali Chulli Walnut Mix",
+    "hindiName": "हिमाचली चुल्ली अखरोट मिक्स",
+    "region": "Himachal Pradesh",
+    "category": "NoCook",
+    "vegetarian": true,
+    "pairing": "Tea",
+    "photoPath": "images/himachali-chulli-walnut-mix.webp",
+    "status": "candidate-not-published",
+    "note": "dried apricot flesh only, no kernels",
+    "serves": 2,
+    "prep": 5,
+    "cook": 0,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "¼ cup food-grade dried pitted apricot flesh",
+        "¼ cup ready-to-eat walnut halves"
+      ],
+      "hi": [
+        "¼ कप खाने योग्य सूखी बिना गुठली खुबानी",
+        "¼ कप तैयार अखरोट की गिरी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Chop dried apricot flesh and mix with walnuts. Do not include apricot kernels or pits. Serve as a dry snack."
+      ],
+      "hi": [
+        "सूखी खुबानी काटकर अखरोट मिलाएँ। खुबानी के बीज या गुठली न डालें। सूखा नाश्ता परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "Regional-inspired original adaptation.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Kashmiri Mulberry Yogurt Bowl",
+    "hindiName": "कश्मीरी शहतूत दही बाउल",
+    "region": "Jammu & Kashmir",
+    "category": "NoCook",
+    "vegetarian": true,
+    "pairing": "Nuts",
+    "photoPath": "images/kashmiri-mulberry-yogurt-bowl.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 5,
+    "cook": 0,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "½ cup washed ripe mulberries",
+        "¾ cup plain chilled curd",
+        "1 tbsp walnuts",
+        "1 tsp sugar optional"
+      ],
+      "hi": [
+        "½ कप धुले पके शहतूत",
+        "¾ कप ठंडा सादा दही",
+        "1 बड़ा चम्मच अखरोट",
+        "1 छोटा चम्मच चीनी वैकल्पिक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Whisk chilled curd, fold in drained mulberries and top with chopped walnuts. Add sugar only if desired. Serve immediately."
+      ],
+      "hi": [
+        "ठंडा दही फेंटें, धुले छने शहतूत मिलाएँ और ऊपर कटे अखरोट डालें। चाहें तो चीनी डालें। तुरंत परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "Original adaptation.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Uttarakhand Kafal Namak",
+    "hindiName": "उत्तराखंडी काफल नमक",
+    "region": "Uttarakhand",
+    "category": "NoCook",
+    "vegetarian": true,
+    "pairing": "Salt and spices",
+    "photoPath": "images/uttarakhand-kafal-namak.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 5,
+    "cook": 0,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "1 cup correctly identified edible ripe kafal berries",
+        "¼ tsp salt",
+        "pinch of chilli powder",
+        "¼ tsp roasted cumin powder"
+      ],
+      "hi": [
+        "1 कप सही पहचान वाले खाने योग्य पके काफल",
+        "¼ छोटा चम्मच नमक",
+        "चुटकी मिर्च पाउडर",
+        "¼ छोटा चम्मच भुना जीरा पाउडर"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash known edible kafal berries thoroughly, drain. Sprinkle salt, chilli and ready-roasted cumin. Eat the ripe flesh and discard seeds."
+      ],
+      "hi": [
+        "पहचाने हुए खाने योग्य काफल अच्छी तरह धोकर छानें। नमक, मिर्च और तैयार भुना जीरा छिड़कें। पका गूदा खाएँ और बीज फेंकें।"
+      ]
+    },
+    "source": null,
+    "review": "Confirm fresh food-grade kafal sourcing; do not forage unidentified berries.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  }
+]
