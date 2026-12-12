@@ -51,3 +51,26 @@ test('aggregate regression rejects a stale PR base before reporting success',()=
  const sw=fs.readFileSync('sw.js','utf8');
  assert.match(sw,/const CACHE = 'hatri-v[1-9]\d*-catalogue-delivery';/);
 });
+
+test('standalone admin changes do not require production API deployment',()=>{
+ const admin=['cloudflare/admin/worker.mjs','cloudflare/admin/ui.mjs','cloudflare/admin/schema.sql','cloudflare/admin/wrangler.example.toml'];
+ for(const path of admin){
+  assert.equal(backendInput(path),false,path);
+  assert.equal(imageInput(path),false,path);
+ }
+ assert.equal(plan({...defaults,imageChanges:admin,publishedChanges:admin}).reuse,true);
+ // Reproduce the merged PR's complete changed-path set. Package changes
+ // still trigger image verification; they do not require API deployment.
+ const merged=['.gitignore','HATRI_RULEBOOK.md',...admin,'docs/HATRI_ADMIN.md','package.json','tests/hatri-admin.test.cjs','tests/regression.cjs'];
+ assert.equal(plan({...defaults,imageChanges:merged,publishedChanges:merged}).reuse,false);
+ for(const path of ['cloudflare/admin/new-module.mjs','cloudflare/admin/schema.sql.bak','cloudflare/admin-other/worker.mjs','cloudflare/worker.mjs','cloudflare/migrations/0013.sql','functions/index.cjs','firestore.rules']){
+  assert.equal(backendInput(path),true,path);
+  assert.throws(()=>plan({...defaults,publishedChanges:[...admin,path]}),/verified manual deployment/);
+ }
+ assert.throws(()=>plan({...defaults,publishedChanges:null}),/verified manual deployment/);
+});
+test('the isolated admin is not imported by either public Worker or staged into Pages',()=>{
+ for(const path of ['cloudflare/worker.mjs','cloudflare/catalogue-public.mjs','cloudflare/catalogue-images.mjs','cloudflare/explore.mjs','cloudflare/media.mjs','cloudflare/ingredient-photo.mjs','scripts/stage-site.cjs']){
+  assert.doesNotMatch(fs.readFileSync(path,'utf8'),/['"][^'"\n]*admin\/(?:worker|ui|schema|wrangler)/,path);
+ }
+});
