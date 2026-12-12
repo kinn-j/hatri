@@ -64,3 +64,16 @@ test('browse thumbnail uses a distinct immutable key and enforces its size',asyn
  assert.equal(missing.status,503);
  assert.equal(missing.headers.get('X-Hatri-Image-Reason'),'thumbnail_missing');
 });
+
+test('detail photos use the separate bounded WebP object, never the large original',async()=>{
+ const {catalogueImageResponse:serve}=await import('../cloudflare/catalogue-images.mjs');
+ const bytes=Buffer.from('detail fixture'),sha256=createHash('sha256').update(bytes).digest('hex');
+ const entries={'images/test.png':{sha256:'b'.repeat(64),bytes:1000000,detail:{sha256,bytes:bytes.length}}};
+ let key;
+ const env={CATALOGUE_IMAGES:'1',CATALOGUE:{get:async k=>{key=k;return {size:bytes.length,body:new Response(bytes).body}}}};
+ const response=await serve(new Request('https://example.test/images/test.png?thumb=2'),env,entries,null);
+ assert.equal(response.status,200);
+ assert.equal(response.headers.get('Content-Type'),'image/webp');
+ assert.equal(key,'catalogue/thumb-v1/'+sha256+'.webp');
+ assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes);
+});
