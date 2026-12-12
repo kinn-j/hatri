@@ -76,19 +76,39 @@ def prepare():
 def fixtures():
     if not MANIFEST.exists(): return
     m=load()
-    # Local test fixtures only. Production never packages these bytes.
-    # Fetch verified immutable bytes from R2, not the repository history.
+    # Use the exact audited Git snapshot for local regression fixtures only.
+    # It already exists in full-history checkouts. Never publish these bytes.
+    # New images absent from that snapshot may be fetched from R2; a hash
+    # mismatch is an error, never a reason to silently accept other bytes.
+    import re
+    commit=m['verified_commit']
+    if not re.fullmatch(r'[0-9a-f]{40}',commit):
+        raise RuntimeError('Invalid audited commit')
+    available=subprocess.run(['git','cat-file','-e',commit+'^{commit}'],capture_output=True).returncode==0
     def restore(r):
         target=ROOT/r['path']
         if target.exists():
             check(r,target.read_bytes())
-            return
-        data=download(r)
+            return 'local'
+        result=subprocess.run(['git','show',commit+':'+r['path']],capture_output=True) if available else None
+        if result is not None and result.returncode==0:
+            data=result.stdout
+            source='git'
+            # An updated photo at the same path can legitimately have a new
+            # manifest hash. Fetch that version from R2, then verify it.
+            if len(data)!=r['bytes'] or digest(data)!=r['sha256']:
+                data=download(r)
+                source='r2'
+        else:
+            data=download(r)
+            source='r2'
+        check(r,data)
         target.parent.mkdir(parents=True,exist_ok=True)
         target.write_bytes(data)
+        return source
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
-        for _ in pool.map(restore,m['images']): pass
-    print('Restored',len(m['images']),'verified local test fixtures')
+        sources=list(pool.map(restore,m['images']))
+    print('Restored',len(sources),'verified local test fixtures; git:',sources.count('git'),'local:',sources.count('local'),'R2:',sources.count('r2'))
 def worker():
     if not MANIFEST.exists(): raise RuntimeError('Cleanup manifest missing')
     m=load()
