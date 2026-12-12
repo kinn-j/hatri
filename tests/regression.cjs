@@ -1563,7 +1563,15 @@ test('offline service worker installs and controls subsequent navigation', async
       stagedSite=tempStage;
     }
     profile=await fs.mkdtemp(path.join(os.tmpdir(),'hatri-offline-state-'));
-    releaseServer=http.createServer(server.listeners('request')[0]);
+    const serve=server.listeners('request')[0];
+    // Match Cloudflare's canonical HTML redirect, which the previous local
+    // test server did not reproduce. Exercise real browser CacheStorage.
+    releaseServer=http.createServer((req,res)=>{
+      if(new URL(req.url,'http://localhost').pathname===releasePrefix+'index.html'){
+        res.writeHead(302,{Location:releasePrefix,'Cache-Control':'no-store'});res.end();return;
+      }
+      return serve(req,res);
+    });
     await new Promise((resolve,reject)=>{releaseServer.once('error',reject);releaseServer.listen(0,'127.0.0.1',resolve);});
     const releaseOrigin='http://127.0.0.1:'+releaseServer.address().port;
     context=await engine.launchPersistentContext(profile,{...device,reducedMotion:'reduce',headless:true,serviceWorkers:'allow',executablePath:process.env.HATRI_BROWSER_PATH||undefined});
@@ -1572,6 +1580,15 @@ test('offline service worker installs and controls subsequent navigation', async
     page.setDefaultTimeout(15_000);
     await page.goto(new URL(releasePrefix,releaseOrigin).href,{waitUntil:'load'});
     await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated'&&window.MFREADY===true&&typeof window.HatriLoadReels==='function',null,{timeout:20_000,polling:100});
+    const cachedRedirect=await page.evaluate(async()=>{
+      const name=(await caches.keys()).find(k=>k.startsWith('hatri-v'));
+      const saved=await (await caches.open(name)).match(new URL('index.html',location.href).href,{ignoreVary:true});
+      return saved?.redirected===true;
+    });
+    assert.equal(cachedRedirect,true,'test must reproduce the cached followed redirect');
+    await page.goto(new URL(releasePrefix+'index.html',releaseOrigin).href,{waitUntil:'load',timeout:20_000});
+    await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated'&&window.MFREADY===true,null,{timeout:20_000,polling:100});
+    await page.goto(new URL(releasePrefix,releaseOrigin).href,{waitUntil:'load',timeout:20_000});
     await page.reload({waitUntil:'load',timeout:20_000});
     await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated'&&window.MFREADY===true&&typeof window.HatriPreferences==='object'&&typeof window.HatriLoadReels==='function',null,{timeout:20_000,polling:100});
     assert.equal(await page.locator('script[type="module"][src]').count(),0,'offline test uses closed published boot bundle');

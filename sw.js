@@ -1,5 +1,5 @@
 /* Hatri website shell. Increase cache version when shipping changes. */
-const CACHE = 'hatri-v158-catalogue-delivery';
+const CACHE = 'hatri-v159-catalogue-delivery';
 // Only the explicitly verified production Pages build enables this origin.
 const CATALOGUE_IMAGE_ORIGIN = '';
 const DIRECT_CDN_ORIGIN = '';
@@ -77,6 +77,19 @@ const SHELL_ASSETS = new Set(SHELL.filter(path => /\.(?:js|webmanifest)$/.test(p
 // Match the installed release by canonical URL, not a browser's reload or
 // module request metadata. Rebuild textual responses from cached bytes so
 // WebKit never has to stream an old network-backed response while disconnected.
+async function navigationShellResponse(saved) {
+  if (!saved?.ok) return undefined;
+  // Cloudflare static hosting canonicalizes /index.html to /. A cached
+  // followed redirect is a valid 200 but cannot be used to satisfy Safari's
+  // navigation request (redirect mode manual). Only normalize our own shell.
+  if (!saved.redirected) return saved;
+  const finalURL=new URL(saved.url);
+  if(finalURL.origin!==scope.origin||!isShellNavigation(finalURL))return undefined;
+  const headers=new Headers(saved.headers);
+  for(const name of ['content-encoding','content-length','transfer-encoding'])headers.delete(name);
+  // Keep the decoded stream and all security headers; remove redirect metadata.
+  return new Response(saved.body,{status:saved.status,statusText:saved.statusText,headers});
+}
 async function cachedShellResponse(url) {
   const cache = await caches.open(CACHE);
   const saved = await cache.match(url, {ignoreVary:true});
@@ -247,18 +260,22 @@ self.addEventListener('fetch', event => {
     event.respondWith((async () => {
       // Use the HTML installed alongside the scripts. A network-first HTML
       // update could otherwise mix two app versions inside one offline cache.
-      // Navigation must use the original installed response, including its
-      // URL and browser-managed response metadata. Reconstructing a large
-      // document response on each navigation adds an avoidable body copy.
-      // Script responses still use the byte-backed compatibility path.
+      // Prefer the canonical root; index.html may be an HTTP redirect on
+      // Cloudflare. Preserve ordinary cached responses without copying.
       const cache = await caches.open(CACHE).catch(() => undefined);
-      for (const entry of [shellURL.href, scope.href]) {
-        const saved = await cache?.match(entry, {ignoreVary:true}).catch(() => undefined);
-        if (saved?.ok) return saved;
+      const entries=url.pathname===scope.pathname?[scope.href,shellURL.href]:[shellURL.href,scope.href];
+      for (const entry of entries) {
+        try{
+          const saved = await navigationShellResponse(await cache?.match(entry,{ignoreVary:true}));
+          if(saved)return saved;
+        }catch{}
       }
       try {
         const response=await fetch(req);
-        if(response.ok)return response;
+        // A live manual redirect must be handled by the browser itself.
+        if(response.type==='opaqueredirect')return response;
+        const safe=await navigationShellResponse(response);
+        if(safe)return safe;
       }catch{}
       return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hatri offline</title><h1>Hatri is temporarily unavailable</h1><p>Reconnect to the internet and reload this page. Your saved kitchen has not been cleared.</p><p><a href="./">Try again</a></p></html>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
 
