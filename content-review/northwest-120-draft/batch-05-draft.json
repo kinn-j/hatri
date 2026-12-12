@@ -1,0 +1,430 @@
+[
+  {
+    "name": "Gujarati Kansar",
+    "hindiName": "गुजराती कंसार",
+    "region": "Gujarat",
+    "category": "Sweet",
+    "vegetarian": true,
+    "pairing": "Ghee and jaggery",
+    "photoPath": "images/gujarati-kansar.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 5,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "½ cup coarse wheat flour",
+        "½ cup water",
+        "2 tbsp jaggery",
+        "2 tbsp ghee"
+      ],
+      "hi": [
+        "½ कप मोटा गेहूँ आटा",
+        "½ कप पानी",
+        "2 बड़े चम्मच गुड़",
+        "2 बड़े चम्मच घी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rub a little ghee into coarse flour. Boil water and jaggery, reduce heat and add flour while stirring. Cover and cook on low until grains are tender and crumbly; finish with ghee."
+      ],
+      "hi": [
+        "आटे में थोड़ा घी मिलाएँ। पानी और गुड़ उबालें, आँच कम कर चलाते हुए आटा डालें। ढककर धीमी आँच पर दाने नरम और भुरभुरे होने तक पकाएँ; घी डालें।"
+      ]
+    },
+    "source": "https://loksense.in/know-india/recipes?region=8",
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Sutarfeni",
+    "hindiName": "गुजराती सूतरफेणी",
+    "region": "Gujarat",
+    "category": "Sweet",
+    "vegetarian": true,
+    "pairing": "Pistachios",
+    "photoPath": "images/gujarati-sutarfeni.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "100 g plain prepared sutarfeni strands",
+        "¼ cup sugar",
+        "¼ cup water",
+        "2 tbsp ghee",
+        "¼ tsp cardamom",
+        "1 tbsp pistachios"
+      ],
+      "hi": [
+        "100 ग्राम तैयार सादी सूतरफेणी",
+        "¼ कप चीनी",
+        "¼ कप पानी",
+        "2 बड़े चम्मच घी",
+        "¼ छोटा चम्मच इलायची",
+        "1 बड़ा चम्मच पिस्ता"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Follow the plain strand product cooking instructions until fully crisp. Dissolve sugar in water and simmer to a light syrup. Coat crisp strands lightly, shape nests and garnish."
+      ],
+      "hi": [
+        "सादी सूतरफेणी के पैकेट के निर्देशों के अनुसार कुरकुरी पकाएँ। पानी में चीनी घोलकर हल्की चाशनी बनाएँ। कुरकुरे रेशों पर चाशनी लगाकर घोंसले बनाएँ और पिस्ता डालें।"
+      ]
+    },
+    "source": null,
+    "review": "Hold: not a complete from-scratch recipe; verify actual strand production, ready component and identity versus Fini.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Adadiya Pak",
+    "hindiName": "गुजराती अड़दिया पाक",
+    "region": "Gujarat",
+    "category": "Sweet",
+    "vegetarian": true,
+    "pairing": "Warm milk",
+    "photoPath": "images/gujarati-adadiya-pak.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 35,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "½ cup coarse urad flour",
+        "¼ cup ghee",
+        "¼ cup mawa",
+        "¼ cup sugar",
+        "2 tbsp milk",
+        "1 tbsp chopped nuts",
+        "¼ tsp dry ginger"
+      ],
+      "hi": [
+        "½ कप मोटा उड़द आटा",
+        "¼ कप घी",
+        "¼ कप मावा",
+        "¼ कप चीनी",
+        "2 बड़े चम्मच दूध",
+        "1 बड़ा चम्मच मेवे",
+        "¼ छोटा चम्मच सोंठ"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rub a little milk and ghee into flour; crumble. Roast in ghee over low heat until fragrant and completely cooked, add mawa and cook until dry. Add sugar, ginger and nuts, press into a tray and cool."
+      ],
+      "hi": [
+        "आटे में थोड़ा दूध-घी मिलाकर भुरभुरा करें। धीमी आँच पर घी में पूरी तरह भूनें; मावा डालकर नमी सुखाएँ। चीनी, सोंठ और मेवे डालकर थाली में जमाएँ और ठंडा करें।"
+      ]
+    },
+    "source": "https://www.zaykakatadka.com/recipe/adadiya-pak-gujarati-style-adadiya-pak/",
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Rajasthani Fini",
+    "hindiName": "राजस्थानी फीणी",
+    "region": "Rajasthan",
+    "category": "Sweet",
+    "vegetarian": true,
+    "pairing": "Warm milk",
+    "photoPath": "images/rajasthani-fini.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "100 g plain fini strands",
+        "¼ cup sugar",
+        "¼ cup water",
+        "1 tbsp ghee",
+        "¼ tsp cardamom"
+      ],
+      "hi": [
+        "100 ग्राम सादी फीणी",
+        "¼ कप चीनी",
+        "¼ कप पानी",
+        "1 बड़ा चम्मच घी",
+        "¼ छोटा चम्मच इलायची"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Cook plain strands per their product instructions. Make light sugar syrup with cardamom and drizzle over crisp rounds; serve after cooling."
+      ],
+      "hi": [
+        "सादी फीणी पैकेट के निर्देशों से पकाएँ। इलायची वाली हल्की चाशनी बनाकर कुरकुरी गोल फीणी पर डालें; ठंडी परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "Hold: complete traditional layered strand technique needed; check duplicate with Sutarfeni.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Rajasthani Dilkhushar",
+    "hindiName": "राजस्थानी दिलखुशार",
+    "region": "Rajasthan",
+    "category": "Sweet",
+    "vegetarian": true,
+    "pairing": "Almonds",
+    "photoPath": "images/rajasthani-dilkhushar.webp",
+    "status": "candidate-not-published",
+    "note": "review: compare existing besan barfi / mohanthal",
+    "serves": 2,
+    "prep": 10,
+    "cook": 35,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "½ cup coarse besan",
+        "¼ cup ghee",
+        "¼ cup sugar",
+        "2 tbsp milk",
+        "¼ tsp cardamom",
+        "1 tbsp nuts"
+      ],
+      "hi": [
+        "½ कप मोटा बेसन",
+        "¼ कप घी",
+        "¼ कप चीनी",
+        "2 बड़े चम्मच दूध",
+        "¼ छोटा चम्मच इलायची",
+        "1 बड़ा चम्मच मेवे"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rub milk into besan to form crumbs; roast in ghee on low heat until fully cooked and nutty. Mix sugar and cardamom while warm, press and garnish; cool before cutting."
+      ],
+      "hi": [
+        "बेसन में दूध मिलाकर भुरभुरा करें; घी में धीमी आँच पर खुशबू और पूरी पकने तक भूनें। गरम मिश्रण में चीनी और इलायची मिलाएँ, जमाकर मेवे डालें और ठंडा काटें।"
+      ]
+    },
+    "source": null,
+    "review": "Hold for semantic comparison with existing Mohanthal and besan barfi.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Punjabi Dodha Barfi",
+    "hindiName": "पंजाबी डोडा बर्फी",
+    "region": "Punjab",
+    "category": "Sweet",
+    "vegetarian": true,
+    "pairing": "Chopped nuts",
+    "photoPath": "images/punjabi-dodha-barfi.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 60,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "500 ml whole milk",
+        "2 tbsp cracked wheat",
+        "¼ cup sugar",
+        "1 tbsp ghee",
+        "1 tbsp chopped nuts"
+      ],
+      "hi": [
+        "500 मिली दूध",
+        "2 बड़े चम्मच दलिया",
+        "¼ कप चीनी",
+        "1 बड़ा चम्मच घी",
+        "1 बड़ा चम्मच मेवे"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Simmer milk and cracked wheat until soft, stirring often. Reduce slowly until very thick, add sugar and ghee; cook until mixture releases pan and turns deep caramel brown without burning. Press into greased tray, add nuts and cool."
+      ],
+      "hi": [
+        "दूध और दलिया चलाते हुए नरम पकाएँ। धीमी आँच पर गाढ़ा करें, चीनी व घी डालें। बिना जलाए गहरा भूरा और कड़ाही छोड़ने तक पकाएँ। घी लगी थाली में मेवे डालकर जमाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Home adaptation; traditional sprouted wheat process requires source and testing.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Himachali Meetha Babru",
+    "hindiName": "हिमाचली मीठा बाबरू",
+    "region": "Himachal Pradesh",
+    "category": "Sweet",
+    "vegetarian": true,
+    "pairing": "Tea",
+    "photoPath": "images/himachali-meetha-babru.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 20,
+    "restOrSoakMinutes": 20,
+    "amounts": {
+      "en": [
+        "½ cup atta",
+        "2 tbsp jaggery",
+        "¼ cup water",
+        "¼ tsp fennel",
+        "2 tsp ghee"
+      ],
+      "hi": [
+        "½ कप आटा",
+        "2 बड़े चम्मच गुड़",
+        "¼ कप पानी",
+        "¼ छोटा चम्मच सौंफ",
+        "2 छोटे चम्मच घी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Dissolve jaggery in warm water and cool. Mix with flour and fennel to form a thick batter; rest. Cook small thick pancakes in ghee over medium-low heat until cooked through."
+      ],
+      "hi": [
+        "गुड़ गुनगुने पानी में घोलकर ठंडा करें। आटा और सौंफ मिलाकर गाढ़ा घोल बनाएँ और रखें। घी में धीमी-मध्यम आँच पर छोटे मोटे चीले अंदर तक पकाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Regional sweet form review; distinguish from existing malpua and Babru.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Kashmiri Shufta",
+    "hindiName": "कश्मीरी शुफ्ता",
+    "region": "Jammu & Kashmir",
+    "category": "Sweet",
+    "vegetarian": true,
+    "pairing": "Saffron and nuts",
+    "photoPath": "images/kashmiri-shufta.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 15,
+    "restOrSoakMinutes": 20,
+    "amounts": {
+      "en": [
+        "50 g paneer",
+        "¼ cup mixed almonds and cashews",
+        "¼ cup raisins and dates",
+        "2 tbsp sugar",
+        "2 tbsp ghee",
+        "¼ tsp cardamom",
+        "4 saffron strands",
+        "¼ cup water"
+      ],
+      "hi": [
+        "50 ग्राम पनीर",
+        "¼ कप बादाम-काजू",
+        "¼ कप किशमिश-खजूर",
+        "2 बड़े चम्मच चीनी",
+        "2 बड़े चम्मच घी",
+        "¼ छोटा चम्मच इलायची",
+        "4 केसर धागे",
+        "¼ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak nuts and dry fruit briefly and drain. Lightly brown paneer cubes in ghee; add nuts and fruit, then sugar, water and spices. Simmer until glossy and serve warm."
+      ],
+      "hi": [
+        "मेवे और सूखे फल कुछ देर भिगोकर छानें। घी में पनीर हल्का भूनें, मेवे और फल डालें, फिर चीनी, पानी और मसाले। चमकदार होने तक पकाकर गरम परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Uttarakhand Singori",
+    "hindiName": "उत्तराखंडी सिंगोरी",
+    "region": "Uttarakhand",
+    "category": "Sweet",
+    "vegetarian": true,
+    "pairing": "Maloo leaf serving cone",
+    "photoPath": "images/uttarakhand-singori.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "150 g mawa",
+        "3 tbsp sugar",
+        "2 tbsp grated coconut",
+        "¼ tsp cardamom"
+      ],
+      "hi": [
+        "150 ग्राम मावा",
+        "3 बड़े चम्मच चीनी",
+        "2 बड़े चम्मच नारियल",
+        "¼ छोटा चम्मच इलायची"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Cook mawa on low heat until fragrant and reduced, add sugar and coconut and stir until thick. Cool slightly, mix cardamom and shape cones in clean food-safe wrappers or approved maloo leaves. Refrigerate."
+      ],
+      "hi": [
+        "मावा धीमी आँच पर भूनकर गाढ़ा करें; चीनी और नारियल मिलाकर जमने तक चलाएँ। थोड़ा ठंडा करके इलायची मिलाएँ और साफ खाने योग्य मालू पत्ते या फूड-सेफ रैपर में शंकु बनाएँ। फ्रिज में रखें।"
+      ]
+    },
+    "source": null,
+    "review": "Do not use unidentified leaves.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Uttarakhand Bal Mithai",
+    "hindiName": "उत्तराखंडी बाल मिठाई",
+    "region": "Uttarakhand",
+    "category": "Sweet",
+    "vegetarian": true,
+    "pairing": "Sugar pearls",
+    "photoPath": "images/uttarakhand-bal-mithai.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 40,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "200 g mawa",
+        "¼ cup sugar",
+        "1 tsp ghee",
+        "¼ cup food-grade white sugar pearls"
+      ],
+      "hi": [
+        "200 ग्राम मावा",
+        "¼ कप चीनी",
+        "1 छोटा चम्मच घी",
+        "¼ कप खाने योग्य सफेद चीनी दाने"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Roast mawa on low heat, stirring until deep brown but not burnt. Add sugar and cook until firm enough to set. Spread in a greased tray, cool, cut and roll in sugar pearls."
+      ],
+      "hi": [
+        "मावा धीमी आँच पर लगातार चलाकर गहरा भूरा करें, जलाएँ नहीं। चीनी डालकर जमने योग्य गाढ़ा पकाएँ। घी लगी थाली में फैलाएँ, ठंडा कर काटें और चीनी दानों में लपेटें।"
+      ]
+    },
+    "source": null,
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  }
+]
