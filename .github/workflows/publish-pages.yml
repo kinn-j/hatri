@@ -90,6 +90,18 @@ jobs:
           }));
           NODE
           npx --yes wrangler@4 deploy --config wrangler.catalogue.json --dry-run --outdir catalogue-worker-package
+      - name: Recover prior audited manifest for incremental image generation
+        if: steps.release.outputs.previous_manifest_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRIOR_RUN: ${{ steps.release.outputs.previous_manifest_run }}
+          PRIOR_REVISION: ${{ steps.release.outputs.previous_manifest_revision }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/prior-catalogue"
+          if ! gh run download "$PRIOR_RUN" --name "hatri-image-manifest-$PRIOR_REVISION" --dir "$RUNNER_TEMP/prior-catalogue"; then
+            rm -rf "$RUNNER_TEMP/prior-catalogue"
+            echo "Prior manifest unavailable; regenerate all variants."
+          fi
       - name: Generate and verify R2 thumbnails before production deployment
         if: steps.release.outputs.deploy_images == 'true'
         env:
@@ -100,7 +112,11 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/thumbnail-venv"
           "$RUNNER_TEMP/thumbnail-venv/bin/pip" install Pillow==11.3.0 boto3==1.40.45
-          "$RUNNER_TEMP/thumbnail-venv/bin/python" scripts/catalogue-thumbnails.py --upload --output "$RUNNER_TEMP/thumbs.json"
+          args=()
+          if [ -f "$RUNNER_TEMP/prior-catalogue/catalogue-image-manifest.json" ]; then
+            args+=(--previous-manifest "$RUNNER_TEMP/prior-catalogue/catalogue-image-manifest.json")
+          fi
+          "$RUNNER_TEMP/thumbnail-venv/bin/python" scripts/catalogue-thumbnails.py --upload --output "$RUNNER_TEMP/thumbs.json" "${args[@]}"
           node -e 'const fs=require("fs"),p="cloudflare/catalogue-image-manifest.json",m=JSON.parse(fs.readFileSync(p)),t=JSON.parse(fs.readFileSync(process.argv[1])); for(const [k,v] of Object.entries(t)){if(!m[k])throw Error(k);const {detail,...thumbnail}=v;if(!detail)throw Error("Missing detail variant: "+k);m[k].thumbnail=thumbnail;m[k].detail=detail} fs.writeFileSync(p,JSON.stringify(m))' "$RUNNER_TEMP/thumbs.json"
       - name: Deploy isolated image Worker and verify every image
         if: steps.release.outputs.deploy_images == 'true'
