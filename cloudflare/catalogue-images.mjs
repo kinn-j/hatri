@@ -21,9 +21,9 @@ export async function catalogueImageResponse(request,env,entries=manifest,edge=g
   try{path=decodeURIComponent(url.pathname.slice(1));}catch{return new Response(null,{status:400});}
   if(!Object.hasOwn(entries,path))return fallback('unmapped');
   if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405,headers:{Allow:'GET, HEAD','Cache-Control':'no-store'}});
-  const original=entries[path], thumb=url.searchParams.get('thumb')==='1';
-  const row=thumb?original.thumbnail:original;
-  if(!row)return fallback('thumbnail_missing');
+  const original=entries[path], variant=url.searchParams.get('thumb'), thumb=variant==='1'||variant==='2';
+  const row=variant==='2'?original.detail:thumb?original.thumbnail:original;
+  if(!row)return fallback(variant==='2'?'detail_missing':'thumbnail_missing');
   const ext=thumb?'webp':path.split('.').at(-1).toLowerCase();
   if(!Object.hasOwn(TYPES,ext)||!(/^[a-f0-9]{64}$/).test(row.sha256)||!Number.isSafeInteger(row.bytes)||row.bytes<=0)return fallback('invalid_manifest');
   const key=(thumb?'catalogue/thumb-v1/':'catalogue/sha256/')+row.sha256+'.'+ext;
