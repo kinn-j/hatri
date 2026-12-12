@@ -626,7 +626,12 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
     assert.ok(filtered.suggestions<audit.enabled,'the advanced filters really narrow suggestions');
     assert.equal(filtered.badge,audit.enabled,'the category counter is not reduced by advanced filters');
 
-    await page.locator('#slides button[data-crs="all"]:not(.sl)').click();
+    const expand=page.locator('#slides [data-category-expand]');
+    const selectedBefore=await page.evaluate(()=>JSON.stringify(sel));
+    await expand.click();
+    assert.equal(await expand.getAttribute('aria-expanded'),'true');
+    assert.equal(await page.evaluate(()=>JSON.stringify(sel)),selectedBefore,'expanding is not All dishes selection');
+    await page.locator('#slides .sl[data-crs="all"]').click();
     const initial=await page.evaluate(()=>({total:score(true).length,rendered:document.querySelectorAll('#results details.tile').length,batch:DISH_BATCH}));
     assert.equal(initial.total,audit.enabled,'All dishes disregards time, region and occasion filters');
     assert.ok(initial.batch>0&&initial.batch<=100,'initial batch stays within the mobile performance budget');
@@ -2467,6 +2472,52 @@ test('mobile pantry taps keep other ingredient photos and scroll position stable
   } finally {
     await context.close();
   }
+});
+
+test('category expansion is presentation-only, responsive, and filters live with categories', async () => {
+  const {page,context}=await open({width:390,height:844},{serviceWorkers:'block'});
+  try {
+    const slides=page.locator('#slides'),rail=slides.locator('.sls'),toggle=slides.locator('[data-category-expand]');
+    const main=slides.locator('[data-crs="Main"]');
+    await main.click();
+    const selection=await page.evaluate(()=>JSON.stringify(sel));
+    const node=await main.elementHandle();
+    const strip=await rail.elementHandle();
+    assert.equal(await rail.evaluate(el=>getComputedStyle(el).display),'flex');
+    assert.equal(await slides.locator('[data-mf-open]').count(),1);
+    assert.equal(await page.locator('.suggestions-heading [data-mf-open]').count(),0);
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+    assert.equal(await rail.evaluate(el=>getComputedStyle(el).display),'grid');
+    assert.equal(await rail.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),3);
+    assert.equal(await rail.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+    assert.equal(await page.evaluate(()=>JSON.stringify(sel)),selection);
+    assert.equal(await node.evaluate(el=>el.isConnected),true);
+    await page.setViewportSize({width:1366,height:900});
+    assert.equal(await rail.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),5);
+    await slides.locator('[data-mf-open]').click();
+    await page.locator('[data-mf-option="r|Punjabi"]').click();
+    await page.locator('[data-mf-apply]').click();
+    const consistent=await page.evaluate(()=>{
+      const available=matchingCategoryIds();
+      return [...document.querySelectorAll('#slides .sl[data-crs]')].every(tile=>{
+        const id=tile.dataset.crs;
+        return tile.hidden===(!available.has(id)&&id!=="all"&&!sel[id]);
+      });
+    });
+    assert.equal(consistent,true);
+    assert.equal(await main.getAttribute('aria-pressed'),'true');
+    assert.equal(await toggle.getAttribute('aria-expanded'),'true');
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+    assert.equal(await rail.evaluate(el=>getComputedStyle(el).display),'flex');
+    assert.equal(await strip.evaluate(el=>el.isConnected),true);
+    assert.equal(await page.evaluate(()=>JSON.stringify(sel)),selection);
+    await slides.locator('[data-mf-open]').click();
+    await page.locator('[data-mf-reset]').click();
+    await page.locator('[data-mf-apply]').click();
+    assert.equal(await slides.locator('.sl[hidden]').count(),0);
+  } finally {await context.close();}
 });
 
 test('mobile dish cards and More filters time, region and occasion preserve selections', async () => {
