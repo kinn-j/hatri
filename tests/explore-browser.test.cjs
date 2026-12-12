@@ -31,7 +31,12 @@ test('Cloudflare Explore opens directly and survives a reload of the exact publi
    reads++;
    return route.fulfill({json:{items:[{id:'00000000-0000-4000-8000-000000000001',recipeName:'Aloo Paratha',username:'refreshcook',width:100,height:100,likes:2,liked:false,owner:false}],next:null},headers:{'Access-Control-Allow-Origin':'*'}});
   });
-  await context.route('https://hatri-api.kinjangid09.workers.dev/community/explore/*/photo',route=>route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAAAAgABSK+kcQAAAABJRU5ErkJggg==','base64')}));
+  let imageRequests=0;
+  await context.route('https://hatri-api.kinjangid09.workers.dev/community/explore/*/photo',async route=>{
+   imageRequests++;
+   await new Promise(resolve=>setTimeout(resolve,350));
+   await route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAB4AAAAoCAIAAABmcd1FAAAALklEQVR4nO3MQQEAQAQAsHNpxBFWQCl4bQEWXfl2/KVXrVar1Wq1Wq1Wq9WH9QDv2gF8rUXQrgAAAABJRU5ErkJggg==','base64')});
+  });
   const page=await context.newPage();
   page.setDefaultTimeout(20000);
   for(let i=0;i<2;i++){
@@ -41,7 +46,12 @@ test('Cloudflare Explore opens directly and survives a reload of the exact publi
    assert.equal(await page.locator('.explore-like span').textContent(),'2');
    assert.equal(await page.locator('.explore-tag').textContent(),'Aloo Paratha');
    assert.equal(await page.locator('#reels-upload-open').isEnabled(),true);
+   const img=page.locator('.explore-photo img');
+   assert.equal(await img.getAttribute('fetchpriority'),'high');
+   await page.waitForFunction(()=>{const im=document.querySelector('.explore-photo img');return im?.dataset.decoded==='1'&&im.naturalWidth===30&&getComputedStyle(im).opacity==='1';});
+   assert.equal(await page.locator('.explore-photo-retry').isHidden(),true);
+   assert.equal(await page.locator('.explore-photo').getAttribute('aria-busy'),null);
   }
-  assert.ok(reads>=2,'a refreshed page reads the existing public feed again');
+  assert.ok(reads>=2,'a refreshed page reads the existing public feed again');assert.ok(imageRequests>=2);
  }finally{await context?.close();await browser?.close();if(server)await new Promise(resolve=>server.close(resolve));fs.rmSync(dir,{recursive:true,force:true});}
 });

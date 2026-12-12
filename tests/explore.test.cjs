@@ -42,17 +42,20 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
   sql('run','INSERT INTO catalog_v_snapshots VALUES(?,?)',[snapshot,'{}']);
   sql('run','INSERT INTO catalog_v_recipes VALUES(?,?,?,?,?,?)',[snapshot,'dish','Aloo Paratha','आलू पराठा','vegetarian','{}']);
   const db={prepare(query){return {bind(...args){return {first:async()=>sql('first',query,args),all:async()=>sql('all',query,args),run:async()=>sql('run',query,args)};}};}};
+  let r2Reads=0;const cached=new Map(),writes=[];
+  const edge={match:async k=>cached.get(k.url)?.clone(),put:async(k,v)=>{cached.set(k.url,v.clone());}};
+  const ctx={waitUntil:p=>writes.push(p)};
   const objects=new Map(),MEDIA={
    async put(k,bytes){if(objects.has(k))return null;const v={data:bytes,size:bytes.length,etag:'etag'};objects.set(k,v);return v;},
    async head(k){return objects.get(k)||null;},
-   async get(k,opts){const v=objects.get(k);return v&&opts.onlyIf.etagMatches===v.etag?{...v,body:new Response(v.data).body}:null;},
+   async get(k,opts){r2Reads++;const v=objects.get(k);return v&&opts.onlyIf.etagMatches===v.etag?{...v,body:new Response(v.data).body}:null;},
    async delete(k){objects.delete(k);}
   };
   const env={DB:db,MEDIA,PRODUCTION_MEDIA:'1',EXPLORE_CATALOGUE_SNAPSHOT:snapshot};
-  const deps={verifyToken:async token=>{if(!token)throw Error('no token');return {uid:token,provider:token==='guest'?'anonymous':'google.com'};},accountCheck:async(_,uid)=>uid!=='revoked',claimsFor:()=>({auth_time:1}),boundedJson:r=>r.json()};
+  const deps={verifyToken:async token=>{if(!token)throw Error('no token');return {uid:token,provider:token==='guest'?'anonymous':'google.com'};},accountCheck:async(_,uid)=>uid!=='revoked',claimsFor:()=>({auth_time:1}),boundedJson:r=>r.json(),edge,ctx};
   const base='https://example.test/community/explore';
-  async function req(method,suffix='',who=null,body=null,type='application/json',expected=200){
-   const r=new Request(base+suffix,{method,headers:{Origin:'https://kinn-j.github.io',...(who?{Authorization:'Bearer '+who}:{}),...(body?{'Content-Type':type}:{})},...(body?{body:type==='application/json'?JSON.stringify(body):body}:{})});
+  async function req(method,suffix='',who=null,body=null,type='application/json',expected=200,extraHeaders={}){
+   const r=new Request(base+suffix,{method,headers:{Origin:'https://kinn-j.github.io',...extraHeaders,...(who?{Authorization:'Bearer '+who}:{}),...(body?{'Content-Type':type}:{})},...(body?{body:type==='application/json'?JSON.stringify(body):body}:{})});
    const result=await exploreResponse(r,env,new URL(r.url),{'Content-Type':'application/json','Cache-Control':'no-store'},deps);
    assert.equal(result.status,expected,await result.clone().text());return result;
   }
@@ -66,7 +69,11 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
   const {id}=await(await req('POST',suffix,'cook',jpeg,'image/jpeg',201)).json();
   const anonymous=(await(await req('GET')).json()).items[0];
   assert.equal(anonymous.recipeName,'Aloo Paratha');assert.equal(anonymous.username,'homecook');assert.equal(anonymous.likes,0);assert.equal(anonymous.owner,false);assert.equal(Object.hasOwn(anonymous,'uid'),false);
-  const image=await req('GET','/'+id+'/photo');assert.equal(image.headers.get('Content-Type'),'image/jpeg');assert.equal((await image.arrayBuffer()).byteLength,jpeg.length-8);
+  const image=await req('GET','/'+id+'/photo');assert.equal(image.headers.get('Content-Type'),'image/jpeg');assert.equal((await image.arrayBuffer()).byteLength,jpeg.length-8);assert.equal(image.headers.get('X-Hatri-Photo-Cache'),'MISS');
+  await Promise.all(writes);assert.equal(r2Reads,1);
+  const again=await req('GET','/'+id+'/photo');assert.equal(again.headers.get('X-Hatri-Photo-Cache'),'HIT');assert.equal((await again.arrayBuffer()).byteLength,jpeg.length-8);assert.equal(r2Reads,1);
+  const conditional=await req('GET','/'+id+'/photo',null,null,'application/json',304,{'If-None-Match':image.headers.get('ETag')});assert.equal((await conditional.arrayBuffer()).byteLength,0);assert.equal(r2Reads,1);
+  assert.equal((await req('HEAD','/'+id+'/photo')).headers.get('Content-Length'),String(jpeg.length-8));
   await req('POST',suffix,'cook',jpeg,'image/jpeg',429);
   const like={action:'like',id,liked:true};
   await req('POST','','guest',like,'application/json',403);
@@ -83,6 +90,7 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
   sql('run','INSERT INTO hatri_kitchen_erasure VALUES(?,?)',['cook',Date.now()]);
   assert.deepEqual((await(await req('GET')).json()).items,[]);
   await req('GET','/'+id+'/photo',null,null,'application/json',404);
+  await req('GET','/'+id+'/photo',null,null,'application/json',404,{'If-None-Match':image.headers.get('ETag')});assert.equal(r2Reads,1,'removed photo cannot be served even from warm edge cache');
   assert.equal(sql('first','SELECT count(*) n FROM hatri_explore_garbage').n,1);
   await cleanupExplore({...env,MEDIA:{...MEDIA,delete:async()=>{throw Error('retry');}}},Date.now()+10800000);
   assert.equal(sql('first','SELECT count(*) n FROM hatri_explore_garbage').n,1);

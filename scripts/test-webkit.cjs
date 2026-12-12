@@ -5,7 +5,7 @@ const result = spawnSync(process.execPath, [
   // Allow the complete WebKit suite several minutes while keeping its
   // timeout below the CI step limit.
   '--test-timeout=720000',
-  'tests/regression.cjs',
+  'tests/regression.cjs', 'tests/explore-browser.test.cjs',
 ], {
   stdio: 'inherit',
   env: {...process.env, HATRI_BROWSER: 'webkit'},

@@ -84,6 +84,7 @@ html = replaceRequired(html, 'import("./recipe-reels.js")', 'window.HatriAccount
 if(release.mode!=='legacy'){
   html=replaceRequired(html,'aria-label="Reels"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="4"/><path d="m10 8 6 4-6 4z"/></svg><span class="en">Reels</span>','aria-label="Explore"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-3 5-5 3 3-5z"/></svg><span class="en">Explore</span>');
   html=replaceRequired(html,'<h1 id="reels-title">Reels</h1>','<h1 id="reels-title">Explore</h1>');
+  html=html.replace('</head>','<link rel="preconnect" href="https://hatri-api.kinjangid09.workers.dev" crossorigin></head>');
   html=replaceRequired(html,'Loading community videos…','Loading photos…');
   html=replaceRequired(html,'Could not load community videos.','Could not load Explore.');
 }
