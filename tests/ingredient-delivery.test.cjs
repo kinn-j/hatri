@@ -28,3 +28,19 @@ test('ingredient image helpers keep canonical sources and prioritize only the fi
  assert.match(context.ingredientTileHTML('onion','Onion',false,0),/loading='eager' fetchpriority='high'/);
  assert.match(context.ingredientTileHTML('onion','Onion',false,15),/loading='lazy' fetchpriority='low'/);
 });
+
+test('summary avatar removes failed photo but tries the original atlas once if edge delivery fails',()=>{
+ const html=fs.readFileSync(require.resolve('../index.html'),'utf8');
+ const start=html.indexOf('document.addEventListener("error",function(e){',html.indexOf('function retryVisibleRecipePhotos()'));
+ const end=html.indexOf('/* ===== Smart pantry groups ===== */',start);
+ assert.ok(start>=0&&end>start);
+ let onError;
+ vm.runInNewContext(html.slice(start,end),{document:{addEventListener:(type,handler)=>{assert.equal(type,'error');onError=handler;}}});
+ const avatar=src=>({src,dataset:{},hidden:false,removed:false,matches:selector=>selector.includes('.home-pantry-avatar img'),getAttribute(name){return name==='src'?this.src:null;},remove(){this.removed=true;}});
+ const direct=avatar('https://example.test/salt.webp');
+ onError({target:direct});assert.equal(direct.removed,true);
+ const proxy=avatar('https://hatri-api.kinjangid09.workers.dev/ingredient-photo/produce/onion.webp');
+ onError({target:proxy});assert.equal(proxy.removed,false);assert.equal(proxy.dataset.atlasProxyFallback,'1');
+ assert.equal(proxy.src,'https://huggingface.co/datasets/ionicam/ingredient-atlas/resolve/main/images/webp/512/produce/onion.webp');
+ onError({target:proxy});assert.equal(proxy.removed,true);
+});

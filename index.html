@@ -5376,6 +5376,9 @@ document.addEventListener("error",function(e){
     const original=Object.keys(HATRI_STATIC_ATLAS).find(key=>HATRI_STATIC_ATLAS[key]===current);
     if(original){img.dataset.atlasFallback="1";img.hidden=false;img.src=original;return;}
   }
+  // A summary avatar has its own persistent ingredient symbol. Once the
+  // available photo sources fail, remove the image node rather than hide it.
+  if(img.matches(".home-pantry-avatar img")){img.remove();return;}
   img.hidden=true;
   if(!img.matches(".recipe-photo,.cart-thumbnail img")||img.dataset.photoRetried||!navigator.onLine)return;
   var src=img.getAttribute("src");
