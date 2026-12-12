@@ -3321,6 +3321,20 @@ test('R2-only production browse renders a bounded first page and expands without
     }),phase);
     assert.deepEqual(appearance,{category:true,hiddenFallback:true,neutral:true,saveData:0,slow:0,fast:2});
 
+    phase='check full-width dish image containers on desktop and mobile';
+    for(const width of [1280,390]){
+      await page.setViewportSize({width,height:700});
+      const geometry=await bounded(page.evaluate(()=>{
+        const tiles=[...document.querySelectorAll('#results .tgrid>details.tile[data-recipe]')].slice(0,6);
+        return tiles.map(tile=>{
+          const summary=tile.querySelector('summary'),photo=summary.querySelector('.ti');
+          const t=tile.getBoundingClientRect(),s=summary.getBoundingClientRect(),p=photo.getBoundingClientRect();
+          return {tile:t.width,summary:s.width,photo:p.width};
+        });
+      }),phase);
+      assert.ok(geometry.length>0,'individual dish cards rendered');
+      for(const g of geometry){assert.ok(g.photo>0&&Math.abs(g.tile-g.summary)<=3&&Math.abs(g.summary-g.photo)<=2,JSON.stringify(g));}
+    }
     phase='verify eager thumbnail loads and has decoded pixels';
     const imageSelector='#results .mtile img.recipe-photo';
     const first=page.locator(imageSelector).first();
