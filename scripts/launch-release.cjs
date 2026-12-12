@@ -6,6 +6,12 @@ function releaseMode(config){
   if(!config||Object.keys(config).join(',')!=='mode'||!MODES.has(config.mode))throw Error('Invalid production release configuration.');
   return config.mode;
 }
+function selectedRelease(config,override){
+  releaseMode(config);
+  const mode=override||config.mode;
+  releaseMode({mode});
+  return {mode};
+}
 function releaseMetas(config){
   const mode=releaseMode(config);
   if(mode==='legacy')return '';
@@ -35,7 +41,7 @@ async function checkLive(mode,fetcher=fetch){
   if(response.status!==200)throw Error('Live readiness endpoint returned HTTP '+response.status+'.');
   return verifyLaunch(await response.json(),mode);
 }
-module.exports={releaseMode,releaseMetas,verifyLaunch,checkLive};
+module.exports={releaseMode,selectedRelease,releaseMetas,verifyLaunch,checkLive};
 if(require.main===module){
   checkLive(process.argv[2]).then(()=>console.log('Worker configuration/schema check passed. This does NOT prove browser tests, Firebase retirement or R2 cleanup. Follow FRESH_LAUNCH_CUTOVER.md before changing release mode.'),error=>{console.error(error.message);process.exitCode=1;});
 }
