@@ -1,0 +1,470 @@
+[
+  {
+    "name": "Gujarati Sev Khamani",
+    "hindiName": "गुजराती सेव खमणी",
+    "region": "Gujarat",
+    "category": "Snack",
+    "vegetarian": true,
+    "pairing": "Green chutney",
+    "photoPath": "images/gujarati-sev-khamani.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 30,
+    "restOrSoakMinutes": 240,
+    "amounts": {
+      "en": [
+        "½ cup chana dal",
+        "1 green chilli",
+        "1 tsp ginger",
+        "1 tbsp oil",
+        "½ tsp mustard",
+        "1 tsp sugar",
+        "1 tbsp lemon juice",
+        "¼ cup sev",
+        "½ tsp salt",
+        "¼ cup water"
+      ],
+      "hi": [
+        "½ कप चना दाल",
+        "1 हरी मिर्च",
+        "1 छोटा चम्मच अदरक",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच राई",
+        "1 छोटा चम्मच चीनी",
+        "1 बड़ा चम्मच नींबू रस",
+        "¼ कप सेव",
+        "½ छोटा चम्मच नमक",
+        "¼ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak dal, drain and grind coarsely with ginger and chilli. Steam the paste until fully cooked, then crumble. Temper mustard in oil, stir in crumbs, salt, sugar and a little water; heat through. Add lemon and sev before serving."
+      ],
+      "hi": [
+        "दाल भिगोकर छानें और अदरक-मिर्च के साथ दरदरी पीसें। भाप में पूरी पकाकर चूरें। तेल में राई चटकाकर चूरा, नमक, चीनी व थोड़ा पानी डालकर गरम करें। नींबू और सेव डालकर परोसें।"
+      ]
+    },
+    "source": "https://gujarati.indianexpress.com/lifestyle/famous-surti-sev-khamani-secret-recipe-in-gujarati-sc-11194353",
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Chorafali",
+    "hindiName": "गुजराती चोराफली",
+    "region": "Gujarat",
+    "category": "Snack",
+    "vegetarian": true,
+    "pairing": "Chutney",
+    "photoPath": "images/gujarati-chorafali.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 20,
+    "cook": 15,
+    "restOrSoakMinutes": 10,
+    "amounts": {
+      "en": [
+        "½ cup besan",
+        "¼ cup urad flour",
+        "¼ tsp baking soda",
+        "¼ tsp salt",
+        "1 tsp oil",
+        "2–4 tbsp water",
+        "oil for frying",
+        "¼ tsp chilli powder"
+      ],
+      "hi": [
+        "½ कप बेसन",
+        "¼ कप उड़द आटा",
+        "¼ छोटा चम्मच खाने का सोडा",
+        "¼ छोटा चम्मच नमक",
+        "1 छोटा चम्मच तेल",
+        "2–4 बड़े चम्मच पानी",
+        "तलने का तेल",
+        "¼ छोटा चम्मच मिर्च पाउडर"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead flours, soda, salt and a little water into a very firm dough; pound or knead until smooth. Roll extremely thin, cut long strips and fry in hot oil until puffed and crisp. Drain and season."
+      ],
+      "hi": [
+        "आटे, सोडा, नमक और थोड़ा पानी मिलाकर बहुत सख्त लोई बनाएँ; अच्छी तरह कूटें या गूँधें। बेहद पतला बेलकर लंबी पट्टियाँ काटें और गरम तेल में फूली कुरकुरी होने तक तलें। तेल छानकर मिर्च डालें।"
+      ]
+    },
+    "source": "https://www.jcookingodyssey.com/gujarati-farsan-snacks/",
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Mathiya",
+    "hindiName": "गुजराती मठिया",
+    "region": "Gujarat",
+    "category": "Snack",
+    "vegetarian": true,
+    "pairing": "Tea",
+    "photoPath": "images/gujarati-mathiya.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 20,
+    "cook": 20,
+    "restOrSoakMinutes": 10,
+    "amounts": {
+      "en": [
+        "½ cup moth bean flour",
+        "¼ cup urad flour",
+        "¼ tsp ajwain",
+        "½ tsp sugar",
+        "¼ tsp salt",
+        "1 tsp oil",
+        "3 tbsp water",
+        "oil for frying"
+      ],
+      "hi": [
+        "½ कप मोठ का आटा",
+        "¼ कप उड़द आटा",
+        "¼ छोटा चम्मच अजवाइन",
+        "½ छोटा चम्मच चीनी",
+        "¼ छोटा चम्मच नमक",
+        "1 छोटा चम्मच तेल",
+        "3 बड़े चम्मच पानी",
+        "तलने का तेल"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix flours, spices and oil; add just enough water for stiff dough. Knead well, roll small paper-thin discs and fry until crisp and cooked through. Cool completely."
+      ],
+      "hi": [
+        "आटे, मसाले और तेल मिलाएँ; थोड़ा पानी डालकर सख्त लोई बनाएँ। अच्छी तरह गूँधकर छोटे कागज़ जैसे पतले पापड़ बेलें। कुरकुरे और पूरी तरह पकने तक तलें; ठंडा करें।"
+      ]
+    },
+    "source": null,
+    "review": "Verify mathiya-specific spice and flour ratios.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Dakor na Gota",
+    "hindiName": "गुजराती डाकोर के गोटा",
+    "region": "Gujarat",
+    "category": "Snack",
+    "vegetarian": true,
+    "pairing": "Green chutney",
+    "photoPath": "images/gujarati-dakor-na-gota.webp",
+    "status": "candidate-not-published",
+    "note": "review: compare existing Methi na Gota",
+    "serves": 2,
+    "prep": 10,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "½ cup coarse besan",
+        "¼ cup chopped methi",
+        "¼ tsp ajwain",
+        "½ tsp sugar",
+        "¼ tsp baking soda",
+        "½ tsp salt",
+        "¼ cup water",
+        "oil for frying"
+      ],
+      "hi": [
+        "½ कप मोटा बेसन",
+        "¼ कप कटी मेथी",
+        "¼ छोटा चम्मच अजवाइन",
+        "½ छोटा चम्मच चीनी",
+        "¼ छोटा चम्मच सोडा",
+        "½ छोटा चम्मच नमक",
+        "¼ कप पानी",
+        "तलने का तेल"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix ingredients into a thick batter; beat briefly. Drop small spoonfuls into medium-hot oil and fry until golden and centres are fully cooked. Drain and serve."
+      ],
+      "hi": [
+        "सामग्री का गाढ़ा घोल बनाकर थोड़ा फेंटें। मध्यम गरम तेल में छोटे चम्मच भर डालें और सुनहरे व अंदर तक पकने तक तलें। तेल छानकर परोसें।"
+      ]
+    },
+    "source": "https://www.jcookingodyssey.com/gujarati-farsan-snacks/",
+    "review": "Hold for comparison with existing Methi na Gota.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Bhakharwadi",
+    "hindiName": "गुजराती भाकरवड़ी",
+    "region": "Gujarat",
+    "category": "Snack",
+    "vegetarian": true,
+    "pairing": "Tea",
+    "photoPath": "images/gujarati-bhakharwadi.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 30,
+    "cook": 25,
+    "restOrSoakMinutes": 10,
+    "amounts": {
+      "en": [
+        "½ cup besan",
+        "½ cup maida",
+        "2 tsp oil",
+        "¼ tsp salt",
+        "¼ cup water",
+        "2 tbsp grated coconut",
+        "1 tbsp sesame",
+        "1 tsp sugar",
+        "½ tsp chilli powder",
+        "1 tsp lemon juice",
+        "oil for frying"
+      ],
+      "hi": [
+        "½ कप बेसन",
+        "½ कप मैदा",
+        "2 छोटे चम्मच तेल",
+        "¼ छोटा चम्मच नमक",
+        "¼ कप पानी",
+        "2 बड़े चम्मच नारियल",
+        "1 बड़ा चम्मच तिल",
+        "1 छोटा चम्मच चीनी",
+        "½ छोटा चम्मच मिर्च पाउडर",
+        "1 छोटा चम्मच नींबू रस",
+        "तलने का तेल"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead flours, oil and salt with water; rest. Mix coconut, sesame, sugar, chilli and lemon into a filling. Roll dough into a sheet, spread filling, roll tightly and cut spirals. Fry on moderate heat until crisp throughout."
+      ],
+      "hi": [
+        "आटा-बेसन, तेल और नमक पानी से गूँधकर रखें। नारियल, तिल, चीनी, मिर्च और नींबू की भरावन बनाएँ। लोई बेलकर भरावन फैलाएँ, कसकर रोल और गोल काटें। मध्यम आँच पर पूरी तरह कुरकुरे तलें।"
+      ]
+    },
+    "source": null,
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Khichu",
+    "hindiName": "गुजराती खीचू",
+    "region": "Gujarat",
+    "category": "Snack",
+    "vegetarian": true,
+    "pairing": "Pickle masala",
+    "photoPath": "images/gujarati-khichu.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 5,
+    "cook": 15,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "½ cup rice flour",
+        "1¼ cups water",
+        "½ tsp cumin",
+        "1 green chilli",
+        "¼ tsp salt",
+        "1 tsp oil"
+      ],
+      "hi": [
+        "½ कप चावल आटा",
+        "1¼ कप पानी",
+        "½ छोटा चम्मच जीरा",
+        "1 हरी मिर्च",
+        "¼ छोटा चम्मच नमक",
+        "1 छोटा चम्मच तेल"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Boil water with cumin, chilli and salt. Gradually stir in rice flour, breaking lumps. Cover and steam-cook on low heat, stirring periodically, until completely cooked and smooth. Finish with oil."
+      ],
+      "hi": [
+        "पानी में जीरा, मिर्च और नमक उबालें। चावल आटा धीरे-धीरे चलाते हुए डालें। ढककर धीमी आँच पर बीच-बीच में चलाते हुए पूरी तरह चिकना पकाएँ। तेल डालें।"
+      ]
+    },
+    "source": "https://www.jcookingodyssey.com/gujarati-farsan-snacks/",
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Rajasthani Dahi ke Sholay",
+    "hindiName": "राजस्थानी दही के शोले",
+    "region": "Rajasthan",
+    "category": "Snack",
+    "vegetarian": true,
+    "pairing": "Mint chutney",
+    "photoPath": "images/rajasthani-dahi-ke-sholay.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 20,
+    "cook": 15,
+    "restOrSoakMinutes": 120,
+    "amounts": {
+      "en": [
+        "½ cup thick hung curd",
+        "4 bread slices",
+        "¼ cup chopped capsicum",
+        "1 tbsp coriander",
+        "¼ tsp salt",
+        "2 tbsp maida",
+        "2 tbsp water",
+        "oil for shallow frying"
+      ],
+      "hi": [
+        "½ कप गाढ़ा छना दही",
+        "4 ब्रेड स्लाइस",
+        "¼ कप शिमला मिर्च",
+        "1 बड़ा चम्मच धनिया",
+        "¼ छोटा चम्मच नमक",
+        "2 बड़े चम्मच मैदा",
+        "2 बड़े चम्मच पानी",
+        "सेकने का तेल"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Drain curd in refrigerator until thick; mix with finely chopped vegetables. Flatten bread, place filling in centre and seal edges with flour-water paste. Shallow-fry seam side first until crisp and hot, turning gently."
+      ],
+      "hi": [
+        "दही फ्रिज में छानकर गाढ़ा करें और बारीक सब्ज़ियाँ मिलाएँ। ब्रेड बेलें, भरावन रखें और मैदा-पानी घोल से किनारे बंद करें। जोड़ की ओर पहले सेकें, पलटकर कुरकुरा व गरम करें।"
+      ]
+    },
+    "source": null,
+    "review": "Attribution and contrast with existing Dahi ke Kebab require review.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Himachali Patrode",
+    "hindiName": "हिमाचली पतरोड़े",
+    "region": "Himachal Pradesh",
+    "category": "Snack",
+    "vegetarian": true,
+    "pairing": "Chutney",
+    "photoPath": "images/himachali-patrode.webp",
+    "status": "candidate-not-published",
+    "note": "review: compare existing Patra / colocasia rolls",
+    "serves": 2,
+    "prep": 25,
+    "cook": 40,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "5 edible colocasia leaves",
+        "½ cup besan",
+        "1 tbsp tamarind pulp",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "¼ cup water",
+        "1 tbsp oil"
+      ],
+      "hi": [
+        "5 खाने योग्य अरबी पत्ते",
+        "½ कप बेसन",
+        "1 बड़ा चम्मच इमली",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच नमक",
+        "¼ कप पानी",
+        "1 बड़ा चम्मच तेल"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash edible leaves and remove thick veins. Mix besan, tamarind, spices and water into paste; spread between leaves, stack and roll. Steam at least 30 minutes until completely cooked, cool, slice and pan-fry."
+      ],
+      "hi": [
+        "खाने योग्य अरबी पत्ते धोकर मोटी नसें हटाएँ। बेसन, इमली, मसाले और पानी का घोल पत्तों के बीच लगाकर रोल करें। कम से कम 30 मिनट भाप में पूरी पकाएँ, ठंडा काटें और तवे पर सेकें।"
+      ]
+    },
+    "source": "https://naamhaisiddu.com/recipes/patrode/",
+    "review": "Hold if equivalent to existing Patra.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Kumaoni Gulgula",
+    "hindiName": "कुमाऊँनी गुलगुला",
+    "region": "Uttarakhand",
+    "category": "Snack",
+    "vegetarian": true,
+    "pairing": "Tea",
+    "photoPath": "images/kumaoni-gulgula.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 20,
+    "restOrSoakMinutes": 15,
+    "amounts": {
+      "en": [
+        "½ cup atta",
+        "3 tbsp jaggery",
+        "¼ cup water",
+        "½ tsp fennel",
+        "oil for frying"
+      ],
+      "hi": [
+        "½ कप आटा",
+        "3 बड़े चम्मच गुड़",
+        "¼ कप पानी",
+        "½ छोटा चम्मच सौंफ",
+        "तलने का तेल"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Dissolve jaggery in warm water, cool and mix with atta and fennel into a thick batter. Rest briefly. Drop small portions into medium-hot oil and fry until browned and centres are cooked."
+      ],
+      "hi": [
+        "गुड़ गुनगुने पानी में घोलकर ठंडा करें। आटा-सौंफ मिलाकर गाढ़ा घोल बनाएँ और थोड़ी देर रखें। मध्यम गरम तेल में छोटे गोले डालकर भूरे व अंदर से पके होने तक तलें।"
+      ]
+    },
+    "source": null,
+    "review": "Compare with existing malpua and sweet fritters.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Jammu Kalari Fry",
+    "hindiName": "जम्मू कलाड़ी फ्राई",
+    "region": "Jammu & Kashmir",
+    "category": "Snack",
+    "vegetarian": true,
+    "pairing": "Chutney and bread",
+    "photoPath": "images/jammu-kalari-fry.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 5,
+    "cook": 10,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "150 g vegetarian-rennet kalari cheese",
+        "1 tsp ghee",
+        "¼ tsp salt"
+      ],
+      "hi": [
+        "150 ग्राम शाकाहारी रेनेट की कलाड़ी चीज़",
+        "1 छोटा चम्मच घी",
+        "¼ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Cut or shape cheese into discs. Heat a lightly greased tawa and sear on moderate heat until golden on each side and hot inside. Serve with chutney and bread separately."
+      ],
+      "hi": [
+        "चीज़ की गोल टिक्कियाँ काटें या बनाएँ। हल्का घी लगे तवे पर मध्यम आँच में दोनों ओर सुनहरा और अंदर तक गरम करें। चटनी और ब्रेड अलग परोसें।"
+      ]
+    },
+    "source": "https://www.prod.incredibleindia.gov.in/content/incredible-india-v2/en/destinations/jammu/food-and-cuisine.html",
+    "review": "Require vegetarian coagulant and cold-chain ingredient.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  }
+]
