@@ -11,3 +11,8 @@ skills-lock.json
 .env
 .env.*
 !.env.example
+
+# Private local Hatri Admin deployment configuration
+/cloudflare/admin/wrangler.toml
+/cloudflare/admin/.dev.vars
+/cloudflare/admin/.wrangler/
