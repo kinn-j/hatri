@@ -59,9 +59,9 @@ if(direct){
   // Embed only reviewed public catalogue keys; no bucket credentials or user data.
   const mapping=JSON.stringify(direct.mapping).replaceAll('<','\\u003c');
   const origin=JSON.stringify(direct.origin);
-  const lookup='var HATRI_DIRECT_CATALOGUE='+mapping+';\nfunction directCataloguePhoto(id,thumb){var keys=Object.prototype.hasOwnProperty.call(HATRI_DIRECT_CATALOGUE,id)?HATRI_DIRECT_CATALOGUE[id]:null;return keys?'+origin+'+"/"+(thumb&&keys[1]?keys[1]:keys[0]):"";}';
-  html=replaceRequired(html,'function photoSrc(id){return id.indexOf("images/")===0?'+JSON.stringify(r2Origin+'/')+'+id+"?v="+(dishPhotoRevisions[id]||38):"/_blob/"+id}',lookup+'\nfunction photoSrc(id,thumb){return directCataloguePhoto(id,thumb)||(id.indexOf("images/")===0?'+JSON.stringify(r2Origin+'/')+'+id+"?v="+(dishPhotoRevisions[id]||38)+(thumb?"&thumb=1":""):"/_blob/"+id)}');
-  html=replaceRequired(html,'escapeHTML(photoSrc(id)+(!eager&&id.startsWith("images/")?"&thumb=1":""))','escapeHTML(photoSrc(id,!eager))');
+  const lookup='var HATRI_DIRECT_CATALOGUE='+mapping+';\nfunction directCataloguePhoto(id,thumb){var keys=Object.prototype.hasOwnProperty.call(HATRI_DIRECT_CATALOGUE,id)?HATRI_DIRECT_CATALOGUE[id]:null;return keys?'+origin+'+"/"+(thumb===2?(keys[2]||keys[0]):thumb&&keys[1]?keys[1]:keys[0]):"";}';
+  html=replaceRequired(html,'function photoSrc(id){return id.indexOf("images/")===0?'+JSON.stringify(r2Origin+'/')+'+id+"?v="+(dishPhotoRevisions[id]||38):"/_blob/"+id}',lookup+'\nfunction photoSrc(id,thumb){return directCataloguePhoto(id,thumb)||(id.indexOf("images/")===0?'+JSON.stringify(r2Origin+'/')+'+id+"?v="+(dishPhotoRevisions[id]||38)+(thumb===2?"&thumb=2":thumb?"&thumb=1":""):"/_blob/"+id)}');
+  html=replaceRequired(html,'escapeHTML(photoSrc(id)+(!eager&&id.startsWith("images/")?"&thumb=1":""))','escapeHTML(photoSrc(id,eager?2:true))');
   html=replaceRequired(html,'photoSrc(id)+(HATRI_PROGRESSIVE_BROWSE&&id.startsWith("images/")?"&thumb=1":"")','photoSrc(id,HATRI_PROGRESSIVE_BROWSE)');
   html=replaceRequired(html,'photoSrc(photo)+(photo.startsWith("images/")?"&thumb=1":"")','photoSrc(photo,true)');
   html=replaceRequired(html,JSON.stringify(r2Origin+'/')+'+display+"?thumb=1"','(directCataloguePhoto(display,true)||'+JSON.stringify(r2Origin+'/')+'+display+"?thumb=1")');
