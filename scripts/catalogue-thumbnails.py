@@ -6,18 +6,18 @@ from PIL import Image, ImageOps
 ROOT=Path(__file__).resolve().parents[1]
 ROWS=json.loads((ROOT/'cloudflare/catalogue-archive.json').read_text())['images']
 BUCKET='hatri-catalogue'
-def thumbnail(data):
+def thumbnail(data, size=320, budget=32768):
     with Image.open(io.BytesIO(data)) as source:
         image=ImageOps.exif_transpose(source).convert('RGB')
-        image.thumbnail((320,320),Image.Resampling.LANCZOS)
+        image.thumbnail((size,size),Image.Resampling.LANCZOS)
         for quality in (76,66,56,46,36):
             out=io.BytesIO()
             image.save(out,'WEBP',quality=quality,method=4)
-            if out.tell()<=32768: return out.getvalue()
-        image.thumbnail((224,224),Image.Resampling.LANCZOS)
+            if out.tell()<=budget: return out.getvalue()
+        image.thumbnail((int(size*0.7),int(size*0.7)),Image.Resampling.LANCZOS)
         out=io.BytesIO()
         image.save(out,'WEBP',quality=45,method=4)
-        if out.tell()>32768: raise RuntimeError('Thumbnail exceeds budget')
+        if out.tell()>budget: raise RuntimeError('Image variant exceeds budget')
         return out.getvalue()
 def main():
     parser=argparse.ArgumentParser()
@@ -37,22 +37,26 @@ def main():
         else:
             data=(ROOT/row['path']).read_bytes()
         if len(data)!=row['bytes'] or hashlib.sha256(data).hexdigest()!=row['sha256']: raise RuntimeError('Original checksum mismatch: '+row['path'])
-        thumb=thumbnail(data)
-        sha=hashlib.sha256(thumb).hexdigest()
-        key='catalogue/thumb-v1/'+sha+'.webp'
-        if client:
-            # Reuse existing immutable objects on repeat releases. Never overwrite.
-            try:
-                client.head_object(Bucket=BUCKET,Key=key)
-            except client.exceptions.ClientError as error:
-                if error.response['ResponseMetadata']['HTTPStatusCode']!=404: raise
+        def store(variant):
+            sha=hashlib.sha256(variant).hexdigest()
+            key='catalogue/thumb-v1/'+sha+'.webp'
+            if client:
+                # Content addressed; never overwrite originals or existing variants.
                 try:
-                    client.put_object(Bucket=BUCKET,Key=key,Body=thumb,ContentType='image/webp',IfNoneMatch='*')
-                except client.exceptions.ClientError as conflict:
-                    if conflict.response['ResponseMetadata']['HTTPStatusCode']!=412: raise
-            verified=client.get_object(Bucket=BUCKET,Key=key)['Body'].read()
-            if verified!=thumb: raise RuntimeError('Thumbnail readback mismatch')
-        return row['sha256'],dict(sha256=sha,bytes=len(thumb),key=key)
+                    client.head_object(Bucket=BUCKET,Key=key)
+                except client.exceptions.ClientError as error:
+                    if error.response['ResponseMetadata']['HTTPStatusCode']!=404: raise
+                    try:
+                        client.put_object(Bucket=BUCKET,Key=key,Body=variant,ContentType='image/webp',IfNoneMatch='*')
+                    except client.exceptions.ClientError as conflict:
+                        if conflict.response['ResponseMetadata']['HTTPStatusCode']!=412: raise
+                verified=client.get_object(Bucket=BUCKET,Key=key)['Body'].read()
+                if verified!=variant: raise RuntimeError('Image variant readback mismatch')
+            return dict(sha256=sha,bytes=len(variant),key=key)
+        thumb=store(thumbnail(data))
+        # Preserve the original and pre-generate a bounded, full recipe view.
+        thumb['detail']=store(thumbnail(data,960,184320))
+        return row['sha256'],thumb
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         thumbs=dict(pool.map(build,unique.values()))
     result={r['path']:thumbs[r['sha256']] for r in ROWS if r['sha256'] in thumbs}
