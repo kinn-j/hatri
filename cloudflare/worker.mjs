@@ -1,5 +1,6 @@
 import {catalogueImageResponse} from './catalogue-images.mjs';
 import {MEDIA_PATH,mediaResponse,cleanupMedia} from './media.mjs';
+import {EXPLORE_PATH,exploreResponse,cleanupExplore} from './explore.mjs';
 // Phase 2: read-only health and authenticated identity probe; no user data access.
 const PROJECT = "hatri-5b44d";
 const KEY_ENDPOINTS = [
@@ -801,7 +802,7 @@ async function activityResponse(request,env,url,headers,lookup,accountCheck){
 
 export function createWorker(lookup=googleKey, report=reason=>console.warn("hatri_auth_rejected",reason), accountCheck=checkRehearsalAccount, readDocument=primaryDocument) {
   return {
-    async scheduled(_event,env,ctx){ctx.waitUntil(expireActivity(env));ctx.waitUntil(cleanupMedia(env));},
+    async scheduled(_event,env,ctx){ctx.waitUntil(expireActivity(env));ctx.waitUntil(cleanupMedia(env));ctx.waitUntil(cleanupExplore(env));},
     async fetch(request, env, ctx) {
       const url = new URL(request.url);
       const image=await catalogueImageResponse(request,env,undefined,undefined,ctx);
@@ -832,6 +833,7 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
         if(request.method!=="GET"||url.search)return respond({error:"invalid_request"},400);
         return respond({storage:"d1-kitchen-v1",enabled:["read","write"].includes(env?.PRODUCTION_KITCHEN_MODE)},200);
       }
+      if(url.pathname===EXPLORE_PATH||url.pathname.startsWith(EXPLORE_PATH+'/'))return exploreResponse(request,env,url,headers,{verifyToken:token=>verifyFirebaseToken(token,lookup),accountCheck,boundedJson,claimsFor:token=>json(token.split('.')[1])});
       if(url.pathname===MEDIA_PATH||url.pathname.startsWith(MEDIA_PATH+'/'))return mediaResponse(request,env,url,headers,{verifyToken:token=>verifyFirebaseToken(token,lookup),accountCheck,boundedJson,claimsFor:token=>json(token.split('.')[1])});
       if(url.pathname===ACTIVITY_PATH)return activityResponse(request,env,url,headers,lookup,accountCheck);
       if(url.pathname===DISCUSSION_PATH)return discussionResponse(request,env,url,headers,lookup,accountCheck);

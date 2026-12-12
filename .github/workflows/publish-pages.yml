@@ -62,7 +62,10 @@ jobs:
           HATRI_RELEASE_MODE: ${{ vars.HATRI_RELEASE_MODE }}
         run: |
           mode="$(node -e 'const {selectedRelease}=require("./scripts/launch-release.cjs"); console.log(selectedRelease(require("./cloudflare/production-release.json"),process.env.HATRI_RELEASE_MODE).mode)')"
-          if [ "$mode" != legacy ]; then npm run launch:check -- "$mode"; fi
+          if [ "$mode" != legacy ]; then
+            npm run launch:check -- "$mode"
+            node scripts/check-explore-release.cjs
+          fi
       - run: npm run build
         env:
           HATRI_R2_IMAGE_DELIVERY: ${{ (github.event_name == 'workflow_run' || inputs.r2_images) && '1' || '0' }}

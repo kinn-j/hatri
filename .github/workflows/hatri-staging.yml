@@ -6,6 +6,9 @@ on:
       - .github/workflows/hatri-staging.yml
       - cloudflare/catalogue-images.mjs
       - cloudflare/worker.mjs
+      - cloudflare/explore.mjs
+      - cloudflare/migrations/0012_explore.sql
+      - recipe-explore.js
       - tests/catalogue-r2-delivery.test.cjs
       - cloudflare/catalogue-image-manifest.json
       - scripts/catalogue-r2-copy.py
@@ -56,10 +59,10 @@ jobs:
             if (!source.includes(oldOrigin)) throw Error('Missing expected origin in ' + filename);
             fs.writeFileSync(filename, source.replaceAll(oldOrigin, newOrigin));
           };
-          for (const filename of ['auth.js', 'preferences.js', 'catalogue-preview.js', 'recipe-reels.js', 'recipe-comments.js', 'scripts/stage-site.cjs']) {
+          for (const filename of ['auth.js', 'preferences.js', 'catalogue-preview.js', 'recipe-reels.js', 'recipe-explore.js', 'recipe-comments.js', 'scripts/stage-site.cjs']) {
             replace(filename, 'https://hatri-api.kinjangid09.workers.dev', preview);
           }
-          for (const filename of ['auth.js', 'recipe-reels.js', 'recipe-comments.js', 'cloudflare/worker.mjs', 'cloudflare/media.mjs']) {
+          for (const filename of ['auth.js', 'recipe-reels.js', 'recipe-comments.js', 'cloudflare/worker.mjs', 'cloudflare/media.mjs', 'cloudflare/explore.mjs']) {
             replace(filename, 'https://kinn-j.github.io', preview);
           }
           fs.writeFileSync('cloudflare/production-release.json', '{"mode":"cloudflare"}\n');

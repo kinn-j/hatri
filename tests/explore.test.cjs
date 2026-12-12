@@ -1,0 +1,98 @@
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{spawnSync}=require('node:child_process');
+const root=path.resolve(__dirname,'..');
+// A bounded baseline JPEG segment fixture; parser validates container,
+// dimensions and metadata removal (not a full JPEG pixel decoder).
+const jpeg=Uint8Array.from([255,216,255,225,0,6,1,2,3,4,255,192,0,11,8,0,20,0,30,1,1,17,0,255,218,0,8,1,1,0,0,63,0,1,255,0,2,255,217]);
+test('Explore JPEG header validation strips metadata and rejects invalid data',async()=>{
+ const {cleanJPEG,MAX_PHOTO}=await import('../cloudflare/explore.mjs');
+ const result=cleanJPEG(jpeg);assert.equal(result.width,30);assert.equal(result.height,20);assert.equal(result.data.length,jpeg.length-8);
+ assert.throws(()=>cleanJPEG(new Uint8Array(MAX_PHOTO+1)));assert.throws(()=>cleanJPEG(jpeg.slice(0,-1)));
+ const oversized=jpeg.slice();oversized[15]=255;assert.throws(()=>cleanJPEG(oversized));
+ assert.throws(()=>cleanJPEG(Uint8Array.from([...jpeg,0])));
+ const progressive=jpeg.slice();progressive[11]=194;assert.throws(()=>cleanJPEG(progressive));
+});
+test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cleanup',async()=>{
+ const {exploreResponse,cleanupExplore}=await import('../cloudflare/explore.mjs');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-explore-')),dbfile=path.join(dir,'test.db');
+ const python=process.platform==='win32'?'python':'python3';
+ const code=[
+ 'import sqlite3,sys,json',
+ 'db=sqlite3.connect(sys.argv[1]);db.row_factory=sqlite3.Row;db.execute("PRAGMA foreign_keys=ON")',
+ 'd=json.load(sys.stdin)',
+ 'if d["mode"]=="schema": db.executescript(d["sql"]);result={}',
+ 'else:',
+ ' c=db.execute(d["sql"],d["args"])',
+ ' if d["mode"]=="first":',
+ '  r=c.fetchone();result=dict(r) if r else None',
+ ' elif d["mode"]=="all": result={"results":[dict(r) for r in c.fetchall()]}',
+ ' else: result={"meta":{"changes":c.rowcount}}',
+ 'db.commit();print(json.dumps(result))'
+ ].join('\n');
+ const sql=(mode,query,args=[])=>{
+  const r=spawnSync(python,['-c',code,dbfile],{input:JSON.stringify({mode,sql:query,args}),encoding:'utf8'});
+  assert.equal(r.status,0,r.stderr);return JSON.parse(r.stdout);
+ };
+ try{
+  const migration=fs.readFileSync(path.join(root,'cloudflare/migrations/0012_explore.sql'),'utf8');
+  const media=fs.readFileSync(path.join(root,'cloudflare/migrations/0011_media.sql'),'utf8');
+  const catalogue=fs.readFileSync(path.join(root,'cloudflare/catalogue-versioned.sql'),'utf8');
+  sql('schema','CREATE TABLE hatri_kitchen_erasure(uid TEXT PRIMARY KEY,erased_at INTEGER);'+media+catalogue+migration+migration);
+  const snapshot='a'.repeat(64);
+  sql('run','INSERT INTO catalog_v_snapshots VALUES(?,?)',[snapshot,'{}']);
+  sql('run','INSERT INTO catalog_v_recipes VALUES(?,?,?,?,?,?)',[snapshot,'dish','Aloo Paratha','आलू पराठा','vegetarian','{}']);
+  const db={prepare(query){return {bind(...args){return {first:async()=>sql('first',query,args),all:async()=>sql('all',query,args),run:async()=>sql('run',query,args)};}};}};
+  const objects=new Map(),MEDIA={
+   async put(k,bytes){if(objects.has(k))return null;const v={data:bytes,size:bytes.length,etag:'etag'};objects.set(k,v);return v;},
+   async head(k){return objects.get(k)||null;},
+   async get(k,opts){const v=objects.get(k);return v&&opts.onlyIf.etagMatches===v.etag?{...v,body:new Response(v.data).body}:null;},
+   async delete(k){objects.delete(k);}
+  };
+  const env={DB:db,MEDIA,PRODUCTION_MEDIA:'1',EXPLORE_CATALOGUE_SNAPSHOT:snapshot};
+  const deps={verifyToken:async token=>{if(!token)throw Error('no token');return {uid:token,provider:token==='guest'?'anonymous':'google.com'};},accountCheck:async(_,uid)=>uid!=='revoked',claimsFor:()=>({auth_time:1}),boundedJson:r=>r.json()};
+  const base='https://example.test/community/explore';
+  async function req(method,suffix='',who=null,body=null,type='application/json',expected=200){
+   const r=new Request(base+suffix,{method,headers:{Origin:'https://kinn-j.github.io',...(who?{Authorization:'Bearer '+who}:{}),...(body?{'Content-Type':type}:{})},...(body?{body:type==='application/json'?JSON.stringify(body):body}:{})});
+   const result=await exploreResponse(r,env,new URL(r.url),{'Content-Type':'application/json','Cache-Control':'no-store'},deps);
+   assert.equal(result.status,expected,await result.clone().text());return result;
+  }
+  assert.deepEqual(await (await req('GET','/status')).json(),{ready:true,format:1});
+  const suffix='?recipe=Aloo+Paratha&username=homecook';
+  await req('POST',suffix,null,jpeg,'image/jpeg',401);
+  await req('POST',suffix,'guest',jpeg,'image/jpeg',403);
+  await req('POST',suffix,'revoked',jpeg,'image/jpeg',403);
+  await req('POST','?recipe=Invented&username=homecook','cook',jpeg,'image/jpeg',400);
+  await req('POST',suffix,'cook',jpeg.slice(0,-1),'image/jpeg',400);
+  const {id}=await(await req('POST',suffix,'cook',jpeg,'image/jpeg',201)).json();
+  const anonymous=(await(await req('GET')).json()).items[0];
+  assert.equal(anonymous.recipeName,'Aloo Paratha');assert.equal(anonymous.username,'homecook');assert.equal(anonymous.likes,0);assert.equal(anonymous.owner,false);assert.equal(Object.hasOwn(anonymous,'uid'),false);
+  const image=await req('GET','/'+id+'/photo');assert.equal(image.headers.get('Content-Type'),'image/jpeg');assert.equal((await image.arrayBuffer()).byteLength,jpeg.length-8);
+  await req('POST',suffix,'cook',jpeg,'image/jpeg',429);
+  const like={action:'like',id,liked:true};
+  await req('POST','','guest',like,'application/json',403);
+  for(let i=0;i<2;i++)assert.deepEqual(await(await req('POST','','other',like)).json(),{likes:1,liked:true});
+  assert.equal((await(await req('GET','','other')).json()).items[0].liked,true);
+  assert.deepEqual(await(await req('POST','','other',{...like,liked:false})).json(),{likes:0,liked:false});
+  await req('POST','','other',like);
+  await req('POST','','other',{action:'report',id,reason:'spam'});
+  await req('POST','','other',{action:'delete',id},'application/json',403);
+  sql('run','INSERT INTO hatri_kitchen_erasure VALUES(?,?)',['other',Date.now()]);
+  assert.equal((await(await req('GET')).json()).items[0].likes,0);
+  await req('POST','','cook',{action:'edit',id,recipeName:'Aloo Paratha',username:'newname'});
+  assert.equal((await(await req('GET','?mine=1','cook')).json()).items[0].username,'newname');
+  sql('run','INSERT INTO hatri_kitchen_erasure VALUES(?,?)',['cook',Date.now()]);
+  assert.deepEqual((await(await req('GET')).json()).items,[]);
+  await req('GET','/'+id+'/photo',null,null,'application/json',404);
+  assert.equal(sql('first','SELECT count(*) n FROM hatri_explore_garbage').n,1);
+  await cleanupExplore({...env,MEDIA:{...MEDIA,delete:async()=>{throw Error('retry');}}},Date.now()+10800000);
+  assert.equal(sql('first','SELECT count(*) n FROM hatri_explore_garbage').n,1);
+  await cleanupExplore(env,Date.now()+10800000);assert.equal(objects.size,0);
+  assert.equal(sql('first','SELECT count(*) n FROM hatri_explore_garbage').n,0);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+test('Cloudflare Explore publication gate rejects an unready or old backend',async()=>{
+ const {check}=require('../scripts/check-explore-release.cjs');
+ await check(async()=>new Response(JSON.stringify({ready:true,format:1})));
+ await assert.rejects(check(async()=>new Response('{}',{status:503})));
+ await assert.rejects(check(async()=>new Response(JSON.stringify({ready:true,format:0}))));
+});

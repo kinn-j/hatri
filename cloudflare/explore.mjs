@@ -1,0 +1,192 @@
+// Public recipe photographs; immutable private R2 objects gated by D1.
+export const EXPLORE_PATH='/community/explore';
+export const MAX_PHOTO=512*1024;
+const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const SNAP=/^[0-9a-f]{64}$/;
+const key=id=>'explore/'+id+'.jpg';
+const DAY=86400000;
+const reasons=['spam','harmful','privacy','copyright','other'];
+const validText=(v,n)=>typeof v==='string'&&v.length>0&&v.length<=n&&v===v.trim()&&!/[\x00-\x1f\x7f<>]/.test(v);
+const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===keys;
+// Canvas uploads baseline JPEG. Strip every APP/COM segment (EXIF/GPS, comments)
+// before persisting; reject extra scans/markers or bytes after the final EOI.
+export function cleanJPEG(bytes){
+ if(!(bytes instanceof Uint8Array)||bytes.length<20||bytes.length>MAX_PHOTO||bytes[0]!==255||bytes[1]!==216)throw Error('invalid_photo');
+ let i=2,width=0,height=0,scan=false;
+ const chunks=[bytes.slice(0,2)];
+ while(i<bytes.length){
+  const start=i;
+  if(bytes[i++]!==255)throw Error('invalid_photo');
+  const marker=bytes[i++];
+  if(marker===0||marker===255||marker===216||marker===217||marker===1||(marker>=208&&marker<=215)||i+2>bytes.length)throw Error('invalid_photo');
+  const len=bytes[i]*256+bytes[i+1],end=i+len;
+  if(len<2||end>bytes.length)throw Error('invalid_photo');
+  if(marker===192){
+   if(width||len<11||bytes[i+2]!==8)throw Error('invalid_photo');
+   height=bytes[i+3]*256+bytes[i+4];width=bytes[i+5]*256+bytes[i+6];
+   if(!width||!height||width>1600||height>1600)throw Error('invalid_photo');
+  }else if(marker>=193&&marker<=207&&marker!==196&&marker!==204)throw Error('invalid_photo');
+  if(marker===218){
+   if(!width||len<6)throw Error('invalid_photo');
+   for(let p=end;p<bytes.length;p++){
+    if(bytes[p]!==255)continue;
+    const next=bytes[++p];
+    if(next===0||(next>=208&&next<=215))continue;
+    if(next===217&&p===bytes.length-1){scan=true;break;}
+    throw Error('invalid_photo');
+   }
+   if(!scan)throw Error('invalid_photo');
+   chunks.push(bytes.slice(start));break;
+  }
+  if(!(marker>=224&&marker<=239)&&marker!==254)chunks.push(bytes.slice(start,end));
+  i=end;
+ }
+ if(!scan)throw Error('invalid_photo');
+ const data=new Uint8Array(chunks.reduce((n,c)=>n+c.length,0));let p=0;
+ for(const c of chunks){data.set(c,p);p+=c.length;}
+ return {data,width,height};
+}
+async function readPhoto(request){
+ const length=request.headers.get('Content-Length');
+ if(length!==null&&(!/^\d+$/.test(length)||Number(length)>MAX_PHOTO))throw Error('invalid_photo');
+ if(!request.body)throw Error('invalid_photo');
+ const reader=request.body.getReader();let total=0;const chunks=[];
+ try{
+  for(;;){const {done,value}=await reader.read();if(done)break;
+   if((total+=value.length)>MAX_PHOTO)throw Error('invalid_photo');chunks.push(value);
+  }
+ }finally{try{await reader.cancel();}catch{}reader.releaseLock();}
+ if(length!==null&&Number(length)!==total)throw Error('invalid_photo');
+ const data=new Uint8Array(total);let p=0;for(const c of chunks){data.set(c,p);p+=c.length;}
+ return cleanJPEG(data);
+}
+async function activeSnapshot(env){
+ const pinned=env.EXPLORE_CATALOGUE_SNAPSHOT||env.CATALOGUE_PREVIEW_SNAPSHOT;
+ if(pinned){if(!SNAP.test(pinned))throw Error('catalogue_unavailable');return pinned;}
+ const {results=[]}=await env.DB.prepare('SELECT snapshot FROM catalog_v_snapshots LIMIT 2').bind().all();
+ if(results.length!==1||!SNAP.test(results[0].snapshot))throw Error('catalogue_unavailable');
+ return results[0].snapshot;
+}
+const schemaNames=['hatri_explore_posts','hatri_explore_likes','hatri_explore_reports','hatri_explore_garbage','hatri_explore_reserve','hatri_explore_update_guard','hatri_explore_enqueue','hatri_explore_like_guard','hatri_explore_like_add','hatri_explore_like_remove','hatri_explore_report_guard','hatri_explore_erasure'];
+export async function cleanupExplore(env,now=Date.now()){
+ if(env?.PRODUCTION_MEDIA!=='1'||!env.MEDIA)return;
+ const stmt=(sql,...args)=>env.DB.prepare(sql).bind(...args);
+ // Old Workers/DBs can coexist during the additive migration.
+ const ready=await stmt("SELECT name FROM sqlite_master WHERE name='hatri_explore_garbage'").first();if(!ready)return;
+ await stmt('DELETE FROM hatri_explore_posts WHERE id IN (SELECT id FROM hatri_explore_posts WHERE published_at IS NULL AND created_at<? LIMIT 100)',now-3600000).run();
+ const {results=[]}=await stmt('SELECT id FROM hatri_explore_garbage WHERE not_before<=? ORDER BY not_before LIMIT 100',now).all();
+ for(const {id} of results){if(!ID.test(id))continue;try{
+  await env.MEDIA.delete(key(id));await stmt('DELETE FROM hatri_explore_garbage WHERE id=? AND not_before<=?',id,now).run();
+ }catch{/* retry from durable queue */}}
+}
+export async function exploreResponse(request,env,url,headers,{verifyToken,accountCheck,boundedJson,claimsFor}){
+ const origin=request.headers.get('Origin'),site='https://kinn-j.github.io';
+ headers.Vary='Origin';if(origin===site)headers['Access-Control-Allow-Origin']=origin;
+ const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
+ if(origin&&origin!==site)return reply({error:'forbidden'},403);
+ if(env?.PRODUCTION_MEDIA!=='1'||!env.MEDIA||!env.DB)return reply({error:'explore_disabled'},503);
+ const path=url.pathname===EXPLORE_PATH?'':url.pathname.slice(EXPLORE_PATH.length+1);
+ const photo=/^([0-9a-f-]+)\/photo$/.exec(path);
+ if(path&&path!=='status'&&(!photo||!ID.test(photo[1])))return reply({error:'not_found'},404);
+ if(request.method==='OPTIONS'){
+  const methods=path?['GET','HEAD']:['GET','POST'];
+  const requested=(request.headers.get('Access-Control-Request-Headers')||'').toLowerCase().split(',').map(v=>v.trim()).filter(Boolean);
+  if(origin!==site||!methods.includes(request.headers.get('Access-Control-Request-Method'))||requested.some(v=>!['authorization','content-type'].includes(v)))return reply({error:'forbidden'},403);
+  return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':methods.join(', '),'Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Max-Age':'300'}});
+ }
+ const stmt=(sql,...args)=>env.DB.prepare(sql).bind(...args);
+ const get=id=>stmt('SELECT * FROM hatri_explore_posts WHERE id=?',id).first();
+ const q=url.searchParams;
+ const keys=allowed=>[...q.keys()].every(k=>allowed.includes(k)&&q.getAll(k).length===1);
+ try{
+  if(path==='status'){
+   if(request.method!=='GET'||url.search)return reply({error:'invalid_request'},400);
+   const {results=[]}=await stmt('SELECT name FROM sqlite_master WHERE name IN ('+schemaNames.map(()=>'?').join(',')+')',...schemaNames).all();
+   const snapshot=await activeSnapshot(env);
+   const catalog=await stmt('SELECT name FROM catalog_v_recipes WHERE snapshot=? LIMIT 1',snapshot).first();
+   const ready=results.length===schemaNames.length&&!!catalog&&['get','put','delete','head'].every(k=>typeof env.MEDIA[k]==='function');
+   return reply({ready,format:1},ready?200:503);
+  }
+  if(photo){
+   if(!['GET','HEAD'].includes(request.method)||url.search)return reply({error:'invalid_request'},400);
+   const row=await get(photo[1]);if(!row?.published_at||!row.etag)return reply({error:'not_found'},404);
+   const obj=request.method==='HEAD'?await env.MEDIA.head(key(row.id)):await env.MEDIA.get(key(row.id),{onlyIf:{etagMatches:row.etag}});
+   if(!obj||obj.etag!==row.etag||obj.size!==row.size_bytes||(request.method==='GET'&&!obj.body))return reply({error:'not_found'},404);
+   return new Response(request.method==='HEAD'?null:obj.body,{headers:{...headers,'Content-Type':'image/jpeg','Content-Length':String(row.size_bytes),'X-Content-Type-Options':'nosniff','Cache-Control':'private, max-age=60'}});
+  }
+  if(!['GET','POST'].includes(request.method))return reply({error:'method_not_allowed'},405);
+  let identity=null,token=null;
+  const raw=request.headers.get('Authorization');
+  if(raw!==null||request.method==='POST'){
+   token=/^Bearer ([A-Za-z0-9_.-]+)$/i.exec(raw||'')?.[1];
+   try{identity=await verifyToken(token);}catch{return reply({error:'unauthorized'},401);}
+  }
+  const uid=identity?.provider==='anonymous'?'':identity?.uid||'';
+  if(request.method==='GET'){
+   if(!keys(['after','mine'])||(q.has('mine')&&(q.get('mine')!=='1'||!uid)))return reply({error:'invalid_query'},400);
+   const after=q.get('after'),cursor=after&&/^(\d{1,16}):([0-9a-f-]{36})$/.exec(after);
+   if(after&&(!cursor||!ID.test(cursor[2])||!Number.isSafeInteger(Number(cursor[1]))))return reply({error:'invalid_query'},400);
+   const snapshot=await activeSnapshot(env);
+   const args=[uid,uid,snapshot];let filter='';
+   if(q.has('mine')){filter+=' AND p.uid=?';args.push(uid);}
+   if(cursor){filter+=' AND (p.published_at<? OR (p.published_at=? AND p.id<?))';args.push(Number(cursor[1]),Number(cursor[1]),cursor[2]);}
+   const {results=[]}=await stmt('SELECT p.id,p.recipe_name AS recipeName,p.username,p.width,p.height,p.like_count AS likes,p.published_at AS publishedAt,(p.uid=?) AS owner,EXISTS(SELECT 1 FROM hatri_explore_likes l WHERE l.id=p.id AND l.uid=?) AS liked FROM hatri_explore_posts p JOIN catalog_v_recipes c ON c.snapshot=? AND c.name=p.recipe_name WHERE p.published_at IS NOT NULL'+filter+' ORDER BY p.published_at DESC,p.id DESC LIMIT 25',...args).all();
+   const page=results.slice(0,24),last=page.at(-1);
+   return reply({items:page.map(r=>({...r,owner:!!r.owner,liked:!!r.liked,url:EXPLORE_PATH+'/'+r.id+'/photo'})),next:results.length>24?last.publishedAt+':'+last.id:null});
+  }
+  if(!uid)return reply({error:'registered_account_required'},403);
+  if(await stmt('SELECT 1 AS erased FROM hatri_kitchen_erasure WHERE uid=?',uid).first())return reply({error:'kitchen_erased'},410);
+  const claims=claimsFor(token);
+  if(await accountCheck(token,uid,claims.auth_time,env.FIREBASE_WEB_API_KEY)!==true)return reply({error:'account_check_failed'},403);
+  const recipeExists=async name=>validText(name,140)&&!!(await stmt('SELECT name FROM catalog_v_recipes WHERE snapshot=? AND name=?',await activeSnapshot(env),name).first());
+  if(request.headers.get('Content-Type')==='image/jpeg'){
+   if(!keys(['recipe','username'])||!validText(q.get('username'),40)||!(await recipeExists(q.get('recipe'))))return reply({error:'invalid_recipe_or_username'},400);
+   const image=await readPhoto(request),now=Date.now(),day=Math.floor(now/DAY);
+   // Share the existing global/user community upload quotas and erasure fence.
+   const budget=(scope,cap,pace)=>stmt('INSERT INTO hatri_media_budget(scope,day,used,last_at) VALUES(?,?,1,?) ON CONFLICT(scope) DO UPDATE SET day=excluded.day,used=CASE WHEN hatri_media_budget.day<excluded.day THEN 1 ELSE hatri_media_budget.used+1 END,last_at=excluded.last_at WHERE (hatri_media_budget.day<excluded.day OR (hatri_media_budget.day=excluded.day AND hatri_media_budget.used<?)) AND hatri_media_budget.last_at<=?',scope,day,now,cap,now-pace).run();
+   if((await budget('user:'+uid,5,30000)).meta?.changes!==1||(await budget('global',100,0)).meta?.changes!==1)return reply({error:'media_daily_budget'},429);
+   const id=crypto.randomUUID();
+   await stmt('INSERT INTO hatri_explore_posts(id,uid,recipe_name,username,width,height,size_bytes,created_at) VALUES(?,?,?,?,?,?,?,?)',id,uid,q.get('recipe'),q.get('username'),image.width,image.height,image.data.length,now).run();
+   try{
+    const obj=await env.MEDIA.put(key(id),image.data,{onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'image/jpeg'}});
+    if(!obj||obj.size!==image.data.length||!obj.etag)throw Error('upload_invalid');
+    const saved=await stmt('UPDATE hatri_explore_posts SET published_at=?,etag=? WHERE id=? AND uid=? AND published_at IS NULL AND NOT EXISTS(SELECT 1 FROM hatri_kitchen_erasure WHERE uid=?)',Date.now(),obj.etag,id,uid,uid).run();
+    if(saved.meta?.changes!==1)throw Error('upload_conflict');
+    return reply({id},201);
+   }catch{
+    await stmt('DELETE FROM hatri_explore_posts WHERE id=? AND uid=? AND published_at IS NULL',id,uid).run();
+    return reply({error:'upload_failed'},503);
+   }
+  }
+  if(url.search)return reply({error:'invalid_query'},400);
+  let body;try{body=await boundedJson(request);}catch{return reply({error:'invalid_body'},400);}
+  if(!body||!ID.test(body.id||''))return reply({error:'invalid_body'},400);
+  const row=await get(body.id);
+  if(!row?.published_at)return reply({error:'not_found'},404);
+  if(body.action==='like'){
+   if(!exact(body,'action,id,liked')||typeof body.liked!=='boolean')return reply({error:'invalid_body'},400);
+   if(body.liked)await stmt('INSERT INTO hatri_explore_likes VALUES(?,?) ON CONFLICT(id,uid) DO NOTHING',row.id,uid).run();
+   else await stmt('DELETE FROM hatri_explore_likes WHERE id=? AND uid=?',row.id,uid).run();
+   const state=await stmt('SELECT like_count AS likes,EXISTS(SELECT 1 FROM hatri_explore_likes WHERE id=? AND uid=?) AS liked FROM hatri_explore_posts WHERE id=?',row.id,uid,row.id).first();
+   return state?reply({likes:state.likes,liked:!!state.liked}):reply({error:'not_found'},404);
+  }
+  if(body.action==='report'){
+   if(!exact(body,'action,id,reason')||!reasons.includes(body.reason))return reply({error:'invalid_body'},400);
+   await stmt('INSERT INTO hatri_explore_reports VALUES(?,?,?) ON CONFLICT(id,uid) DO NOTHING',row.id,uid,body.reason).run();
+   return reply({reported:true});
+  }
+  if(row.uid!==uid&&!(body.action==='hide'&&claims.reelModerator===true))return reply({error:'forbidden'},403);
+  if(['delete','hide'].includes(body.action)&&exact(body,'action,id')){
+   await stmt('DELETE FROM hatri_explore_posts WHERE id=?',row.id).run();return reply({removed:true});
+  }
+  if(body.action==='edit'&&exact(body,'action,id,recipeName,username')&&validText(body.username,40)&&await recipeExists(body.recipeName)){
+   const result=await stmt('UPDATE hatri_explore_posts SET recipe_name=?,username=? WHERE id=? AND uid=?',body.recipeName,body.username,row.id,uid).run();
+   return result.meta?.changes===1?reply({id:row.id}):reply({error:'not_found'},404);
+  }
+  return reply({error:'invalid_body'},400);
+ }catch(e){
+  if(e?.message==='invalid_photo')return reply({error:'invalid_photo'},400);
+  if(/explore_(?:reservation|like|report|update)_denied/.test(String(e?.message)))return reply({error:'explore_conflict'},409);
+  return reply({error:'explore_unavailable'},503);
+ }
+}
