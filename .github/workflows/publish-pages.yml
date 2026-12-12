@@ -1,31 +1,37 @@
 name: Publish Hatri Pages
 on:
   workflow_run:
-    workflows: ['Hatri production image delivery']
+    workflows: ['Regression tests']
     types: [completed]
     branches: [main]
   workflow_dispatch:
     inputs:
-      r2_images:
-        description: 'Enable verified R2-first catalogue image delivery (false rolls back)'
+      force_images:
+        description: 'Force a full image deployment and audit (recovery only)'
         type: boolean
-        default: true
-        required: true
+        default: false
+      backend_verified:
+        description: 'I separately deployed and verified required private API/database changes'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: hatri-pages
+  group: hatri-production-release
   cancel-in-progress: false
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == github.sha))
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == github.sha))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -37,26 +43,14 @@ jobs:
           set -euo pipefail
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/workflows/regression.yml/runs?head_sha=$GITHUB_SHA&event=push&branch=main&per_page=100" | node scripts/verified-release-gate.cjs "$GITHUB_SHA" push
       - run: npm ci
-      - name: Require R2-only publishing after archive removal
-        env:
-          R2_ENABLED: ${{ github.event_name == 'workflow_run' || inputs.r2_images }}
-        run: |
-          if [ -f cloudflare/catalogue-archive.json ]; then
-            test "$R2_ENABLED" = true
-          fi
-      - name: Require successful image-only production deployment on exact main commit
-        if: github.event_name == 'workflow_run' || inputs.r2_images
+      - name: Plan release from audited live revisions
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
           CDN_ORIGIN: ${{ vars.HATRI_CATALOGUE_CDN_ORIGIN }}
-        run: |
-          set -euo pipefail
-          run="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/workflows/catalogue-production.yml/runs?head_sha=$GITHUB_SHA&event=workflow_dispatch&branch=main&per_page=100" | node scripts/verified-release-gate.cjs "$GITHUB_SHA" workflow_dispatch --id)"
-          node scripts/verify-live-image-release.cjs
-          if [ -n "$CDN_ORIGIN" ]; then
-            gh run download "$run" --name "hatri-image-manifest-$GITHUB_SHA" --dir "$RUNNER_TEMP/hatri-cdn"
-            HATRI_CATALOGUE_CDN_ORIGIN="$CDN_ORIGIN" HATRI_CATALOGUE_CDN_MANIFEST="$RUNNER_TEMP/hatri-cdn/catalogue-image-manifest.json" node scripts/direct-catalogue.cjs
-          fi
+          BACKEND_VERIFIED: ${{ github.event_name == 'workflow_dispatch' && inputs.backend_verified }}
+          FORCE_IMAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.force_images }}
+        run: node scripts/automatic-release.cjs
       - name: Check live backend before enabling the selected release
         env:
           HATRI_RELEASE_MODE: ${{ vars.HATRI_RELEASE_MODE }}
@@ -66,9 +60,104 @@ jobs:
             npm run launch:check -- "$mode"
             node scripts/check-explore-release.cjs
           fi
+      - name: Validate image Worker contracts
+        if: steps.release.outputs.deploy_images == 'true'
+        run: node --test tests/catalogue-public.test.cjs tests/catalogue-r2-delivery.test.cjs tests/catalogue-audit.test.cjs
+      - name: Build isolated image-only Worker
+        if: steps.release.outputs.deploy_images == 'true'
+        run: |
+          if [ -f cloudflare/catalogue-archive.json ]; then
+            python3 scripts/catalogue-cleanup.py worker
+          else
+          python3 scripts/catalogue-r2-copy.py inventory --manifest "$RUNNER_TEMP/production-image-inventory.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          rows=json.loads((Path(os.environ['RUNNER_TEMP'])/'production-image-inventory.json').read_text())['images']
+          images={r['path']:r for r in rows if r['path'].startswith('images/') and Path(r['path']).suffix.lower() in ('.webp','.png','.jpg','.jpeg','.avif','.ico')}
+          assert images
+          Path('cloudflare/catalogue-image-manifest.json').write_text(json.dumps(images,separators=(',',':')))
+          PY
+          fi
+          node - <<'NODE'
+          const fs=require('node:fs');
+          fs.writeFileSync('wrangler.catalogue.json',JSON.stringify({
+            name:'hatri-catalogue-images',main:'cloudflare/catalogue-public.mjs',
+            compatibility_date:'2026-12-10',workers_dev:true,preview_urls:false,
+            cache:{enabled:true},
+            r2_buckets:[{binding:'CATALOGUE',bucket_name:'hatri-catalogue'}],
+            vars:{CATALOGUE_IMAGES:'1',CATALOGUE_RELEASE:process.env.GITHUB_SHA}
+          }));
+          NODE
+          npx --yes wrangler@4 deploy --config wrangler.catalogue.json --dry-run --outdir catalogue-worker-package
+      - name: Recover prior audited manifest for incremental image generation
+        if: steps.release.outputs.previous_manifest_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRIOR_RUN: ${{ steps.release.outputs.previous_manifest_run }}
+          PRIOR_REVISION: ${{ steps.release.outputs.previous_manifest_revision }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/prior-catalogue"
+          if ! gh run download "$PRIOR_RUN" --name "hatri-image-manifest-$PRIOR_REVISION" --dir "$RUNNER_TEMP/prior-catalogue"; then
+            rm -rf "$RUNNER_TEMP/prior-catalogue"
+            echo "Prior manifest unavailable; regenerate all variants."
+          fi
+      - name: Generate and verify R2 thumbnails before production deployment
+        if: steps.release.outputs.deploy_images == 'true'
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.HATRI_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.HATRI_R2_SECRET_ACCESS_KEY }}
+          HATRI_R2_ENDPOINT: ${{ secrets.HATRI_R2_ENDPOINT }}
+          AWS_EC2_METADATA_DISABLED: 'true'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/thumbnail-venv"
+          "$RUNNER_TEMP/thumbnail-venv/bin/pip" install Pillow==11.3.0 boto3==1.40.45
+          args=()
+          if [ -f "$RUNNER_TEMP/prior-catalogue/catalogue-image-manifest.json" ]; then
+            args+=(--previous-manifest "$RUNNER_TEMP/prior-catalogue/catalogue-image-manifest.json")
+          fi
+          "$RUNNER_TEMP/thumbnail-venv/bin/python" scripts/catalogue-thumbnails.py --upload --output "$RUNNER_TEMP/thumbs.json" "${args[@]}"
+          node -e 'const fs=require("fs"),p="cloudflare/catalogue-image-manifest.json",m=JSON.parse(fs.readFileSync(p)),t=JSON.parse(fs.readFileSync(process.argv[1])); for(const [k,v] of Object.entries(t)){if(!m[k])throw Error(k);const {detail,...thumbnail}=v;if(!detail)throw Error("Missing detail variant: "+k);m[k].thumbnail=thumbnail;m[k].detail=detail} fs.writeFileSync(p,JSON.stringify(m))' "$RUNNER_TEMP/thumbs.json"
+      - name: Deploy isolated image Worker and verify every image
+        if: steps.release.outputs.deploy_images == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_ACCOUNT_ID: a6f5643d2eb8927aef9e25596b8b587d
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
+        run: |
+          node scripts/automatic-release.cjs --current
+          test -n "$CLOUDFLARE_API_TOKEN"
+          npx --yes wrangler@4 deploy --config wrangler.catalogue.json
+          node scripts/audit-catalogue.cjs
+      - name: Preserve exact verified content-addressed manifest
+        if: steps.release.outputs.deploy_images == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hatri-image-manifest-${{ github.sha }}
+          path: cloudflare/catalogue-image-manifest.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Verify audited live image release and optional direct CDN
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CDN_ORIGIN: ${{ vars.HATRI_CATALOGUE_CDN_ORIGIN }}
+          IMAGE_REVISION: ${{ steps.release.outputs.image_revision }}
+          PRIOR_AUDIT: ${{ steps.release.outputs.prior_audit }}
+        run: |
+          set -euo pipefail
+          GITHUB_SHA="$IMAGE_REVISION" node scripts/verify-live-image-release.cjs
+          if [ -n "$CDN_ORIGIN" ]; then
+            mkdir -p "$RUNNER_TEMP/hatri-cdn"
+            if [ -n "$PRIOR_AUDIT" ]; then
+              gh run download "$PRIOR_AUDIT" --name "hatri-image-manifest-$IMAGE_REVISION" --dir "$RUNNER_TEMP/hatri-cdn"
+            else
+              cp cloudflare/catalogue-image-manifest.json "$RUNNER_TEMP/hatri-cdn/catalogue-image-manifest.json"
+            fi
+            HATRI_CATALOGUE_CDN_ORIGIN="$CDN_ORIGIN" HATRI_CATALOGUE_CDN_MANIFEST="$RUNNER_TEMP/hatri-cdn/catalogue-image-manifest.json" node scripts/direct-catalogue.cjs
+          fi
       - run: npm run build
         env:
-          HATRI_R2_IMAGE_DELIVERY: ${{ (github.event_name == 'workflow_run' || inputs.r2_images) && '1' || '0' }}
+          HATRI_R2_IMAGE_DELIVERY: '1'
           HATRI_APP_CHECK_SITE_KEY: ${{ vars.HATRI_APP_CHECK_SITE_KEY }}
           HATRI_RELEASE_MODE: ${{ vars.HATRI_RELEASE_MODE }}
           HATRI_CATALOGUE_CDN_ORIGIN: ${{ vars.HATRI_CATALOGUE_CDN_ORIGIN }}
@@ -80,11 +169,19 @@ jobs:
     needs: build
     runs-on: ubuntu-24.04
     permissions:
+      contents: read
+      actions: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
     steps:
-      - id: pages
+      - name: Reject stale main before publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+      - name: Deploy to GitHub Pages
+        id: pages
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

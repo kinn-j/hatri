@@ -19,10 +19,26 @@ def thumbnail(data, size=320, budget=32768):
         image.save(out,'WEBP',quality=45,method=4)
         if out.tell()>budget: raise RuntimeError('Image variant exceeds budget')
         return out.getvalue()
+def reusable_variants(previous, rows):
+    """Accept metadata only from a previously audited manifest for identical originals."""
+    def valid(variant, budget):
+        if not isinstance(variant,dict): return False
+        sha=variant.get('sha256')
+        return isinstance(sha,str) and len(sha)==64 and all(c in '0123456789abcdef' for c in sha) and type(variant.get('bytes')) is int and 0<variant['bytes']<=budget and variant.get('key')=='catalogue/thumb-v1/'+sha+'.webp'
+    result={}
+    for row in rows:
+        prior=previous.get(row['path'])
+        if not isinstance(prior,dict) or any(prior.get(k)!=row[k] for k in ('sha256','bytes','key')): continue
+        thumb,detail=prior.get('thumbnail'),prior.get('detail')
+        if valid(thumb,32768) and valid(detail,184320):
+            result[row['sha256']]={**thumb,'detail':detail}
+    return result
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--upload',action='store_true')
     parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--previous-manifest',type=Path)
     args=parser.parse_args()
     client=None
     if args.upload:
@@ -31,7 +47,9 @@ def main():
         if not endpoint.startswith('https://') or not endpoint.endswith('.r2.cloudflarestorage.com'): raise RuntimeError('Invalid R2 endpoint')
         client=boto3.client('s3',endpoint_url=endpoint,region_name='auto')
     unique={r['sha256']:r for r in ROWS if not Path(r['path']).name.startswith('meal-previews')}
+    reused=reusable_variants(json.loads(args.previous_manifest.read_text()),ROWS) if args.upload and args.previous_manifest else {}
     def build(row):
+        if row['sha256'] in reused: return row['sha256'],reused[row['sha256']]
         if client:
             data=client.get_object(Bucket=BUCKET,Key=row['key'])['Body'].read()
         else:
@@ -61,5 +79,5 @@ def main():
         thumbs=dict(pool.map(build,unique.values()))
     result={r['path']:thumbs[r['sha256']] for r in ROWS if r['sha256'] in thumbs}
     args.output.write_text(json.dumps(result,separators=(',',':')))
-    print('Verified thumbnails:',len(result),'total unique bytes:',sum(r['bytes'] for r in thumbs.values()))
+    print('Prepared thumbnail paths:',len(result),'reused unique variants:',len(reused),'total unique browse bytes:',sum(r['bytes'] for r in thumbs.values()))
 if __name__=='__main__': main()

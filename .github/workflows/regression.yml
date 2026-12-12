@@ -180,6 +180,18 @@ jobs:
     if: ${{ always() }}
     timeout-minutes: 2
     steps:
+      - name: Require PR candidate to include current main
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          current="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+          if [ "$current" != "$TESTED_BASE" ]; then
+            echo "::error::Main advanced after this PR candidate was created. Update the PR branch and run checks on the new merge candidate."
+            exit 1
+          fi
       - name: Require browser and Firebase checks to pass
         env:
           BROWSER_RESULT: ${{ needs.browser.result }}

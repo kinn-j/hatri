@@ -31,5 +31,25 @@ class ReleaseTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             release.plan(data,manifest,audit,normalized)
 
+class IncrementalVariantTest(unittest.TestCase):
+    def test_reuse_only_same_verified_original_and_bounded_variants(self):
+        # Test the actual metadata validator without installing the image encoder.
+        import ast
+        source=Path(__file__).with_name("catalogue-thumbnails.py").read_text()
+        function=next(n for n in ast.parse(source).body if isinstance(n,ast.FunctionDef) and n.name=="reusable_variants")
+        namespace={}
+        exec(compile(ast.Module(body=[function],type_ignores=[]),"catalogue-thumbnails.py","exec"),namespace)
+        reusable=namespace["reusable_variants"]
+        row={"path":"images/a.webp","sha256":"a"*64,"bytes":99,"key":"catalogue/sha256/"+"a"*64+".webp"}
+        thumb={"sha256":"b"*64,"bytes":100,"key":"catalogue/thumb-v1/"+"b"*64+".webp"}
+        detail={"sha256":"c"*64,"bytes":1000,"key":"catalogue/thumb-v1/"+"c"*64+".webp"}
+        previous={row["path"]:{**row,"thumbnail":thumb,"detail":detail}}
+        self.assertEqual(reusable(previous,[row]),{row["sha256"]:{**thumb,"detail":detail}})
+        self.assertEqual(reusable(previous,[{**row,"sha256":"d"*64}]),{})
+        self.assertEqual(reusable(previous,[{**row,"bytes":100}]),{})
+        self.assertEqual(reusable({row["path"]:{**row,"thumbnail":thumb,"detail":{**detail,"bytes":184321}}},[row]),{})
+        self.assertEqual(reusable({row["path"]:{**row,"thumbnail":{**thumb,"key":"private/user"},"detail":detail}},[row]),{})
+        self.assertEqual(reusable({row["path"]:{**row,"thumbnail":thumb}},[row]),{})
+
 if __name__=="__main__":
     unittest.main()
