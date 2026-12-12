@@ -1072,6 +1072,31 @@ test('navigation recovers from alternate same-version shell and cold offline mis
   const fallback=await nav();assert.equal(fallback.status,503);assert.match(await fallback.text(),/Your saved kitchen has not been cleared/);
 });
 
+
+test('Safari navigation never receives a followed redirect from cached app HTML',async()=>{
+  const scope='https://example.test/hatri/',index=scope+'index.html',handlers={};
+  let rootAvailable=true,finalURL=scope,networkCalls=0;
+  const redirect=()=>{
+    const response=new Response('installed redirected HTML',{headers:{'Content-Type':'text/html','Content-Security-Policy':"default-src 'self'",'Content-Encoding':'gzip','Content-Length':'99'}});
+    Object.defineProperties(response,{redirected:{value:true},url:{value:finalURL}});
+    return response;
+  };
+  vm.runInNewContext(sw,{URL,Response,Headers,self:{registration:{scope},location:new URL(scope),addEventListener:(n,cb)=>handlers[n]=cb},caches:{open:async()=>({match:async key=>key===scope?(rootAvailable?new Response('canonical root'):undefined):key===index?redirect():undefined})},fetch:async()=>{networkCalls++;throw Error('offline')}});
+  function nav(url){let p;handlers.fetch({request:{method:'GET',mode:'navigate',redirect:'manual',url},respondWith:v=>p=v});return p;}
+  assert.equal(await (await nav(scope)).text(),'canonical root');
+  const explicit=await nav(index);
+  assert.equal(explicit.redirected,false);
+  assert.equal(explicit.headers.get('Content-Security-Policy'),"default-src 'self'");
+  assert.equal(explicit.headers.get('Content-Encoding'),null);
+  assert.equal(explicit.headers.get('Content-Length'),null);
+  assert.equal(await explicit.text(),'installed redirected HTML');
+  rootAvailable=false;
+  assert.equal(await (await nav(scope)).text(),'installed redirected HTML');
+  assert.equal(networkCalls,0,'offline redirect normalization needs no network');
+  finalURL='https://other.example/';
+  assert.equal((await nav(index)).status,503,'never replay a redirected off-origin document');
+});
+
 test('external ingredient cache survives repeated visits and storage failures',async()=>{
   const scope='https://example.test/hatri/',handlers={},records=new Map();
   const url='https://huggingface.co/datasets/ionicam/ingredient-atlas/resolve/main/images/webp/512/produce/onion.webp';
