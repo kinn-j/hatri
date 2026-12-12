@@ -8,10 +8,13 @@ on:
       - 'tests/catalogue-public.test.cjs'
       - 'tests/catalogue-r2-delivery.test.cjs'
       - 'scripts/stage-site.cjs'
+      - 'cloudflare/catalogue-archive.json'
+      - '.github/workflows/publish-pages.yml'
+      - 'scripts/automatic-release.cjs'
       - 'scripts/catalogue-thumbnails.py'
       - 'scripts/audit-catalogue.cjs'
       - 'tests/catalogue-audit.test.cjs'
-  workflow_dispatch:
+  workflow_dispatch: # Dry-run validation only; use Publish Hatri Pages for production.
 permissions:
   contents: read
 concurrency:
@@ -57,32 +60,3 @@ jobs:
           }));
           NODE
           npx --yes wrangler@4 deploy --config wrangler.catalogue.json --dry-run --outdir catalogue-worker-package
-      - name: Generate and verify R2 thumbnails before production deployment
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.HATRI_R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.HATRI_R2_SECRET_ACCESS_KEY }}
-          HATRI_R2_ENDPOINT: ${{ secrets.HATRI_R2_ENDPOINT }}
-          AWS_EC2_METADATA_DISABLED: 'true'
-        run: |
-          python3 -m venv "$RUNNER_TEMP/thumbnail-venv"
-          "$RUNNER_TEMP/thumbnail-venv/bin/pip" install Pillow==11.3.0 boto3==1.40.45
-          "$RUNNER_TEMP/thumbnail-venv/bin/python" scripts/catalogue-thumbnails.py --upload --output "$RUNNER_TEMP/thumbs.json"
-          node -e 'const fs=require("fs"),p="cloudflare/catalogue-image-manifest.json",m=JSON.parse(fs.readFileSync(p)),t=JSON.parse(fs.readFileSync(process.argv[1])); for(const [k,v] of Object.entries(t)){if(!m[k])throw Error(k);const {detail,...thumbnail}=v;if(!detail)throw Error("Missing detail variant: "+k);m[k].thumbnail=thumbnail;m[k].detail=detail} fs.writeFileSync(p,JSON.stringify(m))' "$RUNNER_TEMP/thumbs.json"
-      - name: Deploy isolated image Worker and verify every image
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-        env:
-          CLOUDFLARE_ACCOUNT_ID: a6f5643d2eb8927aef9e25596b8b587d
-          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
-        run: |
-          test -n "$CLOUDFLARE_API_TOKEN"
-          npx --yes wrangler@4 deploy --config wrangler.catalogue.json
-          node scripts/audit-catalogue.cjs
-      - name: Preserve exact verified content-addressed manifest for Pages
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: hatri-image-manifest-${{ github.sha }}
-          path: cloudflare/catalogue-image-manifest.json
-          if-no-files-found: error
-          retention-days: 7
