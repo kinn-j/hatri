@@ -2260,6 +2260,45 @@ async function openReelUploadFixture({camera=false}={}){
         configurable:true,get() { return simulatedStreams.get(this) ?? null; },
         set(value) { simulatedStreams.set(this,value); },
       });
+      // This fixture already supplies a simulated camera stream and recorder.
+      // Do not send that stream or its rapid blob replacements to WebKit's
+      // native decoder: the scenario tests creation controls, not playback.
+      // Keep real File/Blob bytes and the unmocked duration parser. Exercise
+      // both visible preview and decoder-error UI below.
+      const media = HTMLMediaElement.prototype;
+      const srcDescriptor = Object.getOwnPropertyDescriptor(media,'src');
+      const errorDescriptor = Object.getOwnPropertyDescriptor(media,'error');
+      const nativeGetAttribute = Element.prototype.getAttribute;
+      const nativeRemoveAttribute = Element.prototype.removeAttribute;
+      const nativePlay = media.play, nativePause = media.pause, nativeLoad = media.load;
+      const simulatedSources = new WeakMap(), simulatedErrors = new WeakMap();
+      const isPreview = element => element.id === 'reels-preview-video';
+      Object.defineProperty(media,'src',{
+        configurable:true, enumerable:srcDescriptor.enumerable,
+        get(){return isPreview(this)?(simulatedSources.get(this)||''):srcDescriptor.get.call(this);},
+        set(value){if(isPreview(this)){simulatedSources.set(this,String(value));simulatedErrors.delete(this);}
+          else srcDescriptor.set.call(this,value);}
+      });
+      Object.defineProperty(media,'error',{
+        configurable:true, enumerable:errorDescriptor.enumerable,
+        get(){return isPreview(this)?(simulatedErrors.get(this)||null):errorDescriptor.get.call(this);}
+      });
+      Element.prototype.getAttribute=function(name){
+        return isPreview(this)&&name==='src'?(simulatedSources.get(this)||null):nativeGetAttribute.call(this,name);
+      };
+      Element.prototype.removeAttribute=function(name){
+        if(isPreview(this)&&name==='src'){simulatedSources.delete(this);simulatedErrors.delete(this);return;}
+        return nativeRemoveAttribute.call(this,name);
+      };
+      media.play=function(){return isPreview(this)?Promise.resolve():nativePlay.call(this);};
+      media.pause=function(){if(!isPreview(this))return nativePause.call(this);};
+      media.load=function(){if(!isPreview(this))return nativeLoad.call(this);};
+      window.fireReelPreviewError=()=>{
+        const video=document.getElementById('reels-preview-video');
+        if(!simulatedSources.has(video))throw Error('No selected preview source');
+        simulatedErrors.set(video,{code:4});
+        video.dispatchEvent(new Event('error'));
+      };
       window.MediaRecorder = class extends EventTarget {
         static isTypeSupported(type) { return type.startsWith('video/webm'); }
         state = 'inactive';
@@ -2344,23 +2383,29 @@ test('Reel camera timed stop and gallery validation preserve creation controls',
     assert.equal(await page.locator('#reel-edit-title').count(),0,'editing has no video-title field');
     assert.equal(await page.locator('#reels-upload-next').isDisabled(),true);
 
-    phase='long gallery clip, timed camera stop and short gallery clip';
+    phase='reject long gallery clip';
     await selectReelFixture(page,'long-reel.webm',longClip,'Choose a video that is 15 seconds or shorter.');
     assert.equal(await page.locator('#reels-upload-next').isDisabled(),true);
     assert.deepEqual(await page.evaluate(()=>window.uploadCalls),[],'long videos are rejected before starting an upload');
+    phase='start simulated camera';
     await page.getByRole('button',{name:'Record video'}).click();
     await page.getByRole('button',{name:'Stop recording'}).waitFor();
     assert.equal(await page.evaluate(()=>window.reelStopDelay),14_800,'camera automatically stops before the 15-second boundary');
+    phase='stop timer and validate recorded bytes';
     await page.evaluate(()=>window.fireReelStopTimer());
     await page.getByText('Recording ready').waitFor();
     assert.equal(await page.evaluate(()=>window.cameraTracksStopped),1,'the timed stop releases camera tracks');
     assert.equal(await page.locator('#reels-upload-next').isEnabled(),true);
+    phase='validate short gallery clip and visible preview';
     await selectReelFixture(page,'test-reel.webm',shortClip,'test-reel.webm');
-    if (await page.locator('#reels-preview-video').evaluate(video=>!!video.error)) {
-      await page.getByText('Preview unavailable on this device').waitFor();
-    } else {
-      assert.equal(await page.locator('#reels-preview-video').isVisible(),true,'selected gallery video has a preview');
-    }
+    assert.equal(await page.locator('#reels-preview-video').isVisible(),true,'selected gallery video has a preview');
+    assert.equal(await page.locator('#reels-upload-next').isEnabled(),true);
+    phase='handle decoder error without invalidating the selected video';
+    await page.evaluate(()=>window.fireReelPreviewError());
+    await page.getByText('Preview unavailable on this device').waitFor();
+    assert.equal(await page.locator('#reels-preview-video').isVisible(),false);
+    assert.equal(await page.locator('#reels-upload-next').isEnabled(),true,'a decoder error must not reject a duration-validated clip');
+    assert.deepEqual(await page.evaluate(()=>window.uploadCalls),[],'preview failures must not publish a video');
 
   }catch(error){throw await reelScenarioError(page,phase,error);}
   finally{releaseTransfer();await context.close();}
