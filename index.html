@@ -1504,9 +1504,53 @@ function shuffledSuggestions(items){
 }
 // Keep whole meals intact; cache their order across incidental re-renders.
 var mealShuffleOrder=[],mealShufflePool=null,lastMealShuffleFirst="";
+function mealShuffleKey(items){return JSON.stringify(items.map(function(meal){return meal.key}).sort())}
+var shuffleWarmSnapshot=null,nextShufflePlan=null;
+// Plan the next real roll, not a second independent set of random photos.
+function nextShuffleOrder(items,field,last,random){
+  var rng=random||Math.random,order=shuffleDishes(items,rng);
+  if(order.length>1&&order[0][field]===last){
+    var j=1+Math.floor(rng()*(order.length-1)),first=order[0];
+    order[0]=order[j];order[j]=first;
+  }
+  return order;
+}
+function prepareShufflePlan(snapshot,random){
+  return {snapshot:snapshot,
+    dishes:nextShuffleOrder(snapshot.dishes,"n",lastShuffleFirst,random),
+    meals:nextShuffleOrder(snapshot.meals,"key",lastMealShuffleFirst,random),
+    urls:null,cursor:0,images:[]};
+}
+function shufflePhotoCandidates(plan,imageFor){
+  // Warm the first two dish rows, or the first complete meal if shown first.
+  var items=plan.meals.length?plan.meals[0].items:plan.dishes.slice(0,6);
+  return Array.from(new Set(items.map(imageFor).filter(Boolean))).slice(0,6);
+}
+function shuffleBrowsePhotoURL(id){
+  // Same versioned R2 thumbnail as recipeImage in the staged production app.
+  return id?photoSrc(id)+(HATRI_PROGRESSIVE_BROWSE&&id.startsWith("images/")?"&thumb=1":""):"";
+}
+function rollSuggestions(){
+  var skipTop=false;
+  if(HATRI_PROGRESSIVE_BROWSE){
+    var snapshot=browseSuggestions();
+    skipTop=shuffleWarmSnapshot===snapshot;
+    var plan=nextShufflePlan&&nextShufflePlan.snapshot===snapshot?nextShufflePlan:prepareShufflePlan(snapshot);
+    shuffleOrder=plan.dishes.map(function(item){return item.n});
+    mealShuffleOrder=plan.meals.map(function(meal){return meal.key});
+    mealShufflePool=mealShuffleKey(plan.meals);
+    if(shuffleOrder.length)lastShuffleFirst=shuffleOrder[0];
+    if(mealShuffleOrder.length)lastMealShuffleFirst=mealShuffleOrder[0];
+    nextShufflePlan=null;
+  }else{shuffleOrder=[];mealShufflePool=null}
+  shuffleActive=true;mealPageLimit=MEAL_BATCH;dishPageLimit=DISH_BATCH;
+  renderResults(skipTop);
+  $("results").scrollIntoView({block:"start",behavior:"instant"});
+  if(typeof schedulePhotoWarmup==="function")schedulePhotoWarmup();
+}
 function shuffledMeals(items){
   var byKey=new Map(items.map(function(meal){return [meal.key,meal]}));
-  var key=JSON.stringify(Array.from(byKey.keys()).sort());
+  var key=mealShuffleKey(items);
   if(key===mealShufflePool&&mealShuffleOrder.length===items.length){
     return mealShuffleOrder.map(function(id){return byKey.get(id)});
   }
@@ -1663,12 +1707,14 @@ function renderSearch(r,q){var tk=smartQueryTokens(q);
   var resultCount=visible<tot?tot+" dishes · "+visible+" shown":tot+" found";
   renderHTML(r,scopeHTML+ingredientHTML+"<div class='sec'><h2>Search results</h2><small role='status'>"+resultCount+" · "+(sel.all?"Full catalog search; Veg/Hostel Mode still applies":"Your active filters apply")+"</small></div>"+(L.length?("<div class='tgrid'>"+L.slice(0,visible).map(function(dish){return tileHTML(dish)}).join("")+"</div>"+dishPageFooter(visible,tot)):"<div class='card empty'>No recipes match your search and filters. Try another name or reset filters.</div>"));observeMoreDishes()}
 function renderResults(){
-  renderTop();
+  // A roll changes order only; the category rail and pantry counts are unchanged.
+  if(arguments[0]!==true)renderTop();
   var r=$("results"),rq=($("rq")&&$("rq").value||"").trim().toLowerCase();
   document.body.classList.toggle("searching",!!rq);
-  if(rq){if(mealPageObserver){mealPageObserver.disconnect();mealPageObserver=null}renderSearch(r,rq);return}
+  if(rq){shuffleWarmSnapshot=null;nextShufflePlan=null;if(mealPageObserver){mealPageObserver.disconnect();mealPageObserver=null}renderSearch(r,rq);return}
   smartSearchActive=false;smartSearchScope="all";
   var snapshot=browseSuggestions(),vrat=vratOnly(),dishes=snapshot.dishes,meals=snapshot.meals;
+  if(HATRI_PROGRESSIVE_BROWSE&&shuffleWarmSnapshot!==snapshot){shuffleWarmSnapshot=snapshot;nextShufflePlan=null}
   if(mealPageKey!==snapshot.key){mealPageKey=snapshot.key;mealPageLimit=MEAL_BATCH}
   if(!shuffleActive&&!sel.all)dishes=tablePersonalize(dishes);
   if(shuffleActive){dishes=shuffledSuggestions(dishes);if(sel.meal)meals=shuffledMeals(meals)}
@@ -1697,7 +1743,7 @@ function renderResults(){
   var totalDishes=dishes.length,pageSize=dishPage("browse:"+JSON.stringify([sel,TS,OS,RS,nonveg,hostel,app]));
   var visibleDishes=dishes.slice(0,pageSize);
   if(visibleDishes.length)html+="<div class='sec'><h2>"+title+"</h2><small>"+totalDishes+" "+("dishes")+" · "+visibleDishes.length+" shown</small></div>"+
-    (sel.all?"<p class='sub'>All catalog dishes in your current Veg/Hostel Mode. Time, region and occasion filters are paused.</p>":"")+(shuffleActive?"<div class='suggestion-block shuffled-dishes'><div class='sec'><h2>Shuffled recipes</h2><small>Random picks from all "+totalDishes+" eligible dishes · pantry availability shown on each card</small></div><div class='tgrid'>"+visibleDishes.map(function(dish){return tileHTML(dish,!openTiles.has(encodeURIComponent(dish.n)))}).join("")+"</div></div>":suggestionGroups(visibleDishes,false,openTiles))+dishPageFooter(visibleDishes.length,totalDishes);
+    (sel.all?"<p class='sub'>All catalog dishes in your current Veg/Hostel Mode. Time, region and occasion filters are paused.</p>":"")+(shuffleActive?"<div class='suggestion-block shuffled-dishes'><div class='sec'><h2>Shuffled recipes</h2><small>Random picks from all "+totalDishes+" eligible dishes · pantry availability shown on each card</small></div><div class='tgrid'>"+visibleDishes.map(function(dish,i){return tileHTML(dish,!openTiles.has(encodeURIComponent(dish.n)),HATRI_PROGRESSIVE_BROWSE&&!meals.length&&i<6)}).join("")+"</div></div>":suggestionGroups(visibleDishes,false,openTiles))+dishPageFooter(visibleDishes.length,totalDishes);
   else if(!meals.length)html+="<p class='card empty'>"+(vrat?("No vrat dishes match these filters."):("No dishes match these filters."))+"</p>";
   renderHTML(r,html);observeMoreDishes();observeMoreMeals();
 }
@@ -1755,7 +1801,7 @@ document.addEventListener("click",function(e){
   else if(t.dataset.i){if(!isDefaultStaple(t.dataset.i)){have[t.dataset.i]?delete have[t.dataset.i]:have[t.dataset.i]=1;delete cart[t.dataset.i]}all()}
   else if(t.dataset.rate){var pr=t.dataset.rate.split("|");saveMy(pr[0],{rating:+pr[1]}).catch(function(e){toast("Couldn’t save — "+((e&&e.code)||"please try again"))})}
   else if(t.dataset.cp){CPslug=t.dataset.cp;$("fileIn2").click()}
-  else if(t.dataset.shuffle){shuffleActive=true;shuffleOrder=[];mealShufflePool=null;mealPageLimit=MEAL_BATCH;dishPageLimit=DISH_BATCH;renderResults();$("results").scrollIntoView({block:"start",behavior:"instant"})}
+  else if(t.dataset.shuffle){rollSuggestions()}
   else if(t.dataset.wp){wProt=!wProt;renderCuis();renderResults()}
   else if(t.dataset.cat){curCat=+t.dataset.cat;$("q").value="";renderIngs()}
   else if(t.dataset.view){setView(t.dataset.view)}
@@ -4511,11 +4557,11 @@ function renderIngsM(){var q=$("q").value.trim().toLowerCase(),vis=CATS.filter(f
   el.dataset.pantryList=key;
   if(changedList)el.querySelector(".pgrid").scrollLeft=0;
   $("count").textContent="· "+Object.keys(have).length+" selected"}
-function dishTilePhoto(m){var ok=!m.x.length,im=IMG[pslug(m.n)],g=CCOL[m.cu]||CCOL.Everyday;
- return "<div class='ti' style='background:linear-gradient(135deg,"+g[0]+","+g[1]+")'>"+(im?recipeImage(im):"")+"<span class='em recipe-photo-fallback' aria-hidden='true'>"+emo(m.n)+"</span>"+"<span class='st "+(ok?"ok":"wn")+"'>"+(ok?("✓ Ready"):("+"+m.x.length+" to buy"))+"</span><span class='vg "+(m.v?"v":"n")+"'></span><span class='tm'>⏱ "+dishElapsed(m.p,m.c,m.s)+" min</span></div>";}
-function tileHTML(m,lazy){var ok=!m.x.length;
+function dishTilePhoto(m,priority){var ok=!m.x.length,im=IMG[pslug(m.n)],g=CCOL[m.cu]||CCOL.Everyday;
+ return "<div class='ti' style='background:linear-gradient(135deg,"+g[0]+","+g[1]+")'>"+(im?(priority?recipeImage(im).replace("loading='lazy'","loading='eager' fetchpriority='high'"):recipeImage(im)):"")+"<span class='em recipe-photo-fallback' aria-hidden='true'>"+emo(m.n)+"</span>"+"<span class='st "+(ok?"ok":"wn")+"'>"+(ok?("✓ Ready"):("+"+m.x.length+" to buy"))+"</span><span class='vg "+(m.v?"v":"n")+"'></span><span class='tm'>⏱ "+dishElapsed(m.p,m.c,m.s)+" min</span></div>";}
+function tileHTML(m,lazy,priority){var ok=!m.x.length;
   return '<details class="tile" data-recipe="'+encodeURIComponent(m.n)+'"'+(lazy?" data-lazy-card":"")+'>'+
-  "<summary data-open-dish='"+MEALS.indexOf(m.recipe)+"' aria-haspopup='dialog' aria-controls='dtray'>"+dishTilePhoto(m)+"<div class='tx'><b><span class='dish-title-text'>"+dn(m.n)+"</span></b><div class='dish-card-meta'><span>◷ "+dishElapsed(m.p,m.c,m.s)+" min</span><span class='dish-card-status "+(ok?"ready":"missing")+"'>"+(ok?"✓ Ready":"+"+m.x.length+" to buy")+"</span></div><small class='"+(ok?"ready-note":"missing-note")+"'>"+(ok?"Everything is at home":"Need "+m.x.map(function(i){return nmx(i)||i}).join(", "))+"</small></div>"+tableDishButton(m.recipe)+saveRecipeButton(m.recipe)+"</summary>"+(lazy?"":card(m))+"</details>"}
+  "<summary data-open-dish='"+MEALS.indexOf(m.recipe)+"' aria-haspopup='dialog' aria-controls='dtray'>"+dishTilePhoto(m,priority)+"<div class='tx'><b><span class='dish-title-text'>"+dn(m.n)+"</span></b><div class='dish-card-meta'><span>◷ "+dishElapsed(m.p,m.c,m.s)+" min</span><span class='dish-card-status "+(ok?"ready":"missing")+"'>"+(ok?"✓ Ready":"+"+m.x.length+" to buy")+"</span></div><small class='"+(ok?"ready-note":"missing-note")+"'>"+(ok?"Everything is at home":"Need "+m.x.map(function(i){return nmx(i)||i}).join(", "))+"</small></div>"+tableDishButton(m.recipe)+saveRecipeButton(m.recipe)+"</summary>"+(lazy?"":card(m))+"</details>"}
 function fillOpenTile(tile){
   if(tile.querySelector(".meal"))return;
   var recipe=MEALS[Number(tile.firstElementChild.dataset.openDish)];
@@ -6599,7 +6645,25 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)refr
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){/* Online use still works if offline support is blocked. */})})}
 // Foreground images always win. Warm only nearby, real-size browse thumbnails,
  // using the actual elements so the browser and service worker share one request.
-var photoWarmFrame=0,photoWarmPending=new Set();
+var photoWarmFrame=0,photoWarmPending=new Set(),shuffleWarmInFlight=new Set();
+function warmNextShuffle(slots){
+  if(slots<=0||!shuffleWarmSnapshot||document.body.dataset.v!=="recipes"||
+      document.body.classList.contains("searching")||document.querySelector("dialog[open]"))return slots;
+  var plan=nextShufflePlan;
+  if(!plan||plan.snapshot!==shuffleWarmSnapshot)plan=nextShufflePlan=prepareShufflePlan(shuffleWarmSnapshot);
+  if(!plan.urls)plan.urls=shufflePhotoCandidates(plan,function(dish){return shuffleBrowsePhotoURL(IMG[pslug(dish.n)])});
+  while(slots>0&&plan.cursor<plan.urls.length){
+    var url=plan.urls[plan.cursor++];
+    // Retain the real image until this roll is used. No sprite or tiny preview.
+    var img=new Image();
+    img.fetchPriority="low";img.decoding="async";
+    var done=function(event){shuffleWarmInFlight.delete(event.currentTarget);schedulePhotoWarmup()};
+    img.onload=done;img.onerror=done;
+    shuffleWarmInFlight.add(img);plan.images.push(img);slots--;
+    img.src=url;
+  }
+  return slots;
+}
 function photoPrefetchPolicy(connection){
   if(connection&&(connection.saveData||/^(slow-2g|2g|3g)$/.test(connection.effectiveType||"")))return 0;
   return 2;
@@ -6629,7 +6693,9 @@ function warmNearbyPhotos(){
     }else if(distance<=height*2&&img.loading==="lazy")near.push({img:img,distance:distance});
   });
   if(foregroundPending)return;
-  var slots=photoPrefetchPolicy(navigator.connection)-photoWarmPending.size;
+  var slots=photoPrefetchPolicy(navigator.connection)-photoWarmPending.size-shuffleWarmInFlight.size;
+  if(slots<=0)return;
+  slots=warmNextShuffle(slots);
   if(slots<=0)return;
   near.sort(function(a,b){return a.distance-b.distance});
   near.slice(0,slots).forEach(function(entry){

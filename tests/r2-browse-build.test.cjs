@@ -16,6 +16,12 @@ test('R2-only release uses thumbnail browse URLs and retains detail originals',(
   assert.ok(render('images/test.webp',true).includes(origin+'images/test.webp?v=38'));
   assert.ok(!render('images/test.webp',true).includes('thumb=1'));
   assert.ok(!render('personal-id').includes('thumb=1'));
+  const warmURLCode=html.slice(html.indexOf('function shuffleBrowsePhotoURL('),html.indexOf('function rollSuggestions('));
+  const warmURL=new Function('HATRI_PROGRESSIVE_BROWSE','dishPhotoRevisions',code.split('\n')[0]+warmURLCode+';return shuffleBrowsePhotoURL;')(true,{});
+  for(const id of ['images/test.webp','personal-id']){
+    assert.ok(render(id).includes("src='"+warmURL(id)+"'"),'warm and rendered requests must use the same cache key');
+  }
+  assert.equal(warmURL(undefined),'');
   assert.ok(html.includes('preview=""'));
   assert.ok(html.includes('content-visibility:auto'));
   assert.ok(html.includes('HATRI_PROGRESSIVE_BROWSE=true,MEAL_BATCH=9'));
@@ -50,7 +56,78 @@ test('R2-only release uses thumbnail browse URLs and retains detail originals',(
   assert.ok(tile.includes(origin+'images/test.webp?v=38&thumb=1'));
   assert.doesNotMatch(tile,/🍛|linear-gradient/);
 
-  assert.ok(fs.readFileSync(path.join(dir,'sw.js'),'utf8').includes('hatri-v156-catalogue-only'));
+  const sourceCache=fs.readFileSync('sw.js','utf8').match(/const CACHE = '(hatri-v[1-9]\d*)-catalogue-delivery';/);
+  assert.ok(sourceCache,'source worker defines the release version');
+  assert.ok(fs.readFileSync(path.join(dir,'sw.js'),'utf8').includes("const CACHE = '"+sourceCache[1]+"-catalogue-only';"));
   assert.deepEqual(fs.readdirSync(path.join(dir,'images')).filter(x=>/\.(webp|png|jpg|jpeg|avif)$/i.test(x)),[]);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test('next roll retains all eligible dishes and meals, warms only actual first photos and consumes the prepared order',()=>{
+  const vm=require('node:vm');
+  const html=fs.readFileSync('index.html','utf8');
+  const dishes=Array.from({length:30},(_,i)=>({n:'dish-'+i}));
+  const meals=Array.from({length:10},(_,i)=>({key:'meal-'+i,items:dishes.slice(i,i+6)}));
+  let snapshot={dishes,meals},renderCalls=0,scrollCalls=0,scheduled=0;
+  const context=vm.createContext({
+    HATRI_PROGRESSIVE_BROWSE:true,MEAL_BATCH:9,DISH_BATCH:24,
+    browseSuggestions:()=>snapshot,renderResults:skip=>{assert.equal(skip,true);renderCalls++},
+    $:()=>({scrollIntoView:()=>scrollCalls++}),schedulePhotoWarmup:()=>scheduled++,
+  });
+  vm.runInContext(html.slice(html.indexOf('function shuffleDishes('),html.indexOf('function isLong(')),context);
+  context.lastShuffleFirst=dishes[0].n;
+  context.lastMealShuffleFirst=meals[0].key;
+  // This RNG would leave the first card unchanged without the repeat guard.
+  const plan=context.prepareShufflePlan(snapshot,()=>0.999);
+  assert.notEqual(plan.dishes[0].n,dishes[0].n);
+  assert.notEqual(plan.meals[0].key,meals[0].key);
+  assert.equal(new Set(plan.dishes).size,dishes.length);
+  assert.equal(new Set(plan.meals).size,meals.length);
+  assert.ok(plan.meals.every(meal=>meals.includes(meal)));
+  assert.deepEqual(Array.from(context.shufflePhotoCandidates(plan,d=>d.n)),plan.meals[0].items.map(d=>d.n));
+  assert.deepEqual(Array.from(context.shufflePhotoCandidates({...plan,meals:[]},d=>d.n)),Array.from(plan.dishes.slice(0,6),d=>d.n));
+  assert.equal(context.shufflePhotoCandidates(plan,()=> 'shared').length,1);
+  context.shuffleWarmSnapshot=snapshot;
+  context.nextShufflePlan=plan;
+  context.rollSuggestions();
+  assert.deepEqual(Array.from(context.shuffledSuggestions(dishes),d=>d.n),Array.from(plan.dishes,d=>d.n));
+  assert.deepEqual(Array.from(context.shuffledMeals(meals),m=>m.key),Array.from(plan.meals,m=>m.key));
+  assert.equal(context.nextShufflePlan,null);
+  assert.equal(context.dishPageLimit,24);
+  assert.equal(context.mealPageLimit,9);
+  assert.deepEqual([renderCalls,scrollCalls,scheduled],[1,1,1]);
+  // A stale warm plan is never used after a filter/catalogue change.
+  snapshot={dishes:dishes.slice(10),meals:[]};
+  context.shuffleWarmSnapshot=snapshot;
+  context.nextShufflePlan=plan;
+  context.rollSuggestions();
+  assert.equal(context.shuffleOrder.length,20);
+  assert.ok(context.shuffleOrder.every(n=>snapshot.dishes.some(d=>d.n===n)));
+  assert.equal(context.mealShuffleOrder.length,0);
+});
+test('shuffle warmup respects shared two-request budget and stops on search',()=>{
+  const vm=require('node:vm');
+  const html=fs.readFileSync('index.html','utf8');
+  const code=html.slice(html.indexOf('var photoWarmFrame=0,'),html.indexOf('function photoPrefetchPolicy('));
+  const photos=[],snapshot={dishes:[],meals:[]};
+  const plan={snapshot,urls:['one','two','three'],cursor:0,images:[]};
+  let searching=false,scheduled=0;
+  class FakeImage{set src(url){photos.push(url)}}
+  const ctx=vm.createContext({Set,Image:FakeImage,shuffleWarmSnapshot:snapshot,nextShufflePlan:plan,
+    document:{body:{dataset:{v:'recipes'},classList:{contains:()=>searching}},querySelector:()=>null},
+    schedulePhotoWarmup:()=>scheduled++});
+  vm.runInContext(code,ctx);
+  assert.equal(ctx.warmNextShuffle(2),0);
+  assert.deepEqual(photos,['one','two']);
+  assert.equal(ctx.shuffleWarmInFlight.size,2);
+  plan.images[0].onload({currentTarget:plan.images[0]});
+  assert.equal(ctx.shuffleWarmInFlight.size,1);
+  assert.equal(scheduled,1);
+  searching=true;
+  assert.equal(ctx.warmNextShuffle(1),1);
+  assert.deepEqual(photos,['one','two']);
+  searching=false;
+  assert.equal(ctx.warmNextShuffle(1),0);
+  assert.deepEqual(photos,['one','two','three']);
+  assert.equal(ctx.warmNextShuffle(1),1);
 });

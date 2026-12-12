@@ -128,13 +128,18 @@ try {
 // Only the staged worker drops the now-bundled dependencies. The source app
 // still uses and precaches its original separate modules for development.
 let stagedWorker = read('sw.js');
+// The source service worker owns the release version. Derive staged variants
+// from it rather than requiring another manual version bump in this script.
+const sourceCache = stagedWorker.match(/const CACHE = '(hatri-v[1-9]\d*)-catalogue-delivery';/);
+if(!sourceCache)throw Error('Unexpected source service worker cache name');
+const stagedCache = variant => "const CACHE = '"+sourceCache[1]+"-catalogue-"+variant+"';";
 if (process.env.HATRI_R2_IMAGE_DELIVERY === '1') {
   stagedWorker = replaceRequired(stagedWorker, "const CATALOGUE_IMAGE_ORIGIN = '';", "const CATALOGUE_IMAGE_ORIGIN = 'https://hatri-catalogue-images.kinjangid09.workers.dev';");
-  stagedWorker = replaceRequired(stagedWorker, "const CACHE = 'hatri-v156-catalogue-delivery';", "const CACHE = 'hatri-v156-catalogue-r2';");
+  stagedWorker = replaceRequired(stagedWorker, stagedCache('delivery'), stagedCache('r2'));
 }
 if(r2Only){
   stagedWorker=replaceRequired(stagedWorker,'const R2_ONLY = false;','const R2_ONLY = true;');
-  stagedWorker=replaceRequired(stagedWorker,"const CACHE = 'hatri-v156-catalogue-r2';","const CACHE = 'hatri-v156-catalogue-only';");
+  stagedWorker=replaceRequired(stagedWorker,stagedCache('r2'),stagedCache('only'));
 }
 new Script(stagedWorker, {filename:'sw.js'});
 for (const name of bundledModules.filter(name => name !== 'auth.js')) {
