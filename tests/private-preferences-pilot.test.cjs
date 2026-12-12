@@ -346,7 +346,7 @@ test('primary auth integration keeps journal durable before PUT and preserves Fi
  assert.match(auth,/state.backend==='primary'&&route.backend!=='primary'\)throw Error\('primary_route_review'\)/);
  assert.match(auth,/if\(state.backend==='primary'\)return flushPrimary\(state\)/);
  assert.match(auth,/if\(!persistPrimary\(state,payload\)\)return Promise.resolve\(\)/);
- assert.match(auth,/if\(!persistPrimary\(state\)\)throw Error\('primary_journal_unavailable'\);[\s\S]*?localStorage.removeItem\(state.key\)/);
+ assert.match(auth,/if\(!persistPrimary\(state\)\)throw Error\('primary_journal_unavailable'\);[\s\S]*?\(state.primaryStore\|\|localStorage\).removeItem\(state.key\)/);
  assert.match(auth,/new URLSearchParams\(location.search\).get\('privatePrimaryPilot'\)==='1'/);
  assert.match(auth,/releasePrimary\(syncState\)/);
 });
@@ -354,7 +354,7 @@ test('primary auth integration keeps journal durable before PUT and preserves Fi
 test('actual account sync functions recover offline primary journal, merge on reconnect, and never fall back or write without durable storage',async()=>{
  const preferences=fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8');
  const authSource=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
- const start=authSource.indexOf('function queueSave()'),end=authSource.indexOf("window.addEventListener('online'",start);
+ const start=authSource.indexOf('function schedulePrimarySave('),end=authSource.indexOf("window.addEventListener('online'",start);
  assert.ok(start>=0&&end>start);
  const baseline={core:{app:{},cart:{},cartMeals:[],cuis:{},have:{salt:1},hostel:false,nonveg:false,savedRecipes:{},tableSelections:[]},choices:{},filters:{},ratings:{}};
  const shared={storage:new Map(),row:{revision:1,preferences:baseline},calls:[],control:{mode:'frozen',epoch:'test-primary-epoch-12345'},failStorage:false,legacyCalls:0};
@@ -536,4 +536,79 @@ test('account deletion is release gated and never deletes identity before a veri
  confirmation=true;await run();assert.deepEqual(events,['remote']);
  fail=false;await run();assert.deepEqual(events,['remote','remote','local','identity']);
  assert.doesNotMatch(fs.readFileSync(path.join(__dirname,'../index.html'),'utf8'),/<meta[^>]+name=["']hatri-account-deletion["'][^>]+content=["']d1-v1["']/i);
+});
+
+test('production kitchen saves despite repeated renders and recovers pending edits in private tab without Web Locks',async()=>{
+ const preferences=fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8');
+ const source=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
+ const start=source.indexOf('function schedulePrimarySave('),end=source.indexOf("window.addEventListener('online'",start);
+ const baseline={core:{app:{},cart:{},cartMeals:[],cuis:{},have:{salt:1},hostel:false,nonveg:false,savedRecipes:{},tableSelections:[]},choices:{},filters:{},ratings:{}};
+ const shared={session:new Map(),local:new Map(),row:{revision:2,preferences:baseline},calls:[],now:100000,legacy:0};
+ function open(lockMode='missing'){
+   const ctx=vm.createContext({TextEncoder,AbortController,shared,lockMode,console:{warn(){}}});
+   vm.runInContext(preferences,ctx);
+   return vm.runInContext(`
+     const location={origin:'https://kinn-j.github.io'};
+     const document={querySelector:()=>({content:'d1-v1'})};
+     const navigator={onLine:true,locks:lockMode==='busy'?{request:async(name,opts,cb)=>cb(null)}:undefined};
+     const store=map=>({getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,value),removeItem:key=>map.delete(key)});
+     const localStorage=store(shared.local),sessionStorage=store(shared.session);
+     const Date={now:()=>shared.now};
+     let serial=0;const timers=new Map();
+     const setTimeout=(fn,delay)=>{timers.set(++serial,{fn,delay});return serial;};
+     const clearTimeout=id=>timers.delete(id);
+     const window={kitchen:JSON.parse(JSON.stringify(shared.row.preferences)),renderResults(){},renderKitchen(){},renderSavedRecipes(){}};
+     const auth={currentUser:{uid:'cook',getIdToken:async()=> 'test'}},database={};
+     let syncState={uid:'cook',start:JSON.parse(JSON.stringify(window.kitchen)),base:null,ready:false,key:'hatri-pending-preferences:cook'};
+     let applyingCloud=false,syncReady=false,saveTimer=null,message='';
+     const localSnapshot=()=>JSON.parse(JSON.stringify(window.kitchen));
+     const applyCloud=value=>{window.kitchen=JSON.parse(JSON.stringify(value));};
+     const status=value=>{message=value;},renderAccount=()=>{},notifyPrivateBackup=()=>{};
+     const doc=(_db,...parts)=>parts.join('/');
+     const getDocFromServer=async()=>{shared.legacy++;throw Error('unexpected Firebase read');};
+     const getDoc=getDocFromServer,runTransaction=getDocFromServer;
+     const fetch=async(url,req)=>{
+       if(url!=='https://hatri-api.kinjangid09.workers.dev/private/kitchen')throw Error('unexpected route');
+       shared.calls.push(req.method);
+       if(req.method==='GET')return {ok:true,json:async()=>JSON.parse(JSON.stringify(shared.row))};
+       if(req.method!=='PUT')throw Error('unexpected method');
+       const body=JSON.parse(req.body);
+       if(body.expectedRevision!==shared.row.revision)throw Error('stale revision');
+       shared.row={revision:shared.row.revision+1,preferences:body.preferences};
+       return {ok:true,json:async()=>({revision:shared.row.revision})};
+     };
+     `+source.slice(start,end)+`
+     ({load:()=>loadPreferences(syncState),edit:key=>{window.kitchen.core.have[key]=1;queueSave();},
+       bookmark:key=>{window.kitchen.core.savedRecipes[key]=1;queueSave();},
+       render:queueSave,deadline:()=>syncState.primaryScheduledAt,
+       flush:()=>{syncState.primaryNextAt=0;return flushPrimary(syncState);},
+       ready:()=>syncState.ready,message:()=>message,current:localSnapshot,close:()=>releasePrimary(syncState)})
+   `,ctx);
+ }
+ const first=open();await first.load();assert.equal(first.ready(),true);
+ first.edit('carrot');const deadline=first.deadline();assert.equal(deadline,100500);
+ shared.now+=200;first.render();first.bookmark('dal');first.render();
+ assert.equal(first.deadline(),deadline,'render and further edits must not postpone the original save');
+ const key='hatri-production-kitchen:cook';
+ assert.equal(JSON.parse(shared.session.get(key)).target.core.have.carrot,1);
+ assert.equal(shared.local.has(key),false,'no shared journal writes without a lock');
+ await first.close();
+ const refreshed=open();await refreshed.load();assert.equal(refreshed.ready(),true);
+ assert.equal(refreshed.current().core.have.carrot,1);
+ assert.equal(refreshed.current().core.savedRecipes.dal,1);
+ await refreshed.flush();
+ assert.equal(shared.row.revision,3);
+ assert.equal(shared.row.preferences.core.have.carrot,1);
+ assert.equal(shared.row.preferences.core.savedRecipes.dal,1);
+ assert.match(refreshed.message(),/Saved to D1/);
+ assert.equal(shared.legacy,0);
+ await refreshed.close();
+ // A new browser session must recover the confirmed cloud record, not rely on local cache.
+ shared.session.clear();const clean=open();await clean.load();
+ assert.equal(clean.current().core.have.carrot,1);assert.equal(clean.current().core.savedRecipes.dal,1);
+ await clean.close();shared.session.clear();
+ const busy=open('busy');await busy.load();assert.equal(busy.ready(),false);
+ assert.match(busy.message(),/active in another tab/);
+ assert.equal(shared.session.has(key),false,'a busy shared lock cannot be bypassed');
+ assert.equal(shared.legacy,0);
 });
