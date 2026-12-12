@@ -1,7 +1,9 @@
 /* Hatri website shell. Increase cache version when shipping changes. */
-const CACHE = 'hatri-v157-catalogue-delivery';
+const CACHE = 'hatri-v158-catalogue-delivery';
 // Only the explicitly verified production Pages build enables this origin.
 const CATALOGUE_IMAGE_ORIGIN = '';
+const DIRECT_CDN_ORIGIN = '';
+const DIRECT_PHOTO_LIMIT = 500;
 const R2_ONLY = false;
 const MEAL_PREVIEW = './images/meal-previews.webp?v=acabad01e62a';
 const NORTH_INDIA_MEAL_PREVIEW = './images/meal-previews-north-india.webp?v=e34b7697a905';
@@ -155,6 +157,26 @@ self.addEventListener('fetch', event => {
         }
         return res;
       }catch{return Response.error();}
+    })());
+    return;
+  }
+  if(DIRECT_CDN_ORIGIN&&url.origin===DIRECT_CDN_ORIGIN&&/^\/catalogue\/(?:sha256|thumb-v1)\/[a-f0-9]{64}\.(?:webp|png|jpe?g|avif|ico)$/.test(url.pathname)){
+    event.respondWith((async()=>{
+      const key=new URL(url.pathname,DIRECT_CDN_ORIGIN).href;
+      const retry=url.searchParams.get('photo-retry')==='1';
+      const include=u=>u.origin===DIRECT_CDN_ORIGIN&&u.pathname.startsWith('/catalogue/');
+      let cache;
+      try{
+        cache=await caches.open(PHOTO_CACHE);
+        const saved=retry?null:await cache.match(key);
+        if(saved?.ok)return new Response(saved.body,{status:saved.status,headers:saved.headers});
+      }catch{}
+      try{
+        const res=await fetch(key,{mode:'cors',credentials:'omit',redirect:'error',cache:retry?'reload':'default',signal:AbortSignal.timeout(45000)});
+        if(!res.ok||!/^image\//i.test(res.headers.get('Content-Type')||''))return new Response(null,{status:503,headers:{'Cache-Control':'no-store'}});
+        if(cache)event.waitUntil(storePhoto(cache,key,res.clone(),DIRECT_PHOTO_LIMIT,include).catch(()=>{}));
+        return new Response(res.body,{status:res.status,headers:res.headers});
+      }catch{return new Response(null,{status:503,headers:{'Cache-Control':'no-store'}});}
     })());
     return;
   }
