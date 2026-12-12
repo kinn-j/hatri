@@ -57,7 +57,7 @@ if(direct){
   // Embed only reviewed public catalogue keys; no bucket credentials or user data.
   const mapping=JSON.stringify(direct.mapping).replaceAll('<','\\u003c');
   const origin=JSON.stringify(direct.origin);
-  const lookup='function directCataloguePhoto(id,thumb){var row='+mapping+';var keys=Object.prototype.hasOwnProperty.call(row,id)?row[id]:null;return keys?'+origin+'+"/"+(thumb&&keys[1]?keys[1]:keys[0]):"";}';
+  const lookup='var HATRI_DIRECT_CATALOGUE='+mapping+';\nfunction directCataloguePhoto(id,thumb){var keys=Object.prototype.hasOwnProperty.call(HATRI_DIRECT_CATALOGUE,id)?HATRI_DIRECT_CATALOGUE[id]:null;return keys?'+origin+'+"/"+(thumb&&keys[1]?keys[1]:keys[0]):"";}';
   html=replaceRequired(html,'function photoSrc(id){return id.indexOf("images/")===0?'+JSON.stringify(r2Origin+'/')+'+id+"?v="+(dishPhotoRevisions[id]||38):"/_blob/"+id}',lookup+'\nfunction photoSrc(id,thumb){return directCataloguePhoto(id,thumb)||(id.indexOf("images/")===0?'+JSON.stringify(r2Origin+'/')+'+id+"?v="+(dishPhotoRevisions[id]||38)+(thumb?"&thumb=1":""):"/_blob/"+id)}');
   html=replaceRequired(html,'escapeHTML(photoSrc(id)+(!eager&&id.startsWith("images/")?"&thumb=1":""))','escapeHTML(photoSrc(id,!eager))');
   html=replaceRequired(html,'photoSrc(id)+(HATRI_PROGRESSIVE_BROWSE&&id.startsWith("images/")?"&thumb=1":"")','photoSrc(id,HATRI_PROGRESSIVE_BROWSE)');
