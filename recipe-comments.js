@@ -91,6 +91,7 @@ function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageV
     const uid=currentUid(),generation=next.generation;
     try{
       const rows=await list(next.q,uid);
+      if(generation===next.generation)next.failures=0;
       if(!subscriptions.has(next)||uid!==currentUid()||generation!==next.generation)return;
       const signature=JSON.stringify([uid,rows]);
       if(signature!==next.signature){
@@ -101,20 +102,21 @@ function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageV
     }catch(error){
       if(subscriptions.has(next)&&uid===currentUid()&&generation===next.generation&&error.code!=='account-changed'){
         // A transient failure must not permanently suppress the recovery render.
+        next.failures=Math.min(2,(next.failures||0)+1);
         next.signature=null;next.failure(error);
       }
     }finally{
-      next.due=generation===next.generation?clock()+15000:clock();
+      next.due=generation===next.generation?clock()+15000*2**(next.failures||0):clock();
       busy=false;wake();
     }
   }
   function onSnapshot(q,success,failure){
-    const sub={q,success,failure,due:clock(),generation:0,signature:null};
+    const sub={q,success,failure,due:clock(),generation:0,signature:null,failures:0};
     subscriptions.add(sub);wake();
     return ()=>{subscriptions.delete(sub);if(!subscriptions.size&&timer!==null){cancel(timer);timer=null;}};
   }
   function invalidate(recipe){
-    for(const sub of subscriptions)if(sub.q.ref.recipe===recipe){sub.due=clock();sub.generation++;sub.signature=null;}
+    for(const sub of subscriptions)if(sub.q.ref.recipe===recipe){sub.due=clock();sub.generation++;sub.signature=null;sub.failures=0;}
     wake();
   }
   async function mutate(ref,body,uid=currentUid()){
@@ -185,7 +187,7 @@ function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageV
   }
   function reset(){
     pendingCreates.clear();
-    for(const sub of subscriptions){sub.signature=null;sub.due=clock();sub.generation++;}
+    for(const sub of subscriptions){sub.signature=null;sub.due=clock();sub.generation++;sub.failures=0;}
     wake();
   }
   return {collection,doc,addDoc,setDoc,deleteDoc,getDoc,updateDoc,getCountFromServer,onSnapshot,query,orderBy,limit,serverTimestamp,reset};

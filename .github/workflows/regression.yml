@@ -46,7 +46,7 @@ jobs:
           assert not paths.intersection(tracked), 'Archived photo still tracked'
           assert not [p for p in tracked if p.startswith('images/') and Path(p).suffix.lower() in ('.webp','.png','.jpg','.jpeg','.avif','.ico')], 'Unexpected tracked catalogue photos'
           PY
-      - name: Restore verified catalogue test fixtures from R2
+      - name: Restore checksum-verified catalogue test fixtures
         run: python3 scripts/catalogue-cleanup.py fixtures
       - run: npm run test:preflight
       - name: Validate source and offline release against the base

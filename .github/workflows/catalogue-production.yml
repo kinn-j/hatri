@@ -75,3 +75,11 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN"
           npx --yes wrangler@4 deploy --config wrangler.catalogue.json
           node scripts/audit-catalogue.cjs
+      - name: Preserve exact verified content-addressed manifest for Pages
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hatri-image-manifest-${{ github.sha }}
+          path: cloudflare/catalogue-image-manifest.json
+          if-no-files-found: error
+          retention-days: 7

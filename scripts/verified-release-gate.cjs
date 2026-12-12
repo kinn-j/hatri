@@ -10,7 +10,7 @@ function verifiedRun(pages,sha,event){
  return latest.id;
 }
 if(require.main===module){
- try{console.log('Verified exact commit using workflow run '+verifiedRun(JSON.parse(fs.readFileSync(0,'utf8')),process.argv[2],process.argv[3]));}
+ try{const id=verifiedRun(JSON.parse(fs.readFileSync(0,'utf8')),process.argv[2],process.argv[3]);console.log(process.argv[4]==='--id'?id:'Verified exact commit using workflow run '+id);}
  catch(error){console.error(error.message);process.exitCode=1;}
 }
 module.exports={verifiedRun};

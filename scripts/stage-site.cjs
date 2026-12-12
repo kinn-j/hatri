@@ -3,7 +3,8 @@ const path = require('node:path');
 const {createHash} = require('node:crypto');
 const {buildSync} = require('esbuild');
 const {Script} = require('node:vm');
-const {releaseMetas}=require('./launch-release.cjs');
+const {releaseMetas,selectedRelease}=require('./launch-release.cjs');
+const {loadDirectCatalogue}=require('./direct-catalogue.cjs');
 
 const root = path.resolve(__dirname,'..');
 const output = path.resolve(process.argv[2] || path.join(root,'dist'));
@@ -17,6 +18,10 @@ const archivePath=path.join(root,'cloudflare/catalogue-archive.json');
 const archive=fs.existsSync(archivePath)?JSON.parse(fs.readFileSync(archivePath,'utf8')):null;
 const r2Only=!!archive&&process.env.HATRI_R2_IMAGE_DELIVERY==='1';
 const r2Origin='https://hatri-catalogue-images.kinjangid09.workers.dev';
+const committedRelease=JSON.parse(read('cloudflare/production-release.json'));
+const release=selectedRelease(committedRelease,process.env.HATRI_RELEASE_MODE);
+const direct=process.env.HATRI_CATALOGUE_CDN_ORIGIN?loadDirectCatalogue(archive):null;
+if(direct&&!r2Only)throw Error('Direct catalogue delivery requires R2-only build');
 if(r2Only){
   // First visit must work even before a service worker controls the page.
   html=html.replaceAll('./images/',r2Origin+'/images/');
@@ -48,6 +53,19 @@ if(r2Only){
   html=html.replace(original,'var display=typeof HATRI_STATIC_ATLAS!==\'undefined\'&&Object.prototype.hasOwnProperty.call(HATRI_STATIC_ATLAS,original)?HATRI_STATIC_ATLAS[original]:original;return typeof display==="string"&&display.startsWith("images/")?'+JSON.stringify(r2Origin+'/')+'+display+"?thumb=1":display;');
   if(!html.includes(JSON.stringify(r2Origin+'/')+'+id+"?v="'))throw Error('Recipe image mapping changed');
 }
+if(direct){
+  // Embed only reviewed public catalogue keys; no bucket credentials or user data.
+  const mapping=JSON.stringify(direct.mapping).replaceAll('<','\\u003c');
+  const origin=JSON.stringify(direct.origin);
+  const lookup='var HATRI_DIRECT_CATALOGUE='+mapping+';\nfunction directCataloguePhoto(id,thumb){var keys=Object.prototype.hasOwnProperty.call(HATRI_DIRECT_CATALOGUE,id)?HATRI_DIRECT_CATALOGUE[id]:null;return keys?'+origin+'+"/"+(thumb&&keys[1]?keys[1]:keys[0]):"";}';
+  html=replaceRequired(html,'function photoSrc(id){return id.indexOf("images/")===0?'+JSON.stringify(r2Origin+'/')+'+id+"?v="+(dishPhotoRevisions[id]||38):"/_blob/"+id}',lookup+'\nfunction photoSrc(id,thumb){return directCataloguePhoto(id,thumb)||(id.indexOf("images/")===0?'+JSON.stringify(r2Origin+'/')+'+id+"?v="+(dishPhotoRevisions[id]||38)+(thumb?"&thumb=1":""):"/_blob/"+id)}');
+  html=replaceRequired(html,'escapeHTML(photoSrc(id)+(!eager&&id.startsWith("images/")?"&thumb=1":""))','escapeHTML(photoSrc(id,!eager))');
+  html=replaceRequired(html,'photoSrc(id)+(HATRI_PROGRESSIVE_BROWSE&&id.startsWith("images/")?"&thumb=1":"")','photoSrc(id,HATRI_PROGRESSIVE_BROWSE)');
+  html=replaceRequired(html,'photoSrc(photo)+(photo.startsWith("images/")?"&thumb=1":"")','photoSrc(photo,true)');
+  html=replaceRequired(html,JSON.stringify(r2Origin+'/')+'+display+"?thumb=1"','(directCataloguePhoto(display,true)||'+JSON.stringify(r2Origin+'/')+'+display+"?thumb=1")');
+  html=replaceRequired(html,'(retry.origin===location.origin||retry.origin==='+JSON.stringify(r2Origin)+')&&retry.pathname.includes("/images/")','((retry.origin===location.origin||retry.origin==='+JSON.stringify(r2Origin)+')&&retry.pathname.includes("/images/"))||retry.origin==='+origin+'&&retry.pathname.startsWith("/catalogue/")');
+  html=html.replace('</head>','<link rel="preconnect" href="'+direct.origin+'" crossorigin></head>');
+}
 // The deployed app must not depend on WebKit issuing service-worker fetches
 // for a nested module graph during an offline reload. Keep source modules
 // separate for development, but publish one closed, same-origin boot bundle.
@@ -77,12 +95,12 @@ const policy = [
   "frame-src https://*.firebaseapp.com https://accounts.google.com https://www.google.com/recaptcha/ https://recaptcha.google.com",
   "connect-src 'self' https://hatri-api.kinjangid09.workers.dev https://*.googleapis.com https://*.firebaseapp.com https://*.cloudfunctions.net https://*.run.app https://www.google.com/recaptcha/ https://www.gstatic.com https://huggingface.co https://hatri-catalogue-images.kinjangid09.workers.dev http://localhost:9099 http://localhost:8080 http://localhost:5001 http://127.0.0.1:9099 http://127.0.0.1:8080 http://127.0.0.1:5001",
   "form-action 'self' https://storage.googleapis.com"
-].join('; ');
+].map(rule=>direct&&/^(img-src|connect-src) /.test(rule)?rule+' '+direct.origin:rule).join('; ');
 const siteKey = process.env.HATRI_APP_CHECK_SITE_KEY;
 if (siteKey && !/^[A-Za-z0-9_-]{12,160}$/.test(siteKey)) throw Error('Invalid App Check site key.');
 html = html.replace('<head>', '<head>\n<meta http-equiv="Content-Security-Policy" content="' + policy + '">' +
   (siteKey ? '\n<meta name="hatri-app-check" content="' + siteKey + '">' : '') +
-  releaseMetas(JSON.parse(read('cloudflare/production-release.json'))));
+  releaseMetas(release));
 write('index.html',html);
 
 const bundledModules = ['auth.js','activity.js','recipe-comments.js','recipe-reels.js'];
@@ -140,6 +158,11 @@ if (process.env.HATRI_R2_IMAGE_DELIVERY === '1') {
 if(r2Only){
   stagedWorker=replaceRequired(stagedWorker,'const R2_ONLY = false;','const R2_ONLY = true;');
   stagedWorker=replaceRequired(stagedWorker,stagedCache('r2'),stagedCache('only'));
+}
+if(direct)stagedWorker=replaceRequired(stagedWorker,"const DIRECT_CDN_ORIGIN = '';",'const DIRECT_CDN_ORIGIN = '+JSON.stringify(direct.origin)+';');
+if(direct||release.mode!==committedRelease.mode){
+  const revision=createHash('sha256').update(JSON.stringify([release,direct?.origin,direct?.mapping])).digest('hex').slice(0,12);
+  stagedWorker=stagedWorker.replace(/const CACHE = '([^']+)';/,(_,name)=>"const CACHE = '"+name+"-"+revision+"';");
 }
 new Script(stagedWorker, {filename:'sw.js'});
 for (const name of bundledModules.filter(name => name !== 'auth.js')) {
