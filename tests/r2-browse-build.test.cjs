@@ -56,7 +56,9 @@ test('R2-only release uses thumbnail browse URLs and retains detail originals',(
   assert.ok(tile.includes(origin+'images/test.webp?v=38&thumb=1'));
   assert.doesNotMatch(tile,/🍛|linear-gradient/);
 
-  assert.ok(fs.readFileSync(path.join(dir,'sw.js'),'utf8').includes('hatri-v156-catalogue-only'));
+  const sourceCache=fs.readFileSync('sw.js','utf8').match(/const CACHE = '(hatri-v[1-9]\d*)-catalogue-delivery';/);
+  assert.ok(sourceCache,'source worker defines the release version');
+  assert.ok(fs.readFileSync(path.join(dir,'sw.js'),'utf8').includes("const CACHE = '"+sourceCache[1]+"-catalogue-only';"));
   assert.deepEqual(fs.readdirSync(path.join(dir,'images')).filter(x=>/\.(webp|png|jpg|jpeg|avif)$/i.test(x)),[]);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
