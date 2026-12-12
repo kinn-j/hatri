@@ -26,3 +26,6 @@ The isolated Worker can be disabled by setting HATRI_ADMIN_ENABLED="0" and redep
 
 ## Tests
 Run node --test tests/hatri-admin.test.cjs on Node 22 (uses the built-in SQLite module; no new packages). The standard npm test glob also includes it. Full repo regression gates remain mandatory. Live Firebase popup, real D1/R2, quota and release compatibility require the owner's deployment checks.
+
+## Release isolation
+The four reviewed files under cloudflare/admin (worker.mjs, ui.mjs, schema.sql and wrangler.example.toml) are deployed separately and do not require production API deployment for a Pages release. The public release planner remains fail-closed for unknown Cloudflare files and all production API/migration changes, including changes made alongside admin edits. Never mark the public backend verified merely to publish an admin-only change. The admin still needs its own deployment and live checks.

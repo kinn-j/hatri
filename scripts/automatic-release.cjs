@@ -2,7 +2,17 @@ const {execFileSync}=require('node:child_process');
 const fs=require('node:fs');
 const SHA=/^[a-f0-9]{40}$/;
 const imageInput=p=>/^cloudflare\/catalogue-/.test(p)||/^scripts\/catalogue-/.test(p)||['scripts/audit-catalogue.cjs','scripts/verify-live-image-release.cjs','scripts/automatic-release.cjs','package.json','package-lock.json','.github/workflows/catalogue-production.yml','.github/workflows/publish-pages.yml'].includes(p);
-const backendInput=p=>(p.startsWith('cloudflare/')&&!p.startsWith('cloudflare/catalogue-')&&p!=='cloudflare/production-release.json')||p.startsWith('functions/')||/^(firebase\.json|firestore\.(rules|indexes\.json)|storage\.rules|\.firebaserc)$/.test(p);
+// Only these reviewed standalone admin files are outside the public backend
+// deployment. Unknown Cloudflare paths remain fail-closed, including new
+// admin files until their isolation is reviewed. Admin imports the public
+// verifier, never the reverse.
+const isolatedAdminInputs=new Set([
+ 'cloudflare/admin/worker.mjs',
+ 'cloudflare/admin/ui.mjs',
+ 'cloudflare/admin/schema.sql',
+ 'cloudflare/admin/wrangler.example.toml',
+]);
+const backendInput=p=>!isolatedAdminInputs.has(p)&&((p.startsWith('cloudflare/')&&!p.startsWith('cloudflare/catalogue-')&&p!=='cloudflare/production-release.json')||p.startsWith('functions/')||/^(firebase\.json|firestore\.(rules|indexes\.json)|storage\.rules|\.firebaserc)$/.test(p));
 function plan({imageChanges,publishedChanges,audited,manualBackend=false,direct=false,manifestAvailable=false,forceImages=false}){
  if(!manualBackend&&(!Array.isArray(publishedChanges)||publishedChanges.some(backendInput)))throw Error('Production API or database changes require verified manual deployment before publication.');
  return {reuse:audited&&Array.isArray(imageChanges)&&!imageChanges.some(imageInput)&&(!direct||manifestAvailable)&&!forceImages};
