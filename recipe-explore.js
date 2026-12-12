@@ -25,7 +25,8 @@ styles.textContent=
 '.explore-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:start}'+
 '.explore-column{display:flex;flex-direction:column;gap:10px;min-width:0}'+
 '.explore-card{min-width:0}.explore-photo{position:relative;overflow:hidden;border-radius:14px;background:var(--surface);isolation:isolate}'+
-'.explore-photo img{display:block;width:100%;height:100%;object-fit:cover}'+
+'.explore-photo img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;opacity:0}.explore-photo img[data-decoded="1"]{opacity:1}'+
+'.explore-photo-retry{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;max-width:90%;z-index:1}.explore-photo-retry[hidden]{display:none!important}'+
 '.explore-like,.explore-tag{position:absolute;border:0;font:600 11px var(--font-body);cursor:pointer;z-index:1}'+
 '.explore-like{top:7px;right:7px;padding:6px 8px;display:flex;gap:4px;align-items:center;border-radius:999px;color:#252521;background:#fffffff2;min-height:31px}'+
 '.explore-like svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}'+
@@ -110,14 +111,23 @@ async function compressPhoto(source){
  try{
   await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('invalid_photo'));image.src=url;});
   if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>50000000)throw Error('invalid_photo');
-  const canvas=document.createElement('canvas'),ratio=Math.min(1,1200/Math.max(image.naturalWidth,image.naturalHeight));
-  canvas.width=Math.max(1,Math.round(image.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(image.naturalHeight*ratio));
-  const ctx=canvas.getContext('2d');if(!ctx)throw Error('invalid_photo');
-  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
-  for(const quality of [.82,.68,.52,.38]){
-   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
-   if(blob?.type==='image/jpeg'&&blob.size<=MAX)return blob;
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');if(!ctx)throw Error('invalid_photo');
+  // One display-quality photograph (not a tiny preview). Prefer <=180 KiB
+  // without dropping below reasonable JPEG quality; preserve a safe fallback.
+  let fallback=null;
+  for(const size of [1200,960]){
+   const ratio=Math.min(1,size/Math.max(image.naturalWidth,image.naturalHeight));
+   canvas.width=Math.max(1,Math.round(image.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(image.naturalHeight*ratio));
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
+   for(const quality of [.84,.76,.68]){
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+    if(blob?.type!=='image/jpeg'||blob.size>MAX)continue;
+    if(!fallback)fallback=blob;
+    if(blob.size<=180*1024)return blob;
+   }
+   if(ratio===1)break;
   }
+  if(fallback)return fallback;
   throw Error('invalid_photo');
  }finally{URL.revokeObjectURL(url);}
 }
@@ -145,7 +155,23 @@ function heart(){
 function card(item,priority){
  const article=node('article','explore-card'),photo=node('div','explore-photo'),img=node('img');
  photo.style.aspectRatio=String(Math.max(.65,Math.min(1.45,item.width/item.height)));
- img.alt=window.dn?.(item.recipeName)||item.recipeName;img.loading=priority?'eager':'lazy';img.decoding='async';img.width=item.width;img.height=item.height;img.src=API+'/'+item.id+'/photo';
+ img.alt=window.dn?.(item.recipeName)||item.recipeName;img.loading=priority<4?'eager':'lazy';img.fetchPriority=priority<2?'high':priority<4?'auto':'low';img.decoding='async';img.width=item.width;img.height=item.height;
+ const photoURL=API+'/'+item.id+'/photo';
+ let attempt=0;
+ const retry=button(t('Retry photo','फोटो फिर लोड करें'),'btn explore-photo-retry',()=>start());retry.hidden=true;
+ function failed(){delete img.dataset.decoded;photo.removeAttribute('aria-busy');retry.hidden=false;}
+ async function ready(){
+  const current=attempt;
+  try{if(img.decode)await img.decode();if(current!==attempt)return;if(!img.naturalWidth)throw Error('decode');img.dataset.decoded='1';photo.removeAttribute('aria-busy');retry.hidden=true;}
+  catch{if(current===attempt)failed();}
+ }
+ function start(){
+  attempt++;retry.hidden=true;photo.setAttribute('aria-busy','true');delete img.dataset.decoded;
+  img.removeAttribute('src');img.src=photoURL;
+  if(img.complete&&img.naturalWidth)void ready();
+ }
+ img.addEventListener('load',ready);img.addEventListener('error',failed);
+ start();
  const like=button('','explore-like',async()=>{
   if(!requireUser()||like.disabled)return;const previous=item.liked,old=item.likes;
   like.disabled=true;item.liked=!previous;item.likes=Math.max(0,old+(item.liked?1:-1));update();
@@ -159,7 +185,7 @@ function card(item,priority){
  const idx=recipes().get(item.recipeName);
  if(idx!==undefined){tag.dataset.openDish=String(idx);tag.setAttribute('aria-haspopup','dialog');tag.setAttribute('aria-controls','dtray');}else tag.disabled=true;
  tag.title=tag.textContent;
- photo.append(img,like,tag);
+ photo.append(img,retry,like,tag);
  const by=node('div','explore-byline'),author=node('span','', '@'+item.username);author.title=author.textContent;author.translate=false;
  const options=node('details','explore-options'),summary=node('summary','','⋯');summary.setAttribute('aria-label',t('Photo options','फोटो विकल्प'));
  const menu=node('div','explore-menu');
@@ -180,7 +206,7 @@ async function load(reset){
   if(generation!==version)return;
   for(const item of result.items||[]){
    if(!ID.test(item.id)||shown.has(item.id)||typeof item.recipeName!=='string'||typeof item.username!=='string'||!Number.isInteger(item.width)||!Number.isInteger(item.height)||item.width<1||item.height<1)continue;
-   const col=heights[0]<=heights[1]?0:1;(col?right:left).append(card(item,shown.size<4));shown.add(item.id);
+   const col=heights[0]<=heights[1]?0:1;(col?right:left).append(card(item,shown.size));shown.add(item.id);
    heights[col]+=Math.max(.69,Math.min(1.54,item.height/item.width))+.13;
   }
   next=typeof result.next==='string'?result.next:null;

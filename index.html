@@ -1410,7 +1410,7 @@ function syncRenderedNode(current,next){
   var sameImage=current.nodeName==="IMG"&&current.getAttribute("src")===next.getAttribute("src");
   for(var attr of Array.from(current.attributes)){
     // Preserve expanded cards and the fallback for a failed image.
-    if((current.nodeName==="DETAILS"&&attr.name==="open")||(sameImage&&(attr.name==="hidden"||(HATRI_PROGRESSIVE_BROWSE&&["loading","fetchpriority","data-photo-warm"].includes(attr.name)))))continue;
+    if((current.nodeName==="DETAILS"&&attr.name==="open")||(sameImage&&(attr.name==="hidden"||attr.name==="data-atlas-proxy-fallback"||(HATRI_PROGRESSIVE_BROWSE&&["loading","fetchpriority","data-photo-warm"].includes(attr.name)))))continue;
     if(!next.hasAttribute(attr.name))current.removeAttribute(attr.name);
   }
   for(var attr of next.attributes){
@@ -1683,7 +1683,7 @@ function smartIngredientHTML(q){
  if(/\p{Script=Devanagari}/u.test(q))warmHindiSearch(q,Object.values(NAME),renderResults);
  var cats=CATS.filter(function(c){return nonveg||!c[3]}).map(function(c){return [c[0],c[1].filter(function(x){return nonveg||NV.indexOf(x[0])<0})]});
  var items=pantrySearchItems(cats,q);
- return "<section class='smart-ingredients' aria-label='Ingredient results'><div class='smart-ingredients-head'><h2>Ingredients</h2><small>"+items.length+" found</small></div>"+(items.length?"<div class='fgrid smart-ingredient-grid'>"+items.map(function(x){return ingredientTileHTML(x[0],NAME[x[0]]||x[1],!!have[x[0]])}).join("")+"</div>":"<p class='empty'>No ingredients match.</p>")+"</section>";
+ return "<section class='smart-ingredients' aria-label='Ingredient results'><div class='smart-ingredients-head'><h2>Ingredients</h2><small>"+items.length+" found</small></div>"+(items.length?"<div class='fgrid smart-ingredient-grid'>"+items.map(function(x,i){return ingredientTileHTML(x[0],NAME[x[0]]||x[1],!!have[x[0]],i)}).join("")+"</div>":"<p class='empty'>No ingredients match.</p>")+"</section>";
 }
 function renderSearch(r,q){var tk=smartQueryTokens(q);
  var scopeHTML=smartScopeHTML(),ingredientHTML=smartSearchScope==="recipes"?"":smartIngredientHTML(q);
@@ -5337,15 +5337,20 @@ function ingredientPhotoUrl(id){
   var p=typeof INGREDIENT_IMAGES!=="undefined"&&INGREDIENT_IMAGES[id];
   return p?INGREDIENT_IMAGE_BASE+p:"";
 }
+function displayIngredientAtlasPhoto(url,enabled){
+  var base="https://huggingface.co/datasets/ionicam/ingredient-atlas/resolve/main/images/webp/512/";
+  return enabled&&typeof url==='string'&&url.startsWith(base)&&/^[a-z0-9-]+\/[a-z0-9-]+\.webp$/.test(url.slice(base.length))?"https://hatri-api.kinjangid09.workers.dev/ingredient-photo/"+url.slice(base.length):url;
+}
 function ingredientDisplayPhotoUrl(id){
   var original=ingredientPhotoUrl(id);
-  return typeof HATRI_STATIC_ATLAS!=='undefined'&&Object.prototype.hasOwnProperty.call(HATRI_STATIC_ATLAS,original)?HATRI_STATIC_ATLAS[original]:original;
+  var display=typeof HATRI_STATIC_ATLAS!=='undefined'&&Object.prototype.hasOwnProperty.call(HATRI_STATIC_ATLAS,original)?HATRI_STATIC_ATLAS[original]:original;
+  return displayIngredientAtlasPhoto(display);
 }
-function ingredientTileHTML(id,label,on){
+function ingredientTileHTML(id,label,on,position){
   var url=ingredientDisplayPhotoUrl(id);
   return "<button type='button' class='sl pantry-photo"+(on?" on":"")+"' data-i='"+escapeHTML(id)+"' aria-label='"+escapeHTML(label)+"' aria-pressed='"+!!on+"'>"+
     "<span class='pantry-fallback' aria-hidden='true'>"+(ICO[id]||"🥣")+"</span>"+
-    (url?"<img class='pantry-photo-image' src='"+escapeHTML(url)+"' alt='' loading='lazy' decoding='async'>":"")+
+    (url?"<img class='pantry-photo-image' src='"+escapeHTML(url)+"' alt='' loading='"+(position<12?"eager":"lazy")+"' fetchpriority='"+(position<6?"high":position<12?"auto":"low")+"' decoding='async'>":"")+
     "<b>"+escapeHTML(label)+"</b><span class='pantry-check' aria-hidden='true'>✓</span></button>";
 }
 function retryVisibleRecipePhotos(){
@@ -5359,13 +5364,21 @@ window.addEventListener("online",retryVisibleRecipePhotos);
 window.addEventListener("pageshow",function(event){if(event.persisted)retryVisibleRecipePhotos()});
 document.addEventListener("error",function(e){
   var img=e.target;
-  if(!img.matches||!img.matches(".pantry-photo-image,.ic-photo,.cart-thumbnail img,.recipe-photo"))return;
+  if(!img.matches||!img.matches(".pantry-photo-image,.ic-photo,.cart-thumbnail img,.recipe-photo,.home-pantry-avatar img"))return;
+  // The public edge proxy is an optimisation, never a dependency on a new endpoint.
+  var atlasProxy="https://hatri-api.kinjangid09.workers.dev/ingredient-photo/",currentSrc=img.getAttribute("src")||"";
+  if(currentSrc.startsWith(atlasProxy)&&!img.dataset.atlasProxyFallback){
+    img.dataset.atlasProxyFallback="1";img.hidden=false;img.src="https://huggingface.co/datasets/ionicam/ingredient-atlas/resolve/main/images/webp/512/"+currentSrc.slice(atlasProxy.length);return;
+  }
   // Fall back to the original licensed source once if a static copy fails.
   if(typeof HATRI_STATIC_ATLAS!=='undefined'&&!img.dataset.atlasFallback){
     const current=img.getAttribute("src");
     const original=Object.keys(HATRI_STATIC_ATLAS).find(key=>HATRI_STATIC_ATLAS[key]===current);
     if(original){img.dataset.atlasFallback="1";img.hidden=false;img.src=original;return;}
   }
+  // A summary avatar has its own persistent ingredient symbol. Once the
+  // available photo sources fail, remove the image node rather than hide it.
+  if(img.matches(".home-pantry-avatar img")){img.remove();return;}
   img.hidden=true;
   if(!img.matches(".recipe-photo,.cart-thumbnail img")||img.dataset.photoRetried||!navigator.onLine)return;
   var src=img.getAttribute("src");
@@ -5562,7 +5575,7 @@ function renderPantrySlides(){
   var subtabs=!query&&subgroups.length?"<div class='pantry-subtabs' role='tablist' aria-label='Ingredient types'>"+subgroups.map(function(name,i){return "<button type='button' role='tab' class='"+(i===pantrySub?"on":"")+"' data-pantry-sub='"+i+"' aria-selected='"+(i===pantrySub)+"'>"+name+"</button>"}).join("")+"</div>":"";
   pn.innerHTML=subtabs+"<div class='fph'><h3><span>"+(query?"Search results":pantryGroupLabel(c[0]))+"</span> (<span class='pantry-count'>"+selectedCount+"</span>)</h3><div class='pantry-head-actions'><div class='pantry-bulk' role='group' aria-label='Select pantry items'><button type='button' data-pantry-bulk='all'>Select all</button><button type='button' data-pantry-bulk='none'>Clear all</button></div></div></div>";
   var g=document.createElement("div");g.className="fgrid pantry-grid";g.style.setProperty("--pantry-rows",String(Math.max(1,Math.min(3,Math.ceil(visibleItems.length/4)))));
-  g.innerHTML=visibleItems.length?visibleItems.map(function(x){return ingredientTileHTML(x[0],NAME[x[0]]||x[1],!!have[x[0]])}).join(""):"<p class='empty pantry-search-empty'>No match. Try another name.</p>";
+  g.innerHTML=visibleItems.length?visibleItems.map(function(x,i){return ingredientTileHTML(x[0],NAME[x[0]]||x[1],!!have[x[0]],i)}).join(""):"<p class='empty pantry-search-empty'>No match. Try another name.</p>";
   pn.appendChild(g);tr.appendChild(pn);
   var next=document.createDocumentFragment();
   next.appendChild(tr);
@@ -5582,7 +5595,7 @@ function renderHomePantry(){
     var url=ingredientDisplayPhotoUrl(id),label=NAME[id]||id;
     return '<span class="home-pantry-avatar" title="'+escapeHTML(label)+'"><span aria-hidden="true">'+icoOf(id)+'</span>'+(url?'<img src="'+escapeHTML(url)+'" alt="" loading="lazy" decoding="async">':'')+'</span>';
   }).join("");
-  avatars.querySelectorAll("img").forEach(function(img){img.addEventListener("error",function(){img.remove()},{once:true})});
+  // Shared image error handler preserves the original atlas fallback for avatars.
 }
 var pantryTab=0,pantrySub=0;
 

@@ -79,7 +79,7 @@ export async function cleanupExplore(env,now=Date.now()){
   await env.MEDIA.delete(key(id));await stmt('DELETE FROM hatri_explore_garbage WHERE id=? AND not_before<=?',id,now).run();
  }catch{/* retry from durable queue */}}
 }
-export async function exploreResponse(request,env,url,headers,{verifyToken,accountCheck,boundedJson,claimsFor}){
+export async function exploreResponse(request,env,url,headers,{verifyToken,accountCheck,boundedJson,claimsFor,ctx,edge=globalThis.caches?.default}){
  const origin=request.headers.get('Origin'),site='https://kinn-j.github.io';
  headers.Vary='Origin';if(origin===site)headers['Access-Control-Allow-Origin']=origin;
  const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
@@ -110,9 +110,40 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
   if(photo){
    if(!['GET','HEAD'].includes(request.method)||url.search)return reply({error:'invalid_request'},400);
    const row=await get(photo[1]);if(!row?.published_at||!row.etag)return reply({error:'not_found'},404);
-   const obj=request.method==='HEAD'?await env.MEDIA.head(key(row.id)):await env.MEDIA.get(key(row.id),{onlyIf:{etagMatches:row.etag}});
-   if(!obj||obj.etag!==row.etag||obj.size!==row.size_bytes||(request.method==='GET'&&!obj.body))return reply({error:'not_found'},404);
-   return new Response(request.method==='HEAD'?null:obj.body,{headers:{...headers,'Content-Type':'image/jpeg','Content-Length':String(row.size_bytes),'X-Content-Type-Options':'nosniff','Cache-Control':'private, max-age=60'}});
+   // The database publication gate runs BEFORE any edge-cache lookup or 304.
+   // Cache bytes only, never the authorization/visibility decision or the feed.
+   const etag='"'+encodeURIComponent(row.etag)+'"';
+   const photoHeaders={...headers,'Content-Type':'image/jpeg','Content-Length':String(row.size_bytes),'X-Content-Type-Options':'nosniff','Cache-Control':'private, max-age=60',ETag:etag};
+   if(request.method==='HEAD'){
+    const obj=await env.MEDIA.head(key(row.id));
+    if(!obj||obj.etag!==row.etag||obj.size!==row.size_bytes)return reply({error:'not_found'},404);
+    return new Response(null,{headers:photoHeaders});
+   }
+   // Synthetic cache URL is NOT a public endpoint. Immutable identity includes
+   // the verified object version; cached bytes expire after one hour.
+   const cacheKey=new Request(new URL('/__explore_photo_cache/'+row.id+'/'+encodeURIComponent(row.etag),url.origin),{method:'GET'});
+   let saved;
+   if(edge)try{saved=await edge.match(cacheKey);}catch{}
+   let bytes;
+   if(saved?.ok&&saved.headers.get('ETag')===etag&&saved.headers.get('Content-Length')===String(row.size_bytes)&&saved.headers.get('Content-Type')==='image/jpeg'){
+    try{bytes=await saved.arrayBuffer();if(bytes.byteLength!==row.size_bytes)bytes=undefined;}catch{}
+   }
+   const hit=!!bytes;
+   if(!bytes){
+    const obj=await env.MEDIA.get(key(row.id),{onlyIf:{etagMatches:row.etag}});
+    if(!obj||obj.etag!==row.etag||obj.size!==row.size_bytes||!obj.body)return reply({error:'not_found'},404);
+    // A photo is bounded to 512 KiB. Complete the read before sending any
+    // image bytes: never deliver/cache a truncated object as a successful JPEG.
+    bytes=await new Response(obj.body).arrayBuffer();
+    if(bytes.byteLength!==row.size_bytes)return reply({error:'photo_unavailable'},503);
+    if(edge&&ctx)try{ctx.waitUntil(edge.put(cacheKey,new Response(bytes,{headers:{'Content-Type':'image/jpeg','Content-Length':String(row.size_bytes),'Cache-Control':'public, max-age=3600',ETag:etag}})).catch(()=>{}));}catch{}
+   }
+   photoHeaders['X-Hatri-Photo-Cache']=hit?'HIT':'MISS';
+   if(request.headers.get('If-None-Match')?.split(',').map(v=>v.trim()).some(v=>v===etag||v==='W/'+etag||v==='*')){
+    delete photoHeaders['Content-Length'];
+    return new Response(null,{status:304,headers:photoHeaders});
+   }
+   return new Response(bytes,{headers:photoHeaders});
   }
   if(!['GET','POST'].includes(request.method))return reply({error:'method_not_allowed'},405);
   let identity=null,token=null;

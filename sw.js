@@ -1,5 +1,5 @@
 /* Hatri website shell. Increase cache version when shipping changes. */
-const CACHE = 'hatri-v162-catalogue-delivery';
+const CACHE = 'hatri-v165-catalogue-delivery';
 // Only the explicitly verified production Pages build enables this origin.
 const CATALOGUE_IMAGE_ORIGIN = '';
 const DIRECT_CDN_ORIGIN = '';
@@ -15,7 +15,7 @@ const REMOTE_PHOTO_LIMIT = 224;
 const scope = new URL(self.registration.scope);
 const shellURL = new URL('index.html', scope);
 const isShellNavigation = url => url.pathname === scope.pathname || url.pathname === shellURL.pathname;
-let photoWrites = Promise.resolve();
+let photoWrites = Promise.resolve(),ingredientWrites=Promise.resolve();
 const photoOrder = new Map();
 async function trimPhotos(cache, limit, include, refreshed) {
   let order = photoOrder.get(limit);
@@ -35,11 +35,12 @@ async function trimPhotos(cache, limit, include, refreshed) {
   }
 }
 function storePhoto(cache, key, response, limit, include) {
-  const write = photoWrites.then(async () => {
+  const ingredient=include===isRemoteIngredient;
+  const write = (ingredient?ingredientWrites:photoWrites).then(async () => {
     await cache.put(key, response);
     await trimPhotos(cache,limit,include,key);
   });
-  photoWrites = write.catch(() => {});
+  if(ingredient)ingredientWrites=write.catch(()=>{});else photoWrites = write.catch(() => {});
   return write;
 }
 function isRemoteIngredient(url) {
@@ -168,7 +169,7 @@ self.addEventListener('fetch', event => {
       try {
         const res=await fetch(req);
         if(cache && (res.ok || res.type==='opaque')){
-          await storePhoto(cache,req,res.clone(),REMOTE_PHOTO_LIMIT,isRemoteIngredient).catch(() => {});
+          event.waitUntil(storePhoto(cache,req,res.clone(),REMOTE_PHOTO_LIMIT,isRemoteIngredient).catch(() => {}));
         }
         return res;
       }catch{return Response.error();}
