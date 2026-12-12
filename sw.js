@@ -1,5 +1,5 @@
 /* Hatri website shell. Increase cache version when shipping changes. */
-const CACHE = 'hatri-v159-catalogue-delivery';
+const CACHE = 'hatri-v160-catalogue-delivery';
 // Only the explicitly verified production Pages build enables this origin.
 const CATALOGUE_IMAGE_ORIGIN = '';
 const DIRECT_CDN_ORIGIN = '';

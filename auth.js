@@ -431,6 +431,18 @@ function applyCloud(data) {
   window.all();
 }
 
+// Schedule against a fixed deadline: repeated renders must never postpone a
+// dirty journal indefinitely. The server's five-second write fence remains.
+function schedulePrimarySave(state,delay,refresh=false){
+  const due=Date.now()+delay;
+  if(state.primaryScheduledAt&&state.primaryScheduledAt<=due)return;
+  clearTimeout(saveTimer);
+  state.primaryScheduledAt=due;
+  saveTimer=setTimeout(()=>{
+    state.primaryScheduledAt=0;
+    if(primaryCurrent(state))void flushPrimary(state,refresh);
+  },delay);
+}
 function queueSave() {
   const state = syncState;
   if (applyingCloud || !state || state.primaryErased || state.deletionRunning || auth.currentUser?.uid !== state.uid) return;
@@ -438,9 +450,10 @@ function queueSave() {
   if(state.backend==='primary'){
     if(state.ready&&state.primaryRelease){
       if(!persistPrimary(state,payload))return;
-      clearTimeout(saveTimer);
-      if(!HatriPreferences.equal(state.base,payload)&&!state.writing&&!state.primaryBlocked&&navigator.onLine!==false)
-        saveTimer=setTimeout(()=>flushPrimary(state),Math.max(5000,state.primaryNextAt-Date.now()));
+      if(!HatriPreferences.equal(state.base,payload)&&!state.writing&&!state.primaryBlocked&&navigator.onLine!==false){
+        if(state.productionKitchen)status('D1 changes pending on this device.');
+        schedulePrimarySave(state,Math.max(state.productionKitchen?500:5000,state.primaryNextAt-Date.now()));
+      }
     }else if(state.primaryRelease&&!state.ready)persistLegacyPending(state,payload);
     return;
   }
@@ -520,7 +533,7 @@ function persistPrimary(state,target=localSnapshot()){
   if(state.primaryErased)return false;
   try{
     const record={epoch:state.primaryEpoch,revision:state.primaryRevision,base:HatriPreferences.primarySnapshot(state.base),target:HatriPreferences.primarySnapshot(target)};
-    localStorage.setItem(state.primaryKey,JSON.stringify(record));
+    (state.primaryStore||localStorage).setItem(state.primaryKey,JSON.stringify(record));
     state.primaryDurable=true;return true;
   }catch{
     state.primaryDurable=false;status('D1 local journal could not be saved. Keep this tab open; cloud writes are paused.');
@@ -530,10 +543,40 @@ function persistPrimary(state,target=localSnapshot()){
 function persistLegacyPending(state,payload){
   if(HatriPreferences.equal(state.start,payload))return;
   try{
-    const previous=JSON.parse(localStorage.getItem(state.key)||'null');
+    const store=state.primaryStore||localStorage;
+    const previous=JSON.parse(store.getItem(state.key)||'null');
     const journal=previous?.target?{base:previous.base,target:HatriPreferences.merge(state.start,payload,previous.target)}:{base:state.start,target:payload};
-    localStorage.setItem(state.key,JSON.stringify(journal));
+    store.setItem(state.key,JSON.stringify(journal));
   }catch{status('Local changes could not be journaled. Keep this tab open.');}
+}
+// Private browsing can deny Web Locks or shared storage. Use a tab-scoped
+// session journal in that case; never write an unlocked shared journal.
+// The Worker still validates account identity and CAS revisions on every write.
+function productionSessionStore(key){
+  if(typeof sessionStorage==='undefined')throw Error('primary_journal_unavailable');
+  const probe=key+':probe';
+  sessionStorage.setItem(probe,'1');sessionStorage.removeItem(probe);
+  return sessionStorage;
+}
+async function productionJournal(state,key){
+  const scoped=typeof sessionStorage!=='undefined'&&(()=>{try{return sessionStorage.getItem(key+':route')==='1';}catch{return false;}})();
+  if(scoped)return {store:productionSessionStore(key),release:async()=>{}};
+  let release;
+  try{
+    release=await HatriPreferences.acquirePrimaryLease(navigator.locks,state.uid);
+  }catch(error){
+    if(error.message==='primary_tab_busy')throw error;
+    if(error.message!=='primary_lock_unsupported'&&!['SecurityError','NotSupportedError','NotAllowedError'].includes(error.name))throw error;
+    return {store:productionSessionStore(key),release:async()=>{}};
+  }
+  try{
+    const probe=key+':probe';
+    localStorage.setItem(probe,'1');localStorage.removeItem(probe);
+    return {store:localStorage,release};
+  }catch{
+    await release();
+    return {store:productionSessionStore(key),release:async()=>{}};
+  }
 }
 async function primaryDiscovery(state){
   // Preserve the established emulator/source-fixture behavior. Published
@@ -543,6 +586,7 @@ async function primaryDiscovery(state){
   const productionEpoch='hatri-production-v1';
   let productionKnown=state.productionKitchen===true;
   try{productionKnown=productionKnown||localStorage.getItem(productionKey)!==null||localStorage.getItem(productionKey+':route')==='1';}catch{}
+  try{productionKnown=productionKnown||(typeof sessionStorage!=='undefined'&&sessionStorage.getItem(productionKey+':route')==='1');}catch{}
   // Static launch flag is enabled only after the Worker and schema are live.
   // No network discovery or Firebase fallback for opted-in production accounts.
   if(typeof document!=='undefined'&&document.querySelector('meta[name="hatri-kitchen-backend"]')?.content==='d1-v1')productionKnown=true;
@@ -553,14 +597,16 @@ async function primaryDiscovery(state){
     // Keep legacy journals intact; fresh launch never imports old personal data.
     state.key='hatri-production-pending:'+state.uid;
     state.privateQueue?.stop();
-    if(localStorage.getItem(productionKey+':erased')==='1')throw Error('kitchen_erased');
+    try{if(localStorage.getItem(productionKey+':erased')==='1')throw Error('kitchen_erased');}catch(error){if(error.message==='kitchen_erased')throw error;}
     if(!state.primaryRelease){
-      const release=await HatriPreferences.acquirePrimaryLease(navigator.locks,state.uid);
+      const {store,release}=await productionJournal(state,productionKey);
       if(!primaryCurrent(state)){await release();throw Error('account_changed');}
-      state.primaryRelease=release;
+      state.primaryStore=store;state.primaryRelease=release;
     }
-    localStorage.setItem(productionKey+':route','1');
-    state.primaryCached=HatriPreferences.parsePrimaryJournal(localStorage.getItem(productionKey));
+    const store=state.primaryStore||localStorage;
+    if(store.getItem(productionKey+':erased')==='1')throw Error('kitchen_erased');
+    store.setItem(productionKey+':route','1');
+    state.primaryCached=HatriPreferences.parsePrimaryJournal(store.getItem(productionKey));
     if(state.primaryCached&&state.primaryCached.epoch!==productionEpoch)throw Error('primary_route_review');
     return {backend:'primary',epoch:productionEpoch,offline:navigator.onLine===false};
   }
@@ -592,7 +638,7 @@ async function primaryDiscovery(state){
 function hydratePrimary(state,row,cached){
   const during=localSnapshot();
   let legacy;
-  try{legacy=JSON.parse(localStorage.getItem(state.key)||'null');}catch{throw Error('legacy_journal_invalid');}
+  try{legacy=JSON.parse((state.primaryStore||localStorage).getItem(state.key)||'null');}catch{throw Error('legacy_journal_invalid');}
   let target=HatriPreferences.primarySnapshot(row.preferences);
   if(cached)target=HatriPreferences.merge(cached.base,cached.target,target);
   if(legacy?.target){
@@ -601,11 +647,12 @@ function hydratePrimary(state,row,cached){
   }
   target=HatriPreferences.primarySnapshot(HatriPreferences.merge(state.start,during,target));
   restoreCloudView(row.preferences);
-  state.base=localSnapshot();state.primaryRevision=row.revision;state.primaryNextAt=0;
+  state.base=localSnapshot();state.primaryRevision=row.revision;state.primaryNextAt=state.primaryJustSeeded?Date.now()+5000:0;
+  state.primaryJustSeeded=false;
   restoreCloudView(target);
   if(!persistPrimary(state))throw Error('primary_journal_unavailable');
   // Remove legacy pending edits only after their replacement is durable.
-  if(legacy?.target)localStorage.removeItem(state.key);
+  if(legacy?.target)(state.primaryStore||localStorage).removeItem(state.key);
   state.primaryNeedsSeed=false;
   syncReady=state.ready=true;
   status(HatriPreferences.equal(state.base,localSnapshot())?'✓ D1 kitchen ready · Revision '+row.revision:'D1 changes pending on this device.');
@@ -632,6 +679,7 @@ async function loadPrimary(state,route){
   if(!row.revision&&state.productionKitchen){
     row=await primaryClient(state).seed();
     if(!primaryCurrent(state))return;
+    state.primaryJustSeeded=true;
   }
   if(!row.revision){
     state.primaryNeedsSeed=true;
@@ -655,13 +703,13 @@ async function seedPrimary(state){
 function flushPrimary(state,refresh=false){
   if(!state?.ready||!primaryCurrent(state)||!state.primaryRelease||state.primaryBlocked||state.primaryErased||state.deletionRunning)return Promise.resolve();
   if(state.writing)return state.writing;
-  clearTimeout(saveTimer);
+  clearTimeout(saveTimer);state.primaryScheduledAt=0;
   const payload=localSnapshot();
   if(!persistPrimary(state,payload))return Promise.resolve();
   if(navigator.onLine===false){status('D1 offline. Changes are saved on this device.');return Promise.resolve();}
   if(!refresh&&HatriPreferences.equal(state.base,payload))return Promise.resolve();
   const wait=state.primaryNextAt-Date.now();
-  if(wait>0){saveTimer=setTimeout(()=>flushPrimary(state,refresh),wait);return Promise.resolve();}
+  if(wait>0){schedulePrimarySave(state,wait,refresh);return Promise.resolve();}
   state.primaryNextAt=Date.now()+5000;
   status('Synchronising your D1 kitchen…');
   state.writing=(async()=>{
@@ -683,8 +731,9 @@ function flushPrimary(state,refresh=false){
       status('D1 sync pending ('+error.message+'). Changes remain on this device.');
       const retryable=['revision_conflict','write_paced','worker_timeout','token_timeout','primary_unavailable','freeze_unverified'].includes(error.message)||error instanceof TypeError;
       if(retryable&&navigator.onLine!==false&&(state.primaryRetries=(state.primaryRetries||0)+1)<=2){
-        state.primaryNextAt=Date.now()+30_000;
-        saveTimer=setTimeout(()=>flushPrimary(state,true),30_000);
+        const retryDelay=state.productionKitchen&&error.message==='write_paced'?5000:30_000;
+        state.primaryNextAt=Date.now()+retryDelay;
+        schedulePrimarySave(state,retryDelay,true);
       }else state.primaryBlocked=true;
       return;
     }finally{state.writing=null;}
@@ -695,7 +744,7 @@ function flushPrimary(state,refresh=false){
 function releasePrimary(state){
   if(!state?.primaryRelease)return Promise.resolve();
   const release=state.primaryRelease;
-  state.primaryRelease=null;
+  state.primaryRelease=null;state.primaryScheduledAt=0;
   // Let a started save settle before the lock is relinquished. Return the
   // actual manager completion so callers/tests can safely await handoff.
   const completion=state.writing?Promise.resolve(state.writing).then(release,release):release();
@@ -867,6 +916,13 @@ function markProductionErased(state){
   for(const name of [key,state.key,'hatri-pending-preferences:'+state.uid,'hatri-primary-preferences:'+state.uid,'hatri-activity-sharing:'+state.uid]){
     if(name)try{localStorage.removeItem(name);}catch{}
   }
+  // Session-scoped journals must also be retired on verified account erasure.
+  try{
+    if(typeof sessionStorage!=='undefined'){
+      sessionStorage.setItem(key+':route','1');sessionStorage.setItem(key+':erased','1');
+      sessionStorage.removeItem(key);sessionStorage.removeItem(state.key);
+    }
+  }catch{}
   clearPreviousAccount();
   status('Kitchen data erased.');renderAccount();window.renderSavedRecipes?.();
 }
