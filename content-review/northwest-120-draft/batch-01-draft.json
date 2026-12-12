@@ -1,0 +1,874 @@
+[
+  {
+    "name": "Dogri Ambal",
+    "hindiName": "डोगरी अम्बल",
+    "region": "Jammu & Kashmir",
+    "category": "Main",
+    "vegetarian": true,
+    "pairing": "Steamed rice and dal",
+    "photoPath": "images/dogri-ambal.webp",
+    "status": "duplicate-hold",
+    "note": "hold: equivalent to existing Kaddu ki Khatti Meethi Sabzi",
+    "serves": 2,
+    "prep": 10,
+    "cook": 25,
+    "soak": 0,
+    "ingredients": [
+      {
+        "candidatePantryId": "pumpkin",
+        "en": "400 g pumpkin",
+        "hi": "400 ग्राम कद्दू",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "tamarind",
+        "en": "1 tbsp tamarind pulp",
+        "hi": "1 बड़ा चम्मच इमली का गूदा",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "jaggery",
+        "en": "1½ tbsp grated jaggery",
+        "hi": "1½ बड़ा चम्मच गुड़",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "mustardoil",
+        "en": "1 tbsp edible mustard oil",
+        "hi": "1 बड़ा चम्मच खाने योग्य सरसों का तेल",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "fenugreekseeds",
+        "en": "¼ tsp fenugreek seeds",
+        "hi": "¼ छोटा चम्मच मेथी दाना",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "redchilli",
+        "en": "1 dried red chilli",
+        "hi": "1 सूखी लाल मिर्च",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "salt",
+        "en": "½ tsp salt",
+        "hi": "½ छोटा चम्मच नमक",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "water",
+        "en": "½ cup water",
+        "hi": "½ कप पानी",
+        "optional": false
+      }
+    ],
+    "steps": {
+      "en": [
+        "Peel and cut pumpkin into large cubes. Warm oil and temper fenugreek and chilli briefly.",
+        "Add pumpkin, salt and water. Cover and simmer until fork tender, 15–20 minutes.",
+        "Stir in tamarind and jaggery; cook uncovered until the sauce coats the pieces. Serve with rice."
+      ],
+      "hi": [
+        "कद्दू छीलकर बड़े टुकड़े करें। तेल गरम करके मेथी दाना और मिर्च का तड़का लगाएँ।",
+        "कद्दू, नमक और पानी डालकर ढकें; 15–20 मिनट नरम होने तक पकाएँ।",
+        "इमली और गुड़ मिलाकर खुला पकाएँ, जब तक रस गाढ़ा न हो जाए। चावल के साथ परोसें।"
+      ]
+    },
+    "source": "https://food.ndtv.com/recipe-ambal-402414",
+    "review": "Duplicate hold; not eligible for promotion.",
+    "releaseStatus": "untested editorial candidate; ingredient IDs, semantic uniqueness, image and workbook remain unverified"
+  },
+  {
+    "name": "Dogri Maa da Madra",
+    "hindiName": "डोगरी माँ दा मदरा",
+    "region": "Jammu & Kashmir",
+    "category": "Main",
+    "vegetarian": true,
+    "pairing": "Steamed rice",
+    "photoPath": "images/dogri-maa-da-madra.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 45,
+    "soak": 480,
+    "ingredients": [
+      {
+        "candidatePantryId": "wholeblackurad",
+        "en": "¾ cup whole black urad",
+        "hi": "¾ कप साबुत काली उड़द",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "curd",
+        "en": "¾ cup plain full-fat curd",
+        "hi": "¾ कप सादा दही",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "ghee",
+        "en": "1 tbsp ghee",
+        "hi": "1 बड़ा चम्मच घी",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "cumin",
+        "en": "½ tsp cumin seeds",
+        "hi": "½ छोटा चम्मच जीरा",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "cinnamon",
+        "en": "1 small cinnamon stick",
+        "hi": "1 छोटा टुकड़ा दालचीनी",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "cloves",
+        "en": "2 cloves",
+        "hi": "2 लौंग",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "turmeric",
+        "en": "¼ tsp turmeric",
+        "hi": "¼ छोटा चम्मच हल्दी",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "salt",
+        "en": "½ tsp salt",
+        "hi": "½ छोटा चम्मच नमक",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "water",
+        "en": "2½ cups water, more if needed",
+        "hi": "2½ कप पानी, आवश्यकता अनुसार और",
+        "optional": false
+      }
+    ],
+    "steps": {
+      "en": [
+        "Soak urad overnight, discard the water, rinse and pressure-cook in fresh water until completely tender. Allow pressure to release naturally.",
+        "Whisk curd until smooth. Warm ghee and add cumin, cinnamon, cloves and turmeric.",
+        "Reduce heat and stir in curd gradually; keep stirring until gently bubbling. Add cooked urad and salt. Simmer 10 minutes, adjusting thickness with hot water."
+      ],
+      "hi": [
+        "उड़द रातभर भिगोएँ, पानी फेंककर धोएँ। ताज़े पानी में प्रेशर कुकर में पूरी तरह नरम होने तक पकाएँ और दबाव अपने आप निकलने दें।",
+        "दही फेंटें। घी गरम कर जीरा, दालचीनी, लौंग और हल्दी डालें।",
+        "आँच धीमी कर लगातार चलाते हुए थोड़ा-थोड़ा दही डालें। हल्का उबाल आने पर उड़द और नमक डालें। दस मिनट पकाएँ और आवश्यकता अनुसार गरम पानी मिलाएँ।"
+      ]
+    },
+    "source": "https://www.prod.incredibleindia.gov.in/content/incredible-india-v2/en/destinations/jammu/food-and-cuisine.html",
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient IDs, semantic uniqueness, image and workbook remain unverified"
+  },
+  {
+    "name": "Kumaoni Rus",
+    "hindiName": "कुमाऊँनी रस",
+    "region": "Uttarakhand",
+    "category": "Main",
+    "vegetarian": true,
+    "pairing": "Rice and green chutney",
+    "photoPath": "images/kumaoni-rus.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 15,
+    "cook": 65,
+    "soak": 480,
+    "ingredients": [
+      {
+        "candidatePantryId": "blacksoybeans",
+        "en": "2 tbsp dried black soybeans",
+        "hi": "2 बड़े चम्मच सूखे भट्ट",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "horsegram",
+        "en": "2 tbsp horse gram",
+        "hi": "2 बड़े चम्मच गहत",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "rajma",
+        "en": "2 tbsp dried rajma",
+        "hi": "2 बड़े चम्मच सूखा राजमा",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "chickpea",
+        "en": "2 tbsp dried chickpeas",
+        "hi": "2 बड़े चम्मच सूखे चने",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "wholeblackurad",
+        "en": "2 tbsp whole black urad",
+        "hi": "2 बड़े चम्मच साबुत उड़द",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "riceflour",
+        "en": "1 tbsp rice flour",
+        "hi": "1 बड़ा चम्मच चावल का आटा",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "ginger",
+        "en": "1 tsp grated ginger",
+        "hi": "1 छोटा चम्मच कद्दूकस किया अदरक",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "garlic",
+        "en": "2 garlic cloves",
+        "hi": "2 लहसुन की कलियाँ",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "cumin",
+        "en": "½ tsp cumin",
+        "hi": "½ छोटा चम्मच जीरा",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "oil",
+        "en": "1 tbsp cooking oil",
+        "hi": "1 बड़ा चम्मच तेल",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "salt",
+        "en": "½ tsp salt",
+        "hi": "½ छोटा चम्मच नमक",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "water",
+        "en": "4 cups fresh water",
+        "hi": "4 कप ताज़ा पानी",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "coriander",
+        "en": "1 tbsp coriander leaves (optional)",
+        "hi": "1 बड़ा चम्मच हरा धनिया (वैकल्पिक)",
+        "optional": true
+      }
+    ],
+    "steps": {
+      "en": [
+        "Soak pulses overnight, drain and rinse. Bring to a vigorous boil in fresh water for at least 10 minutes, then pressure-cook until all beans, especially rajma and soybeans, are completely soft.",
+        "Strain and retain the broth; reserve the cooked pulses for another meal. Mix rice flour with ¼ cup cool water.",
+        "Warm oil with cumin, ginger and garlic. Pour in the broth and slurry; simmer while stirring for 12 minutes. Season and serve with rice."
+      ],
+      "hi": [
+        "दालें रातभर भिगोकर पानी फेंकें और धोएँ। ताज़े पानी में कम से कम दस मिनट तेज़ उबालें, फिर प्रेशर कुकर में राजमा और भट्ट समेत सभी दालें पूरी तरह नरम होने तक पकाएँ।",
+        "रस छानकर रखें; पकी दालें दूसरी डिश में इस्तेमाल करें। चावल का आटा ¼ कप ठंडे पानी में घोलें।",
+        "तेल में जीरा, अदरक और लहसुन भूनें। दाल का रस और घोल डालकर 12 मिनट चलाते हुए पकाएँ। नमक डालकर चावल के साथ परोसें।"
+      ]
+    },
+    "source": "https://www.euttaranchal.com/culture/rus.php",
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient IDs, semantic uniqueness, image and workbook remain unverified"
+  },
+  {
+    "name": "Garhwali Kandali Saag",
+    "hindiName": "गढ़वाली कंडाली साग",
+    "region": "Uttarakhand",
+    "category": "Main",
+    "vegetarian": true,
+    "pairing": "Mandua roti",
+    "photoPath": "images/garhwali-kandali-saag.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 15,
+    "cook": 30,
+    "soak": 0,
+    "ingredients": [
+      {
+        "candidatePantryId": "REVIEW:nettle",
+        "en": "300 g food-grade tender edible nettle leaves",
+        "hi": "300 ग्राम खाने योग्य कोमल कंडाली के पत्ते",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "REVIEW:jakhiya",
+        "en": "½ tsp jakhiya seeds",
+        "hi": "½ छोटा चम्मच जखिया",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "mustardoil",
+        "en": "1 tbsp edible mustard oil",
+        "hi": "1 बड़ा चम्मच खाने योग्य सरसों का तेल",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "salt",
+        "en": "½ tsp salt",
+        "hi": "½ छोटा चम्मच नमक",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "water",
+        "en": "Water for boiling",
+        "hi": "उबालने के लिए पानी",
+        "optional": false
+      }
+    ],
+    "steps": {
+      "en": [
+        "Use only correctly identified edible nettle supplied as food; wear gloves or use tongs until cooked. Rinse thoroughly.",
+        "Boil in ample water until fully wilted and tender, about 12–15 minutes. Drain, rinse and chop or mash the cooked leaves.",
+        "Temper jakhiya in warm mustard oil. Add greens and salt; stir-fry 5–8 minutes. Serve with mandua roti."
+      ],
+      "hi": [
+        "केवल सही पहचान वाले खाने योग्य कंडाली के पत्ते लें। पकने तक दस्ताने या चिमटे से संभालें और अच्छी तरह धोएँ।",
+        "भरपूर पानी में 12–15 मिनट या पूरी तरह नरम होने तक उबालें। पानी छानकर धोएँ और पके पत्ते काटें या मसलें।",
+        "सरसों के तेल में जखिया का तड़का लगाएँ। साग और नमक डालकर 5–8 मिनट भूनें। मंडुआ रोटी के साथ परोसें।"
+      ]
+    },
+    "source": "https://www.euttaranchal.com/culture/sisunak-saag.php",
+    "review": "New ingredient IDs and independent ingredient images may be required.",
+    "releaseStatus": "untested editorial candidate; ingredient IDs, semantic uniqueness, image and workbook remain unverified"
+  },
+  {
+    "name": "Gujarati Turiya Patra",
+    "hindiName": "गुजराती तुरिया पात्रा",
+    "region": "Gujarat",
+    "category": "Main",
+    "vegetarian": true,
+    "pairing": "Rotli",
+    "photoPath": "images/gujarati-turiya-patra.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 25,
+    "cook": 45,
+    "soak": 0,
+    "ingredients": [
+      {
+        "candidatePantryId": "turai",
+        "en": "350 g ridge gourd, non-bitter",
+        "hi": "350 ग्राम बिना कड़वाहट वाली तुरई",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "REVIEW:colocasia_leaves",
+        "en": "4 food-grade edible colocasia leaves",
+        "hi": "4 खाने योग्य अरबी के पत्ते",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "besan",
+        "en": "½ cup besan",
+        "hi": "½ कप बेसन",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "tamarind",
+        "en": "1 tbsp tamarind pulp",
+        "hi": "1 बड़ा चम्मच इमली का गूदा",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "jaggery",
+        "en": "2 tsp jaggery",
+        "hi": "2 छोटे चम्मच गुड़",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "mustardseeds",
+        "en": "½ tsp mustard seeds",
+        "hi": "½ छोटा चम्मच राई",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "turmeric",
+        "en": "¼ tsp turmeric",
+        "hi": "¼ छोटा चम्मच हल्दी",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "oil",
+        "en": "1 tbsp oil",
+        "hi": "1 बड़ा चम्मच तेल",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "salt",
+        "en": "½ tsp salt",
+        "hi": "½ छोटा चम्मच नमक",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "water",
+        "en": "¾ cup water plus steaming water",
+        "hi": "¾ कप पानी और भाप के लिए पानी",
+        "optional": false
+      }
+    ],
+    "steps": {
+      "en": [
+        "Wash edible taro leaves and remove thick veins. Whisk besan, tamarind, jaggery, turmeric, half the salt and enough water into a thick paste.",
+        "Spread paste on leaves, stack and roll tightly. Steam at least 30 minutes until the rolls are completely cooked through; cool and slice. Never eat raw or undercooked taro leaves.",
+        "Peel and chop ridge gourd; discard it if bitter. Temper mustard seeds in oil, add gourd, salt and a little water. Cover until soft, then add the patra slices and simmer 5 minutes."
+      ],
+      "hi": [
+        "खाने योग्य अरबी के पत्ते धोकर मोटी नसें हटाएँ। बेसन, इमली, गुड़, हल्दी, आधा नमक और थोड़ा पानी मिलाकर गाढ़ा घोल बनाएँ।",
+        "पत्तों पर घोल लगाकर परतें जमाएँ और कसकर रोल करें। कम से कम 30 मिनट भाप में पूरी तरह पकाएँ, ठंडा करके काटें। कच्चे या अधपके अरबी के पत्ते न खाएँ।",
+        "तुरई छीलकर काटें; कड़वी हो तो फेंक दें। तेल में राई चटकाकर तुरई, नमक और थोड़ा पानी डालें। ढककर नरम करें, पात्रा डालकर पाँच मिनट पकाएँ।"
+      ]
+    },
+    "source": "https://www.cookingcarnival.com/turiya-patra-nu-shak/",
+    "review": "Verify edible colocasia pantry mapping and component recipe linking.",
+    "releaseStatus": "untested editorial candidate; ingredient IDs, semantic uniqueness, image and workbook remain unverified"
+  },
+  {
+    "name": "Gujarati Papdi Muthia nu Shaak",
+    "hindiName": "गुजराती पापड़ी मुठिया का शाक",
+    "region": "Gujarat",
+    "category": "Main",
+    "vegetarian": true,
+    "pairing": "Rotli and chaas",
+    "photoPath": "images/gujarati-papdi-muthia-nu-shaak.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 20,
+    "cook": 35,
+    "soak": 0,
+    "ingredients": [
+      {
+        "candidatePantryId": "REVIEW:valor_papdi",
+        "en": "250 g tender hyacinth bean pods",
+        "hi": "250 ग्राम कोमल वाल पापड़ी",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "atta",
+        "en": "¼ cup atta",
+        "hi": "¼ कप आटा",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "besan",
+        "en": "¼ cup besan",
+        "hi": "¼ कप बेसन",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "methi",
+        "en": "¼ cup chopped methi",
+        "hi": "¼ कप कटी मेथी",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "ajwain",
+        "en": "¼ tsp ajwain",
+        "hi": "¼ छोटा चम्मच अजवाइन",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "turmeric",
+        "en": "¼ tsp turmeric",
+        "hi": "¼ छोटा चम्मच हल्दी",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "oil",
+        "en": "1 tbsp oil",
+        "hi": "1 बड़ा चम्मच तेल",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "mustardseeds",
+        "en": "½ tsp mustard seeds",
+        "hi": "½ छोटा चम्मच राई",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "salt",
+        "en": "½ tsp salt",
+        "hi": "½ छोटा चम्मच नमक",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "water",
+        "en": "1 cup water plus steaming water",
+        "hi": "1 कप पानी और भाप के लिए पानी",
+        "optional": false
+      }
+    ],
+    "steps": {
+      "en": [
+        "Mix atta, besan, methi, ajwain, a little salt and water into a firm dough. Form small dumplings and steam until cooked through, about 20 minutes.",
+        "String and chop the food-grade tender pods. Blanch in boiling water for 10 minutes and drain; discard blanching water.",
+        "Temper mustard in oil, add pods, turmeric, salt and fresh water. Cover until beans are fully tender. Add muthia and simmer 5 minutes."
+      ],
+      "hi": [
+        "आटा, बेसन, मेथी, अजवाइन, थोड़ा नमक और पानी मिलाकर सख्त लोई बनाएँ। छोटे मुठिया बनाकर लगभग 20 मिनट भाप में पूरी तरह पकाएँ।",
+        "खाने योग्य कोमल वाल पापड़ी के रेशे निकालकर काटें। दस मिनट उबलते पानी में पकाकर पानी फेंक दें।",
+        "तेल में राई चटकाएँ। पापड़ी, हल्दी, नमक और ताज़ा पानी डालकर ढकें और पूरी तरह नरम होने तक पकाएँ। मुठिया डालकर पाँच मिनट पकाएँ।"
+      ]
+    },
+    "source": "https://www.gujaratirecipehub.in/2026/04/papdi-nu-shaak-recipe.html",
+    "review": "Confirm safe edible pod variety and canonical pantry ID.",
+    "releaseStatus": "untested editorial candidate; ingredient IDs, semantic uniqueness, image and workbook remain unverified"
+  },
+  {
+    "name": "Sindhi Seyal Bhaji",
+    "hindiName": "सिंधी सेयल भाजी",
+    "region": "Sindhi",
+    "category": "Main",
+    "vegetarian": true,
+    "pairing": "Phulka",
+    "photoPath": "images/sindhi-seyal-bhaji.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 15,
+    "cook": 30,
+    "soak": 0,
+    "ingredients": [
+      {
+        "candidatePantryId": "potato",
+        "en": "1 medium potato",
+        "hi": "1 मध्यम आलू",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "brinjal",
+        "en": "1 small brinjal",
+        "hi": "1 छोटा बैंगन",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "cauliflower",
+        "en": "150 g cauliflower",
+        "hi": "150 ग्राम फूलगोभी",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "onion",
+        "en": "1 medium onion",
+        "hi": "1 मध्यम प्याज़",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "tomato",
+        "en": "1 tomato",
+        "hi": "1 टमाटर",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "garlic",
+        "en": "2 garlic cloves",
+        "hi": "2 लहसुन की कलियाँ",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "coriander",
+        "en": "2 tbsp chopped coriander",
+        "hi": "2 बड़े चम्मच कटा धनिया",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "turmeric",
+        "en": "¼ tsp turmeric",
+        "hi": "¼ छोटा चम्मच हल्दी",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "oil",
+        "en": "1½ tbsp oil",
+        "hi": "1½ बड़ा चम्मच तेल",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "salt",
+        "en": "½ tsp salt",
+        "hi": "½ छोटा चम्मच नमक",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "water",
+        "en": "¼ cup water if needed",
+        "hi": "आवश्यक हो तो ¼ कप पानी",
+        "optional": false
+      }
+    ],
+    "steps": {
+      "en": [
+        "Chop vegetables into even pieces. Soften onion and garlic in oil; stir in tomato, coriander and turmeric.",
+        "Add potato and cauliflower; cover and cook on low heat for 10 minutes. Add brinjal, salt and just enough water to prevent sticking.",
+        "Cook covered until all vegetables are tender, stirring gently. Uncover to reduce remaining liquid. Serve with phulka."
+      ],
+      "hi": [
+        "सब्ज़ियाँ बराबर टुकड़ों में काटें। तेल में प्याज़ और लहसुन नरम करें; टमाटर, धनिया और हल्दी मिलाएँ।",
+        "आलू और फूलगोभी डालकर धीमी आँच पर दस मिनट ढककर पकाएँ। बैंगन, नमक और चिपकने से बचाने के लिए थोड़ा पानी डालें।",
+        "सब्ज़ियाँ नरम होने तक ढककर पकाएँ और धीरे चलाएँ। बचा पानी सुखाएँ। फुल्के के साथ परोसें।"
+      ]
+    },
+    "source": "https://sindhirasoi.com/2009/11/seyal-bhaji/",
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient IDs, semantic uniqueness, image and workbook remain unverified"
+  },
+  {
+    "name": "Sindhi Bhee Basar",
+    "hindiName": "सिंधी भी बसर",
+    "region": "Sindhi",
+    "category": "Main",
+    "vegetarian": true,
+    "pairing": "Phulka",
+    "photoPath": "images/sindhi-bhee-basar.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 15,
+    "cook": 35,
+    "soak": 0,
+    "ingredients": [
+      {
+        "candidatePantryId": "lotusroot",
+        "en": "250 g fresh lotus stem",
+        "hi": "250 ग्राम ताज़ी कमल ककड़ी",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "springonion",
+        "en": "1 bunch spring onions",
+        "hi": "1 गुच्छा हरा प्याज़",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "tomato",
+        "en": "1 large tomato",
+        "hi": "1 बड़ा टमाटर",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "gchilli",
+        "en": "1 green chilli",
+        "hi": "1 हरी मिर्च",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "turmeric",
+        "en": "¼ tsp turmeric",
+        "hi": "¼ छोटा चम्मच हल्दी",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "corianderpowder",
+        "en": "1 tsp coriander powder",
+        "hi": "1 छोटा चम्मच धनिया पाउडर",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "oil",
+        "en": "1 tbsp oil",
+        "hi": "1 बड़ा चम्मच तेल",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "salt",
+        "en": "½ tsp salt",
+        "hi": "½ छोटा चम्मच नमक",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "water",
+        "en": "2 cups water for boiling",
+        "hi": "उबालने के लिए 2 कप पानी",
+        "optional": false
+      }
+    ],
+    "steps": {
+      "en": [
+        "Wash lotus stem thoroughly, peel and slice. Pressure-cook in fresh water until tender, then release pressure naturally and drain.",
+        "Separate onion greens from whites. Sauté whites in oil; add tomato, chilli, turmeric and salt, cooking until tomato softens.",
+        "Add cooked lotus stem and coriander powder. Stir-fry 4 minutes, add greens and cook another 2 minutes."
+      ],
+      "hi": [
+        "कमल ककड़ी अच्छी तरह साफ करें, छीलें और काटें। ताज़े पानी में प्रेशर कुकर में नरम होने तक पकाएँ, दबाव अपने आप निकलने दें और पानी छानें।",
+        "हरे प्याज़ का सफेद और हरा भाग अलग काटें। सफेद भाग तेल में भूनें; टमाटर, मिर्च, हल्दी और नमक डालकर नरम करें।",
+        "पकी कमल ककड़ी और धनिया पाउडर डालकर चार मिनट भूनें। हरा भाग डालकर दो मिनट और पकाएँ।"
+      ]
+    },
+    "source": "https://sindhirasoi.com/2022/12/beeh-sawa-basar-lotus-stem-and-spring-onions-curry/",
+    "review": "Editorially define the spring-onion version, not a generic lotus-root curry.",
+    "releaseStatus": "untested editorial candidate; ingredient IDs, semantic uniqueness, image and workbook remain unverified"
+  },
+  {
+    "name": "Himachali Auriya Kaddu",
+    "hindiName": "हिमाचली औरिया कद्दू",
+    "region": "Himachal Pradesh",
+    "category": "Main",
+    "vegetarian": true,
+    "pairing": "Steamed rice",
+    "photoPath": "images/himachali-auriya-kaddu.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 15,
+    "cook": 30,
+    "soak": 0,
+    "ingredients": [
+      {
+        "candidatePantryId": "pumpkin",
+        "en": "350 g pumpkin",
+        "hi": "350 ग्राम कद्दू",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "potato",
+        "en": "1 medium potato",
+        "hi": "1 मध्यम आलू",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "mustardseeds",
+        "en": "1 tbsp mustard seeds",
+        "hi": "1 बड़ा चम्मच राई",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "mustardoil",
+        "en": "1 tbsp edible mustard oil",
+        "hi": "1 बड़ा चम्मच खाने योग्य सरसों का तेल",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "REVIEW:panchphoron",
+        "en": "½ tsp panch phoron",
+        "hi": "½ छोटा चम्मच पंचफोरन",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "turmeric",
+        "en": "¼ tsp turmeric",
+        "hi": "¼ छोटा चम्मच हल्दी",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "amchur",
+        "en": "½ tsp amchur",
+        "hi": "½ छोटा चम्मच अमचूर",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "salt",
+        "en": "½ tsp salt",
+        "hi": "½ छोटा चम्मच नमक",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "water",
+        "en": "½ cup water",
+        "hi": "½ कप पानी",
+        "optional": false
+      }
+    ],
+    "steps": {
+      "en": [
+        "Soak mustard briefly and grind with 2 tbsp water. Peel and dice potato and pumpkin.",
+        "Temper panch phoron in oil. Add potatoes and cook 5 minutes, then add pumpkin, turmeric, salt and remaining water. Cover until tender.",
+        "Mash some vegetables, add amchur and mustard paste and mix. Heat through briefly and serve with rice."
+      ],
+      "hi": [
+        "राई थोड़ी देर भिगोकर दो बड़े चम्मच पानी में पीसें। आलू और कद्दू छीलकर काटें।",
+        "तेल में पंचफोरन का तड़का लगाएँ। आलू पाँच मिनट पकाएँ, फिर कद्दू, हल्दी, नमक और बाकी पानी डालकर ढकें और नरम करें।",
+        "कुछ सब्ज़ियाँ मसलें, अमचूर और राई का पेस्ट मिलाएँ। थोड़ा गरम करके चावल के साथ परोसें।"
+      ]
+    },
+    "source": "https://www.dtnext.in/amp/story/news/chennai/himachali-auriya-kaddu-lamas-fare-that-refreshes-from-sole-to-soul",
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient IDs, semantic uniqueness, image and workbook remain unverified"
+  },
+  {
+    "name": "Haryanvi Kachri Aloo",
+    "hindiName": "हरियाणवी काचरी आलू",
+    "region": "Haryana",
+    "category": "Main",
+    "vegetarian": true,
+    "pairing": "Bajra roti and curd",
+    "photoPath": "images/haryanvi-kachri-aloo.webp",
+    "status": "candidate-not-published",
+    "note": "review: compare existing Kachri ki Sabzi",
+    "serves": 2,
+    "prep": 10,
+    "cook": 25,
+    "soak": 0,
+    "ingredients": [
+      {
+        "candidatePantryId": "kachri",
+        "en": "150 g edible fresh kachri (non-bitter)",
+        "hi": "150 ग्राम खाने योग्य ताज़ी बिना कड़वाहट की काचरी",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "potato",
+        "en": "2 medium potatoes",
+        "hi": "2 मध्यम आलू",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "mustardoil",
+        "en": "1 tbsp edible mustard oil",
+        "hi": "1 बड़ा चम्मच खाने योग्य सरसों का तेल",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "cumin",
+        "en": "½ tsp cumin",
+        "hi": "½ छोटा चम्मच जीरा",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "turmeric",
+        "en": "¼ tsp turmeric",
+        "hi": "¼ छोटा चम्मच हल्दी",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "redchillipowder",
+        "en": "¼ tsp red chilli powder",
+        "hi": "¼ छोटा चम्मच लाल मिर्च पाउडर",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "salt",
+        "en": "½ tsp salt",
+        "hi": "½ छोटा चम्मच नमक",
+        "optional": false
+      },
+      {
+        "candidatePantryId": "water",
+        "en": "½ cup water",
+        "hi": "½ कप पानी",
+        "optional": false
+      }
+    ],
+    "steps": {
+      "en": [
+        "Use known edible kachri, not unidentified wild melons; discard any unusually bitter fruit. Wash and slice. Peel and dice potatoes.",
+        "Temper cumin in oil. Add potatoes, turmeric, chilli, salt and water. Cover for 10 minutes.",
+        "Add kachri and continue cooking until both vegetables are tender and the masala clings. Serve with bajra roti and curd."
+      ],
+      "hi": [
+        "केवल पहचानी हुई खाने योग्य काचरी लें; अनजान जंगली फल और असामान्य रूप से कड़वे फल फेंक दें। धोकर काटें। आलू छीलकर काटें।",
+        "तेल में जीरा चटकाएँ। आलू, हल्दी, मिर्च, नमक और पानी डालकर दस मिनट ढकें।",
+        "काचरी डालकर दोनों सब्ज़ियाँ नरम होने और मसाला चिपकने तक पकाएँ। बाजरे की रोटी और दही के साथ परोसें।"
+      ]
+    },
+    "source": "https://loksense.in/know-india/recipes/haryanvi-kachri-ki-sabzi",
+    "review": "Potato adaptation; hold until existing Kachri ki Sabzi is compared.",
+    "releaseStatus": "untested editorial candidate; ingredient IDs, semantic uniqueness, image and workbook remain unverified"
+  }
+]
