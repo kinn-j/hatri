@@ -1,6 +1,7 @@
 import {catalogueImageResponse} from './catalogue-images.mjs';
 import {MEDIA_PATH,mediaResponse,cleanupMedia} from './media.mjs';
 import {EXPLORE_PATH,exploreResponse,cleanupExplore} from './explore.mjs';
+import {ATLAS_PATH,ingredientPhotoResponse} from './ingredient-photo.mjs';
 // Phase 2: read-only health and authenticated identity probe; no user data access.
 const PROJECT = "hatri-5b44d";
 const KEY_ENDPOINTS = [
@@ -805,6 +806,7 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
     async scheduled(_event,env,ctx){ctx.waitUntil(expireActivity(env));ctx.waitUntil(cleanupMedia(env));ctx.waitUntil(cleanupExplore(env));},
     async fetch(request, env, ctx) {
       const url = new URL(request.url);
+      if(url.pathname.startsWith(ATLAS_PATH))return ingredientPhotoResponse(request,ctx);
       const image=await catalogueImageResponse(request,env,undefined,undefined,ctx);
       if(image)return image;
       const headers = {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};

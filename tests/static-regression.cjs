@@ -1107,7 +1107,7 @@ test('external ingredient cache survives repeated visits and storage failures',a
   vm.runInNewContext(sw,{URL,Request,Response,Headers,self:{registration:{scope},location:new URL(scope),addEventListener:(n,cb)=>handlers[n]=cb},
     caches:{open:async name=>{assert.equal(name,'hatri-ingredient-photos-v1');if(denied)throw Error('storage denied');return cache;}},
     fetch:async()=>{downloads++;if(offline)throw Error('offline');return new Response('image',{headers:{'Content-Type':'image/webp'}});}});
-  function request(value=url){let p;handlers.fetch({request:new Request(value),respondWith:v=>p=v});return p;}
+  async function request(value=url){let p;const writes=[];handlers.fetch({request:new Request(value),respondWith:v=>p=v,waitUntil:v=>writes.push(v)});const result=await p;await Promise.all(writes);return result;}
   assert.equal(await (await request()).text(),'image');
   assert.equal(await (await request()).text(),'image');assert.equal(downloads,1);
   offline=true;assert.equal(await (await request()).text(),'image');assert.equal(downloads,1);
@@ -1117,7 +1117,7 @@ test('external ingredient cache survives repeated visits and storage failures',a
 
 test('static atlas display mapping preserves canonical catalogue URLs',()=>{
   const context={ingredientPhotoUrl:()=> 'https://example.test/onion.webp',HATRI_STATIC_ATLAS:{'https://example.test/onion.webp':'images/ingredient-atlas/copy.webp'}};
-  const ctx=fn('function ingredientDisplayPhotoUrl(id){','function ingredientTileHTML(id,label,on){',context);
+  const ctx=fn('function displayIngredientAtlasPhoto(url,enabled){','function ingredientTileHTML(id,label,on,position){',context);
   assert.equal(ctx.ingredientDisplayPhotoUrl('onion'),'images/ingredient-atlas/copy.webp');
   assert.equal(ctx.ingredientPhotoUrl('onion'),'https://example.test/onion.webp');
   delete ctx.HATRI_STATIC_ATLAS;assert.equal(ctx.ingredientDisplayPhotoUrl('onion'),'https://example.test/onion.webp');

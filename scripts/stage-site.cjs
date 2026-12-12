@@ -48,9 +48,9 @@ if(r2Only){
   html=html.replace(/<link rel="preload" as="image" href="[^"]+" fetchpriority="high">/,match=>'<link rel="preconnect" href="'+r2Origin+'" crossorigin>'+match);
 
   html=html.replace('id+"?v="+(dishPhotoRevisions[id]||38)',JSON.stringify(r2Origin+'/')+'+id+"?v="+(dishPhotoRevisions[id]||38)');
-  const original='return typeof HATRI_STATIC_ATLAS!==\'undefined\'&&Object.prototype.hasOwnProperty.call(HATRI_STATIC_ATLAS,original)?HATRI_STATIC_ATLAS[original]:original;';
+  const original='return displayIngredientAtlasPhoto(display);';
   if(!html.includes(original))throw Error('Ingredient display mapping changed');
-  html=html.replace(original,'var display=typeof HATRI_STATIC_ATLAS!==\'undefined\'&&Object.prototype.hasOwnProperty.call(HATRI_STATIC_ATLAS,original)?HATRI_STATIC_ATLAS[original]:original;return typeof display==="string"&&display.startsWith("images/")?'+JSON.stringify(r2Origin+'/')+'+display+"?thumb=1":display;');
+  html=html.replace(original,'display=typeof display==="string"&&display.startsWith("images/")?'+JSON.stringify(r2Origin+'/')+'+display+"?thumb=1":display;return displayIngredientAtlasPhoto(display);');
   if(!html.includes(JSON.stringify(r2Origin+'/')+'+id+"?v="'))throw Error('Recipe image mapping changed');
 }
 if(direct){
@@ -84,7 +84,8 @@ html = replaceRequired(html, 'import("./recipe-reels.js")', 'window.HatriAccount
 if(release.mode!=='legacy'){
   html=replaceRequired(html,'aria-label="Reels"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="4"/><path d="m10 8 6 4-6 4z"/></svg><span class="en">Reels</span>','aria-label="Explore"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-3 5-5 3 3-5z"/></svg><span class="en">Explore</span>');
   html=replaceRequired(html,'<h1 id="reels-title">Reels</h1>','<h1 id="reels-title">Explore</h1>');
-  html=html.replace('</head>','<link rel="preconnect" href="https://hatri-api.kinjangid09.workers.dev" crossorigin></head>');
+  html=html.replace('</head>','<link rel="preconnect" href="https://hatri-api.kinjangid09.workers.dev" crossorigin><link rel="dns-prefetch" href="https://huggingface.co"></head>');
+  html=replaceRequired(html,'return displayIngredientAtlasPhoto(display);','return displayIngredientAtlasPhoto(display,true);');
   html=replaceRequired(html,'Loading community videos…','Loading photos…');
   html=replaceRequired(html,'Could not load community videos.','Could not load Explore.');
 }
