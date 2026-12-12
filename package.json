@@ -9,7 +9,7 @@
     "launch:check": "node scripts/launch-release.cjs",
     "build:worker": "esbuild cloudflare/worker.mjs --bundle --platform=browser --format=esm --target=es2022 --outfile=dist-worker/worker.mjs",
     "test:firebase": "node scripts/test-firebase.cjs && node scripts/test-comment-rules.cjs",
-    "test:preflight": "node --test tests/source-syntax.test.cjs tests/cart-shopping.test.cjs tests/hindi-catalog.test.cjs tests/hindi-translation.test.cjs tests/table-state.test.cjs tests/additional-sweets.test.cjs tests/recipe-photo-dimensions.test.cjs tests/recipe-comments.test.cjs tests/cloudflare-foundation.test.cjs tests/cloudflare-auth.test.cjs tests/private-preferences-pilot.test.cjs",
+    "test:preflight": "node --test tests/source-syntax.test.cjs tests/cart-shopping.test.cjs tests/hindi-catalog.test.cjs tests/hindi-translation.test.cjs tests/table-state.test.cjs tests/additional-sweets.test.cjs tests/recipe-photo-dimensions.test.cjs tests/recipe-comments.test.cjs tests/cloudflare-foundation.test.cjs tests/cloudflare-auth.test.cjs tests/private-preferences-pilot.test.cjs tests/r2-browse-build.test.cjs",
     "pretest": "npm run test:preflight"
   },
   "devDependencies": {
