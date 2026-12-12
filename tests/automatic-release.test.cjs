@@ -40,3 +40,14 @@ test('production workflow is triggered by successful main regression and keeps t
  assert.match(dry,/--dry-run/);
  assert.doesNotMatch(dry,/secrets\.|--upload --output|node scripts\/audit-catalogue\.cjs/);
 });
+
+test('aggregate regression rejects a stale PR base before reporting success',()=>{
+ const workflow=fs.readFileSync('.github/workflows/regression.yml','utf8');
+ assert.match(workflow,/name: Require PR candidate to include current main/);
+ assert.ok(workflow.includes('github.event.pull_request.base.sha'));
+ assert.ok(workflow.includes('git/ref/heads/main'));
+ assert.ok(workflow.includes('[ "$current" != "$TESTED_BASE" ]'));
+ assert.ok(workflow.indexOf('Require PR candidate to include current main')<workflow.indexOf('Require browser and Firebase checks to pass'));
+ const sw=fs.readFileSync('sw.js','utf8');
+ assert.match(sw,/const CACHE = 'hatri-v[1-9]\d*-catalogue-delivery';/);
+});
