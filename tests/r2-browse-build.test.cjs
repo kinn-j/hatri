@@ -4,26 +4,43 @@ const fs=require('node:fs');
 const {execFileSync}=require('node:child_process');
 const os=require('node:os');
 const path=require('node:path');
-test('R2-only release uses thumbnail browse URLs and retains detail originals',()=>{
+test('R2-only release uses content-versioned browse and bounded detail URLs',()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-browse-'));
  try{
-  execFileSync(process.execPath,['scripts/stage-site.cjs',dir],{env:{...process.env,HATRI_R2_IMAGE_DELIVERY:'1'},stdio:'pipe'});
+  execFileSync(process.execPath,['scripts/stage-site.cjs',dir],{env:{...process.env,HATRI_R2_IMAGE_DELIVERY:'1',HATRI_CATALOGUE_CDN_ORIGIN:''},stdio:'pipe'});
   const html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
   const origin='https://hatri-catalogue-images.kinjangid09.workers.dev/';
-  const code=html.match(/function photoSrc\(id\)\{[^\n]+\}\nfunction recipeImage\(id,eager\)\{[^\n]+\}/)[0];
-  const render=new Function('dishPhotoRevisions','escapeHTML',code+';return recipeImage;',)({},x=>x);
-  assert.ok(render('images/test.webp').includes(origin+'images/test.webp?v=38&thumb=1'));
-  assert.ok(render('images/test.webp',true).includes(origin+'images/test.webp?v=38'));
-  assert.ok(!render('images/test.webp',true).includes('thumb=1'));
-  assert.ok(!render('personal-id').includes('thumb=1'));
+  // Evaluate the complete generated image helper block, including the
+  // real reviewed revision map; do not substitute a mock revision helper.
+  const start=html.indexOf('var HATRI_IMAGE_REVISIONS=');
+  const end=html.indexOf('\n// Most bundled photos',start);
+  assert.ok(start>=0&&end>start,'generated image helper block exists');
+  const code=html.slice(start,end);
   const warmURLCode=html.slice(html.indexOf('function shuffleBrowsePhotoURL('),html.indexOf('function rollSuggestions('));
-  const warmURL=new Function('HATRI_PROGRESSIVE_BROWSE','dishPhotoRevisions',code.split('\n')[0]+warmURLCode+';return shuffleBrowsePhotoURL;')(true,{});
-  for(const id of ['images/test.webp','personal-id']){
+  const {photoSrc,recipeImage:render,shuffleBrowsePhotoURL:warmURL}=new Function('dishPhotoRevisions','escapeHTML','HATRI_PROGRESSIVE_BROWSE',code+warmURLCode+';return {photoSrc,recipeImage,shuffleBrowsePhotoURL};')({},x=>x,true);
+  const row=require('../cloudflare/catalogue-archive.json').images.find(r=>r.path==='images/aam-panna.webp');
+  assert.ok(row,'real archived recipe exists');
+  const base=origin+row.path+'?v=38&rev='+row.sha256+'-v1';
+  assert.equal(photoSrc(row.path),base);
+  assert.ok(render(row.path).includes("src='"+base+"&thumb=1'"));
+  assert.ok(render(row.path,true).includes("src='"+base+"&thumb=2'"));
+  assert.ok(!render(row.path,true).includes('thumb=1'));
+  assert.ok(render('images/test.webp').includes(origin+'images/test.webp?v=38&thumb=1'));
+  assert.ok(render('images/test.webp',true).includes(origin+'images/test.webp?v=38&thumb=2'));
+  assert.ok(!render('images/test.webp').includes('rev='));
+  assert.equal(photoSrc('personal-id'),'/_blob/personal-id');
+  assert.ok(!render('personal-id',true).includes('thumb='));
+  assert.ok(!render('personal-id').includes('thumb='));
+  for(const id of [row.path,'images/test.webp','personal-id']){
     assert.ok(render(id).includes("src='"+warmURL(id)+"'"),'warm and rendered requests must use the same cache key');
   }
   assert.equal(warmURL(undefined),'');
   assert.ok(html.includes('preview=""'));
-  assert.ok(html.includes('content-visibility:auto'));
+  const photoStyle=html.match(/<style id="hatri-photographic-first-paint">([\s\S]*?)<\/style>/);
+  assert.ok(photoStyle,'production photographic layout rules exist');
+  assert.doesNotMatch(photoStyle[1],/content-visibility\s*:\s*auto/,'no skipped flex-card layout');
+  assert.match(photoStyle[1],/\.tgrid>\.tile\[data-recipe\]>summary\{width:100%;align-self:stretch\}/);
+  assert.match(photoStyle[1],/\.tgrid>\.tile\[data-recipe\]>summary>\.ti\{width:100%;min-width:0\}/);
   assert.ok(html.includes('HATRI_PROGRESSIVE_BROWSE=true,MEAL_BATCH=9'));
   assert.ok(html.includes('DISH_BATCH=24,dishPageKey'));
   assert.ok(html.includes('hatri-photographic-first-paint'));
@@ -51,9 +68,9 @@ test('R2-only release uses thumbnail browse URLs and retains detail originals',(
   assert.equal(limit(undefined),2);
   const category=html.slice(html.indexOf('function slTile('),html.indexOf('function slRow('));
   const renderCategory=new Function('HATRI_PROGRESSIVE_BROWSE','recipeImage','escapeHTML',category+';return slTile;')(true,render,x=>x);
-  const tile=renderCategory("data-crs='meal'","🍛","Meals","79 dishes",false,["#aaa","#bbb"],"images/test.webp");
+  const tile=renderCategory("data-crs='meal'","🍛","Meals","79 dishes",false,["#aaa","#bbb"],row.path);
   assert.match(tile,/photo-backed/);
-  assert.ok(tile.includes(origin+'images/test.webp?v=38&thumb=1'));
+  assert.ok(tile.includes(base+'&thumb=1'));
   assert.doesNotMatch(tile,/🍛|linear-gradient/);
 
   const sourceCache=fs.readFileSync('sw.js','utf8').match(/const CACHE = '(hatri-v[1-9]\d*)-catalogue-delivery';/);
