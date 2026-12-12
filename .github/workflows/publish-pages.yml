@@ -48,14 +48,28 @@ jobs:
         if: github.event_name == 'workflow_run' || inputs.r2_images
         env:
           GH_TOKEN: ${{ github.token }}
+          CDN_ORIGIN: ${{ vars.HATRI_CATALOGUE_CDN_ORIGIN }}
         run: |
           set -euo pipefail
-          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/workflows/catalogue-production.yml/runs?head_sha=$GITHUB_SHA&event=workflow_dispatch&branch=main&per_page=100" | node scripts/verified-release-gate.cjs "$GITHUB_SHA" workflow_dispatch
+          run="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/workflows/catalogue-production.yml/runs?head_sha=$GITHUB_SHA&event=workflow_dispatch&branch=main&per_page=100" | node scripts/verified-release-gate.cjs "$GITHUB_SHA" workflow_dispatch --id)"
           node scripts/verify-live-image-release.cjs
+          if [ -n "$CDN_ORIGIN" ]; then
+            gh run download "$run" --name "hatri-image-manifest-$GITHUB_SHA" --dir "$RUNNER_TEMP/hatri-cdn"
+            HATRI_CATALOGUE_CDN_ORIGIN="$CDN_ORIGIN" HATRI_CATALOGUE_CDN_MANIFEST="$RUNNER_TEMP/hatri-cdn/catalogue-image-manifest.json" node scripts/direct-catalogue.cjs
+          fi
+      - name: Check live backend before enabling the selected release
+        env:
+          HATRI_RELEASE_MODE: ${{ vars.HATRI_RELEASE_MODE }}
+        run: |
+          mode="$(node -e 'const {selectedRelease}=require("./scripts/launch-release.cjs"); console.log(selectedRelease(require("./cloudflare/production-release.json"),process.env.HATRI_RELEASE_MODE).mode)')"
+          if [ "$mode" != legacy ]; then npm run launch:check -- "$mode"; fi
       - run: npm run build
         env:
           HATRI_R2_IMAGE_DELIVERY: ${{ (github.event_name == 'workflow_run' || inputs.r2_images) && '1' || '0' }}
           HATRI_APP_CHECK_SITE_KEY: ${{ vars.HATRI_APP_CHECK_SITE_KEY }}
+          HATRI_RELEASE_MODE: ${{ vars.HATRI_RELEASE_MODE }}
+          HATRI_CATALOGUE_CDN_ORIGIN: ${{ vars.HATRI_CATALOGUE_CDN_ORIGIN }}
+          HATRI_CATALOGUE_CDN_MANIFEST: ${{ runner.temp }}/hatri-cdn/catalogue-image-manifest.json
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: dist
