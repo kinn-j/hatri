@@ -1,0 +1,484 @@
+[
+  {
+    "name": "Gujarati Dal Dhokli",
+    "hindiName": "गुजराती दाल ढोकली",
+    "region": "Gujarat",
+    "category": "Complete",
+    "vegetarian": true,
+    "pairing": "Ghee and lemon",
+    "photoPath": "images/gujarati-dal-dhokli.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 20,
+    "cook": 35,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "½ cup toor dal",
+        "½ cup atta",
+        "¼ tsp ajwain",
+        "1 tsp oil",
+        "1 tsp jaggery",
+        "1 tsp tamarind",
+        "½ tsp mustard seeds",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "3 cups water"
+      ],
+      "hi": [
+        "½ कप तुअर दाल",
+        "½ कप आटा",
+        "¼ छोटा चम्मच अजवाइन",
+        "1 छोटा चम्मच तेल",
+        "1 छोटा चम्मच गुड़",
+        "1 छोटा चम्मच इमली",
+        "½ छोटा चम्मच राई",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच नमक",
+        "3 कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Pressure-cook dal until soft and whisk. Knead atta with ajwain, salt and water; roll thin and cut diamonds. Temper mustard in oil, add dal, turmeric, tamarind and jaggery. Add dhokli one by one and simmer 15 minutes until cooked through."
+      ],
+      "hi": [
+        "दाल प्रेशर कुकर में नरम पकाकर फेंटें। आटा, अजवाइन, नमक और पानी गूँधें, पतला बेलकर हीरे काटें। तेल में राई चटकाकर दाल, हल्दी, इमली और गुड़ मिलाएँ। ढोकली एक-एक डालकर 15 मिनट पूरी पकाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Val ni Dal Khichdi",
+    "hindiName": "गुजराती वाल की दाल खिचड़ी",
+    "region": "Gujarat",
+    "category": "Complete",
+    "vegetarian": true,
+    "pairing": "Kadhi and papad",
+    "photoPath": "images/gujarati-val-ni-dal-khichdi.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 35,
+    "restOrSoakMinutes": 240,
+    "amounts": {
+      "en": [
+        "½ cup rice",
+        "⅓ cup split dried field beans",
+        "1 tbsp ghee",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "3 cups water"
+      ],
+      "hi": [
+        "½ कप चावल",
+        "⅓ कप सूखी वाल दाल",
+        "1 बड़ा चम्मच घी",
+        "½ छोटा चम्मच जीरा",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच नमक",
+        "3 कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak beans, discard water and rinse. Boil in fresh water until nearly tender; add rinsed rice, salt and turmeric. Simmer until fully soft and finish with cumin in ghee."
+      ],
+      "hi": [
+        "वाल दाल भिगोकर पानी फेंकें। ताज़े पानी में लगभग नरम होने तक उबालें; चावल, नमक और हल्दी डालें। दोनों पूरी तरह नरम पकाएँ और घी-जीरे का तड़का लगाएँ।"
+      ]
+    },
+    "source": "https://cookpad.com/in-gu/recipes/13929758",
+    "review": "Check specific edible field bean and ID.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Sindhi Seyal Mani",
+    "hindiName": "सिंधी सेयल मानी",
+    "region": "Sindhi",
+    "category": "Complete",
+    "vegetarian": true,
+    "pairing": "Curd",
+    "photoPath": "images/sindhi-seyal-mani.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 15,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "3 freshly cooked or refrigerated rotis",
+        "2 tomatoes",
+        "3 garlic cloves",
+        "¼ cup coriander",
+        "1 green chilli",
+        "1 tbsp oil",
+        "½ cup water",
+        "½ tsp salt"
+      ],
+      "hi": [
+        "3 ताज़ी या फ्रिज में रखी पकी रोटियाँ",
+        "2 टमाटर",
+        "3 लहसुन कलियाँ",
+        "¼ कप धनिया",
+        "1 हरी मिर्च",
+        "1 बड़ा चम्मच तेल",
+        "½ कप पानी",
+        "½ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soften crushed garlic, chilli and tomato in oil. Add coriander, salt and water and simmer. Tear rotis into pieces, stir in and heat thoroughly until they absorb the sauce."
+      ],
+      "hi": [
+        "तेल में लहसुन, मिर्च और टमाटर नरम करें। धनिया, नमक और पानी डालकर उबालें। रोटी के टुकड़े डालें और रस सोखने तथा पूरी तरह गरम होने तक पकाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Ready roti component must link to its recipe, not pantry raw atta.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Ladakhi Skyu",
+    "hindiName": "लद्दाखी स्क्यू",
+    "region": "Ladakh",
+    "category": "Complete",
+    "vegetarian": true,
+    "pairing": "Pickled vegetables",
+    "photoPath": "images/ladakhi-skyu.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 20,
+    "cook": 35,
+    "restOrSoakMinutes": 10,
+    "amounts": {
+      "en": [
+        "¾ cup atta",
+        "1 potato",
+        "1 carrot",
+        "½ turnip",
+        "1 tbsp oil",
+        "3 cups water",
+        "½ tsp salt"
+      ],
+      "hi": [
+        "¾ कप आटा",
+        "1 आलू",
+        "1 गाजर",
+        "½ शलगम",
+        "1 बड़ा चम्मच तेल",
+        "3 कप पानी",
+        "½ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead flour with water, rest and shape pea-sized flattened thumb-dented pieces. Sauté diced vegetables, add water and salt, simmer until almost soft. Add dough pieces and simmer 15–20 minutes until cooked in thick stew."
+      ],
+      "hi": [
+        "आटा गूँधकर रखें और अंगूठे से दबे छोटे टुकड़े बनाएँ। सब्ज़ियाँ तेल में भूनकर पानी और नमक डालें, लगभग नरम पकाएँ। आटे के टुकड़े डालकर 15–20 मिनट गाढ़े शोरबे में पूरी तरह पकाएँ।"
+      ]
+    },
+    "source": "https://indiensupermarkt.com/ladakhi-skyu/",
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Ladakhi Chutagi",
+    "hindiName": "लद्दाखी चुटागी",
+    "region": "Ladakh",
+    "category": "Complete",
+    "vegetarian": true,
+    "pairing": "Chilli condiment",
+    "photoPath": "images/ladakhi-chutagi.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 25,
+    "cook": 35,
+    "restOrSoakMinutes": 10,
+    "amounts": {
+      "en": [
+        "¾ cup atta",
+        "1 potato",
+        "1 carrot",
+        "½ cup peas",
+        "1 cup spinach",
+        "1 tbsp oil",
+        "4 cups water",
+        "½ tsp salt"
+      ],
+      "hi": [
+        "¾ कप आटा",
+        "1 आलू",
+        "1 गाजर",
+        "½ कप मटर",
+        "1 कप पालक",
+        "1 बड़ा चम्मच तेल",
+        "4 कप पानी",
+        "½ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead flour with water, rest, roll thin and pinch small rounds into bow shapes. Simmer chopped vegetables in salted water with oil, add dough bows and cook until tender; stir in spinach for final 5 minutes."
+      ],
+      "hi": [
+        "आटा गूँधकर रखें, पतला बेलें और छोटे गोल टुकड़ों को बीच से दबाकर बो बनाएँ। तेल और नमक वाले पानी में सब्ज़ियाँ उबालें, आटे के बो डालकर पकाएँ; आखिरी पाँच मिनट पालक डालें।"
+      ]
+    },
+    "source": "https://www.ladakhecotourism.com/food-and-cuisine/",
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Uttarakhand Gahat Khichdi",
+    "hindiName": "उत्तराखंडी गहत खिचड़ी",
+    "region": "Uttarakhand",
+    "category": "Complete",
+    "vegetarian": true,
+    "pairing": "Ghee and pickle",
+    "photoPath": "images/uttarakhand-gahat-khichdi.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 40,
+    "restOrSoakMinutes": 480,
+    "amounts": {
+      "en": [
+        "½ cup rice",
+        "⅓ cup horse gram",
+        "1 tbsp ghee",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "3 cups water"
+      ],
+      "hi": [
+        "½ कप चावल",
+        "⅓ कप गहत",
+        "1 बड़ा चम्मच घी",
+        "½ छोटा चम्मच जीरा",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच नमक",
+        "3 कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak gahat overnight, drain and rinse. Pressure-cook in fresh water until nearly tender. Add rice, turmeric and salt; cook until soft and creamy. Finish with cumin in ghee."
+      ],
+      "hi": [
+        "गहत रातभर भिगोकर धोएँ। ताज़े पानी में प्रेशर कुकर में लगभग नरम पकाएँ। चावल, हल्दी और नमक डालकर मुलायम खिचड़ी पकाएँ। घी-जीरे का तड़का लगाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Himachali Khichdi with Mahani",
+    "hindiName": "हिमाचली खिचड़ी और माहणी",
+    "region": "Himachal Pradesh",
+    "category": "Complete",
+    "vegetarian": true,
+    "pairing": "Mahani",
+    "photoPath": "images/himachali-khichdi-with-mahani.webp",
+    "status": "candidate-not-published",
+    "note": "review: separate dishes; verify one-pot classification",
+    "serves": 2,
+    "prep": 15,
+    "cook": 30,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "½ cup rice",
+        "¼ cup moong dal",
+        "2 cups water",
+        "1 tsp ghee",
+        "½ cup curd",
+        "¼ cup water for mahani",
+        "½ tsp cumin",
+        "½ tsp salt"
+      ],
+      "hi": [
+        "½ कप चावल",
+        "¼ कप मूंग दाल",
+        "2 कप पानी",
+        "1 छोटा चम्मच घी",
+        "½ कप दही",
+        "माहणी के लिए ¼ कप पानी",
+        "½ छोटा चम्मच जीरा",
+        "½ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Cook rice and moong together in water with salt until soft. Separately whisk curd with water and cumin; season. Serve khichdi with the chilled or freshly prepared mahani alongside."
+      ],
+      "hi": [
+        "चावल और मूंग पानी व नमक में नरम पकाएँ। अलग दही में पानी और जीरा फेंटकर नमक मिलाएँ। खिचड़ी के साथ ताज़ी माहणी परोसें।"
+      ]
+    },
+    "source": null,
+    "review": "Hold: existing dal khichdi with separately listed side; verify distinct traditional preparation.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Punjabi Wadiyan Te Chawal",
+    "hindiName": "पंजाबी वड़ियाँ ते चावल",
+    "region": "Punjab",
+    "category": "Complete",
+    "vegetarian": true,
+    "pairing": "Curd",
+    "photoPath": "images/punjabi-wadiyan-te-chawal.webp",
+    "status": "duplicate-hold",
+    "note": "hold: compare Punjabi Wadiyan Pulao in same batch",
+    "serves": 2,
+    "prep": 10,
+    "cook": 30,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "¾ cup rice",
+        "40 g dried urad wadi",
+        "1 onion",
+        "1 tbsp ghee",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "1¾ cups water"
+      ],
+      "hi": [
+        "¾ कप चावल",
+        "40 ग्राम सूखी उड़द वड़ी",
+        "1 प्याज़",
+        "1 बड़ा चम्मच घी",
+        "½ छोटा चम्मच जीरा",
+        "¼ छोटा चम्मच हल्दी",
+        "½ छोटा चम्मच नमक",
+        "1¾ कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Lightly fry broken wadi and onion in ghee with cumin. Add water and cook wadi until nearly soft. Stir in rice, turmeric and salt, cover and cook thoroughly."
+      ],
+      "hi": [
+        "घी में टूटी वड़ी, प्याज़ और जीरा भूनें। पानी डालकर वड़ी लगभग नरम करें। चावल, हल्दी और नमक डालकर ढकें और पूरी तरह पकाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Duplicate hold; use one stable identity with Wadiyan Pulao.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Tamil Arisi Paruppu Sadam",
+    "hindiName": "तमिल अरिसी परुप्पु सादम",
+    "region": "Tamil Nadu",
+    "category": "Complete",
+    "vegetarian": true,
+    "pairing": "Appalam",
+    "photoPath": "images/tamil-arisi-paruppu-sadam.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 10,
+    "cook": 30,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "½ cup rice",
+        "¼ cup toor dal",
+        "1 small onion",
+        "1 tomato",
+        "½ tsp cumin",
+        "6 curry leaves",
+        "¼ tsp turmeric",
+        "1 tbsp oil",
+        "½ tsp salt",
+        "2 cups water"
+      ],
+      "hi": [
+        "½ कप चावल",
+        "¼ कप तुअर दाल",
+        "1 छोटा प्याज़",
+        "1 टमाटर",
+        "½ छोटा चम्मच जीरा",
+        "6 करी पत्ते",
+        "¼ छोटा चम्मच हल्दी",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच नमक",
+        "2 कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Temper cumin and curry leaves, sauté onion and tomato. Add rinsed rice and dal, water and spices. Pressure-cook until soft; release pressure naturally and serve."
+      ],
+      "hi": [
+        "जीरा और करी पत्ता चटकाएँ, प्याज़ और टमाटर भूनें। धुले चावल-दाल, पानी और मसाले डालें। प्रेशर कुकर में नरम पकाकर दबाव अपने आप निकलने दें।"
+      ]
+    },
+    "source": null,
+    "review": "",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Nepali Kwati",
+    "hindiName": "नेपाली क्वाटी",
+    "region": "Nepal",
+    "category": "Complete",
+    "vegetarian": true,
+    "pairing": "Rice or flatbread",
+    "photoPath": "images/nepali-kwati.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 15,
+    "cook": 60,
+    "restOrSoakMinutes": 480,
+    "amounts": {
+      "en": [
+        "½ cup mixed dry beans (rajma, chickpea, black gram, mung)",
+        "1 tomato",
+        "1 tsp ginger",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "1 tbsp oil",
+        "½ tsp salt",
+        "3 cups water"
+      ],
+      "hi": [
+        "½ कप मिश्रित सूखी दालें (राजमा, चना, उड़द, मूंग)",
+        "1 टमाटर",
+        "1 छोटा चम्मच अदरक",
+        "½ छोटा चम्मच जीरा",
+        "¼ छोटा चम्मच हल्दी",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच नमक",
+        "3 कप पानी"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak beans overnight, drain and rinse; boil vigorously at least 10 minutes and pressure-cook until all are fully tender. Sauté cumin, ginger and tomato with turmeric, add cooked beans and broth; simmer 10 minutes and season."
+      ],
+      "hi": [
+        "दालें रातभर भिगोकर पानी फेंकें, धोकर कम से कम दस मिनट तेज़ उबालें और प्रेशर कुकर में पूरी नरम पकाएँ। तेल में जीरा, अदरक, टमाटर व हल्दी भूनकर दालें और रस डालें; दस मिनट पकाएँ।"
+      ]
+    },
+    "source": null,
+    "review": "Home adaptation; traditional sprouted nine-bean version requires safe cooking and ingredient review.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  }
+]
