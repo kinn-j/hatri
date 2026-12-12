@@ -1,5 +1,5 @@
 /* Hatri website shell. Increase cache version when shipping changes. */
-const CACHE = 'hatri-v161-catalogue-delivery';
+const CACHE = 'hatri-v162-catalogue-delivery';
 // Only the explicitly verified production Pages build enables this origin.
 const CATALOGUE_IMAGE_ORIGIN = '';
 const DIRECT_CDN_ORIGIN = '';
@@ -115,13 +115,15 @@ self.addEventListener('install', event => {
         // Browse thumbnails are fetched on demand; the large legacy atlases are unused in R2-only mode.
         if (R2_ONLY && (path === MEAL_PREVIEW || path === NORTH_INDIA_MEAL_PREVIEW)) continue;
         const url = new URL(path,scope);
+        // Remote decorative photos must not prevent an otherwise complete app update.
+        if (R2_ONLY) continue;
         const response = await fetchCataloguePhoto(new Request(url,{cache:'reload'}),{cache:'reload'});
         if (!response.ok || !/^image\//i.test(response.headers.get('Content-Type') || '')) throw Error('Invalid shell photo: '+path);
         await cache.put(url.href,response);
       }
     }
     for (const path of SHELL) {
-      if (R2_ONLY && (path === MEAL_PREVIEW || path === NORTH_INDIA_MEAL_PREVIEW)) continue;
+      if (R2_ONLY && isBundledPhoto(new URL(path,scope))) continue;
       const url = new URL(path,scope).href;
       const saved = await cache.match(url, {ignoreVary:true});
       if (!saved || !saved.ok) throw Error('Incomplete Hatri offline shell: ' + path);

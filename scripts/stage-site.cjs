@@ -79,7 +79,7 @@ html = replaceRequired(html, '<script type="module" src="./recipe-comments.js"><
 // The closed bundle has no external imports; a deferred classic entry avoids
 // WebKit module-loader revalidation during disconnected document reloads.
 html = replaceRequired(html, '<script type="module" id="authScript" src="./auth.js"></script>', '<script defer id="authScript" src="./auth.js"></script>');
-html = replaceRequired(html, 'import("./recipe-reels.js")', 'window.HatriLoadReels()');
+html = replaceRequired(html, 'import("./recipe-reels.js")', 'window.HatriAccountBundleReady.then(function(){return window.HatriLoadReels()})');
 // Legacy rollback builds retain the existing video experience; Cloudflare releases use Explore only.
 if(release.mode!=='legacy'){
   html=replaceRequired(html,'aria-label="Reels"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="4"/><path d="m10 8 6 4-6 4z"/></svg><span class="en">Reels</span>','aria-label="Explore"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16 8-3 5-5 3 3-5z"/></svg><span class="en">Explore</span>');
@@ -143,10 +143,10 @@ try {
   // esbuild's ESM output preserves top-level await and dependency evaluation
   // order. With zero external imports/exports it can run inside a strict
   // async function as a classic script, without WebKit's module loader.
-  const classicEntry = '(async function () {\n"use strict";\n' + result.outputFiles[0].text + '\n})();\n';
+  const classicEntry = 'window.HatriAccountBundleReady = (async function () {\n"use strict";\n' + result.outputFiles[0].text + '\n})();\n';
   // Fail the build if the emitted bundle still contains module-only syntax.
   new Script(classicEntry, {filename:'auth.js'});
-  write('auth.js',classicEntry);
+  write('auth.js',classicEntry + '\nwindow.HatriAccountBundleReady.catch(function(error){console.warn("Hatri account bundle failed",error?.message);});\n');
 } finally {
   fs.rmSync(bundleInputs,{recursive:true,force:true});
 }
