@@ -1,0 +1,448 @@
+[
+  {
+    "name": "Gujarati Chhundo",
+    "hindiName": "गुजराती छुंदो",
+    "region": "Gujarat",
+    "category": "Pickle",
+    "vegetarian": true,
+    "pairing": "Thepla",
+    "photoPath": "images/gujarati-chhundo.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 15,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "200 g peeled grated raw mango",
+        "100 g sugar",
+        "½ tsp salt",
+        "½ tsp roasted cumin",
+        "¼ tsp chilli powder"
+      ],
+      "hi": [
+        "200 ग्राम छिला कद्दूकस कच्चा आम",
+        "100 ग्राम चीनी",
+        "½ छोटा चम्मच नमक",
+        "½ छोटा चम्मच भुना जीरा",
+        "¼ छोटा चम्मच मिर्च पाउडर"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix mango, sugar and salt; cook gently until mango softens and syrup thickens. Stir in spices, cool promptly and refrigerate in a clean container. Use within 3–4 days."
+      ],
+      "hi": [
+        "आम, चीनी और नमक मिलाकर धीमी आँच पर आम नरम तथा चाशनी गाढ़ी होने तक पकाएँ। मसाले मिलाएँ, जल्दी ठंडा करके साफ बर्तन में फ्रिज में रखें और 3–4 दिन में उपयोग करें।"
+      ]
+    },
+    "source": null,
+    "review": "Compare existing Sweet Mango Pickle; shredded chhundo variant.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Gunda nu Athanu",
+    "hindiName": "गुजराती गुंदा का अचार",
+    "region": "Gujarat",
+    "category": "Pickle",
+    "vegetarian": true,
+    "pairing": "Rotli",
+    "photoPath": "images/gujarati-gunda-nu-athanu.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 20,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "150 g food-grade tender gunda",
+        "50 g raw mango",
+        "2 tbsp vinegar (5% acidity)",
+        "1 tbsp mustard oil",
+        "1 tsp split mustard",
+        "½ tsp fenugreek powder",
+        "½ tsp salt"
+      ],
+      "hi": [
+        "150 ग्राम खाने योग्य कोमल गुंदा",
+        "50 ग्राम कच्चा आम",
+        "2 बड़े चम्मच 5% अम्लता वाला सिरका",
+        "1 बड़ा चम्मच सरसों तेल",
+        "1 छोटा चम्मच दरदरी राई",
+        "½ छोटा चम्मच मेथी पाउडर",
+        "½ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash gunda, remove pits and sticky seed material carefully. Cook gunda and mango until tender, drain. Toss with warmed oil and spices, add vinegar, cool and refrigerate; use within 3 days."
+      ],
+      "hi": [
+        "गुंदा धोकर गुठली व चिपचिपा भाग सावधानी से निकालें। गुंदा-आम नरम पकाकर छानें। गरम तेल और मसाले मिलाएँ, सिरका डालें, ठंडा कर फ्रिज में रखें और तीन दिन में उपयोग करें।"
+      ]
+    },
+    "source": "https://cookpad.com/in-gu/recipes/15101796",
+    "review": "Refrigerated quick-pickle adaptation; no shelf-stability claim.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Gujarati Chana Methi nu Athanu",
+    "hindiName": "गुजराती चना मेथी का अचार",
+    "region": "Gujarat",
+    "category": "Pickle",
+    "vegetarian": true,
+    "pairing": "Thepla",
+    "photoPath": "images/gujarati-chana-methi-nu-athanu.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 15,
+    "cook": 40,
+    "restOrSoakMinutes": 480,
+    "amounts": {
+      "en": [
+        "¼ cup dried chickpeas",
+        "1 tsp fenugreek seeds",
+        "100 g raw mango",
+        "2 tbsp vinegar (5% acidity)",
+        "1 tbsp oil",
+        "½ tsp salt",
+        "¼ tsp chilli powder"
+      ],
+      "hi": [
+        "¼ कप सूखा चना",
+        "1 छोटा चम्मच मेथी दाना",
+        "100 ग्राम कच्चा आम",
+        "2 बड़े चम्मच 5% अम्लता वाला सिरका",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच नमक",
+        "¼ छोटा चम्मच मिर्च पाउडर"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak chickpeas overnight, drain and cook in fresh water until completely soft. Blanch fenugreek, drain, sauté with mango and cooked chickpeas until hot. Add vinegar and spices, cool promptly and refrigerate; use within 3 days."
+      ],
+      "hi": [
+        "चना रातभर भिगोकर पानी फेंकें और ताज़े पानी में पूरी तरह नरम पकाएँ। मेथी उबालकर छानें, आम और चने के साथ गरम भूनें। सिरका व मसाले मिलाकर जल्दी ठंडा करें, फ्रिज में रखें और तीन दिन में उपयोग करें।"
+      ]
+    },
+    "source": "https://www.nehascookbook.com/gujarati-chana-methi-keri-pickle-recipe-how-to-make-chana-methi-athanu-gujarati-pickle/",
+    "review": "Food-safe refrigerated adaptation, not traditional preserved pickle.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Rajasthani Kair Achar",
+    "hindiName": "राजस्थानी केर अचार",
+    "region": "Rajasthan",
+    "category": "Pickle",
+    "vegetarian": true,
+    "pairing": "Bajra roti",
+    "photoPath": "images/rajasthani-kair-achar.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 15,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "100 g commercially cleaned food-grade ker berries",
+        "2 tbsp vinegar (5% acidity)",
+        "1 tbsp edible mustard oil",
+        "½ tsp mustard",
+        "½ tsp fennel",
+        "¼ tsp chilli powder",
+        "½ tsp salt"
+      ],
+      "hi": [
+        "100 ग्राम व्यावसायिक रूप से साफ खाने योग्य केर",
+        "2 बड़े चम्मच 5% अम्लता वाला सिरका",
+        "1 बड़ा चम्मच खाने योग्य सरसों तेल",
+        "½ छोटा चम्मच राई",
+        "½ छोटा चम्मच सौंफ",
+        "¼ छोटा चम्मच मिर्च",
+        "½ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Follow supplier directions to remove bitterness and cook berries fully tender; drain. Temper spices, add cooked ker and vinegar, cool and refrigerate. Use within 3 days."
+      ],
+      "hi": [
+        "केर की कड़वाहट दूर करने और पूरी नरम पकाने के लिए पैकेट के निर्देश अपनाएँ; पानी छानें। मसाले चटकाकर पका केर व सिरका डालें, ठंडा कर फ्रिज में रखें; तीन दिन में उपयोग करें।"
+      ]
+    },
+    "source": null,
+    "review": "Hold until exact safe ingredient processing is verified.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Rajasthani Kumat Achar",
+    "hindiName": "राजस्थानी कुमट अचार",
+    "region": "Rajasthan",
+    "category": "Pickle",
+    "vegetarian": true,
+    "pairing": "Roti",
+    "photoPath": "images/rajasthani-kumat-achar.webp",
+    "status": "candidate-not-published",
+    "note": "review: verify edible food-grade kumat preparation",
+    "serves": 2,
+    "prep": 15,
+    "cook": 35,
+    "restOrSoakMinutes": 480,
+    "amounts": {
+      "en": [
+        "100 g verified edible processed kumat seeds",
+        "2 tbsp vinegar (5% acidity)",
+        "1 tbsp edible mustard oil",
+        "½ tsp fennel",
+        "½ tsp mustard",
+        "½ tsp salt"
+      ],
+      "hi": [
+        "100 ग्राम प्रमाणित खाने योग्य प्रसंस्कृत कुमट बीज",
+        "2 बड़े चम्मच 5% अम्लता वाला सिरका",
+        "1 बड़ा चम्मच खाने योग्य सरसों तेल",
+        "½ छोटा चम्मच सौंफ",
+        "½ छोटा चम्मच राई",
+        "½ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Use only a commercially food-grade product with verified preparation instructions; follow those instructions to cook fully. Toss drained cooked seeds with spices, oil and vinegar; refrigerate promptly and use within 3 days."
+      ],
+      "hi": [
+        "केवल प्रमाणित खाने योग्य उत्पाद लें जिसके पकाने के निर्देश स्पष्ट हों; निर्देशानुसार पूरी तरह पकाएँ। छने पके बीजों में मसाले, तेल और सिरका मिलाकर तुरंत फ्रिज में रखें; तीन दिन में उपयोग करें।"
+      ]
+    },
+    "source": null,
+    "review": "Hold: identity, processing and authenticity not verified; do not publish.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Punjabi Gobi Gajar Shalgam Achar",
+    "hindiName": "पंजाबी गोभी गाजर शलगम अचार",
+    "region": "Punjab",
+    "category": "Pickle",
+    "vegetarian": true,
+    "pairing": "Paratha",
+    "photoPath": "images/punjabi-gobi-gajar-shalgam-achar.webp",
+    "status": "candidate-not-published",
+    "note": "review: compare existing Mixed Vegetable Pickle",
+    "serves": 2,
+    "prep": 20,
+    "cook": 15,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "100 g cauliflower",
+        "100 g carrot",
+        "100 g turnip",
+        "3 tbsp vinegar (5% acidity)",
+        "1 tbsp jaggery",
+        "1 tbsp mustard oil",
+        "1 tsp mustard",
+        "½ tsp salt"
+      ],
+      "hi": [
+        "100 ग्राम फूलगोभी",
+        "100 ग्राम गाजर",
+        "100 ग्राम शलगम",
+        "3 बड़े चम्मच 5% अम्लता वाला सिरका",
+        "1 बड़ा चम्मच गुड़",
+        "1 बड़ा चम्मच सरसों तेल",
+        "1 छोटा चम्मच राई",
+        "½ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash and cut vegetables; blanch until crisp-tender and drain well. Heat oil and mustard, add vegetables, vinegar, jaggery and salt; heat through. Cool, refrigerate and use within 3–4 days."
+      ],
+      "hi": [
+        "सब्ज़ियाँ धोकर काटें, हल्की नरम उबालकर छानें। तेल में राई चटकाएँ, सब्ज़ियाँ, सिरका, गुड़ और नमक डालकर गरम करें। ठंडा कर फ्रिज में रखें; 3–4 दिन में उपयोग करें।"
+      ]
+    },
+    "source": null,
+    "review": "Review against existing mixed pickle; refrigerated quick adaptation.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Himachali Galgal Achar",
+    "hindiName": "हिमाचली गलगल अचार",
+    "region": "Himachal Pradesh",
+    "category": "Pickle",
+    "vegetarian": true,
+    "pairing": "Dal and rice",
+    "photoPath": "images/himachali-galgal-achar.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 15,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "150 g food-grade galgal hill lemon",
+        "1 tbsp sugar",
+        "1 tsp salt",
+        "½ tsp roasted cumin",
+        "¼ tsp chilli powder",
+        "2 tbsp vinegar (5% acidity)"
+      ],
+      "hi": [
+        "150 ग्राम खाने योग्य गलगल पहाड़ी नींबू",
+        "1 बड़ा चम्मच चीनी",
+        "1 छोटा चम्मच नमक",
+        "½ छोटा चम्मच भुना जीरा",
+        "¼ छोटा चम्मच मिर्च",
+        "2 बड़े चम्मच 5% अम्लता वाला सिरका"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Scrub lemons and cut small wedges; remove seeds. Simmer in water until rind softens, drain. Stir with sugar, salt, spices and vinegar, cool and refrigerate. Use within 3–4 days."
+      ],
+      "hi": [
+        "नींबू रगड़कर धोएँ, छोटे टुकड़े काटकर बीज हटाएँ। पानी में छिलका नरम होने तक उबालकर छानें। चीनी, नमक, मसाले और सिरका मिलाएँ; ठंडा कर फ्रिज में रखें और 3–4 दिन में उपयोग करें।"
+      ]
+    },
+    "source": null,
+    "review": "Compare existing lemon pickle.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Himachali Lingri Achar",
+    "hindiName": "हिमाचली लिंगड़ी अचार",
+    "region": "Himachal Pradesh",
+    "category": "Pickle",
+    "vegetarian": true,
+    "pairing": "Roti",
+    "photoPath": "images/himachali-lingri-achar.webp",
+    "status": "candidate-not-published",
+    "note": "review: safe food-grade fern species, thoroughly cooked",
+    "serves": 2,
+    "prep": 15,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "150 g commercially identified edible fiddlehead ferns",
+        "2 tbsp vinegar (5% acidity)",
+        "1 tbsp oil",
+        "½ tsp mustard",
+        "¼ tsp salt"
+      ],
+      "hi": [
+        "150 ग्राम व्यावसायिक रूप से पहचानी खाने योग्य लिंगड़ी",
+        "2 बड़े चम्मच 5% अम्लता वाला सिरका",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच राई",
+        "¼ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Only use a verified edible species supplied as food. Wash well and boil in ample water at least 15 minutes; discard water. Heat through with oil, mustard and vinegar, cool and refrigerate; use within 3 days."
+      ],
+      "hi": [
+        "केवल प्रमाणित खाने योग्य प्रजाति लें। अच्छी तरह धोकर भरपूर पानी में कम से कम 15 मिनट उबालें और पानी फेंकें। तेल, राई और सिरके के साथ गरम करें; ठंडा कर फ्रिज में रखें और तीन दिन में उपयोग करें।"
+      ]
+    },
+    "source": null,
+    "review": "Hold pending species and safety verification; never use unidentified wild ferns.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Uttarakhand Timla Achar",
+    "hindiName": "उत्तराखंडी तिमला अचार",
+    "region": "Uttarakhand",
+    "category": "Pickle",
+    "vegetarian": true,
+    "pairing": "Roti",
+    "photoPath": "images/uttarakhand-timla-achar.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 15,
+    "cook": 20,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "150 g commercially identified edible timla figs",
+        "2 tbsp vinegar (5% acidity)",
+        "1 tbsp oil",
+        "½ tsp mustard",
+        "½ tsp salt",
+        "¼ tsp chilli powder"
+      ],
+      "hi": [
+        "150 ग्राम पहचाने खाने योग्य तिमला अंजीर",
+        "2 बड़े चम्मच 5% अम्लता वाला सिरका",
+        "1 बड़ा चम्मच तेल",
+        "½ छोटा चम्मच राई",
+        "½ छोटा चम्मच नमक",
+        "¼ छोटा चम्मच मिर्च पाउडर"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash edible figs and cut. Cook in water until tender and drain. Sauté with oil and mustard, add vinegar, salt and chilli; cool and refrigerate, use within 3 days."
+      ],
+      "hi": [
+        "खाने योग्य तिमला धोकर काटें। पानी में नरम पकाकर छानें। तेल और राई में भूनें, सिरका, नमक और मिर्च डालें। ठंडा कर फ्रिज में रखें; तीन दिन में उपयोग करें।"
+      ]
+    },
+    "source": "https://uttarakhandhaat.com/product-category/food-item/pahadi-pickles/",
+    "review": "Confirm exact edible species and traditional treatment before release.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  },
+  {
+    "name": "Kashmiri Monji Achar",
+    "hindiName": "कश्मीरी मोंजि अचार",
+    "region": "Jammu & Kashmir",
+    "category": "Pickle",
+    "vegetarian": true,
+    "pairing": "Rice",
+    "photoPath": "images/kashmiri-monji-achar.webp",
+    "status": "candidate-not-published",
+    "note": "",
+    "serves": 2,
+    "prep": 15,
+    "cook": 15,
+    "restOrSoakMinutes": 0,
+    "amounts": {
+      "en": [
+        "150 g kohlrabi",
+        "2 tbsp vinegar (5% acidity)",
+        "1 tbsp edible mustard oil",
+        "½ tsp mustard",
+        "¼ tsp Kashmiri chilli",
+        "½ tsp salt"
+      ],
+      "hi": [
+        "150 ग्राम गांठ गोभी",
+        "2 बड़े चम्मच 5% अम्लता वाला सिरका",
+        "1 बड़ा चम्मच खाने योग्य सरसों तेल",
+        "½ छोटा चम्मच राई",
+        "¼ छोटा चम्मच कश्मीरी मिर्च",
+        "½ छोटा चम्मच नमक"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Peel and cut kohlrabi into sticks. Blanch until crisp-tender, drain. Toss with warmed oil, mustard, chilli, salt and vinegar. Cool promptly and refrigerate; use within 3 days."
+      ],
+      "hi": [
+        "गांठ गोभी छीलकर लंबी काटें। हल्की नरम उबालकर छानें। गरम तेल, राई, मिर्च, नमक और सिरका मिलाएँ। जल्दी ठंडा करके फ्रिज में रखें; तीन दिन में उपयोग करें।"
+      ]
+    },
+    "source": null,
+    "review": "Refrigerated adaptation; verify regional version.",
+    "releaseStatus": "untested editorial candidate; ingredient ID mapping, uniqueness, source accuracy, image and workbook unverified"
+  }
+]
