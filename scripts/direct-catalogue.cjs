@@ -24,9 +24,13 @@ function directCatalogue(archive,manifest,rawOrigin){
     if(!thumb&&!/\/meal-previews[^/]*\.webp$/.test(name))throw Error('Missing thumbnail: '+name);
     if(thumb&&thumb.bytes>32768)throw Error('Thumbnail too large: '+name);
     mapping[name]=[key,thumb?validate(thumb,'catalogue/thumb-v1/','webp'):null];
-    if(thumb&&!samples.length)samples.push(row,thumb);
+    if(row.detail){
+      if(!thumb||row.detail.bytes>184320)throw Error('Invalid detail variant: '+name);
+      mapping[name].push(validate(row.detail,'catalogue/thumb-v1/','webp'));
+    }
+    if(thumb&&!samples.length)samples.push(row,thumb,...(row.detail?[row.detail]:[]));
   }
-  if(Object.keys(mapping).length!==Object.keys(manifest).length||samples.length!==2)throw Error('Incomplete verified catalogue manifest');
+  if(Object.keys(mapping).length!==Object.keys(manifest).length||samples.length<2)throw Error('Incomplete verified catalogue manifest');
   return {origin:url.origin,mapping,samples};
 }
 function loadDirectCatalogue(archive,env=process.env){
