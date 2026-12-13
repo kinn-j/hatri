@@ -67,7 +67,7 @@ async function activeSnapshot(env){
  if(results.length!==1||!SNAP.test(results[0].snapshot))throw Error('catalogue_unavailable');
  return results[0].snapshot;
 }
-const schemaNames=['hatri_explore_posts','hatri_explore_likes','hatri_explore_reports','hatri_explore_garbage','hatri_explore_reserve','hatri_explore_update_guard','hatri_explore_enqueue','hatri_explore_like_guard','hatri_explore_like_add','hatri_explore_like_remove','hatri_explore_report_guard','hatri_explore_erasure'];
+const schemaNames=['hatri_explore_profiles','hatri_explore_profile_guard','hatri_explore_profile_update_guard','hatri_explore_profile_erasure','hatri_explore_posts','hatri_explore_likes','hatri_explore_reports','hatri_explore_garbage','hatri_explore_reserve','hatri_explore_update_guard','hatri_explore_enqueue','hatri_explore_like_guard','hatri_explore_like_add','hatri_explore_like_remove','hatri_explore_report_guard','hatri_explore_erasure'];
 export async function cleanupExplore(env,now=Date.now()){
  if(env?.PRODUCTION_MEDIA!=='1'||!env.MEDIA)return;
  const stmt=(sql,...args)=>env.DB.prepare(sql).bind(...args);
@@ -105,7 +105,7 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
    const snapshot=await activeSnapshot(env);
    const catalog=await stmt('SELECT name FROM catalog_v_recipes WHERE snapshot=? LIMIT 1',snapshot).first();
    const ready=results.length===schemaNames.length&&!!catalog&&['get','put','delete','head'].every(k=>typeof env.MEDIA[k]==='function');
-   return reply({ready,format:1},ready?200:503);
+   return reply({ready,format:2},ready?200:503);
   }
   if(photo){
    if(!['GET','HEAD'].includes(request.method)||url.search)return reply({error:'invalid_request'},400);
@@ -153,6 +153,14 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
    try{identity=await verifyToken(token);}catch{return reply({error:'unauthorized'},401);}
   }
   const uid=identity?.provider==='anonymous'?'':identity?.uid||'';
+  const googleName=()=>{
+   const name=String(token?claimsFor(token)?.name||'':'').trim().slice(0,40).trim();
+   return validText(name,40)&&!/@[^\s]+\.[^\s]+/.test(name)?name:'Hatri cook';
+  };
+  const readProfile=async()=>{
+   const row=await stmt('SELECT custom_name,display_name FROM hatri_explore_profiles WHERE uid=?',uid).first();
+   return {name:row?.display_name||googleName(),customName:row?.custom_name||''};
+  };
   if(request.method==='GET'){
    if(!keys(['after','mine'])||(q.has('mine')&&(q.get('mine')!=='1'||!uid)))return reply({error:'invalid_query'},400);
    const after=q.get('after'),cursor=after&&/^(\d{1,16}):([0-9a-f-]{36})$/.exec(after);
@@ -161,9 +169,9 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
    const args=[uid,uid,snapshot];let filter='';
    if(q.has('mine')){filter+=' AND p.uid=?';args.push(uid);}
    if(cursor){filter+=' AND (p.published_at<? OR (p.published_at=? AND p.id<?))';args.push(Number(cursor[1]),Number(cursor[1]),cursor[2]);}
-   const {results=[]}=await stmt('SELECT p.id,p.recipe_name AS recipeName,p.username,p.width,p.height,p.like_count AS likes,p.published_at AS publishedAt,(p.uid=?) AS owner,EXISTS(SELECT 1 FROM hatri_explore_likes l WHERE l.id=p.id AND l.uid=?) AS liked FROM hatri_explore_posts p JOIN catalog_v_recipes c ON c.snapshot=? AND c.name=p.recipe_name WHERE p.published_at IS NOT NULL'+filter+' ORDER BY p.published_at DESC,p.id DESC LIMIT 25',...args).all();
+   const {results=[]}=await stmt('SELECT p.id,p.recipe_name AS recipeName,COALESCE(pr.display_name,p.username) AS username,p.width,p.height,p.like_count AS likes,p.published_at AS publishedAt,(p.uid=?) AS owner,EXISTS(SELECT 1 FROM hatri_explore_likes l WHERE l.id=p.id AND l.uid=?) AS liked FROM hatri_explore_posts p LEFT JOIN hatri_explore_profiles pr ON pr.uid=p.uid JOIN catalog_v_recipes c ON c.snapshot=? AND c.name=p.recipe_name WHERE p.published_at IS NOT NULL'+filter+' ORDER BY p.published_at DESC,p.id DESC LIMIT 25',...args).all();
    const page=results.slice(0,24),last=page.at(-1);
-   return reply({items:page.map(r=>({...r,owner:!!r.owner,liked:!!r.liked,url:EXPLORE_PATH+'/'+r.id+'/photo'})),next:results.length>24?last.publishedAt+':'+last.id:null});
+   return reply({items:page.map(r=>({...r,owner:!!r.owner,liked:!!r.liked,url:EXPLORE_PATH+'/'+r.id+'/photo'})),next:results.length>24?last.publishedAt+':'+last.id:null,...(q.has('mine')?{profile:await readProfile()}:{})});
   }
   if(!uid)return reply({error:'registered_account_required'},403);
   if(await stmt('SELECT 1 AS erased FROM hatri_kitchen_erasure WHERE uid=?',uid).first())return reply({error:'kitchen_erased'},410);
@@ -171,13 +179,13 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
   if(await accountCheck(token,uid,claims.auth_time,env.FIREBASE_WEB_API_KEY)!==true)return reply({error:'account_check_failed'},403);
   const recipeExists=async name=>validText(name,140)&&!!(await stmt('SELECT name FROM catalog_v_recipes WHERE snapshot=? AND name=?',await activeSnapshot(env),name).first());
   if(request.headers.get('Content-Type')==='image/jpeg'){
-   if(!keys(['recipe','username'])||!validText(q.get('username'),40)||!(await recipeExists(q.get('recipe'))))return reply({error:'invalid_recipe_or_username'},400);
-   const image=await readPhoto(request),now=Date.now(),day=Math.floor(now/DAY);
+   if(!keys(['recipe','username'])||!(await recipeExists(q.get('recipe'))))return reply({error:'invalid_recipe_or_username'},400);
+   const image=await readPhoto(request),now=Date.now(),day=Math.floor(now/DAY),displayName=(await readProfile()).name;
    // Share the existing global/user community upload quotas and erasure fence.
    const budget=(scope,cap,pace)=>stmt('INSERT INTO hatri_media_budget(scope,day,used,last_at) VALUES(?,?,1,?) ON CONFLICT(scope) DO UPDATE SET day=excluded.day,used=CASE WHEN hatri_media_budget.day<excluded.day THEN 1 ELSE hatri_media_budget.used+1 END,last_at=excluded.last_at WHERE (hatri_media_budget.day<excluded.day OR (hatri_media_budget.day=excluded.day AND hatri_media_budget.used<?)) AND hatri_media_budget.last_at<=?',scope,day,now,cap,now-pace).run();
    if((await budget('user:'+uid,5,30000)).meta?.changes!==1||(await budget('global',100,0)).meta?.changes!==1)return reply({error:'media_daily_budget'},429);
    const id=crypto.randomUUID();
-   await stmt('INSERT INTO hatri_explore_posts(id,uid,recipe_name,username,width,height,size_bytes,created_at) VALUES(?,?,?,?,?,?,?,?)',id,uid,q.get('recipe'),q.get('username'),image.width,image.height,image.data.length,now).run();
+   await stmt('INSERT INTO hatri_explore_posts(id,uid,recipe_name,username,width,height,size_bytes,created_at) VALUES(?,?,?,?,?,?,?,?)',id,uid,q.get('recipe'),displayName,image.width,image.height,image.data.length,now).run();
    try{
     const obj=await env.MEDIA.put(key(id),image.data,{onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'image/jpeg'}});
     if(!obj||obj.size!==image.data.length||!obj.etag)throw Error('upload_invalid');
@@ -191,6 +199,12 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
   }
   if(url.search)return reply({error:'invalid_query'},400);
   let body;try{body=await boundedJson(request);}catch{return reply({error:'invalid_body'},400);}
+  if(body?.action==='profile'){
+   if(!exact(body,'action,name')||typeof body.name!=='string'||(body.name!==''&&(!validText(body.name,40)||/@[^\s]+\.[^\s]+/.test(body.name))))return reply({error:'invalid_profile_name'},400);
+   const name=body.name||googleName();
+   await stmt('INSERT INTO hatri_explore_profiles(uid,custom_name,display_name) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET custom_name=excluded.custom_name,display_name=excluded.display_name',uid,body.name,name).run();
+   return reply({profile:{name,customName:body.name}});
+  }
   if(!body||!ID.test(body.id||''))return reply({error:'invalid_body'},400);
   const row=await get(body.id);
   if(!row?.published_at)return reply({error:'not_found'},404);
@@ -210,14 +224,14 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
   if(['delete','hide'].includes(body.action)&&exact(body,'action,id')){
    await stmt('DELETE FROM hatri_explore_posts WHERE id=?',row.id).run();return reply({removed:true});
   }
-  if(body.action==='edit'&&exact(body,'action,id,recipeName,username')&&validText(body.username,40)&&await recipeExists(body.recipeName)){
-   const result=await stmt('UPDATE hatri_explore_posts SET recipe_name=?,username=? WHERE id=? AND uid=?',body.recipeName,body.username,row.id,uid).run();
+  if(body.action==='edit'&&(exact(body,'action,id,recipeName')||exact(body,'action,id,recipeName,username'))&&await recipeExists(body.recipeName)){
+   const result=await stmt('UPDATE hatri_explore_posts SET recipe_name=?,username=? WHERE id=? AND uid=?',body.recipeName,(await readProfile()).name,row.id,uid).run();
    return result.meta?.changes===1?reply({id:row.id}):reply({error:'not_found'},404);
   }
   return reply({error:'invalid_body'},400);
  }catch(e){
   if(e?.message==='invalid_photo')return reply({error:'invalid_photo'},400);
-  if(/explore_(?:reservation|like|report|update)_denied/.test(String(e?.message)))return reply({error:'explore_conflict'},409);
+  if(/explore_(?:reservation|like|report|update|profile)_denied/.test(String(e?.message)))return reply({error:'explore_conflict'},409);
   return reply({error:'explore_unavailable'},503);
  }
 }

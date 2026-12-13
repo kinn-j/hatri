@@ -46,6 +46,9 @@ test('Cloudflare Explore opens directly and survives a reload of the exact publi
    assert.equal(await page.locator('.explore-like span').textContent(),'2');
    assert.equal(await page.locator('.explore-tag').textContent(),'Aloo Paratha');
    assert.equal(await page.locator('#reels-upload-open').isEnabled(),true);
+   assert.equal(await page.locator('#explore-username').count(),0);
+   assert.equal(await page.locator('#explore-recipe-input').evaluate(el=>getComputedStyle(el).fontSize),'16px');
+   assert.equal(await page.locator('#explore-profile-name').evaluate(el=>getComputedStyle(el).fontSize),'16px');
    const img=page.locator('.explore-photo img');
    assert.equal(await img.getAttribute('fetchpriority'),'high');
    await page.waitForFunction(()=>{const im=document.querySelector('.explore-photo img');return im?.dataset.decoded==='1'&&im.naturalWidth===30&&getComputedStyle(im).opacity==='1';});
