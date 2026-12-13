@@ -59,7 +59,7 @@ test('R2-only release uses content-versioned browse and bounded detail URLs',()=
   renderLate(element,'second');
   assert.equal(warmed,1);
 
-  assert.ok(html.includes('.recipe-photo-fallback,.meal-preview-fallback{display:none!important}'));
+  assert.ok(html.includes('.recipe-photo-fallback,.mos .mc::before{display:none!important}'));
   const policy=html.match(/function photoPrefetchPolicy\(connection\)\{[\s\S]*?\n\}/)[0];
   const limit=new Function(policy+';return photoPrefetchPolicy;')();
   assert.equal(limit({saveData:true,effectiveType:'4g'}),0);

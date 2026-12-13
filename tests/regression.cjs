@@ -1383,6 +1383,8 @@ test('meal photos are visible on first render with all full-size photos blocked'
       }))).every(Boolean);
     });
     assert.equal(previews, true);
+    assert.ok(await cells.evaluateAll(elements => elements.every(cell =>
+      getComputedStyle(cell,'::before').content.includes(cell.dataset.mealFallback))));
   } finally { await context.close(); }
 });
 
@@ -3414,10 +3416,9 @@ test('R2-only production browse renders a bounded first page and expands without
     phase='check photographic placeholders and adaptive loading policy';
     const appearance=await bounded(page.evaluate(()=>{
       const category=document.querySelector('#slides .sl.photo-backed img.recipe-photo');
-      const fallback=document.querySelector('#results .meal-preview-fallback');
       const cell=document.querySelector('#results .mos .mc');
       return {category:!!category&&new URL(category.src).searchParams.get('thumb')==='1',
-        hiddenFallback:!!fallback&&getComputedStyle(fallback).display==='none',
+        hiddenFallback:!!cell&&getComputedStyle(cell,'::before').display==='none',
         neutral:!!cell&&getComputedStyle(cell).backgroundImage==='none',
         saveData:photoPrefetchPolicy({saveData:true}),slow:photoPrefetchPolicy({effectiveType:'3g'}),fast:photoPrefetchPolicy({effectiveType:'4g'})};
     }),phase);
