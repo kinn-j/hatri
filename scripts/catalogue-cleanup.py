@@ -10,10 +10,10 @@ def git(*args): return subprocess.check_output(['git',*args])
 def digest(data): return hashlib.sha256(data).hexdigest()
 def check(row, data):
     if len(data)!=row['bytes'] or digest(data)!=row['sha256']: raise RuntimeError('Checksum mismatch: '+row['path'])
-def _download(row, origin):
+def _download(row, origin, extra=''):
     from urllib.parse import quote
     import time
-    url=origin+'/'+quote(row['path'],safe='/')+'?catalogue-audit=cleanup'
+    url=origin+'/'+quote(row['path'],safe='/')+'?catalogue-audit=cleanup'+extra
     for attempt in range(3):
         try:
             with tempfile.TemporaryDirectory() as tmp:
@@ -38,21 +38,16 @@ def _download(row, origin):
             if attempt==2: raise RuntimeError('R2 verification failed for '+row['path']) from error
             time.sleep(2**attempt)
 def download(row):
-    # Review-only assets can be tested before the production manifest changes.
-    # Both routes independently validate the committed size and SHA-256.
-    review_paths={
-        'images/dogri-maa-da-madra.webp','images/kumaoni-rus.webp',
-        'images/sindhi-seyal-bhaji.webp','images/sindhi-bhee-basar.webp',
-        'images/himachali-auriya-kaddu.webp','images/gujarati-padvali-rotli.webp',
-        'images/gujarati-crispy-wheat-bhakri.webp','images/himachali-bhaturu.webp',
-        'images/sindhi-bhuga-chawal.webp',
-    }
-    if row['path'] in review_paths:
-        try:
-            return _download(row, 'https://hatri-catalogue-review.kinjangid09.workers.dev')
-        except RuntimeError:
-            pass
-    return _download(row, ORIGIN)
+    # Production remains authoritative. Newly staged WebPs can be restored
+    # from the isolated review Worker only after exact size/hash validation.
+    try:
+        return _download(row, ORIGIN)
+    except RuntimeError:
+        import re
+        if not re.fullmatch(r'images/(?:ingredients/)?[a-z0-9][a-z0-9-]*\.webp', row['path']) or not re.fullmatch(r'[a-f0-9]{64}', row['sha256']):
+            raise
+        return _download(row, 'https://hatri-catalogue-review.kinjangid09.workers.dev',
+                         '&rev='+row['sha256']+'-v1')
 def load():
     m=json.loads(MANIFEST.read_text(encoding='utf-8'))
     assert m['format']==1 and m['images']
