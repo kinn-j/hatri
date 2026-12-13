@@ -1350,11 +1350,12 @@ test('meal photos are visible on first render with all full-size photos blocked'
   const context = await browser.newContext({viewport:{width:390,height:844}, serviceWorkers:'block'});
   try {
     await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort());
+    const isPreviewAtlas = url =>
+      /\/images\/meal-previews(?:-north-india)?\.webp$/.test(url.pathname);
     await context.route(url => /\.(webp|png)$/i.test(url.pathname) &&
-      !url.pathname.endsWith('/meal-previews.webp'), route => route.abort());
+      !isPreviewAtlas(url), route => route.abort());
     const page = await context.newPage();
-    const previewResponse = page.waitForResponse(response =>
-      new URL(response.url()).pathname.endsWith('/images/meal-previews.webp'));
+    const previewResponse = page.waitForResponse(response => isPreviewAtlas(new URL(response.url())));
     await page.goto(url, {waitUntil:'domcontentloaded'});
     const cells = page.locator('#results .mtile').first().locator('summary .mc');
     await cells.first().waitFor();
