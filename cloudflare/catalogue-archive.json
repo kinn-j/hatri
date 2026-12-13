@@ -6,9 +6,9 @@
   "images": [
     {
       "path": "images/aam-panna.webp",
-      "bytes": 40204,
-      "sha256": "2ca06b97bb45cc30a67cc6d9cc7b75832d2132f42a03c38c7bcd1ccf468b2334",
-      "key": "catalogue/sha256/2ca06b97bb45cc30a67cc6d9cc7b75832d2132f42a03c38c7bcd1ccf468b2334.webp"
+      "bytes": 129534,
+      "sha256": "cb34c81cb0d526d9c9e1be2c09281ae770e1b60683054a9da7ee592bdd8cc9c0",
+      "key": "catalogue/sha256/cb34c81cb0d526d9c9e1be2c09281ae770e1b60683054a9da7ee592bdd8cc9c0.webp"
     },
     {
       "path": "images/abc-juice-apple-beetroot-carrot.webp",
@@ -462,9 +462,9 @@
     },
     {
       "path": "images/badam-milk.webp",
-      "bytes": 31598,
-      "sha256": "0ee226c648cf03462964b083c29cbc706ed6bc476158c06d85f22d9725e55f63",
-      "key": "catalogue/sha256/0ee226c648cf03462964b083c29cbc706ed6bc476158c06d85f22d9725e55f63.webp"
+      "bytes": 55122,
+      "sha256": "9729e8ead7261c0ba71be97d2b7225c94da30e0bc5d7bcc242e9d8cd0a87a5eb",
+      "key": "catalogue/sha256/9729e8ead7261c0ba71be97d2b7225c94da30e0bc5d7bcc242e9d8cd0a87a5eb.webp"
     },
     {
       "path": "images/badam-rusk-toast.webp",
@@ -804,9 +804,9 @@
     },
     {
       "path": "images/bel-sharbat.webp",
-      "bytes": 37222,
-      "sha256": "62ad33212a7a7f4b54479600d5a8af8b5d64b43e304c36989f87f44d92d14c70",
-      "key": "catalogue/sha256/62ad33212a7a7f4b54479600d5a8af8b5d64b43e304c36989f87f44d92d14c70.webp"
+      "bytes": 110832,
+      "sha256": "7e5a8614c95dd37b6f9a88d91260b5817430aa8a317db6529622ed0a6f00b3f5",
+      "key": "catalogue/sha256/7e5a8614c95dd37b6f9a88d91260b5817430aa8a317db6529622ed0a6f00b3f5.webp"
     },
     {
       "path": "images/bengal-mustard-cucumber-kachumber.webp",
@@ -1824,9 +1824,9 @@
     },
     {
       "path": "images/cold-coffee.webp",
-      "bytes": 33362,
-      "sha256": "121f2fb22815881c39c7083e8e724b43b79a2becb6acaf9896b3b402933a1c3d",
-      "key": "catalogue/sha256/121f2fb22815881c39c7083e8e724b43b79a2becb6acaf9896b3b402933a1c3d.webp"
+      "bytes": 87226,
+      "sha256": "6c67d55887d29502138ae6b52d2e86d93232d7f73be5bbf7dd0f399c55dca0b0",
+      "key": "catalogue/sha256/6c67d55887d29502138ae6b52d2e86d93232d7f73be5bbf7dd0f399c55dca0b0.webp"
     },
     {
       "path": "images/coriander-coconut-chutney.webp",
@@ -1950,9 +1950,9 @@
     },
     {
       "path": "images/dabeli.webp",
-      "bytes": 86538,
-      "sha256": "8e04d82b79b42b05274b35342d0a79d70078a83a51b7bea318cadeff8744011b",
-      "key": "catalogue/sha256/8e04d82b79b42b05274b35342d0a79d70078a83a51b7bea318cadeff8744011b.webp"
+      "bytes": 183116,
+      "sha256": "7079a41d564267f2a7e0beb727d6d55a77f71eec8ae349271af5e9778466572e",
+      "key": "catalogue/sha256/7079a41d564267f2a7e0beb727d6d55a77f71eec8ae349271af5e9778466572e.webp"
     },
     {
       "path": "images/dahi-aloo-chaat.webp",
@@ -2478,9 +2478,9 @@
     },
     {
       "path": "images/gajar-ki-kanji.webp",
-      "bytes": 101852,
-      "sha256": "8727e3cdd9fb261a32d86d13ce9dc63058e63f69778ed78f1ce1fa7ee67b0cae",
-      "key": "catalogue/sha256/8727e3cdd9fb261a32d86d13ce9dc63058e63f69778ed78f1ce1fa7ee67b0cae.webp"
+      "bytes": 88276,
+      "sha256": "b10e7e1e80aef54591891716a3a7b1ce1e3efaa49b487c1cd113f801218fb2af",
+      "key": "catalogue/sha256/b10e7e1e80aef54591891716a3a7b1ce1e3efaa49b487c1cd113f801218fb2af.webp"
     },
     {
       "path": "images/gajar-ki-launji.webp",
@@ -2748,9 +2748,9 @@
     },
     {
       "path": "images/guava-chilli-mocktail.webp",
-      "bytes": 53788,
-      "sha256": "ec2ef145c7d1648fe0a745d0210aeb61e6b82f59b24222cf7b69eb87c3bd4c6a",
-      "key": "catalogue/sha256/ec2ef145c7d1648fe0a745d0210aeb61e6b82f59b24222cf7b69eb87c3bd4c6a.webp"
+      "bytes": 85340,
+      "sha256": "1375c93e430b6ee3e69eff66f835a6df14e57b9c0c3f8e219839b067779dcc23",
+      "key": "catalogue/sha256/1375c93e430b6ee3e69eff66f835a6df14e57b9c0c3f8e219839b067779dcc23.webp"
     },
     {
       "path": "images/gucchi-pulao.webp",
@@ -3768,9 +3768,9 @@
     },
     {
       "path": "images/jaljeera.webp",
-      "bytes": 38398,
-      "sha256": "ac823c6d1c7216b95bdb3df7dd89d9520e795e40f406b26e70f293f07b134edd",
-      "key": "catalogue/sha256/ac823c6d1c7216b95bdb3df7dd89d9520e795e40f406b26e70f293f07b134edd.webp"
+      "bytes": 134432,
+      "sha256": "8683b26c4082365457f6f2d96676c2728fb0889efa16b13d42745d1f498d7554",
+      "key": "catalogue/sha256/8683b26c4082365457f6f2d96676c2728fb0889efa16b13d42745d1f498d7554.webp"
     },
     {
       "path": "images/jammu-rajma-cucumber-kachumber.webp",
@@ -5166,9 +5166,9 @@
     },
     {
       "path": "images/masala-chaas.webp",
-      "bytes": 35874,
-      "sha256": "e109f7b3c007c9ea58b4abd74f53a8cb1bcdf67583281239aa8e6c5532ab4361",
-      "key": "catalogue/sha256/e109f7b3c007c9ea58b4abd74f53a8cb1bcdf67583281239aa8e6c5532ab4361.webp"
+      "bytes": 104108,
+      "sha256": "3e5983746ee2603703f58052a5d5674ab1053cb48cd5a213843e814eac009f26",
+      "key": "catalogue/sha256/3e5983746ee2603703f58052a5d5674ab1053cb48cd5a213843e814eac009f26.webp"
     },
     {
       "path": "images/masala-chai-cold-foam.webp",
@@ -5370,9 +5370,9 @@
     },
     {
       "path": "images/meal-previews.webp",
-      "bytes": 1174102,
-      "sha256": "acabad01e62ab3317cc71eb0309f387df92693a736921c80e4296bae353de921",
-      "key": "catalogue/sha256/acabad01e62ab3317cc71eb0309f387df92693a736921c80e4296bae353de921.webp"
+      "bytes": 1182618,
+      "sha256": "4e6819dc5ba357b232d1d0956fa8d204d12cb5a143f3fe7941c5a6572d0def6b",
+      "key": "catalogue/sha256/4e6819dc5ba357b232d1d0956fa8d204d12cb5a143f3fe7941c5a6572d0def6b.webp"
     },
     {
       "path": "images/medu-vada.webp",
@@ -6540,9 +6540,9 @@
     },
     {
       "path": "images/panakam.webp",
-      "bytes": 51540,
-      "sha256": "c2a268836a2b09d79dea12a750e8fb02180c926195c00f8883db11951178d8ce",
-      "key": "catalogue/sha256/c2a268836a2b09d79dea12a750e8fb02180c926195c00f8883db11951178d8ce.webp"
+      "bytes": 105006,
+      "sha256": "82d13f3c65cbb47f42aef75ae31d8ce56d1a9539ebf7201565788b827684d1b5",
+      "key": "catalogue/sha256/82d13f3c65cbb47f42aef75ae31d8ce56d1a9539ebf7201565788b827684d1b5.webp"
     },
     {
       "path": "images/panchamrit.webp",
@@ -7734,9 +7734,9 @@
     },
     {
       "path": "images/sattu-sharbat.webp",
-      "bytes": 33358,
-      "sha256": "970bc81a00685d912a05d400b1c4dae0f87485d8dd34fa0eadd37af018580ccc",
-      "key": "catalogue/sha256/970bc81a00685d912a05d400b1c4dae0f87485d8dd34fa0eadd37af018580ccc.webp"
+      "bytes": 101880,
+      "sha256": "d47e36265fa5f9ff38039f777a020039f29ff1df1c5528df15f68f5c66cac06b",
+      "key": "catalogue/sha256/d47e36265fa5f9ff38039f777a020039f29ff1df1c5528df15f68f5c66cac06b.webp"
     },
     {
       "path": "images/savory-ajwain-bakery-biscuits.webp",
@@ -7830,9 +7830,9 @@
     },
     {
       "path": "images/shikanji-nimbu-pani.webp",
-      "bytes": 22450,
-      "sha256": "ac25843bf71bfa49062185234efd551e2a381d9c8190848ff7fce9e35d7d022f",
-      "key": "catalogue/sha256/ac25843bf71bfa49062185234efd551e2a381d9c8190848ff7fce9e35d7d022f.webp"
+      "bytes": 97998,
+      "sha256": "0575745a1201895ad4f7ccfe0a7ccbbaa868ef71fe3ecfe50ec8964f2348ff59",
+      "key": "catalogue/sha256/0575745a1201895ad4f7ccfe0a7ccbbaa868ef71fe3ecfe50ec8964f2348ff59.webp"
     },
     {
       "path": "images/shikanji.webp",
@@ -7962,9 +7962,9 @@
     },
     {
       "path": "images/sol-kadhi.webp",
-      "bytes": 37586,
-      "sha256": "f258e05c07b37cc6da40d0865ace4b79ec73eeccb9454b9df8bf542ffec09587",
-      "key": "catalogue/sha256/f258e05c07b37cc6da40d0865ace4b79ec73eeccb9454b9df8bf542ffec09587.webp"
+      "bytes": 108802,
+      "sha256": "2d62c4634a9d7662b465cc1dd554d205c274e099ee1e7619cf3214050eac2f86",
+      "key": "catalogue/sha256/2d62c4634a9d7662b465cc1dd554d205c274e099ee1e7619cf3214050eac2f86.webp"
     },
     {
       "path": "images/soya-chaap-masala.webp",
@@ -8208,9 +8208,9 @@
     },
     {
       "path": "images/sweet-lassi.webp",
-      "bytes": 211174,
-      "sha256": "69a63e42a30faac14dbf72c748a41778b1d8df26b3289a9838b936cf6bc20d2b",
-      "key": "catalogue/sha256/69a63e42a30faac14dbf72c748a41778b1d8df26b3289a9838b936cf6bc20d2b.webp"
+      "bytes": 87820,
+      "sha256": "b29d51bc4d5c5d2fc6ad56cf226fcc6839831e2ac5edf4a87553e67751cae6ed",
+      "key": "catalogue/sha256/b29d51bc4d5c5d2fc6ad56cf226fcc6839831e2ac5edf4a87553e67751cae6ed.webp"
     },
     {
       "path": "images/sweet-mango-chutney.webp",
@@ -8376,9 +8376,9 @@
     },
     {
       "path": "images/thandai.webp",
-      "bytes": 44008,
-      "sha256": "c88a682b0268162da7dc022bbdc0f96fff722666a8c39057655b2757dadcad3d",
-      "key": "catalogue/sha256/c88a682b0268162da7dc022bbdc0f96fff722666a8c39057655b2757dadcad3d.webp"
+      "bytes": 118562,
+      "sha256": "f230e31c5db12fa176ed246732e299df22738ecc1e0cf3c8e8484011c2eeb6bc",
+      "key": "catalogue/sha256/f230e31c5db12fa176ed246732e299df22738ecc1e0cf3c8e8484011c2eeb6bc.webp"
     },
     {
       "path": "images/thekua.webp",
@@ -8940,9 +8940,9 @@
     },
     {
       "path": "images/watermelon-mint-cooler.webp",
-      "bytes": 48768,
-      "sha256": "f98219d5ab23850bf7e331eb14dc638d6e6bbc4d4c24130d58757b6cd0b1b78a",
-      "key": "catalogue/sha256/f98219d5ab23850bf7e331eb14dc638d6e6bbc4d4c24130d58757b6cd0b1b78a.webp"
+      "bytes": 105238,
+      "sha256": "59046c090618cb1851eb7b5448e9c5f90f11920e3b7bd8237f12e6c7a739ab5f",
+      "key": "catalogue/sha256/59046c090618cb1851eb7b5448e9c5f90f11920e3b7bd8237f12e6c7a739ab5f.webp"
     },
     {
       "path": "images/west-african-peanut-stew.webp",
@@ -9195,11 +9195,137 @@
       "bytes": 149486,
       "sha256": "e26b00eca51e5bb2f6dedcd46f6773c19331ffab377766d1f903abbbeca3f0a9",
       "key": "catalogue/sha256/e26b00eca51e5bb2f6dedcd46f6773c19331ffab377766d1f903abbbeca3f0a9.webp"
+    },
+    {
+      "path": "images/ahmedabad-ghughra-sandwich.webp",
+      "bytes": 169832,
+      "sha256": "a686ffc718153aa39efe5c41976cc189650425a115dd9f07c43d3a0a00a4933e",
+      "key": "catalogue/sha256/a686ffc718153aa39efe5c41976cc189650425a115dd9f07c43d3a0a00a4933e.webp"
+    },
+    {
+      "path": "images/ahmedabad-pineapple-cheese-toastie.webp",
+      "bytes": 159548,
+      "sha256": "ec729f117cb9fb9126d5db125ac0c219764b0cc19069763f8657c78eb2d1f6bf",
+      "key": "catalogue/sha256/ec729f117cb9fb9126d5db125ac0c219764b0cc19069763f8657c78eb2d1f6bf.webp"
+    },
+    {
+      "path": "images/aloo-tikki-burger.webp",
+      "bytes": 157952,
+      "sha256": "7a023caaa58e16c78ef2c0c44beed6b0dda2b823c2e2faf98184d062583e9279",
+      "key": "catalogue/sha256/7a023caaa58e16c78ef2c0c44beed6b0dda2b823c2e2faf98184d062583e9279.webp"
+    },
+    {
+      "path": "images/bombay-chutney-sandwich.webp",
+      "bytes": 109224,
+      "sha256": "60aadc0638a453a2da026c96089d332124fb2fe68f9104c31c29dac67d6ee3d0",
+      "key": "catalogue/sha256/60aadc0638a453a2da026c96089d332124fb2fe68f9104c31c29dac67d6ee3d0.webp"
+    },
+    {
+      "path": "images/chicken-junglee-sandwich.webp",
+      "bytes": 193538,
+      "sha256": "4a01eb5ad181db9754e20454a5634695b9f5efa981f92eb23ac89fc038463672",
+      "key": "catalogue/sha256/4a01eb5ad181db9754e20454a5634695b9f5efa981f92eb23ac89fc038463672.webp"
+    },
+    {
+      "path": "images/chilli-cheese-toast.webp",
+      "bytes": 160020,
+      "sha256": "fc22256b9885c7bed83fdf1031fc3911b611581ee7a428e1c49bfb6c65d4d50c",
+      "key": "catalogue/sha256/fc22256b9885c7bed83fdf1031fc3911b611581ee7a428e1c49bfb6c65d4d50c.webp"
+    },
+    {
+      "path": "images/dahi-ke-sholay.webp",
+      "bytes": 148854,
+      "sha256": "cf9b48aa82efecb5e01158fec6a177689ac8a3dabda859d34c4edd183ae5594b",
+      "key": "catalogue/sha256/cf9b48aa82efecb5e01158fec6a177689ac8a3dabda859d34c4edd183ae5594b.webp"
+    },
+    {
+      "path": "images/egg-masala-sandwich.webp",
+      "bytes": 218914,
+      "sha256": "e3496ab67ecfb6146e7d88e9385ca394cfe133f941e85f5cdf85f8137a10e4ac",
+      "key": "catalogue/sha256/e3496ab67ecfb6146e7d88e9385ca394cfe133f941e85f5cdf85f8137a10e4ac.webp"
+    },
+    {
+      "path": "images/gujarati-sandwich-dhokla.webp",
+      "bytes": 143486,
+      "sha256": "641981d6ee29d2f775645bb0e1873047be15e92385ac7cd389b87ef2ca090f8f",
+      "key": "catalogue/sha256/641981d6ee29d2f775645bb0e1873047be15e92385ac7cd389b87ef2ca090f8f.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-guava.webp",
+      "bytes": 43552,
+      "sha256": "515db6139d5c094c793e21ece49f2d0a9e2ac2649b2e39228a1798c780c20186",
+      "key": "catalogue/sha256/515db6139d5c094c793e21ece49f2d0a9e2ac2649b2e39228a1798c780c20186.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-naan.webp",
+      "bytes": 51928,
+      "sha256": "990bd0fd6b81400e6a3850aec2f382ed532f34acfb0236d6614f99de839b829f",
+      "key": "catalogue/sha256/990bd0fd6b81400e6a3850aec2f382ed532f34acfb0236d6614f99de839b829f.webp"
+    },
+    {
+      "path": "images/masala-moong-sprouts-sandwich.webp",
+      "bytes": 209148,
+      "sha256": "c5b056428e97d5abdd83d69412eabc489e84af5ac87c2da9ef772c12e2676b98",
+      "key": "catalogue/sha256/c5b056428e97d5abdd83d69412eabc489e84af5ac87c2da9ef772c12e2676b98.webp"
+    },
+    {
+      "path": "images/mumbai-chocolate-toastie.webp",
+      "bytes": 156118,
+      "sha256": "273947b29def6af186db4757fcd91c0abbaac195250ac7fc83eccb6813f83bd7",
+      "key": "catalogue/sha256/273947b29def6af186db4757fcd91c0abbaac195250ac7fc83eccb6813f83bd7.webp"
+    },
+    {
+      "path": "images/mumbai-keema-pav.webp",
+      "bytes": 191568,
+      "sha256": "ca480fc43a0424c281b0dbd4ea8858883bd5b465ba05baf6241b214eb0f5e490",
+      "key": "catalogue/sha256/ca480fc43a0424c281b0dbd4ea8858883bd5b465ba05baf6241b214eb0f5e490.webp"
+    },
+    {
+      "path": "images/mumbai-veg-club.webp",
+      "bytes": 154590,
+      "sha256": "f50af076156dd222ae0b406cafadedf5aa80736c14e95d178b54145c3846e2a8",
+      "key": "catalogue/sha256/f50af076156dd222ae0b406cafadedf5aa80736c14e95d178b54145c3846e2a8.webp"
+    },
+    {
+      "path": "images/open-paneer-bhurji-sandwich.webp",
+      "bytes": 147138,
+      "sha256": "9d54e5972d5b7f4ad58a2df7acf5efaa345ae2fe23cc8128af08bfac205fd965",
+      "key": "catalogue/sha256/9d54e5972d5b7f4ad58a2df7acf5efaa345ae2fe23cc8128af08bfac205fd965.webp"
+    },
+    {
+      "path": "images/paneer-tikka-naan-fold.webp",
+      "bytes": 180642,
+      "sha256": "daf4a3a6645bcd28ce90e3383d68f178a8a5969af6b33acee2d79207dea27b7f",
+      "key": "catalogue/sha256/daf4a3a6645bcd28ce90e3383d68f178a8a5969af6b33acee2d79207dea27b7f.webp"
+    },
+    {
+      "path": "images/railway-veg-cutlet-sandwich.webp",
+      "bytes": 137610,
+      "sha256": "c73df0c991afcfb621ca76b52f9b31a85fecaf9158d1060f9d81f65b82154282",
+      "key": "catalogue/sha256/c73df0c991afcfb621ca76b52f9b31a85fecaf9158d1060f9d81f65b82154282.webp"
+    },
+    {
+      "path": "images/samosa-chutney-sandwich.webp",
+      "bytes": 185662,
+      "sha256": "9559365e3cbc57f81cc50f0c8cb53d76e74ab4d66d1a3236fe15e59d8cc6ef5c",
+      "key": "catalogue/sha256/9559365e3cbc57f81cc50f0c8cb53d76e74ab4d66d1a3236fe15e59d8cc6ef5c.webp"
+    },
+    {
+      "path": "images/tricolour-chutney-pinwheels.webp",
+      "bytes": 125924,
+      "sha256": "33631c62e96420e05413816794bfae4bb1f656aa0fa48bee8210651d6f8f3fb1",
+      "key": "catalogue/sha256/33631c62e96420e05413816794bfae4bb1f656aa0fa48bee8210651d6f8f3fb1.webp"
+    },
+    {
+      "path": "images/veg-coleslaw-sandwich.webp",
+      "bytes": 133998,
+      "sha256": "df40845fbde8019fb812985f14cdba513ec19a64f5f0bb2598c6339056f4b55b",
+      "key": "catalogue/sha256/df40845fbde8019fb812985f14cdba513ec19a64f5f0bb2598c6339056f4b55b.webp"
     }
   ],
   "fixture_artifact": {
-    "id": 16676424097,
-    "sha256": "78a902daef182045ddb484c32de5f81e4293236409c01df12fc3966e68955bbe",
-    "expires_at": "2026-12-27T13:35:20Z"
+    "id": 16687533388,
+    "sha256": "06da6fd392a802855b522ddc5da52aafa647b689bd01e7f4ca3924865089c397",
+    "expires_at": "2026-12-27T17:45:42Z"
   }
 }

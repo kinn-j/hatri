@@ -595,6 +595,12 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
       assert.ok(snapshot.pantryGroups.some(group=>group[1].some(item=>item[0]===id)),id+' is selectable');
     }
     const panchamrit=snapshot.recipes.find(r=>r.name==='Panchamrit');
+    const guava=snapshot.recipes.find(r=>r.name==='Guava Chilli Mocktail');
+    assert.ok(guava.required.includes('guava'));
+    assert.ok(!guava.pantry.includes('guavajuice'));
+    assert.ok(guava.ingredientRows.some(row=>row.ids.includes('guava')));
+    const samosaSandwich=snapshot.recipes.find(r=>r.name==='Samosa Chutney Sandwich');
+    assert.deepEqual(samosaSandwich.ingredientRows.flatMap(row=>row.componentRecipes),['Samosa']);
     assert.ok(panchamrit.pantry.includes('tulsi?'));
     assert.ok(!panchamrit.pantry.includes('tulsileaves?'));
     const chaat=snapshot.recipes.find(r=>r.name==='Amritsari Chole Samosa Chaat');
@@ -708,7 +714,7 @@ test('the top Veg Mode switch categorizes every veg and non-veg dish without die
     assert.deepEqual(catalog.hostelNames,[],'every Hostel recipe belongs to the full catalog');
     assert.ok(catalog.hostelVeg>0 && catalog.hostelNonVeg>0,'both diets have Hostel recipes');
     assert.ok(catalog.veg>=1036,'new additions must never remove the existing 1,036 vegetarian recipes');
-    assert.equal(catalog.nonveg,60);
+    assert.equal(catalog.nonveg,63);
     assert.equal(catalog.before.all,catalog.veg);
     assert.equal(catalog.allCategorized,true,'no recipe is orphaned from the carousel types');
     assert.equal(await page.locator('#slides [data-crs="Veg"],#slides [data-crs="NonVeg"]').count(),0);

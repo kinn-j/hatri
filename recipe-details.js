@@ -2187,6 +2187,7 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Badam Milk": {
+    "keywords": ["Badam Doodh"],
     "serves": 2,
     "amounts": {
       "en": [
@@ -2240,6 +2241,7 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Sattu Sharbat": {
+    "keywords": ["Bihari Sattu Sharbat"],
     "serves": 2,
     "amounts": {
       "en": [
@@ -4023,6 +4025,7 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Sweet Lassi": {
+    "keywords": ["Punjabi Sweet Lassi"],
     "serves": 2,
     "amounts": {
       "en": [
@@ -4041,25 +4044,46 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Thandai": {
+    "keywords": ["Homemade Holi Thandai", "Spiced Nut Milk"],
     "serves": 2,
     "amounts": {
       "en": [
         "2 cups whole milk",
         "2 tbsp almonds",
-        "1 tbsp melon seeds",
+        "1 tbsp melon seeds (magaz)",
         "1 tsp poppy seeds",
-        "½ tsp fennel",
-        "3 peppercorns",
-        "2 tbsp sugar"
+        "½ tsp fennel seeds",
+        "3 whole black peppercorns",
+        "Seeds from 2 green cardamom pods",
+        "2 tbsp sugar",
+        "½ cup hot water for soaking, discarded",
+        "1 tsp chopped pistachios (optional)",
+        "3 saffron strands (optional)"
       ]
     },
     "steps": {
       "en": [
-        "Soak almonds and seeds in hot water 30 min. Drain, peel almonds and blend with fennel, pepper and ¼ cup milk.",
-        "Simmer paste with remaining milk and sugar for 5–8 min, stirring. Cool promptly.",
-        "Chill at least 1 hour, stir and strain if a smoother texture is preferred."
+        "Soak almonds, melon seeds and poppy seeds in hot water for 30 minutes. Drain, slip the almond skins off and blend the nuts and seeds with fennel, pepper, cardamom and ¼ cup milk.",
+        "Whisk this paste into the remaining milk with the sugar. Simmer gently for 5–8 minutes, stirring so it does not catch. Add optional saffron near the end.",
+        "Cool promptly and chill for at least 1 hour. Stir or strain for a smooth glass, then sprinkle optional chopped pistachios."
       ]
-    }
+    },
+    "prep": 12,
+    "cook": 10,
+    "soak": 30,
+    "pantry": [
+      "milk",
+      "almonds",
+      "melonseeds",
+      "poppy",
+      "fennel",
+      "blackpepper",
+      "cardamom",
+      "sugar",
+      "water",
+      "pistachios?",
+      "saffron?"
+    ]
   },
   "Veg Maggi (Noodles)": {
     "serves": 2,
@@ -9726,6 +9750,7 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Cold Coffee": {
+    "keywords": ["Cafe Style Cold Coffee"],
     "serves": 2,
     "amounts": {
       "en": [
@@ -10428,14 +10453,34 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Guava Chilli Mocktail": {
+    "keywords": ["Fresh Guava Chilli Cooler", "Peru Pyala"],
     "serves": 2,
     "amounts": {
       "en": [
-        "250 ml guava juice",
-        "1½ tbsp lemon juice",
-        "150 ml chilled soda water",
-        "¼ tsp each black salt and chilli powder",
-        "ice"
+        "2 ripe guavas, about 300 g total",
+        "¾ cup cold drinking water",
+        "1 tbsp lime juice, plus a little to wet the rims",
+        "¼ tsp black salt",
+        "⅛ tsp red chilli powder",
+        "½ cup ice cubes (optional)"
+      ]
+    },
+    "prep": 10,
+    "cook": 0,
+    "soak": 0,
+    "pantry": [
+      "guava",
+      "water",
+      "lemon",
+      "blacksalt",
+      "redchillipowder",
+      "ice?"
+    ],
+    "steps": {
+      "en": [
+        "Wash and chop ripe guavas, discarding the stem ends. Blend the fruit with cold water in short pulses, then strain through a fine sieve to remove the hard seeds.",
+        "Mix the black salt and chilli powder on a saucer. Run a lime wedge around each glass rim and dip the wet rim lightly in the mixture.",
+        "Stir lime juice into the freshly strained guava. Adjust thickness with a splash of chilled water if needed and pour into the glasses, over ice if using."
       ]
     }
   },
@@ -10823,24 +10868,66 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Shikanji (Nimbu Pani)": {
+    "keywords": ["Shikanji", "Indian Lemonade"],
     "serves": 2,
     "amounts": {
       "en": [
-        "400 ml cold drinking water",
-        "2 tbsp lemon juice",
-        "1 tbsp sugar or ¼ tsp sendha namak",
-        "mint and ice, optional"
+        "400 ml chilled drinking water",
+        "2 tbsp fresh lemon juice",
+        "1 tbsp sugar, for a sweet glass (optional)",
+        "¼ tsp sendha namak, for a salted glass (optional)",
+        "¼ tsp roasted cumin powder (optional)",
+        "4 mint leaves (optional)"
+      ]
+    },
+    "prep": 6,
+    "cook": 0,
+    "soak": 0,
+    "pantry": [
+      "water",
+      "lemon",
+      "sugar?",
+      "rocksalt?",
+      "roastedcuminpowder?",
+      "mint?"
+    ],
+    "steps": {
+      "en": [
+        "Squeeze fresh lemon and discard the seeds. Stir the measured juice into chilled water.",
+        "For a sweet glass dissolve the sugar, or add sendha namak for a salted glass. Stir in optional roasted cumin and adjust to taste.",
+        "Pour into cold glasses and add the optional mint. Serve immediately."
       ]
     }
   },
   "Masala Chaas": {
+    "keywords": ["Spiced Buttermilk", "Masala Chhachh"],
     "serves": 2,
     "amounts": {
       "en": [
-        "1 cup plain curd",
-        "1 cup cold water",
-        "¼ tsp sendha namak",
-        "1 tbsp chopped mint or coriander, optional"
+        "¾ cup plain curd",
+        "1¼ cups chilled drinking water",
+        "½ tsp roasted cumin powder",
+        "¼ tsp black salt",
+        "1 tbsp chopped mint (optional)",
+        "1 tbsp chopped coriander (optional)"
+      ]
+    },
+    "prep": 7,
+    "cook": 0,
+    "soak": 0,
+    "pantry": [
+      "curd",
+      "water",
+      "roastedcuminpowder",
+      "blacksalt",
+      "mint?",
+      "coriander?"
+    ],
+    "steps": {
+      "en": [
+        "Whisk the curd until smooth. Pour in the chilled water gradually, whisking to make a thin pourable chaas.",
+        "Mix in roasted cumin and black salt, then taste once the cumin has dispersed.",
+        "Stir in finely chopped mint or coriander if using. Give the chaas a quick whisk and serve chilled."
       ]
     }
   },
@@ -11728,15 +11815,36 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Sol Kadhi": {
+    "keywords": ["Kokum Coconut Drink"],
     "serves": 2,
     "amounts": {
       "en": [
         "8 dried kokum pieces",
-        "1 cup grated coconut",
-        "1½ cups water",
-        "1 garlic clove",
-        "1 green chilli",
-        "¼ tsp salt"
+        "1 cup grated fresh coconut",
+        "1¾ cups drinking water, divided",
+        "1 small garlic clove",
+        "½ small green chilli",
+        "¼ tsp salt",
+        "1 tbsp chopped coriander (optional)"
+      ]
+    },
+    "prep": 12,
+    "cook": 0,
+    "soak": 20,
+    "pantry": [
+      "kokum",
+      "coconut",
+      "water",
+      "garlic",
+      "gchilli",
+      "salt",
+      "coriander?"
+    ],
+    "steps": {
+      "en": [
+        "Soak the kokum in ½ cup warm water for 20 minutes. Press the pieces into the water, then strain out the skins and cool the pink liquid.",
+        "Blend grated coconut, garlic, chilli and the remaining water, then press through a fine sieve to extract the milk.",
+        "Stir in the cooled kokum water a little at a time and add salt. Chill and garnish with coriander if desired. Stir once before pouring."
       ]
     }
   },
@@ -11838,16 +11946,48 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Dabeli": {
-    "serves": 2,
+    "keywords": ["Kutchi Dabeli"],
+    "serves": 4,
     "amounts": {
       "en": [
-        "4 pav",
-        "300 g boiled potatoes",
+        "4 pav buns",
+        "350 g potatoes",
         "2 tsp dabeli masala",
-        "2 tbsp tamarind chutney",
+        "3 tbsp sweet tamarind chutney, divided",
+        "2 garlic cloves",
+        "½ tsp Kashmiri chilli powder",
+        "3 tbsp water, divided",
+        "2 tsp cooking oil",
+        "¼ tsp salt",
         "¼ cup roasted peanuts",
-        "¼ cup sev",
+        "¼ cup pomegranate arils",
+        "¼ cup thin nylon sev",
         "1 tbsp butter"
+      ]
+    },
+    "prep": 16,
+    "cook": 22,
+    "soak": 0,
+    "pantry": [
+      "pav",
+      "potato",
+      "dabelimasala",
+      "tamarindchutney",
+      "garlic",
+      "redchillipowder",
+      "water",
+      "oil",
+      "salt",
+      "roastedpeanuts",
+      "pomegranate",
+      "sev",
+      "butter"
+    ],
+    "steps": {
+      "en": [
+        "Boil the potatoes until a knife slides in. Peel and mash them while warm. Crush garlic and chilli with 1 tbsp water to make a spreadable red chutney.",
+        "Warm oil in a pan. Stir dabeli masala with 1 tbsp tamarind chutney and the remaining water, add the mash and salt, and cook for 2–3 minutes until moist but thick.",
+        "Split each pav, spread red chutney on one side and remaining tamarind chutney on the other. Fill with the potato mixture, roasted peanuts and pomegranate. Toast the buttered faces, then press the open edges into sev and serve."
       ]
     }
   },
@@ -12064,13 +12204,32 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Bel Sharbat": {
+    "keywords": ["Bael Sharbat", "Fresh Bilva Cooler"],
     "serves": 2,
     "amounts": {
       "en": [
-        "1 cup ripe bael pulp",
-        "400 ml cold water",
-        "1–2 tbsp jaggery",
-        "black salt and lemon, optional"
+        "1 cup pulp scooped from a ripe bael fruit",
+        "400 ml chilled drinking water",
+        "1–2 tbsp finely grated jaggery",
+        "1 pinch black salt (optional)",
+        "1 tsp lemon juice (optional)"
+      ]
+    },
+    "prep": 12,
+    "cook": 0,
+    "soak": 0,
+    "pantry": [
+      "baelfruitpulp",
+      "water",
+      "jaggery",
+      "blacksalt?",
+      "lemon?"
+    ],
+    "steps": {
+      "en": [
+        "Crack open a ripe bael and scoop the pulp out without scraping fragments of shell into it. Cover the pulp with about half the chilled water.",
+        "Mash gently by hand or with a spoon to loosen the pulp from the seeds. Pass it through a sieve, pressing to extract the pulp without crushing the seeds.",
+        "Dissolve the jaggery in the strained drink and add the remaining cold water to your preferred thickness. Add lemon or black salt if using and serve chilled."
       ]
     }
   },
