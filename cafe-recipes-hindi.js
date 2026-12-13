@@ -1370,8 +1370,6 @@ const CAFE_SANDWICH_HINDI = [
     "For a sweet glass dissolve the sugar, or add sendha namak for a salted glass. Stir in optional roasted cumin and adjust to taste.": "मीठे पेय के लिए चीनी घोलें या नमकीन के लिए सेंधा नमक डालें। चाहें तो भुना जीरा मिलाकर स्वाद ठीक करें।",
     "Pour into cold glasses and add the optional mint. Serve immediately.": "ठंडे गिलास में डालें और चाहें तो पुदीना डालें। तुरंत परोसें।"
   });
-  pack.ingredients['Guava (amrood)']='अमरूद';
-  pack.ingredients['Naan bread']='नान';
   pack.ingredients['Raw jackfruit (kathal)']='कच्चा कटहल';
   pack.ingredients['Baby corn']='बेबी कॉर्न';
   pack.interfaceText['Bakery']='बेकरी';

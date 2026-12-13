@@ -3121,9 +3121,12 @@ function recipeList(tag,items){
 }
 // Match measured ingredient names to the pantry's canonical IDs, including
 // optional ingredients and staples omitted from a dish's suggestion score.
-function recipeIngredientIds(line,preferredIds){
-  var exactId=exactRecipeIngredientId(line,preferredIds);
+function recipeIngredientIds(line,preferredIds,explicitOnly){
+  var key=(preferredIds||[]).join("|")+"\n"+line;
+  var exactId=(typeof NORTH_INDIA_INGREDIENT_ROWS!=="undefined"&&NORTH_INDIA_INGREDIENT_ROWS.get(key))||
+    (typeof CAFE_MEASURED_INGREDIENT_ROWS!=="undefined"&&CAFE_MEASURED_INGREDIENT_ROWS.get(key));
   if(exactId)return [exactId];
+  if(explicitOnly)return [];
   function clean(value){
     return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim()
       .split(" ").map(function(word){
@@ -3286,13 +3289,8 @@ function recipeIngredientIds(line,preferredIds){
 // Catalogs sometimes store a shopping list as one sentence ("tofu, mushrooms
 // and lime juice"). Split that sentence for display, but keep descriptive
 // commas such as "cabbage, sliced" attached to their ingredient.
-function exactRecipeIngredientId(line,preferredIds){
-  var key=(preferredIds||[]).join("|")+"\n"+line;
-  return (typeof NORTH_INDIA_INGREDIENT_ROWS!=="undefined"&&NORTH_INDIA_INGREDIENT_ROWS.get(key))||
-    (typeof CAFE_MEASURED_INGREDIENT_ROWS!=="undefined"&&CAFE_MEASURED_INGREDIENT_ROWS.get(key));
-}
 function splitRecipeIngredientLine(line,preferredIds){
-  if(exactRecipeIngredientId(line,preferredIds))return [line];
+  if(recipeIngredientIds(line,preferredIds,true).length)return [line];
   // Parenthetical explanations are one ingredient, even when they contain
   // comma-separated names (e.g. dried panchkuta with ker, sangri and kumatiya).
   var protectedLine=String(line).replace(/\([^)]*\)/g,function(section){return section.replace(/,/g,"\uE000")});

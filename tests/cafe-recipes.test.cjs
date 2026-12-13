@@ -8,6 +8,7 @@ const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const ctx={HATRI_HINDI_CATALOG:{titles:{},amounts:{},steps:{},ingredients:{},interfaceText:{}}};
 ctx.globalThis=ctx;vm.createContext(ctx);
 vm.runInContext(read('cafe-recipes.js'),ctx);
+vm.runInContext(read('recipe-pantry-hindi.js'),ctx);
 vm.runInContext(read('cafe-recipes-hindi.js'),ctx);
 const recipes=vm.runInContext('CAFE_RECIPES',ctx);
 const hindi=vm.runInContext('CAFE_HINDI_ROWS',ctx);
