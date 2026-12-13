@@ -7,6 +7,7 @@ on:
     types: [checks_requested]
 permissions:
   contents: read
+  actions: read
 jobs:
   browser:
     name: ${{ matrix.browser }} regression
@@ -50,6 +51,7 @@ jobs:
         run: python3 scripts/test-catalogue-photo-intake.py
       - name: Restore checksum-verified catalogue test fixtures
         env:
+          GH_TOKEN: ${{ github.token }}
           HATRI_R2_ENDPOINT: ${{ secrets.HATRI_R2_ENDPOINT }}
           AWS_ACCESS_KEY_ID: ${{ secrets.HATRI_R2_FIXTURE_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.HATRI_R2_FIXTURE_SECRET_ACCESS_KEY }}

@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Prepare one reviewable cleanup commit; verify R2 bytes before removing any file."""
 import argparse, concurrent.futures, hashlib, json, os, subprocess, tempfile, urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
+import re
+import zipfile
 from catalogue_photo_intake import read_original, validate_row
 ROOT=Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
@@ -73,7 +76,52 @@ def prepare():
     for i in range(0,len(rows),100):
         subprocess.run(['git','rm','--',*[r['path'] for r in rows[i:i+100]]],check=True)
     print('Prepared manifest and',len(rows),'tracked photo removals. Review git diff --cached before committing.')
-def fixture_original(row):
+def read_artifact_images(path, rows):
+    expected = {row["path"]: row for row in rows}
+    images = {}
+    with zipfile.ZipFile(path) as archive:
+        for entry in archive.infolist():
+            if entry.is_dir():
+                continue
+            name = entry.filename
+            row = expected.get(name)
+            if row is None or name in images or entry.file_size != row["bytes"]:
+                raise ValueError(f"Unexpected R2 artifact entry: {name}")
+            images[name] = archive.read(entry)
+            check(row, images[name])
+    if not images:
+        raise ValueError("The R2 artifact contained no catalogue fixture images.")
+    return images
+
+
+def verified_artifact_fixtures(manifest):
+    artifact = manifest.get("fixture_artifact")
+    if not artifact or not os.environ.get("GH_TOKEN"):
+        return {}
+    artifact_id = artifact["id"]
+    sha = artifact["sha256"]
+    if type(artifact_id) is not int or artifact_id <= 0 or not re.fullmatch(r"[0-9a-f]{64}", sha):
+        raise ValueError("Invalid verified R2 artifact reference.")
+    if datetime.fromisoformat(artifact["expires_at"]) <= datetime.now(timezone.utc):
+        return {}
+    with tempfile.TemporaryDirectory() as directory:
+        archive_path = Path(directory) / "fixtures.zip"
+        with archive_path.open("wb") as output:
+            result = subprocess.run(
+                ["gh", "api", f"repos/kinn-j/hatri/actions/artifacts/{artifact_id}/zip"],
+                stdout=output, timeout=90,
+            )
+        if result.returncode:
+            print("Verified R2 artifact unavailable. Using the other catalogue fixture sources.", flush=True)
+            return {}
+        if digest(archive_path.read_bytes()) != sha:
+            raise ValueError("Verified R2 artifact checksum mismatch.")
+        return read_artifact_images(archive_path, manifest["images"])
+
+
+def fixture_original(row, artifact_images=None):
+    if artifact_images and row["path"] in artifact_images:
+        return artifact_images[row["path"]]
     endpoint = os.environ.get("HATRI_R2_ENDPOINT")
     has_credentials = (os.environ.get("AWS_PROFILE") or
                        (os.environ.get("AWS_ACCESS_KEY_ID") and os.environ.get("AWS_SECRET_ACCESS_KEY")))
@@ -98,7 +146,7 @@ def fixtures():
     # It already exists in full-history checkouts. Never publish these bytes.
     # New images absent from that snapshot may be fetched from R2; a hash
     # mismatch is an error, never a reason to silently accept other bytes.
-    import re
+    artifact_images = verified_artifact_fixtures(m)
     commit=m['verified_commit']
     if not re.fullmatch(r'[0-9a-f]{40}',commit):
         raise RuntimeError('Invalid audited commit')
@@ -115,10 +163,10 @@ def fixtures():
             # An updated photo at the same path can legitimately have a new
             # manifest hash. Fetch that version from R2, then verify it.
             if len(data)!=r['bytes'] or digest(data)!=r['sha256']:
-                data=fixture_original(r)
+                data=fixture_original(r, artifact_images)
                 source='r2'
         else:
-            data=fixture_original(r)
+            data=fixture_original(r, artifact_images)
             source='r2'
         check(r,data)
         target.parent.mkdir(parents=True,exist_ok=True)

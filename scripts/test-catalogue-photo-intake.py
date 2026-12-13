@@ -3,6 +3,7 @@ import json
 import os
 import tempfile
 import unittest
+import zipfile
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
@@ -99,6 +100,24 @@ class PhotoIntakeTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid new WebP catalogue path"):
             self.add("images/../outside.webp")
         self.assertEqual(self.commands, [])
+
+    def test_r2_artifact_reuses_only_checksummed_photos(self):
+        self.add(*self.photos)
+        rows = self.snapshot()["images"]
+        archive = self.archive.parent / "fixtures.zip"
+        with zipfile.ZipFile(archive, "w") as z:
+            for name, data in self.photos.items():
+                z.writestr(name, data)
+        verified = cleanup.read_artifact_images(archive, rows)
+        self.assertEqual(verified, self.photos)
+        with patch.object(cleanup, "download") as public:
+            self.assertEqual(cleanup.fixture_original(rows[0], verified), self.photos[rows[0]["path"]])
+            public.assert_not_called()
+        with zipfile.ZipFile(archive, "w") as z:
+            row = rows[0]
+            z.writestr(row["path"], b"x" * row["bytes"])
+        with self.assertRaisesRegex(RuntimeError, "Checksum mismatch"):
+            cleanup.read_artifact_images(archive, rows)
 
     def test_fixture_reader_can_read_original_before_the_worker_knows_path(self):
         self.assertEqual(self.add(*self.photos), 2)
