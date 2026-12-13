@@ -589,6 +589,11 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
     const snapshot = await page.evaluate(() => hatriRuntimeCatalogue());
     assert.deepEqual(snapshot.recipes.map(({name,categories,regions})=>({name,categories,regions})),audit.catalog);
     for(const ingredient of snapshot.ingredients)assert.match(ingredient.nameHi||'',/\p{Script=Devanagari}/u,ingredient.id+' needs offline Hindi');
+    for(const id of ['pointedgourd','ivygourd','uradwadi','mangodi','namkeenboondi']){
+      const ingredient=snapshot.ingredients.find(item=>item.id===id);
+      assert.equal(ingredient?.image,`images/ingredients/hatri-${id}.webp`);
+      assert.ok(snapshot.pantryGroups.some(group=>group[1].some(item=>item[0]===id)),id+' is selectable');
+    }
     const panchamrit=snapshot.recipes.find(r=>r.name==='Panchamrit');
     assert.ok(panchamrit.pantry.includes('tulsi?'));
     assert.ok(!panchamrit.pantry.includes('tulsileaves?'));

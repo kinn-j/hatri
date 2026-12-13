@@ -59,6 +59,21 @@ const NORTH_INDIA_PANTRY = [
     "driedmorels",
     "Food-grade dried morels (gucchi mushrooms)",
     "Daily vegetables"
+  ],
+  [
+    "ivygourd",
+    "Ivy gourd (kundru)",
+    "Daily vegetables"
+  ],
+  [
+    "uradwadi",
+    "Amritsari urad wadiyan",
+    "Dals, pulses & more"
+  ],
+  [
+    "mangodi",
+    "Dried moong dal mangodi",
+    "Dals, pulses & more"
   ]
 ];
 const NORTH_INDIA_RECIPES = [
@@ -1961,6 +1976,1479 @@ const NORTH_INDIA_RECIPES = [
     ],
     "source": "https://www.archanaskitchen.com/recipe/sindhi-bhuga-chawal-recipe",
     "photoReview": "Generated individual image; regional ingredient and pairing review; not live until exact R2 readback and release gates pass."
+  },
+  {
+    "name": "Moong Masoor Dal",
+    "region": "North Indian",
+    "origin": "",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 30,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "moong",
+      "masoor",
+      "water",
+      "turmeric",
+      "salt",
+      "ghee",
+      "cuminseeds",
+      "dryredchilli",
+      "garlic",
+      "tomato"
+    ],
+    "amounts": {
+      "en": [
+        "⅓ cup split yellow moong dal",
+        "⅓ cup split red masoor dal",
+        "2½ cups water",
+        "¼ tsp turmeric powder",
+        "½ tsp salt",
+        "1 tbsp ghee",
+        "½ tsp cumin seeds",
+        "1 dried red chilli",
+        "2 garlic cloves, sliced",
+        "1 small tomato, chopped"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse both dals together until the water is nearly clear. Add the measured water and turmeric, bring to a boil and skim the foam.",
+        "Partially cover and simmer for 20–25 minutes, until both dals crush easily. Stir in salt and whisk briefly so the dal thickens but still pours.",
+        "Heat ghee in a small pan. Crackle the cumin and chilli, then cook the sliced garlic until pale gold. Add tomato and cook 4–5 minutes until soft.",
+        "Stir the tadka into the dal, simmer for 2 minutes and serve with phulka or rice."
+      ]
+    },
+    "photo": "moong-masoor-dal.webp",
+    "keywords": [
+      "Dhuli Moong Masoor Dal",
+      "Yellow Moong and Red Lentils"
+    ],
+    "source": "https://indishious.com/en/recipes/moong-masoor-dal/"
+  },
+  {
+    "name": "Aloo Beans Sabzi",
+    "region": "North Indian",
+    "origin": "",
+    "course": "Side",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 20,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "potato",
+      "beans",
+      "mustardoil",
+      "cuminseeds",
+      "turmeric",
+      "corianderpowder",
+      "amchur",
+      "water",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "250 g potatoes, peeled and cut into 2 cm cubes",
+        "200 g French beans, cut into 2 cm pieces",
+        "1½ tbsp mustard oil",
+        "½ tsp cumin seeds",
+        "¼ tsp turmeric powder",
+        "¾ tsp coriander powder",
+        "¼ tsp amchur",
+        "2 tbsp water",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Heat the mustard oil until it shimmers. Reduce the heat, add cumin, then toss the potatoes in the oil for 4 minutes.",
+        "Add beans, turmeric, coriander powder, salt and water. Cover and cook over medium-low heat for 10–12 minutes, stirring once or twice.",
+        "When a potato cube breaks easily with a spoon, uncover and cook 2–3 minutes to dry the pan. Fold in amchur and serve warm."
+      ]
+    },
+    "photo": "aloo-beans-sabzi.webp",
+    "keywords": [
+      "Aloo French Beans",
+      "Potato Beans Sabzi"
+    ],
+    "source": "https://amritaraichand.com/aloo-beans-sabzi-potato-french-beans-stir-fry/"
+  },
+  {
+    "name": "Matar Mushroom",
+    "region": "North Indian",
+    "origin": "",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 25,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "mushroom",
+      "peas",
+      "onion",
+      "tomato",
+      "ginger",
+      "garlic",
+      "oil",
+      "cuminseeds",
+      "corianderpowder",
+      "turmeric",
+      "water",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "250 g button mushrooms, halved",
+        "¾ cup green peas",
+        "1 medium onion, finely chopped",
+        "2 medium tomatoes, finely chopped",
+        "1 tsp grated ginger",
+        "3 garlic cloves, minced",
+        "1½ tbsp cooking oil",
+        "½ tsp cumin seeds",
+        "1 tsp coriander powder",
+        "¼ tsp turmeric powder",
+        "½ cup water",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wipe the mushrooms clean and halve them. Heat oil, crackle the cumin and cook the onion 5–6 minutes until golden at the edges.",
+        "Stir in ginger and garlic for 30 seconds. Add tomatoes, coriander, turmeric and salt and cook 6–8 minutes until the tomatoes collapse.",
+        "Add mushrooms and sauté 3 minutes. Add peas and water, then simmer for 8–10 minutes until the peas are tender and the gravy coats a spoon."
+      ]
+    },
+    "photo": "matar-mushroom.webp",
+    "keywords": [
+      "Mutter Mushroom",
+      "Mushroom Matar"
+    ],
+    "source": "https://www.vegrecipesofindia.com/matar-mushroom-recipe/"
+  },
+  {
+    "name": "Tori Chana Dal",
+    "region": "North Indian",
+    "origin": "",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 38,
+    "soak": 30,
+    "serves": 3,
+    "pantry": [
+      "turai",
+      "chanadal",
+      "water",
+      "tomato",
+      "ghee",
+      "cuminseeds",
+      "ginger",
+      "turmeric",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "400 g ridge gourd, peeled and cubed",
+        "⅓ cup split chana dal",
+        "1½ cups water",
+        "1 small tomato, chopped",
+        "1 tbsp ghee",
+        "½ tsp cumin seeds",
+        "1 tsp grated ginger",
+        "¼ tsp turmeric powder",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak the rinsed chana dal for 30 minutes and drain. Simmer in 1¼ cups of the measured water for 20–25 minutes until almost tender but holding its shape.",
+        "Heat ghee, crackle cumin and stir in ginger. Add tomato, turmeric and salt and cook 4–5 minutes until the tomato softens.",
+        "Add the ridge gourd, dal with its cooking liquid and the remaining water. Cover and cook 8–10 minutes until the gourd turns translucent and a dal grain crushes easily."
+      ]
+    },
+    "photo": "tori-chana-dal.webp",
+    "keywords": [
+      "Turai Chana Dal",
+      "Torai Chana Sabzi"
+    ],
+    "source": "https://recipesbyroopa.com/2024/11/16/turai-chana-sabzi/"
+  },
+  {
+    "name": "Boondi Raita",
+    "region": "North Indian",
+    "origin": "",
+    "course": "Side",
+    "extraCategories": [
+      "Curd"
+    ],
+    "prep": 10,
+    "cook": 0,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "curd",
+      "namkeenboondi",
+      "water",
+      "cuminseeds",
+      "redchillipowder?",
+      "salt?"
+    ],
+    "amounts": {
+      "en": [
+        "1 cup plain chilled curd",
+        "½ cup plain salted boondi",
+        "½ cup warm drinking water",
+        "½ tsp roasted ground cumin",
+        "1 pinch red chilli powder (optional)",
+        "1 pinch salt (optional)"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak boondi in warm water for 3–4 minutes, until it softens but keeps its shape. Drain and squeeze gently between your palms.",
+        "Whisk the chilled curd until smooth. Fold in boondi and roasted cumin, then taste before adding any salt because the boondi is salted.",
+        "If using chilli powder, sprinkle it over the raita and serve chilled with dal-rice or pulao."
+      ]
+    },
+    "photo": "boondi-raita.webp",
+    "keywords": [
+      "Bundi Raita"
+    ],
+    "source": "https://www.vegrecipesofindia.com/boondi-raita/"
+  },
+  {
+    "name": "Sookhe Kale Chane",
+    "region": "North Indian",
+    "origin": "",
+    "course": "Side",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 55,
+    "soak": 480,
+    "serves": 3,
+    "pantry": [
+      "blackchickpeas",
+      "water",
+      "ghee",
+      "cuminseeds",
+      "ginger",
+      "corianderpowder",
+      "redchillipowder",
+      "amchur",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "¾ cup dried black chickpeas",
+        "3 cups fresh water",
+        "1 tbsp ghee",
+        "½ tsp cumin seeds",
+        "1 tsp grated ginger",
+        "1 tsp coriander powder",
+        "¼ tsp red chilli powder",
+        "½ tsp amchur",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak chickpeas for 8 hours, drain and rinse. Add fresh water and pressure-cook on high for 25–30 minutes, then let the pressure drop naturally.",
+        "Check that a chickpea mashes easily between two fingers. If firm inside, pressure-cook a few more minutes. Drain, keeping 2 tablespoons of the cooking liquid.",
+        "Heat ghee and crackle cumin. Add ginger, coriander powder, chilli and salt, then immediately stir in the chickpeas and reserved liquid.",
+        "Toss uncovered for 4–5 minutes until the spices coat the chana and the pan is dry. Stir in amchur and serve warm."
+      ]
+    },
+    "photo": "sookhe-kale-chane.webp",
+    "keywords": [
+      "Sukha Kala Chana",
+      "Dry Black Chickpeas"
+    ],
+    "source": "https://pantryhand.com/recipes/sukha-kala-chana/"
+  },
+  {
+    "name": "Maa Choliyan Di Dal",
+    "region": "Punjabi",
+    "origin": "Punjab",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 55,
+    "soak": 240,
+    "serves": 4,
+    "pantry": [
+      "wholeblackurad",
+      "chanadal",
+      "water",
+      "onion",
+      "tomato",
+      "ginger",
+      "garlic",
+      "ghee",
+      "cuminseeds",
+      "turmeric",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "½ cup whole black urad dal",
+        "⅓ cup split chana dal",
+        "3 cups fresh water",
+        "1 medium onion, finely chopped",
+        "1 large tomato, finely chopped",
+        "1 tsp grated ginger",
+        "3 garlic cloves, chopped",
+        "1½ tbsp ghee",
+        "½ tsp cumin seeds",
+        "¼ tsp turmeric powder",
+        "¾ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse and soak the two dals for 4 hours, then drain. Pressure-cook with fresh water and turmeric for 25 minutes on high pressure and let it release naturally.",
+        "Check the urad is soft all the way through. If needed cook a few more minutes, then mash just a spoonful against the pot to thicken the dal.",
+        "Heat ghee, crackle cumin and brown the onion. Add ginger and garlic for 30 seconds, then add tomato and salt and cook until the masala thickens.",
+        "Stir the tadka into the dal and simmer uncovered for 8–10 minutes. Serve with roti while the chana dal grains are still visible."
+      ]
+    },
+    "photo": "maa-choliyan-di-dal.webp",
+    "keywords": [
+      "Maa Chole Ki Dal",
+      "Maah Choleyan Di Daal",
+      "Urad Chana Dal"
+    ],
+    "source": "https://www.vegrecipesofindia.com/maa-chole-di-dal/"
+  },
+  {
+    "name": "Amritsari Aloo Wadiyan",
+    "region": "Punjabi",
+    "origin": "Punjab",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 30,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "uradwadi",
+      "potato",
+      "onion",
+      "tomato",
+      "oil",
+      "cuminseeds",
+      "turmeric",
+      "corianderpowder",
+      "water",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "60 g dried Amritsari urad wadiyan, broken into bite-sized pieces",
+        "300 g potatoes, peeled and cubed",
+        "1 medium onion, chopped",
+        "2 medium tomatoes, chopped",
+        "2 tbsp cooking oil",
+        "½ tsp cumin seeds",
+        "¼ tsp turmeric powder",
+        "1 tsp coriander powder",
+        "2 cups water",
+        "½ tsp salt, or less if the wadis are salted"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Heat the oil and fry the wadi pieces for 2 minutes, turning until lightly golden. Lift them out and keep the oil in the pan.",
+        "Crackle cumin in the same pan and cook onion until golden. Add tomatoes, turmeric and coriander powder and cook until the tomatoes form a thick masala.",
+        "Add potatoes, wadis, water and half the salt. Cover and simmer 16–20 minutes, until potatoes are fork-tender and the wadi centers are soft with no dry core.",
+        "Taste and add remaining salt only as needed. Simmer uncovered for 2 minutes if the gravy is thin and serve with roti."
+      ]
+    },
+    "photo": "amritsari-aloo-wadiyan.webp",
+    "keywords": [
+      "Aloo Wadi",
+      "Aloo Vadi",
+      "Punjabi Wadiyan Curry"
+    ],
+    "source": "https://aahaaramonline.com/punjabi-aloo-wadiyan/"
+  },
+  {
+    "name": "Amritsari Sookhi Urad Dal",
+    "region": "Punjabi",
+    "origin": "Punjab",
+    "course": "Side",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 25,
+    "soak": 30,
+    "serves": 3,
+    "pantry": [
+      "spliturad",
+      "water",
+      "ghee",
+      "onion",
+      "tomato",
+      "ginger",
+      "cuminseeds",
+      "gchilli",
+      "salt",
+      "lemon"
+    ],
+    "amounts": {
+      "en": [
+        "¾ cup split skinned urad dal",
+        "1¼ cups water",
+        "1½ tbsp ghee",
+        "1 small onion, finely sliced",
+        "1 small tomato, diced",
+        "1 tsp finely chopped ginger",
+        "½ tsp cumin seeds",
+        "1 green chilli, finely chopped",
+        "½ tsp salt",
+        "2 tsp lemon juice"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse urad, soak 30 minutes and drain. Simmer covered in the measured water for 12–16 minutes until the grains are tender but separate. Drain any small amount of excess water.",
+        "Heat ghee, crackle cumin and cook onion until lightly golden. Add ginger, green chilli and tomato and cook until the tomato is soft and the masala nearly dry.",
+        "Add dal and salt and fold gently for 2 minutes without mashing. Turn off the heat, add lemon juice and serve with phulka."
+      ]
+    },
+    "photo": "amritsari-sookhi-urad-dal.webp",
+    "keywords": [
+      "Sukhi Urad Dal",
+      "Amritsari Sookhi Dal",
+      "Dry White Urad"
+    ],
+    "source": "https://food.ndtv.com/recipe-amritsari-sookhi-dal-958430"
+  },
+  {
+    "name": "Sabut Masoor Dal",
+    "region": "Punjabi",
+    "origin": "Punjab",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 42,
+    "soak": 30,
+    "serves": 3,
+    "pantry": [
+      "masoorwhole",
+      "water",
+      "onion",
+      "tomato",
+      "garlic",
+      "ghee",
+      "cuminseeds",
+      "turmeric",
+      "dryredchilli",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "¾ cup whole brown masoor",
+        "2¾ cups water",
+        "1 small onion, chopped",
+        "1 large tomato, chopped",
+        "4 garlic cloves, sliced",
+        "1½ tbsp ghee",
+        "½ tsp cumin seeds",
+        "¼ tsp turmeric powder",
+        "1 dried red chilli",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse the whole lentils, soak for 30 minutes and drain. Simmer with the measured water and turmeric for 25–32 minutes until the skins are tender and the centers yield to a spoon.",
+        "In a small pan melt the ghee and crackle cumin and dried chilli. Cook onion until golden, add garlic until lightly colored, then add tomato and salt.",
+        "Cook the tomato down for 5–6 minutes, stir the masala into the lentils and simmer 5 minutes. Leave most grains whole and serve with roti or rice."
+      ]
+    },
+    "photo": "sabut-masoor-dal.webp",
+    "keywords": [
+      "Kali Masoor Dal",
+      "Brown Lentil Dal",
+      "Whole Masoor"
+    ],
+    "source": "https://makeyourdish.com/recipe/punjabi-sabut-masoor-dal"
+  },
+  {
+    "name": "Chana Dal Khichdi",
+    "region": "Punjabi",
+    "origin": "Punjab",
+    "course": "Rice",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 30,
+    "soak": 60,
+    "serves": 3,
+    "pantry": [
+      "chanadal",
+      "rice",
+      "water",
+      "ghee",
+      "cuminseeds",
+      "turmeric",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "½ cup split chana dal",
+        "¾ cup basmati rice",
+        "2½ cups water",
+        "1 tbsp ghee",
+        "½ tsp cumin seeds",
+        "¼ tsp turmeric powder",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak rinsed chana dal for 1 hour and the rinsed rice for the last 15 minutes. Drain both separately.",
+        "Bring 1¼ cups of the measured water to a boil with the dal. Simmer 12–15 minutes until a grain splits when pressed but still has a firm center.",
+        "Heat ghee, crackle cumin and stir the drained rice for 1 minute. Add dal and its liquid, remaining water, turmeric and salt and bring to a boil.",
+        "Cover and cook on the lowest heat for 12–15 minutes until the rice is tender and surface steam subsides. Rest covered for 5 minutes, fluff gently and serve with dahi."
+      ]
+    },
+    "photo": "chana-dal-khichdi.webp",
+    "keywords": [
+      "Punjabi Chana Dal Khichdi",
+      "Chana Dal Pulao"
+    ],
+    "source": "https://www.vegrecipesofindia.com/chana-dal-khichdi/"
+  },
+  {
+    "name": "Gobhi Danthal ki Sabzi (Punjabi Tandal)",
+    "region": "Punjabi",
+    "origin": "Punjab",
+    "course": "Side",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 25,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "cauliflower",
+      "onion",
+      "tomato",
+      "oil",
+      "ginger",
+      "cuminseeds",
+      "turmeric",
+      "corianderpowder",
+      "water",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "300 g cauliflower stalks and tender inner leaves",
+        "1 medium onion, chopped",
+        "1 medium tomato, chopped",
+        "1½ tbsp cooking oil",
+        "1 tsp grated ginger",
+        "½ tsp cumin seeds",
+        "¼ tsp turmeric powder",
+        "1 tsp coriander powder",
+        "¼ cup water",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash the stalks and leaves thoroughly. Peel away the fibrous outer stalk layer and slice the pale cores into short batons. Chop the tender leaves.",
+        "Heat oil and crackle cumin. Brown the onion, add ginger, then add tomato, turmeric, coriander powder and salt and cook until the tomato softens.",
+        "Stir in the stalks and water, cover and cook 10–12 minutes. Add the leaves for the last 4 minutes so they wilt without becoming mushy.",
+        "Check the stalks can be pierced easily but still have a little bite. Uncover to dry excess liquid and serve with roti."
+      ]
+    },
+    "photo": "gobhi-danthal-ki-sabzi-punjabi-tandal.webp",
+    "keywords": [
+      "Punjabi Tandal",
+      "Gobhi ke Danthal",
+      "Cauliflower Stalk Sabzi"
+    ],
+    "source": "https://www.youtube.com/watch?v=9o-_V0OH3TA"
+  },
+  {
+    "name": "Bathua Paratha",
+    "region": "Haryanvi",
+    "origin": "Haryana",
+    "course": "Bread",
+    "extraCategories": [],
+    "prep": 20,
+    "cook": 18,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "bathua",
+      "atta",
+      "ajwain",
+      "gchilli?",
+      "ghee",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "180 g fresh bathua leaves",
+        "1½ cups whole-wheat atta",
+        "½ tsp ajwain",
+        "1 green chilli, finely chopped (optional)",
+        "1½ tbsp ghee",
+        "½ tsp salt",
+        "½ cup water, as needed for dough"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Sort and wash bathua well, then steam covered for 3–4 minutes until wilted. Cool, squeeze gently and chop finely.",
+        "Rub the greens, ajwain, salt and optional chilli into the atta. Add just enough water to make a soft, non-sticky dough, then rest it for 10 minutes.",
+        "Divide into six pieces and roll each into a 15 cm round. Cook on a hot tawa, flipping when small bubbles form. Brush both sides with ghee and press lightly until brown spots appear and the edges cook.",
+        "Serve hot with plain curd or pickle."
+      ]
+    },
+    "photo": "bathua-paratha.webp",
+    "keywords": [
+      "Bathua Roti",
+      "Goosefoot Paratha"
+    ],
+    "source": "https://www.haryana.com/blog/bathua-raita-saag-haryana"
+  },
+  {
+    "name": "Bajra Aloo Roti",
+    "region": "Haryanvi",
+    "origin": "Haryana",
+    "course": "Bread",
+    "extraCategories": [],
+    "prep": 16,
+    "cook": 42,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "bajra",
+      "potato",
+      "ajwain",
+      "water",
+      "ghee",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "1¼ cups bajra flour",
+        "200 g potatoes",
+        "¼ tsp ajwain",
+        "¼ cup warm water, as needed for dough",
+        "2 tsp ghee",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Boil the potatoes until a knife slides in easily, about 12–15 minutes for small potatoes. Drain, cool enough to handle, peel and mash smoothly.",
+        "Mix hot-to-warm potato with bajra flour, ajwain and salt. Add warm water a little at a time to make a firm, pliable dough. Knead briefly and divide into six.",
+        "Press each portion into a 12–14 cm round with damp fingers or between reusable rolling sheets. Seal cracks at the rim as you pat it.",
+        "Cook on a medium-hot tawa 2–3 minutes per side, until firm, speckled and cooked through the edges. Brush with ghee and serve warm."
+      ]
+    },
+    "photo": "bajra-aloo-roti.webp",
+    "keywords": [
+      "Bajra Aloo Roti Makhan",
+      "Bajra Potato Roti"
+    ],
+    "source": "https://www.uou.ac.in/sites/default/files/slm/BHM-502AT.pdf#page=89"
+  },
+  {
+    "name": "Lauki Kadhi",
+    "region": "Haryanvi",
+    "origin": "Haryana",
+    "course": "Main",
+    "extraCategories": [
+      "Curd"
+    ],
+    "prep": 12,
+    "cook": 30,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "lauki",
+      "curd",
+      "besan",
+      "water",
+      "ghee",
+      "cuminseeds",
+      "fenugreekseeds",
+      "dryredchilli",
+      "turmeric",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "350 g bottle gourd, peeled and cubed",
+        "1 cup plain curd",
+        "2 tbsp besan",
+        "2 cups water",
+        "1 tbsp ghee",
+        "½ tsp cumin seeds",
+        "⅛ tsp fenugreek seeds",
+        "1 dried red chilli",
+        "¼ tsp turmeric powder",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Whisk the curd, besan, water and turmeric until smooth. Peel and cube the lauki into small even pieces.",
+        "Heat ghee and briefly crackle cumin, fenugreek seeds and chilli. Add lauki and stir 3–4 minutes until the edges begin to soften.",
+        "Reduce heat and pour in the curd mixture while stirring. Keep stirring until the first boil, then simmer uncovered for 18–22 minutes.",
+        "When the lauki yields to a spoon and the raw besan taste has gone, add salt and serve with rice or roti."
+      ]
+    },
+    "photo": "lauki-kadhi.webp",
+    "keywords": [
+      "Haryanvi Lauki Kadhi",
+      "Doodhi Kadhi",
+      "Bottle Gourd Kadhi"
+    ],
+    "source": "https://food.ndtv.com/food-drinks/lauki-kadhi-recipe-how-to-make-healthy-bottle-gourd-kadhi-at-home-9328330"
+  },
+  {
+    "name": "Kadai Hara Cholia Paneer",
+    "region": "Haryanvi",
+    "origin": "Haryana",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 25,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "greenchickpeas",
+      "paneer",
+      "onion",
+      "tomato",
+      "ginger",
+      "mustardoil",
+      "cuminseeds",
+      "corianderpowder",
+      "water",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "1 cup shelled fresh green chickpeas",
+        "150 g paneer, cut into cubes",
+        "1 small onion, finely chopped",
+        "2 medium tomatoes, chopped",
+        "1 tsp grated ginger",
+        "1½ tbsp mustard oil",
+        "½ tsp cumin seeds",
+        "1 tsp coriander powder",
+        "¾ cup water",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse the shelled green chickpeas and cube the paneer. Heat oil until shimmering, reduce the heat and crackle cumin.",
+        "Soften the onion until lightly golden. Add ginger, coriander powder and tomatoes and cook 6–7 minutes until the tomatoes break down.",
+        "Add cholia, water and salt. Cover and simmer for 10–14 minutes until a chickpea can be crushed but still holds its shape.",
+        "Fold in paneer and simmer uncovered 3 minutes, keeping a light masala coating rather than a thick sauce. Serve with roti."
+      ]
+    },
+    "photo": "kadai-hara-cholia-paneer.webp",
+    "keywords": [
+      "Hara Cholia Paneer",
+      "Green Chickpea Paneer"
+    ],
+    "source": "https://www.uou.ac.in/sites/default/files/slm/BHM-502AT.pdf#page=89"
+  },
+  {
+    "name": "Doodh Daliya",
+    "region": "Haryanvi",
+    "origin": "Haryana",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 5,
+    "cook": 22,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "daliya",
+      "ghee",
+      "water",
+      "milk",
+      "cardamom",
+      "jaggery?"
+    ],
+    "amounts": {
+      "en": [
+        "½ cup broken wheat",
+        "1 tsp ghee",
+        "1 cup water",
+        "2 cups milk",
+        "¼ tsp ground cardamom",
+        "2 tbsp grated jaggery, served separately (optional)"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Heat ghee in a heavy pan and roast the daliya on medium-low heat for 3 minutes, until it smells nutty without darkening.",
+        "Add water and simmer 6–8 minutes until it is mostly absorbed. Add milk gradually while stirring so the grains stay separate.",
+        "Cook on low for 10–12 minutes, stirring along the bottom, until the wheat is soft and the porridge is still spoonable. Stir in cardamom off the heat and serve optional jaggery separately."
+      ]
+    },
+    "photo": "doodh-daliya.webp",
+    "keywords": [
+      "Milk Daliya",
+      "Meetha Daliya",
+      "Broken Wheat Porridge"
+    ],
+    "source": "https://www.ijrar.org/papers/IJRAR23D1854.pdf#page=4"
+  },
+  {
+    "name": "Bathua ka Saag",
+    "region": "Haryanvi",
+    "origin": "Haryana",
+    "course": "Side",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 15,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "bathua",
+      "water",
+      "ghee",
+      "garlic",
+      "cuminseeds",
+      "gchilli",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "400 g fresh bathua leaves",
+        "¼ cup water",
+        "1 tbsp ghee",
+        "4 garlic cloves, sliced",
+        "½ tsp cumin seeds",
+        "1 green chilli, chopped",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Pick away thick stems and wash the bathua in several changes of water until no grit remains. Chop the leaves roughly.",
+        "Add the leaves and water to a lidded pan and cook 5–7 minutes until tender. Crush them lightly with the back of a spoon, keeping a coarse texture.",
+        "Heat ghee and crackle cumin. Add garlic and chilli and cook until the garlic edges are golden. Stir in the bathua and salt and cook uncovered for 3–4 minutes to dry excess liquid.",
+        "Serve warm with bajra roti and curd."
+      ]
+    },
+    "photo": "bathua-ka-saag.webp",
+    "keywords": [
+      "Bathua Saag",
+      "Goosefoot Greens"
+    ],
+    "source": "https://www.haryana.com/blog/bathua-raita-saag-haryana"
+  },
+  {
+    "name": "Moth ki Dal",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 45,
+    "soak": 360,
+    "serves": 3,
+    "pantry": [
+      "matki",
+      "water",
+      "ghee",
+      "cuminseeds",
+      "asafoetida",
+      "dryredchilli",
+      "turmeric",
+      "corianderpowder",
+      "amchur",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "¾ cup dried whole moth beans",
+        "2¾ cups fresh water",
+        "1 tbsp ghee",
+        "½ tsp cumin seeds",
+        "1 pinch asafoetida",
+        "1 dried red chilli",
+        "¼ tsp turmeric powder",
+        "¾ tsp coriander powder",
+        "¼ tsp amchur",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse the moth beans, soak 6 hours and drain. Add fresh water and turmeric and pressure-cook on high for 20–25 minutes, then let the pressure drop naturally.",
+        "Check a bean is soft inside. Mash a spoonful of beans against the pot and leave the rest whole.",
+        "Heat ghee and add cumin, hing and dried chilli. Add coriander powder for a few seconds, then pour this tadka over the cooked beans.",
+        "Add salt and simmer 6–8 minutes until lightly thickened. Add amchur off the heat and serve with bajra roti."
+      ]
+    },
+    "photo": "moth-ki-dal.webp",
+    "keywords": [
+      "Rajasthani Moth Dal",
+      "Matki Dal",
+      "Sabut Moth"
+    ],
+    "source": "https://myrajasthanikitchen.blogspot.com/2015/05/rajasthani-moth-ki-sabzi.html"
+  },
+  {
+    "name": "Dana Methi ki Sabzi",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Side",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 25,
+    "soak": 240,
+    "serves": 4,
+    "pantry": [
+      "fenugreekseeds",
+      "water",
+      "mustardoil",
+      "cuminseeds",
+      "redchillipowder",
+      "turmeric",
+      "tamarind",
+      "jaggery",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "3 tbsp whole fenugreek seeds",
+        "3¼ cups water, divided",
+        "1 tbsp mustard oil",
+        "¼ tsp cumin seeds",
+        "¼ tsp red chilli powder",
+        "⅛ tsp turmeric powder",
+        "2 tsp unsweetened tamarind pulp",
+        "1 tbsp grated jaggery",
+        "¼ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak methi seeds for 4 hours and discard the soaking water. Boil the plumped seeds in 1½ cups fresh water for 5 minutes and drain.",
+        "Boil again in another 1½ cups water for 6–8 minutes until the seeds bite tender. Drain again to take away excess bitterness.",
+        "Heat mustard oil until shimmering. Add cumin, then the drained seeds, turmeric and chilli. Stir for 1 minute.",
+        "Add tamarind, jaggery, salt and the last ¼ cup water. Simmer for 5–7 minutes until the masala clings and serve a small spoonful with roti."
+      ]
+    },
+    "photo": "dana-methi-ki-sabzi.webp",
+    "keywords": [
+      "Methi Dana Sabzi",
+      "Marwari Fenugreek Seed Sabzi"
+    ],
+    "source": "https://www.chefkunalkapur.com/recipe/methi-dana-sabji-methi/"
+  },
+  {
+    "name": "Papad Mangodi ki Sabzi",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 8,
+    "cook": 20,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "mangodi",
+      "papad",
+      "ghee",
+      "cuminseeds",
+      "asafoetida",
+      "corianderpowder",
+      "redchillipowder",
+      "turmeric",
+      "water",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "½ cup dried moong dal mangodi",
+        "2 thin lentil papads",
+        "1½ tbsp ghee",
+        "½ tsp cumin seeds",
+        "1 pinch asafoetida",
+        "1 tsp coriander powder",
+        "¼ tsp red chilli powder",
+        "¼ tsp turmeric powder",
+        "1¾ cups water",
+        "¼ tsp salt, or less if the papad is salty"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Lightly crush any large mangodi and dry-roast both papads on the tawa. Break the roasted papads into irregular pieces and hold them aside.",
+        "Heat a teaspoon of the ghee in a pan and roast the mangodi for 2–3 minutes until fragrant. Transfer out, then crackle cumin and hing in the remaining ghee.",
+        "Whisk the powdered spices into the water and pour into the pan. Once boiling, add mangodi and simmer covered 12–16 minutes until a piece crushes softly with a spoon.",
+        "Turn off the heat and stir in the roasted papad. Cover 1 minute, taste before adding salt and serve promptly because the papad continues to soften."
+      ]
+    },
+    "photo": "papad-mangodi-ki-sabzi.webp",
+    "keywords": [
+      "Shekhawati Mangodi Papad",
+      "Papad Mangauri"
+    ],
+    "source": "https://ashitaagrawal.com/mangodi-papad-sabzi/"
+  },
+  {
+    "name": "Dahi Mirch ki Sabzi",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Side",
+    "extraCategories": [
+      "Curd"
+    ],
+    "prep": 8,
+    "cook": 12,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "bigchilli",
+      "curd",
+      "besan",
+      "mustardoil",
+      "cuminseeds",
+      "corianderpowder",
+      "turmeric",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "120 g mild large green chillies",
+        "½ cup plain curd",
+        "1 tsp besan",
+        "1 tbsp mustard oil",
+        "½ tsp cumin seeds",
+        "½ tsp coriander powder",
+        "⅛ tsp turmeric powder",
+        "¼ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash and dry the chillies. Slit along one side without separating the halves and scrape out the seeds for a milder side.",
+        "Whisk curd with besan, coriander powder, turmeric and salt. Heat oil until it shimmers, add cumin and cook the chillies on medium heat for 5–6 minutes, turning until their skins wrinkle.",
+        "Lower the heat and stir in the curd mixture slowly. Cook for 4–5 minutes while stirring until the besan loses its raw smell and a thick coating clings to the chillies.",
+        "Serve a few chillies per person with dal, roti or khichdi."
+      ]
+    },
+    "photo": "dahi-mirch-ki-sabzi.webp",
+    "keywords": [
+      "Dahi Mirchi",
+      "Marwari Dahi Hari Mirch"
+    ],
+    "source": "https://navbharattimes.indiatimes.com/hindi-recipes/how-to-make-authentic-rajasthani-dahi-mirchi-ki-sabji-at-home-in-10-minutes-by-using-rashmi-jain-special-recipe/amp_articleshow/133248277.cms"
+  },
+  {
+    "name": "Karauli Khameeri Roti",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Bread",
+    "extraCategories": [],
+    "prep": 16,
+    "cook": 16,
+    "soak": 75,
+    "serves": 3,
+    "pantry": [
+      "atta",
+      "curd",
+      "yeast",
+      "sugar",
+      "water",
+      "salt",
+      "ghee?"
+    ],
+    "amounts": {
+      "en": [
+        "1¾ cups whole-wheat atta",
+        "2 tbsp plain curd",
+        "½ tsp instant yeast",
+        "½ tsp sugar",
+        "½ to ⅔ cup lukewarm water",
+        "½ tsp salt",
+        "2 tsp ghee for brushing (optional)"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix atta, yeast, sugar and salt, then add curd and enough lukewarm water to form a soft dough. Knead for 6–7 minutes until smooth.",
+        "Cover and let rise in a warm place for 60–75 minutes, until visibly puffy. Divide into six pieces without knocking out all the air and rest 5 minutes.",
+        "Pat or roll each into a 14 cm round about 4 mm thick. Cook on a medium-hot tawa until bubbles form, then flip and cook until both sides have brown spots and the center is set.",
+        "Brush with ghee if using and keep the rotis wrapped in a clean cloth until served."
+      ]
+    },
+    "photo": "karauli-khameeri-roti.webp",
+    "keywords": [
+      "Khameeri Roti",
+      "Khamiri Roti",
+      "Fermented Atta Roti"
+    ],
+    "source": "https://food.ndtv.com/recipe-khamiri-roti-98866"
+  },
+  {
+    "name": "Besan Gatte ka Raita",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Side",
+    "extraCategories": [
+      "Curd"
+    ],
+    "prep": 15,
+    "cook": 14,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "besan",
+      "curd",
+      "ajwain",
+      "oil",
+      "water",
+      "cuminseeds",
+      "salt",
+      "redchillipowder?"
+    ],
+    "amounts": {
+      "en": [
+        "½ cup besan",
+        "1 cup plus 1 tbsp plain curd",
+        "¼ tsp ajwain",
+        "1 tsp cooking oil",
+        "3 cups water, plus 1–2 tbsp as needed for dough",
+        "½ tsp roasted ground cumin",
+        "½ tsp salt, divided",
+        "1 pinch red chilli powder (optional)"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix besan, ajwain, oil, 1 tablespoon curd and half the salt. Add a little water only as needed to knead a firm dough. Shape three smooth finger-thick logs.",
+        "Lower the logs into boiling water and simmer about 10–12 minutes. Cut one open to check that the center is set with no paste. Drain, cool and slice into small rounds.",
+        "Whisk the remaining curd with roasted cumin and the rest of the salt. Fold in the cooled gatte and serve chilled with optional chilli powder."
+      ]
+    },
+    "photo": "besan-gatte-ka-raita.webp",
+    "keywords": [
+      "Gatta Raita",
+      "Gatte Ka Raita"
+    ],
+    "source": "https://www.azlok.com/recipes/besan-gatta-raita"
+  },
+  {
+    "name": "Aloo Parwal ki Sabzi",
+    "region": "Uttar Pradesh",
+    "origin": "Uttar Pradesh",
+    "course": "Side",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 23,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "pointedgourd",
+      "potato",
+      "mustardoil",
+      "cuminseeds",
+      "turmeric",
+      "corianderpowder",
+      "redchillipowder",
+      "water",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "300 g tender parwal, quartered lengthwise",
+        "250 g potatoes, peeled and cut into wedges",
+        "1½ tbsp mustard oil",
+        "½ tsp cumin seeds",
+        "¼ tsp turmeric powder",
+        "1 tsp coriander powder",
+        "¼ tsp red chilli powder",
+        "2 tbsp water",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash the parwal, trim the tips and scrape a few strips of peel if tough. Quarter lengthwise and scoop out hard mature seeds while leaving tender seeds in place.",
+        "Heat the oil until shimmering and crackle cumin. Fry potatoes over medium heat for 5–6 minutes, turning so the cut faces begin to color.",
+        "Toss in parwal, turmeric, coriander, chilli, salt and water. Cover over medium-low heat for 10–12 minutes, stirring once, until the potatoes are tender and the parwal skins have softened.",
+        "Uncover and toss for 2–3 minutes to dry the pan and brown a few edges. Serve hot with roti or dal-rice."
+      ]
+    },
+    "photo": "aloo-parwal-ki-sabzi.webp",
+    "keywords": [
+      "Parwal Aloo",
+      "Potol Aloo Sabzi"
+    ],
+    "source": "https://food.ndtv.com/recipe-parwal-aloo-hindi-955869"
+  },
+  {
+    "name": "Kundru Aloo ki Bhujiya",
+    "region": "Uttar Pradesh",
+    "origin": "Uttar Pradesh",
+    "course": "Side",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 18,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "ivygourd",
+      "potato",
+      "mustardoil",
+      "cuminseeds",
+      "turmeric",
+      "corianderpowder",
+      "amchur",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "250 g young kundru, thinly sliced lengthwise",
+        "200 g potatoes, peeled and cut into thin sticks",
+        "1½ tbsp mustard oil",
+        "½ tsp cumin seeds",
+        "¼ tsp turmeric powder",
+        "½ tsp coriander powder",
+        "¼ tsp amchur",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Trim, rinse and dry the kundru. Cut the gourds lengthwise into thin strips and cut the potatoes into strips of similar thickness.",
+        "Heat oil in a wide kadai, crackle cumin and sauté the potatoes for 5 minutes. Add kundru, turmeric, coriander powder and salt and toss well.",
+        "Cover for 5–6 minutes until a potato strip is almost tender. Uncover and fry another 4–6 minutes, tossing gently until both vegetables have browned edges and no water is left.",
+        "Add amchur off the heat and serve warm with dal and roti."
+      ]
+    },
+    "photo": "kundru-aloo-ki-bhujiya.webp",
+    "keywords": [
+      "Tindli Aloo",
+      "Kundri Aloo",
+      "Ivy Gourd Potato Fry"
+    ],
+    "source": "https://maayeka.com/2026/11/kundru-ki-sabji-tindli-ki-bhujiya.html"
+  },
+  {
+    "name": "Lauki Moong Dal",
+    "region": "Uttar Pradesh",
+    "origin": "Uttar Pradesh",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 30,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "lauki",
+      "moong",
+      "water",
+      "turmeric",
+      "ghee",
+      "cuminseeds",
+      "garlic",
+      "dryredchilli",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "350 g bottle gourd, peeled and cubed",
+        "½ cup split yellow moong dal",
+        "2 cups water",
+        "¼ tsp turmeric powder",
+        "1 tbsp ghee",
+        "½ tsp cumin seeds",
+        "3 garlic cloves, sliced",
+        "1 dried red chilli",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse the dal. Add water and turmeric, bring to a simmer and let the moong cook about 10 minutes before adding the lauki cubes.",
+        "Partially cover and cook 12–15 minutes more, until the lauki is translucent and the moong crushes easily. Stir in salt and leave a little texture.",
+        "Heat ghee and add cumin and dry red chilli, then fry the sliced garlic until pale golden. Pour over the dal and serve with rice or phulka."
+      ]
+    },
+    "photo": "lauki-moong-dal.webp",
+    "keywords": [
+      "Doodhi Moong Dal",
+      "Bottle Gourd Yellow Moong"
+    ],
+    "source": "https://www.erivumpuliyumm.com/2024/08/lauki-moong-dal-bottle-gourd-dal-north.html?m=0"
+  },
+  {
+    "name": "Dal ka Dulha",
+    "region": "Uttar Pradesh",
+    "origin": "Uttar Pradesh",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 20,
+    "cook": 46,
+    "soak": 20,
+    "serves": 3,
+    "pantry": [
+      "toor",
+      "atta",
+      "water",
+      "turmeric",
+      "ghee",
+      "cuminseeds",
+      "asafoetida",
+      "garlic",
+      "dryredchilli",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "¾ cup arhar dal",
+        "1 cup whole-wheat atta",
+        "3½ cups water, divided",
+        "¼ tsp turmeric powder",
+        "1½ tbsp ghee",
+        "½ tsp cumin seeds",
+        "1 pinch asafoetida",
+        "3 garlic cloves, sliced",
+        "1 dried red chilli",
+        "¾ tsp salt, divided"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse arhar dal and soak 20 minutes before draining. Cook with 2¾ cups fresh water, turmeric and most of the salt until soft, about 30 minutes on the stove or 10 minutes on high pressure with natural release.",
+        "Knead atta with a pinch of the measured salt and just enough of the remaining water to make a firm smooth dough. Rest 10 minutes, roll thin and cut about 4 cm rounds.",
+        "Pinch four points of each round together in the center to form petals. Thin the cooked dal with any remaining water and gently simmer the pieces for 12–15 minutes until one cut open has no raw dough at its center.",
+        "Heat ghee, crackle cumin, hing and chilli, then brown the garlic lightly. Pour over the dulha and serve steaming hot."
+      ]
+    },
+    "photo": "dal-ka-dulha.webp",
+    "keywords": [
+      "Dal ki Dulhan",
+      "Dal ke Dulhe",
+      "Awadhi Dal Dulha"
+    ],
+    "source": "https://recipedabba.com/recipes/dal-ka-dulha/"
+  },
+  {
+    "name": "Kanpuri Satpaita",
+    "region": "Uttar Pradesh",
+    "origin": "Uttar Pradesh",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 30,
+    "soak": 30,
+    "serves": 3,
+    "pantry": [
+      "spliturad",
+      "bathua",
+      "water",
+      "turmeric",
+      "ghee",
+      "garlic",
+      "cuminseeds",
+      "dryredchilli",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "½ cup split skinned urad dal",
+        "250 g bathua leaves",
+        "1¾ cups water",
+        "¼ tsp turmeric powder",
+        "1½ tbsp ghee",
+        "5 garlic cloves, sliced",
+        "½ tsp cumin seeds",
+        "1 dried red chilli",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak the washed urad 30 minutes and drain. Remove thick bathua stems, wash the greens until grit-free and chop finely.",
+        "Simmer the dal with water and turmeric about 14–16 minutes. Add the bathua and salt and cook 8–10 minutes more, until the greens are tender and the urad is soft throughout.",
+        "Let the dal reduce until it mounds softly in a spoon, then stir lightly to preserve some grains. Heat ghee and crackle cumin and chilli, then fry garlic to pale gold.",
+        "Pour the hot tadka over the satpaita and serve with a hot roti."
+      ]
+    },
+    "photo": "kanpuri-satpaita.webp",
+    "keywords": [
+      "Satpaita",
+      "Sakpahita",
+      "Bathua Urad Dal"
+    ],
+    "source": "https://www.knocksense.com/kanpur/9-home-cooked-dishes-that-are-quintessentially-kanpuriya"
+  },
+  {
+    "name": "Kanpuri Bhakosa",
+    "region": "Uttar Pradesh",
+    "origin": "Uttar Pradesh",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 25,
+    "cook": 30,
+    "soak": 120,
+    "serves": 4,
+    "pantry": [
+      "atta",
+      "chanadal",
+      "water",
+      "ginger",
+      "gchilli",
+      "asafoetida",
+      "mustardoil",
+      "mustardseeds",
+      "currylv",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "1¼ cups whole-wheat atta",
+        "½ cup split chana dal",
+        "4 cups water for cooking, plus up to ½ cup for dough",
+        "1 tsp grated ginger",
+        "1 green chilli, chopped",
+        "1 pinch asafoetida",
+        "1 tbsp mustard oil",
+        "½ tsp mustard seeds",
+        "6 curry leaves",
+        "¾ tsp salt, divided"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse the chana dal and soak 2 hours. Drain and simmer in 1 cup of the measured cooking water for 12–15 minutes, until the grains press apart but do not mash. Drain thoroughly and coarsely grind with ginger, chilli, hing and half the salt.",
+        "Mix atta with remaining salt and gradually add dough water to make a soft dough. Rest 10 minutes, divide into eight pieces and roll into small rounds.",
+        "Place a heaped spoonful of filling on one half of each round. Wet the edge, fold into a crescent and seal firmly. Gently boil in the remaining 3 cups water for 10–12 minutes, until the wrapper is set and the filling is tender and hot at the center.",
+        "Drain and rest 3 minutes, then cut into thick pieces. Heat mustard oil, crackle mustard seeds and curry leaves and toss the bhakosa gently for 2 minutes before serving."
+      ]
+    },
+    "photo": "kanpuri-bhakosa.webp",
+    "keywords": [
+      "Bhakose",
+      "Atta Chana Dal Fara",
+      "Kanpur Bhakosa"
+    ],
+    "source": "https://www.knocksense.com/kanpur/9-home-cooked-dishes-that-are-quintessentially-kanpuriya"
   }
 ];
 const NORTH_INDIA_INGREDIENT_ROWS = new Map();
