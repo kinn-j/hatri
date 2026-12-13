@@ -1,0 +1,89 @@
+name: Verify new North Indian catalogue originals
+on:
+  push:
+    branches: [codex/north-india-home30-r2-intake]
+permissions:
+  contents: read
+concurrency:
+  group: hatri-north-india-home30-intake
+  cancel-in-progress: false
+jobs:
+  intake:
+    if: github.repository == 'kinn-j/hatri'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Fetch the verified ZIP from the private release draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -H 'Accept: application/octet-stream' repos/kinn-j/hatri/releases/assets/874746626 > "$RUNNER_TEMP/hatri-north-india-home30.zip"
+          printf '%s  %s\n' 'd441c8ca77194dc990fa90d1e0adbbad26d4bbd79fa780605424999889c67991' "$RUNNER_TEMP/hatri-north-india-home30.zip" | sha256sum --check
+      - name: Validate and stage the exact photos and preview atlas
+        run: |
+          python3 -m venv "$RUNNER_TEMP/intake-venv"
+          "$RUNNER_TEMP/intake-venv/bin/pip" install Pillow==11.3.0
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, zipfile
+
+          intake = json.loads(pathlib.Path("scripts/north-india-home30-intake.json").read_text())
+          rows, new_paths = intake["rows"], set(intake["new_paths"])
+          selected = new_paths
+          expected = {row["path"].replace("images/", "photos/", 1):row for row in rows if row["path"] in selected}
+          assert len(expected) == 36
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          with zipfile.ZipFile(root / "hatri-north-india-home30.zip") as archive:
+              assert sorted(archive.namelist()) == sorted(expected)
+              for name, row in expected.items():
+                  assert archive.getinfo(name).file_size == row["bytes"]
+                  data = archive.read(name)
+                  assert hashlib.sha256(data).hexdigest() == row["sha256"]
+                  path = root / "home30-stage" / row["path"]
+                  path.parent.mkdir(parents=True, exist_ok=True)
+                  path.write_bytes(data)
+          PY
+      - name: Upload immutable R2 originals and verify every downloaded byte
+        env:
+          HATRI_R2_ENDPOINT: ${{ secrets.HATRI_R2_ENDPOINT }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.HATRI_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.HATRI_R2_SECRET_ACCESS_KEY }}
+          AWS_EC2_METADATA_DISABLED: 'true'
+        run: |
+          test -n "$HATRI_R2_ENDPOINT" && test -n "$AWS_ACCESS_KEY_ID" && test -n "$AWS_SECRET_ACCESS_KEY"
+          PYTHONPATH=scripts "$RUNNER_TEMP/intake-venv/bin/python" - <<'PY'
+          import json, os, pathlib
+          from PIL import Image
+          from catalogue_photo_intake import digest, read_original, upload_original
+
+          intake = json.loads(pathlib.Path("scripts/north-india-home30-intake.json").read_text())
+          rows, new_paths = intake["rows"], set(intake["new_paths"])
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          verified = root / "r2-verified"
+          endpoint = os.environ["HATRI_R2_ENDPOINT"]
+          for row in rows:
+              target = verified / row["path"]
+              target.parent.mkdir(parents=True, exist_ok=True)
+              if row["path"] in new_paths:
+                  source = root / "home30-stage" / row["path"]
+                  size = (576, 648) if source.name == "meal-previews-north-india.webp" else (
+                      (640, 640) if row["path"].startswith("images/ingredients/") else (1024, 1024))
+                  with Image.open(source) as photo:
+                      assert photo.format == "WEBP" and photo.size == size
+                      photo.load()
+                  assert digest(source) == row["sha256"]
+                  upload_original(endpoint, row, source, target)
+              else:
+                  read_original(endpoint, row, target)
+          print(f"Verified {len(rows)} R2 originals, including the rebuilt atlas")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: verified-north-india-home30-r2-originals
+          path: ${{ runner.temp }}/r2-verified/
+          if-no-files-found: error
+          retention-days: 14
