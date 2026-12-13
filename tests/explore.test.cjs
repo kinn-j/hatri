@@ -35,9 +35,10 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
  };
  try{
   const migration=fs.readFileSync(path.join(root,'cloudflare/migrations/0012_explore.sql'),'utf8');
+  const profiles=fs.readFileSync(path.join(root,'cloudflare/migrations/0013_explore_profiles.sql'),'utf8');
   const media=fs.readFileSync(path.join(root,'cloudflare/migrations/0011_media.sql'),'utf8');
   const catalogue=fs.readFileSync(path.join(root,'cloudflare/catalogue-versioned.sql'),'utf8');
-  sql('schema','CREATE TABLE hatri_kitchen_erasure(uid TEXT PRIMARY KEY,erased_at INTEGER);'+media+catalogue+migration+migration);
+  sql('schema','CREATE TABLE hatri_kitchen_erasure(uid TEXT PRIMARY KEY,erased_at INTEGER);'+media+catalogue+migration+migration+profiles+profiles);
   const snapshot='a'.repeat(64);
   sql('run','INSERT INTO catalog_v_snapshots VALUES(?,?)',[snapshot,'{}']);
   sql('run','INSERT INTO catalog_v_recipes VALUES(?,?,?,?,?,?)',[snapshot,'dish','Aloo Paratha','आलू पराठा','vegetarian','{}']);
@@ -52,15 +53,15 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
    async delete(k){objects.delete(k);}
   };
   const env={DB:db,MEDIA,PRODUCTION_MEDIA:'1',EXPLORE_CATALOGUE_SNAPSHOT:snapshot};
-  const deps={verifyToken:async token=>{if(!token)throw Error('no token');return {uid:token,provider:token==='guest'?'anonymous':'google.com'};},accountCheck:async(_,uid)=>uid!=='revoked',claimsFor:()=>({auth_time:1}),boundedJson:r=>r.json(),edge,ctx};
+  const deps={verifyToken:async token=>{if(!token)throw Error('no token');return {uid:token,provider:token==='guest'?'anonymous':'google.com'};},accountCheck:async(_,uid)=>uid!=='revoked',claimsFor:token=>({auth_time:1,name:token==='cook'?'Google Cook':'Other Cook'}),boundedJson:r=>r.json(),edge,ctx};
   const base='https://example.test/community/explore';
   async function req(method,suffix='',who=null,body=null,type='application/json',expected=200,extraHeaders={}){
    const r=new Request(base+suffix,{method,headers:{Origin:'https://kinn-j.github.io',...extraHeaders,...(who?{Authorization:'Bearer '+who}:{}),...(body?{'Content-Type':type}:{})},...(body?{body:type==='application/json'?JSON.stringify(body):body}:{})});
    const result=await exploreResponse(r,env,new URL(r.url),{'Content-Type':'application/json','Cache-Control':'no-store'},deps);
    assert.equal(result.status,expected,await result.clone().text());return result;
   }
-  assert.deepEqual(await (await req('GET','/status')).json(),{ready:true,format:1});
-  const suffix='?recipe=Aloo+Paratha&username=homecook';
+  assert.deepEqual(await (await req('GET','/status')).json(),{ready:true,format:2});
+  const suffix='?recipe=Aloo+Paratha';
   await req('POST',suffix,null,jpeg,'image/jpeg',401);
   await req('POST',suffix,'guest',jpeg,'image/jpeg',403);
   await req('POST',suffix,'revoked',jpeg,'image/jpeg',403);
@@ -68,7 +69,7 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
   await req('POST',suffix,'cook',jpeg.slice(0,-1),'image/jpeg',400);
   const {id}=await(await req('POST',suffix,'cook',jpeg,'image/jpeg',201)).json();
   const anonymous=(await(await req('GET')).json()).items[0];
-  assert.equal(anonymous.recipeName,'Aloo Paratha');assert.equal(anonymous.username,'homecook');assert.equal(anonymous.likes,0);assert.equal(anonymous.owner,false);assert.equal(Object.hasOwn(anonymous,'uid'),false);
+  assert.equal(anonymous.recipeName,'Aloo Paratha');assert.equal(anonymous.username,'Google Cook');assert.equal(anonymous.likes,0);assert.equal(anonymous.owner,false);assert.equal(Object.hasOwn(anonymous,'uid'),false);
   const image=await req('GET','/'+id+'/photo');assert.equal(image.headers.get('Content-Type'),'image/jpeg');assert.equal((await image.arrayBuffer()).byteLength,jpeg.length-8);assert.equal(image.headers.get('X-Hatri-Photo-Cache'),'MISS');
   await Promise.all(writes);assert.equal(r2Reads,1);
   const again=await req('GET','/'+id+'/photo');assert.equal(again.headers.get('X-Hatri-Photo-Cache'),'HIT');assert.equal((await again.arrayBuffer()).byteLength,jpeg.length-8);assert.equal(r2Reads,1);
@@ -85,10 +86,23 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
   await req('POST','','other',{action:'delete',id},'application/json',403);
   sql('run','INSERT INTO hatri_kitchen_erasure VALUES(?,?)',['other',Date.now()]);
   assert.equal((await(await req('GET')).json()).items[0].likes,0);
-  await req('POST','','cook',{action:'edit',id,recipeName:'Aloo Paratha',username:'newname'});
-  assert.equal((await(await req('GET','?mine=1','cook')).json()).items[0].username,'newname');
+  assert.deepEqual((await(await req('GET','?mine=1','cook')).json()).profile,{name:'Google Cook',customName:''});
+  await req('POST','','guest',{action:'profile',name:'Guest'},'application/json',403);
+  await req('POST','','revoked',{action:'profile',name:'Revoked'},'application/json',403);
+  await req('POST','','cook',{action:'profile',name:'cook@example.com'},'application/json',400);
+  await req('POST','','cook',{action:'profile',name:'newname'});
+  await req('POST','','cook',{action:'edit',id,recipeName:'Aloo Paratha'});
+  const mine=(await(await req('GET','?mine=1','cook')).json());
+  assert.equal(mine.items[0].username,'newname');assert.deepEqual(mine.profile,{name:'newname',customName:'newname'});
+  assert.equal((await(await req('GET')).json()).items[0].username,'newname');
+  assert.deepEqual((await(await req('GET','?mine=1','other')).json()).items,[]);
+  await req('POST','','cook',{action:'profile',name:''});
+  assert.equal((await(await req('GET')).json()).items[0].username,'Google Cook');
+  await req('POST','','cook',{action:'profile',name:'newname'});
   sql('run','INSERT INTO hatri_kitchen_erasure VALUES(?,?)',['cook',Date.now()]);
   assert.deepEqual((await(await req('GET')).json()).items,[]);
+  assert.equal(sql('first','SELECT count(*) n FROM hatri_explore_profiles').n,0);
+  await req('POST','','cook',{action:'profile',name:'No'},'application/json',410);
   await req('GET','/'+id+'/photo',null,null,'application/json',404);
   await req('GET','/'+id+'/photo',null,null,'application/json',404,{'If-None-Match':image.headers.get('ETag')});assert.equal(r2Reads,1,'removed photo cannot be served even from warm edge cache');
   assert.equal(sql('first','SELECT count(*) n FROM hatri_explore_garbage').n,1);
@@ -100,7 +114,8 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
 });
 test('Cloudflare Explore publication gate rejects an unready or old backend',async()=>{
  const {check}=require('../scripts/check-explore-release.cjs');
- await check(async()=>new Response(JSON.stringify({ready:true,format:1})));
+ await check(async()=>new Response(JSON.stringify({ready:true,format:2})));
+ await assert.rejects(check(async()=>new Response(JSON.stringify({ready:true,format:1}))));
  await assert.rejects(check(async()=>new Response('{}',{status:503})));
  await assert.rejects(check(async()=>new Response(JSON.stringify({ready:true,format:0}))));
 });

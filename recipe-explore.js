@@ -7,7 +7,7 @@ const upload=document.getElementById('reels-upload-open'),title=document.getElem
 const mine=document.getElementById('reels-mine'),all=document.getElementById('reels-explore');
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX=512*1024;
-let user=null,own=false,next=null,loading=false,version=0,initialized=false,busy=false,previewURL='',editing=null;
+let user=auth.currentUser,own=false,next=null,loading=false,version=0,initialized=false,busy=false,previewURL='',editing=null;
 const hi=()=>document.documentElement.lang==='hi';
 const t=(en,hindi)=>hi()?hindi:en;
 function node(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
@@ -39,10 +39,11 @@ styles.textContent=
 '.explore-status{text-align:center;padding:18px 8px;color:var(--muted);font-size:13px}.explore-status:empty{display:none}.explore-more{display:block;margin:12px auto}'+
 '.explore-dialog{width:min(440px,calc(100% - 24px));max-height:90dvh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:18px}'+
 '.explore-dialog::backdrop{background:#0008}.explore-dialog form{display:grid;gap:10px}.explore-dialog label{display:grid;gap:4px;font-size:13px;font-weight:600}'+
-'.explore-dialog input{width:100%;min-width:0;padding:9px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font:inherit}'+
+'.explore-dialog input{width:100%;min-width:0;padding:9px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font:inherit;font-size:16px!important}'+
 '.explore-dialog img{width:100%;max-height:240px;object-fit:contain;border-radius:10px}.explore-dialog [hidden]{display:none!important}'+
 '.explore-dialog .input-search-clear{display:flex;align-items:center}.explore-dialog .input-search-clear input{flex:1}.explore-dialog .row{justify-content:flex-end;margin-top:0}'+
 '.explore-photo button:focus-visible,.explore-options summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}'+
+'.explore-profile{padding:14px 4px 18px}.explore-profile form{display:grid;gap:8px}.explore-profile input{font:inherit;font-size:16px!important;width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text)}.explore-profile [hidden],.explore-profile[hidden]{display:none!important}.explore-profile h2{margin:14px 0 4px}.explore-profile .note{margin:4px 0}'+
 '@media(min-width:700px){.explore-columns{gap:13px}.explore-column{gap:14px}}';
 document.head.append(styles);
 title.textContent=t('Explore','खोजें');
@@ -52,13 +53,28 @@ const nav=document.querySelector('.tabbar [data-view="reels"]');
 if(nav){nav.setAttribute('aria-label',t('Explore','खोजें'));nav.querySelector('span').textContent=t('Explore','खोजें');}
 upload.append(node('span','',t('Post photo','फोटो डालें')));
 upload.setAttribute('aria-label',t('Post photo','फोटो डालें'));upload.title=upload.getAttribute('aria-label');
-mine.setAttribute('aria-label',t('My photos','मेरी तस्वीरें'));mine.title=mine.getAttribute('aria-label');
+mine.setAttribute('aria-label',t('Profile','प्रोफ़ाइल'));mine.title=mine.getAttribute('aria-label');
 all.setAttribute('aria-label',t('All photos','सभी तस्वीरें'));all.title=all.getAttribute('aria-label');
 const columns=node('div','explore-columns'),left=node('div','explore-column'),right=node('div','explore-column');
 columns.append(left,right);
 const status=node('p','explore-status');status.setAttribute('role','status');
 const more=button(t('Load more','और देखें'),'btn explore-more',()=>load(false));more.hidden=true;
-feed.replaceChildren(columns,status,more);
+const profilePanel=node('section','explore-profile');profilePanel.hidden=true;
+const profileName=node('h2'),profileHint=node('p','note',t('Your name is public on Explore. By default we use your Google account name.','आपका नाम खोजें पर सार्वजनिक है। डिफ़ॉल्ट रूप से Google खाते का नाम दिखेगा।'));
+const editProfile=button(t('Edit profile','प्रोफ़ाइल बदलें'),'btn',()=>{profileForm.hidden=false;editProfile.hidden=true;profileInput.focus();});
+const profileForm=node('form');profileForm.hidden=true;
+const profileInput=node('input');profileInput.id='explore-profile-name';profileInput.type='text';profileInput.maxLength=40;profileInput.autocomplete='nickname';profileInput.placeholder=t('Google account name','Google खाते का नाम');
+const profileLabel=node('label','',t('Display name','दिखने वाला नाम'));profileLabel.htmlFor=profileInput.id;
+const profileSave=node('button','btn primary',t('Save profile','प्रोफ़ाइल सहेजें'));profileSave.type='submit';
+const profileCancel=button(t('Cancel','रद्द करें'),'btn',()=>{profileForm.hidden=true;editProfile.hidden=false;profileInput.value=customName;});
+const profileStatus=node('p','note');profileStatus.setAttribute('role','status');
+const profileActions=node('div','row');profileActions.append(profileCancel,profileSave);
+profileForm.append(profileLabel,profileInput,profileActions);
+profilePanel.append(profileName,profileHint,editProfile,profileForm,profileStatus,node('h2','',t('My photos','मेरी तस्वीरें')));
+let customName='',profileSaving=false,profileReady=false;
+function resetProfile(){customName='';profileReady=false;profileName.textContent='';profileInput.value='';profileStatus.textContent='';profileForm.hidden=true;editProfile.hidden=false;editProfile.disabled=true;}
+function showProfile(value){if(!value||typeof value.name!=='string'||typeof value.customName!=='string')return;customName=value.customName;profileName.textContent=value.name;profileReady=true;editProfile.disabled=false;if(profileForm.hidden)profileInput.value=customName;}
+feed.replaceChildren(profilePanel,columns,status,more);
 const dialog=node('dialog','explore-dialog'),form=node('form'),heading=node('h2','',t('Post a photo','फोटो डालें'));
 const preview=node('img');preview.alt=t('Selected photo preview','चुनी गई फोटो');preview.hidden=true;
 const file=document.createElement('input');file.type='file';file.accept='image/*';file.required=true;file.id='explore-photo-input';
@@ -67,11 +83,9 @@ const recipe=document.createElement('input');recipe.id='explore-recipe-input';re
 const list=document.createElement('datalist');list.id='explore-recipe-options';
 const recipeLabel=node('label','',t('Tag a Hatri recipe','हटरी रेसिपी चुनें'));const search=node('div','input-search-clear');
 const clear=button('×','search-clear',()=>{recipe.value='';recipe.setCustomValidity('');recipe.focus();});clear.setAttribute('aria-label',t('Clear recipe search','खोज साफ़ करें'));search.append(recipe,clear);recipeLabel.append(search,list);
-const name=document.createElement('input');name.required=true;name.maxLength=40;name.autocomplete='off';name.id='explore-username';
-const nameLabel=node('label','',t('Public username','सार्वजनिक नाम'));nameLabel.append(name);
 const info=node('p','note');info.setAttribute('role','status');info.setAttribute('aria-live','polite');
 const actions=node('div','row'),cancel=button(t('Cancel','रद्द करें'),'btn',()=>dialog.close()),submit=node('button','btn primary',t('Publish photo','फोटो प्रकाशित करें'));submit.type='submit';
-actions.append(cancel,submit);form.append(heading,fileLabel,preview,recipeLabel,nameLabel,info,actions);dialog.append(form);document.body.append(dialog);heading.id='explore-dialog-title';dialog.setAttribute('aria-labelledby',heading.id);
+actions.append(cancel,submit);form.append(heading,fileLabel,preview,recipeLabel,info,actions);dialog.append(form);document.body.append(dialog);heading.id='explore-dialog-title';dialog.setAttribute('aria-labelledby',heading.id);
 function recipes(){return new Map((window.MEALS||[]).map((r,i)=>[r[0],i]));}
 function profile(){window.toast?.(t('Sign in with Google to continue.','जारी रखने के लिए Google से साइन इन करें।'));document.querySelector('[data-rr-profile-open]')?.click();}
 function requireUser(){if(user&&!user.isAnonymous&&auth.currentUser===user)return true;profile();return false;}
@@ -83,7 +97,7 @@ function openForm(item=null){
  const options=document.createDocumentFragment();
  for(const value of [...recipes().keys()].sort((a,b)=>a.localeCompare(b))){const option=node('option');option.value=value;options.append(option);}
  list.replaceChildren(options);
- if(item){recipe.value=item.recipeName;name.value=item.username;}
+ if(item)recipe.value=item.recipeName;
  dialog.showModal();
 }
 function clearPreview(){if(previewURL)URL.revokeObjectURL(previewURL);previewURL='';preview.removeAttribute('src');preview.hidden=true;}
@@ -104,7 +118,17 @@ async function request(method,suffix='',body,contentType){
  return result;
 }
 const post=body=>request('POST','',JSON.stringify(body),'application/json');
-function explain(e){return e.message==='media_daily_budget'?t('Upload limit reached. Try again later.','अपलोड सीमा पूरी हुई। बाद में प्रयास करें।'):e.message==='invalid_recipe_or_username'?t('Choose a current Hatri recipe and public username.','हटरी रेसिपी और सार्वजनिक नाम चुनें।'):e.message==='invalid_photo'?t('Choose a supported photo.','मान्य फोटो चुनें।'):t('Could not complete this request. Please retry.','अनुरोध पूरा नहीं हुआ। फिर प्रयास करें।');}
+profileForm.addEventListener('submit',async e=>{
+ e.preventDefault();if(profileSaving||!profileReady||!requireUser())return;
+ const account=user;profileSaving=true;profileSave.disabled=profileCancel.disabled=true;profileStatus.textContent=t('Saving…','सहेजा जा रहा है…');
+ try{
+  const result=await post({action:'profile',name:profileInput.value.trim()});
+  if(user!==account||auth.currentUser!==account||!own)return;
+  profileForm.hidden=true;editProfile.hidden=false;showProfile(result.profile);profileStatus.textContent=t('Profile saved.','प्रोफ़ाइल सहेजी गई।');await load(true);
+ }catch(error){if(user===account&&own)profileStatus.textContent=explain(error);}
+ finally{profileSaving=false;profileSave.disabled=profileCancel.disabled=false;}
+});
+function explain(e){return e.message==='media_daily_budget'?t('Upload limit reached. Try again later.','अपलोड सीमा पूरी हुई। बाद में प्रयास करें।'):e.message==='invalid_profile_name'?t('Enter a name of up to 40 characters, not an email address.','40 अक्षरों तक का नाम डालें, ईमेल नहीं।'):e.message==='invalid_recipe_or_username'?t('Choose a current Hatri recipe.','हटरी की रेसिपी चुनें।'):e.message==='invalid_photo'?t('Choose a supported photo.','मान्य फोटो चुनें।'):t('Could not complete this request. Please retry.','अनुरोध पूरा नहीं हुआ। फिर प्रयास करें।');}
 async function compressPhoto(source){
  if(!source||source.size>20*1024*1024)throw Error('invalid_photo');
  const url=URL.createObjectURL(source),image=new Image();
@@ -133,16 +157,15 @@ async function compressPhoto(source){
 }
 form.addEventListener('submit',async e=>{
  e.preventDefault();if(busy||!requireUser())return;
- const selected=recipe.value.trim(),username=name.value.trim().replace(/^@/,'');
+ const selected=recipe.value.trim();
  if(!recipes().has(selected)){recipe.setCustomValidity(t('Choose an exact Hatri recipe.','हटरी की सही रेसिपी चुनें।'));recipe.reportValidity();return;}
- if(!username){info.textContent=t('Enter a public username.','सार्वजनिक नाम डालें।');return;}
  const account=user,job=editing;
  busy=true;submit.disabled=cancel.disabled=true;info.textContent=t('Publishing…','प्रकाशित हो रहा है…');
  try{
-  if(job)await post({action:'edit',id:job.id,recipeName:selected,username});
+  if(job)await post({action:'edit',id:job.id,recipeName:selected});
   else{
    const blob=await compressPhoto(file.files[0]);if(user!==account||auth.currentUser!==account)throw Error('account_changed');
-   await request('POST','?'+new URLSearchParams({recipe:selected,username}),blob,'image/jpeg');
+   await request('POST','?'+new URLSearchParams({recipe:selected}),blob,'image/jpeg');
   }
   dialog.close();await load(true);
  }catch(error){info.textContent=explain(error);}
@@ -204,6 +227,7 @@ async function load(reset){
   const q=new URLSearchParams();if(own)q.set('mine','1');if(next)q.set('after',next);
   const result=await request('GET',q.size?'?'+q:'');
   if(generation!==version)return;
+  if(own)showProfile(result.profile);
   for(const item of result.items||[]){
    if(!ID.test(item.id)||shown.has(item.id)||typeof item.recipeName!=='string'||typeof item.username!=='string'||!Number.isInteger(item.width)||!Number.isInteger(item.height)||item.width<1||item.height<1)continue;
    const col=heights[0]<=heights[1]?0:1;(col?right:left).append(card(item,shown.size));shown.add(item.id);
@@ -220,8 +244,10 @@ async function load(reset){
  }finally{if(generation===version)loading=false;}
 }
 more.addEventListener('click',()=>{if(!next&&!loading)load(true);});
-mine.addEventListener('click',()=>{if(requireUser()){own=true;mine.hidden=true;all.hidden=false;title.textContent=t('My photos','मेरी तस्वीरें');load(true);}});
-all.addEventListener('click',()=>{own=false;all.hidden=true;mine.hidden=!user||user.isAnonymous;title.textContent=t('Explore','खोजें');load(true);});
+function openProfile(){if(requireUser()){own=true;resetProfile();profilePanel.hidden=false;mine.hidden=true;all.hidden=false;title.textContent=t('Profile','प्रोफ़ाइल');feed.scrollTop=0;load(true);}}
+mine.addEventListener('click',openProfile);
+export {openProfile};
+all.addEventListener('click',()=>{own=false;resetProfile();profilePanel.hidden=true;all.hidden=true;mine.hidden=!user||user.isAnonymous;title.textContent=t('Explore','खोजें');load(true);});
 if('IntersectionObserver'in window)new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)&&next&&!loading&&document.body.dataset.v==='reels')load(false);},{root:feed,rootMargin:'250px'}).observe(more);
 document.addEventListener('hatri:view-change',()=>{if(document.body.dataset.v==='reels'&&!initialized)load(true);});
-onAuthStateChanged(auth,value=>{user=value;own=false;all.hidden=true;mine.hidden=!value||value.isAnonymous;title.textContent=t('Explore','खोजें');if(dialog.open&&!busy)dialog.close();if(document.body.dataset.v==='reels')load(true);else{version++;initialized=false;loading=false;}});
+onAuthStateChanged(auth,value=>{if(value===user&&own)return;user=value;own=false;resetProfile();profilePanel.hidden=true;all.hidden=true;mine.hidden=!value||value.isAnonymous;title.textContent=t('Explore','खोजें');if(dialog.open&&!busy)dialog.close();if(document.body.dataset.v==='reels')load(true);else{version++;initialized=false;loading=false;}});
