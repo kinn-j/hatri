@@ -52,5 +52,11 @@
     "bytes": 246882,
     "sha256": "d87803d22d0b24d1209fd0a6f995d1f72c7c4f150ef6efcab7c3fe56615b7b86",
     "key": "catalogue/sha256/d87803d22d0b24d1209fd0a6f995d1f72c7c4f150ef6efcab7c3fe56615b7b86.webp"
+  },
+  {
+    "path": "images/meal-previews-north-india.webp",
+    "bytes": 44592,
+    "sha256": "35773b8e9233010f3639f04551d92b91fae8510cfae8c84fbc4e56741e6575ce",
+    "key": "catalogue/sha256/35773b8e9233010f3639f04551d92b91fae8510cfae8c84fbc4e56741e6575ce.webp"
   }
 ]

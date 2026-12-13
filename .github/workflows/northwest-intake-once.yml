@@ -1,4 +1,4 @@
-name: Verify and stage nine Northwest catalogue photos
+name: Verify Northwest catalogue originals and meal preview
 on:
   push:
     branches: [codex/northwest-photo-r2-intake]
@@ -22,9 +22,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api -H 'Accept: application/octet-stream' repos/kinn-j/hatri/releases/assets/873530145 > "$RUNNER_TEMP/northwest-photos.zip"
-          printf '%s  %s\n' '89a3effe9973d98b43c1ed820fffe89c521912fad13b6b5089d90807569c478b' "$RUNNER_TEMP/northwest-photos.zip" | sha256sum --check
-      - name: Validate and stage only the nine expected photos
+          gh api -H 'Accept: application/octet-stream' repos/kinn-j/hatri/releases/assets/873558260 > "$RUNNER_TEMP/northwest-photos.zip"
+          printf '%s  %s\n' '77952c1331055097119e6a9d804e181dec314590d2a4c2408c91c903000beeae' "$RUNNER_TEMP/northwest-photos.zip" | sha256sum --check
+      - name: Validate and stage the exact photos and preview atlas
         run: |
           python3 -m venv "$RUNNER_TEMP/intake-venv"
           "$RUNNER_TEMP/intake-venv/bin/pip" install Pillow==11.3.0
@@ -52,23 +52,32 @@ jobs:
           AWS_EC2_METADATA_DISABLED: 'true'
         run: |
           test -n "$HATRI_R2_ENDPOINT" && test -n "$AWS_ACCESS_KEY_ID" && test -n "$AWS_SECRET_ACCESS_KEY"
-          mapfile -t paths < <(python3 -c 'import json; print(*[r["path"] for r in json.load(open("scripts/northwest-intake-photos.json"))],sep="\n")')
-          "$RUNNER_TEMP/intake-venv/bin/python" scripts/catalogue_photo_intake.py --source-dir "$RUNNER_TEMP/northwest-stage" "${paths[@]}"
           PYTHONPATH=scripts "$RUNNER_TEMP/intake-venv/bin/python" - <<'PY'
           import json, os, pathlib
-          from catalogue_photo_intake import read_original
+          from PIL import Image
+          from catalogue_photo_intake import digest, read_original, upload_original
 
           rows = json.loads(pathlib.Path("scripts/northwest-intake-photos.json").read_text())
-          verified = pathlib.Path(os.environ["RUNNER_TEMP"]) / "r2-verified"
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          verified = root / "r2-verified"
+          endpoint = os.environ["HATRI_R2_ENDPOINT"]
           for row in rows:
               target = verified / row["path"]
               target.parent.mkdir(parents=True, exist_ok=True)
-              read_original(os.environ["HATRI_R2_ENDPOINT"], row, target)
-          print(f"Verified {len(rows)} R2 originals")
+              if row["path"] == "images/meal-previews-north-india.webp":
+                  source = root / "northwest-stage" / row["path"]
+                  with Image.open(source) as atlas:
+                      assert atlas.format == "WEBP" and atlas.size == (576, 360)
+                      atlas.load()
+                  assert digest(source) == row["sha256"]
+                  upload_original(endpoint, row, source, target)
+              else:
+                  read_original(endpoint, row, target)
+          print(f"Verified {len(rows)} R2 originals, including the rebuilt atlas")
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: verified-northwest-r2-originals
+          name: verified-northwest-r2-originals-and-preview
           path: ${{ runner.temp }}/r2-verified/
           if-no-files-found: error
           retention-days: 14
