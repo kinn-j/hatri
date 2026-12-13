@@ -12,6 +12,7 @@ vm.runInContext(read('cafe-recipes-hindi.js'),ctx);
 const recipes=vm.runInContext('CAFE_RECIPES',ctx);
 const hindi=vm.runInContext('CAFE_HINDI_ROWS',ctx);
 const pantry=vm.runInContext('CAFE_PANTRY',ctx);
+const sandwiches=vm.runInContext('CAFE_SANDWICHES',ctx);
 const pack=ctx.HATRI_HINDI_CATALOG;
 
 test('exactly 50 distinct, measured vegetarian café recipes have complete methods',()=>{
@@ -54,6 +55,27 @@ test('every recipe has packaged Hindi name, ingredient measures and all four met
   for(const step of recipe.steps.en)assert.match(pack.steps[step]||'',/\p{Script=Devanagari}/u,recipe.name+' '+step);
  }
  for(const [,label] of pantry)assert.match(pack.ingredients[label]||'',/\p{Script=Devanagari}/u,label);
+});
+
+test('the Indian café sandwiches have dedicated photos and measured bilingual recipes',()=>{
+ const seen=new Set(recipes.map(recipe=>recipe.name));
+ assert.equal(sandwiches.length,19);
+ assert.equal(sandwiches.filter(recipe=>recipe.nonveg).length,3);
+ const photos=JSON.parse(read('images/photos.json'));
+ for(const recipe of sandwiches){
+  assert.ok(!seen.has(recipe.name),recipe.name);
+  seen.add(recipe.name);
+  assert.equal(recipe.course,'Snack');
+  assert.equal(recipe.pantry.length,recipe.amounts.en.length,recipe.name);
+  assert.ok(recipe.steps.en.length>=3,recipe.name);
+  assert.match(pack.titles[recipe.name],/\p{Script=Devanagari}/u);
+  for(const amount of recipe.amounts.en) assert.match(pack.amounts[amount],/\p{Script=Devanagari}/u);
+  for(const step of recipe.steps.en) assert.match(pack.steps[step],/\p{Script=Devanagari}/u);
+  assert.equal(photos[recipe.photo.slice(0,-5)],recipe.photo);
+  const data=fs.readFileSync(path.join(root,'images',recipe.photo));
+  assert.equal(data.toString('ascii',0,4),'RIFF');
+  assert.equal(data.toString('ascii',8,12),'WEBP');
+ }
 });
 
 test('app, offline shell and deployment stage all include café recipes and photos',()=>{

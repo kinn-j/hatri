@@ -595,6 +595,12 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
       assert.ok(snapshot.pantryGroups.some(group=>group[1].some(item=>item[0]===id)),id+' is selectable');
     }
     const panchamrit=snapshot.recipes.find(r=>r.name==='Panchamrit');
+    const guava=snapshot.recipes.find(r=>r.name==='Guava Chilli Mocktail');
+    assert.ok(guava.required.includes('guava'));
+    assert.ok(!guava.pantry.includes('guavajuice'));
+    assert.ok(guava.ingredientRows.some(row=>row.ids.includes('guava')));
+    const samosaSandwich=snapshot.recipes.find(r=>r.name==='Samosa Chutney Sandwich');
+    assert.deepEqual(samosaSandwich.ingredientRows.flatMap(row=>row.componentRecipes),['Samosa']);
     assert.ok(panchamrit.pantry.includes('tulsi?'));
     assert.ok(!panchamrit.pantry.includes('tulsileaves?'));
     const chaat=snapshot.recipes.find(r=>r.name==='Amritsari Chole Samosa Chaat');

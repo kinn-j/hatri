@@ -65,6 +65,7 @@ const sources = [
   ['no-cook-recipes.js', 'NO_COOK_RECIPES'],
   ['indian-flatbreads.js', 'INDIAN_FLATBREAD_RECIPES'],
   ['cafe-recipes.js', 'CAFE_RECIPES'],
+  ['cafe-recipes.js', 'CAFE_SANDWICHES'],
   ['north-india-recipes.js', 'NORTH_INDIA_RECIPES'],
   ['rajasthani-recipes.js', 'RAJASTHANI_RECIPES'],
   ['seasonal-recipes.js', 'SEASONAL_RECIPES'],
