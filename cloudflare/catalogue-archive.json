@@ -2153,6 +2153,12 @@
       "key": "catalogue/sha256/f389f4cfddce860570466b900759da14bd8f065175df5ee17c0bfa614640d36c.webp"
     },
     {
+      "path": "images/dogri-maa-da-madra.webp",
+      "bytes": 184740,
+      "sha256": "c0cde6eca93f8c8bca2a18ac6edeb8ffbcd3e4013332933d4434d97345c55a6e",
+      "key": "catalogue/sha256/c0cde6eca93f8c8bca2a18ac6edeb8ffbcd3e4013332933d4434d97345c55a6e.webp"
+    },
+    {
       "path": "images/doodhpak.png",
       "bytes": 2932732,
       "sha256": "24c612c121e65f857b5ceb64493727346e2b043b22453673be4d530c3ba588d0",
@@ -2771,6 +2777,12 @@
       "key": "catalogue/sha256/96c2cef4186022144c021bdca514ef595a86edf965e6598b550ac2a4e3b24228.webp"
     },
     {
+      "path": "images/gujarati-crispy-wheat-bhakri.webp",
+      "bytes": 237676,
+      "sha256": "1b773d2c3bd3977656dfea37227317d19ae5cdc62cf45ff8c24e558587c89665",
+      "key": "catalogue/sha256/1b773d2c3bd3977656dfea37227317d19ae5cdc62cf45ff8c24e558587c89665.webp"
+    },
+    {
       "path": "images/gujarati-dal.webp",
       "bytes": 78142,
       "sha256": "7a45e29047607f95de28411be8d391127c3c30f5e2eaee240dc935749954d93c",
@@ -2799,6 +2811,12 @@
       "bytes": 108460,
       "sha256": "7e40d0ded0131cd12479ae94d85bd44f24b827ee7b5a6fbf8e8c91ee2c8a0070",
       "key": "catalogue/sha256/7e40d0ded0131cd12479ae94d85bd44f24b827ee7b5a6fbf8e8c91ee2c8a0070.webp"
+    },
+    {
+      "path": "images/gujarati-padvali-rotli.webp",
+      "bytes": 199248,
+      "sha256": "767467633c8ba0a427b08a7cadce848a4c8d640c6c0d84502fb5adc0bafb6d96",
+      "key": "catalogue/sha256/767467633c8ba0a427b08a7cadce848a4c8d640c6c0d84502fb5adc0bafb6d96.webp"
     },
     {
       "path": "images/gujarati-palak-thepla.webp",
@@ -2955,6 +2973,18 @@
       "bytes": 55582,
       "sha256": "26214d983b92be7012990ebed1568becf1e1d57c755a03d2fd6ced63a8088fec",
       "key": "catalogue/sha256/26214d983b92be7012990ebed1568becf1e1d57c755a03d2fd6ced63a8088fec.webp"
+    },
+    {
+      "path": "images/himachali-auriya-kaddu.webp",
+      "bytes": 212844,
+      "sha256": "ebc2e2e4c47683655d356eccd27b69ce7233885a37158ffee1e79663e9b4ac08",
+      "key": "catalogue/sha256/ebc2e2e4c47683655d356eccd27b69ce7233885a37158ffee1e79663e9b4ac08.webp"
+    },
+    {
+      "path": "images/himachali-bhaturu.webp",
+      "bytes": 219184,
+      "sha256": "3dffd68fb0780bad0e011e47a0a5292d6c61bdd1dd8fe25fd60178f197211498",
+      "key": "catalogue/sha256/3dffd68fb0780bad0e011e47a0a5292d6c61bdd1dd8fe25fd60178f197211498.webp"
     },
     {
       "path": "images/himachali-bhey.webp",
@@ -4517,6 +4547,12 @@
       "key": "catalogue/sha256/02b78010ebc1d58b541f29d0e99ae3b2345e827c71f1138b6a3ba913b5d26a78.webp"
     },
     {
+      "path": "images/kumaoni-rus.webp",
+      "bytes": 179476,
+      "sha256": "a5b87579e75192d9105442f31566063a94c2a706ec7b0e56bbf37e8937a3a117",
+      "key": "catalogue/sha256/a5b87579e75192d9105442f31566063a94c2a706ec7b0e56bbf37e8937a3a117.webp"
+    },
+    {
       "path": "images/kumatiya-sabzi.webp",
       "bytes": 35192,
       "sha256": "10c96cdb962a2c3e32d2a57176e06fffd1e9aeb3f432113b7fd7b4213064115e",
@@ -5328,9 +5364,9 @@
     },
     {
       "path": "images/meal-previews-north-india.webp",
-      "bytes": 42938,
-      "sha256": "e34b7697a9058a474419d81e4abf46cb0bb0b95ae984722c3ee5bdb9081c65c0",
-      "key": "catalogue/sha256/e34b7697a9058a474419d81e4abf46cb0bb0b95ae984722c3ee5bdb9081c65c0.webp"
+      "bytes": 44592,
+      "sha256": "35773b8e9233010f3639f04551d92b91fae8510cfae8c84fbc4e56741e6575ce",
+      "key": "catalogue/sha256/35773b8e9233010f3639f04551d92b91fae8510cfae8c84fbc4e56741e6575ce.webp"
     },
     {
       "path": "images/meal-previews.webp",
@@ -7847,6 +7883,18 @@
       "key": "catalogue/sha256/e4575beae8682bf619a40feb57199a42a96e135f8149eaa1094a425fe4599ef3.webp"
     },
     {
+      "path": "images/sindhi-bhee-basar.webp",
+      "bytes": 208452,
+      "sha256": "bd94de6af67785733b7ed30543f12785f2e47c692cbc579b4199bb3ff6ae31a9",
+      "key": "catalogue/sha256/bd94de6af67785733b7ed30543f12785f2e47c692cbc579b4199bb3ff6ae31a9.webp"
+    },
+    {
+      "path": "images/sindhi-bhuga-chawal.webp",
+      "bytes": 181272,
+      "sha256": "cb38cffbc564b09b31c47840969df8b7d0f2fc7795b2eeffcecd592cd37d7e11",
+      "key": "catalogue/sha256/cb38cffbc564b09b31c47840969df8b7d0f2fc7795b2eeffcecd592cd37d7e11.webp"
+    },
+    {
       "path": "images/sindhi-kadhi.webp",
       "bytes": 76660,
       "sha256": "d9ae6d2249ac9a24c17053f4b7e2f5580b19a81fb34dfce181d7652b8f30a6a7",
@@ -7857,6 +7905,12 @@
       "bytes": 97164,
       "sha256": "6de97abccb98e502d8f8b85c50118a3af3755912b83e57f9fd10ab6e4c3e754b",
       "key": "catalogue/sha256/6de97abccb98e502d8f8b85c50118a3af3755912b83e57f9fd10ab6e4c3e754b.webp"
+    },
+    {
+      "path": "images/sindhi-seyal-bhaji.webp",
+      "bytes": 246882,
+      "sha256": "d87803d22d0b24d1209fd0a6f995d1f72c7c4f150ef6efcab7c3fe56615b7b86",
+      "key": "catalogue/sha256/d87803d22d0b24d1209fd0a6f995d1f72c7c4f150ef6efcab7c3fe56615b7b86.webp"
     },
     {
       "path": "images/singhara-atta-cheela.webp",
@@ -8932,5 +8986,10 @@
       "sha256": "6049e3c07851c4d0c7d4b5f22f08b1172db7b530c3309408c5e3c0296e2ee177",
       "key": "catalogue/sha256/6049e3c07851c4d0c7d4b5f22f08b1172db7b530c3309408c5e3c0296e2ee177.webp"
     }
-  ]
+  ],
+  "fixture_artifact": {
+    "id": 16662827125,
+    "sha256": "0e37bfc8515ebd735d25a6b0401b40cca2a9b31d650864b0a48a6eec8fcf934f",
+    "expires_at": "2026-12-27T07:29:10Z"
+  }
 }

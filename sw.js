@@ -1,12 +1,12 @@
 /* Hatri website shell. Increase cache version when shipping changes. */
-const CACHE = 'hatri-v168-catalogue-delivery';
+const CACHE = 'hatri-v169-catalogue-delivery';
 // Only the explicitly verified production Pages build enables this origin.
 const CATALOGUE_IMAGE_ORIGIN = '';
 const DIRECT_CDN_ORIGIN = '';
 const DIRECT_PHOTO_LIMIT = 500;
 const R2_ONLY = false;
 const MEAL_PREVIEW = './images/meal-previews.webp?v=acabad01e62a';
-const NORTH_INDIA_MEAL_PREVIEW = './images/meal-previews-north-india.webp?v=e34b7697a905';
+const NORTH_INDIA_MEAL_PREVIEW = './images/meal-previews-north-india.webp?v=35773b8e9233';
 // Recipe photos retain their versioned URLs across app-shell releases.
 const PHOTO_CACHE = 'hatri-recipe-photos';
 const PHOTO_LIMIT = R2_ONLY ? 600 : 240;

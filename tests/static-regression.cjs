@@ -1040,18 +1040,24 @@ test('changed recipe batches must be promoted before release', () => {
 test('North Indian batch records are bilingual, unique and fully mapped',()=>{
   const context=vm.createContext({});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../north-india-recipes.js'),'utf8')+'\n;globalThis.batch=NORTH_INDIA_RECIPES;globalThis.pantry=NORTH_INDIA_PANTRY;globalThis.measured=NORTH_INDIA_INGREDIENT_ROWS;',context);
-  const rows=context.batch;assert.equal(rows.length,29);assert.equal(new Set(rows.map(r=>r.name)).size,29);
-  assert.equal(rows.filter(r=>r.course==='Main').length,20);
-  assert.equal(rows.filter(r=>r.course==='Bread').length,6);
-  assert.equal(rows.filter(r=>r.course==='Rice').length,3);
+  const rows=context.batch;assert.equal(rows.length,38);assert.equal(new Set(rows.map(r=>r.name)).size,38);
+  assert.equal(rows.filter(r=>r.course==='Main').length,25);
+  assert.equal(rows.filter(r=>r.course==='Bread').length,9);
+  assert.equal(rows.filter(r=>r.course==='Rice').length,4);
   const map=JSON.parse(fs.readFileSync(path.join(__dirname,'../images/photos.json')));
   for(const r of rows){
     assert.equal(r.amounts.en.length,r.pantry.length,r.name);
-    r.amounts.en.forEach((line,i)=>assert.equal(context.measured.get(r.pantry.join('|')+'\n'+line),r.pantry[i]));
+    r.amounts.en.forEach((line,i)=>assert.equal(context.measured.get(r.pantry.join('|')+'\n'+line),r.pantry[i].replace(/\?$/,'')));
     assert.equal(map[r.photo.replace(/\.webp$/,'')],r.photo);
     assert.ok(fs.existsSync(path.join(__dirname,'../images',r.photo)),r.name);
   }
   for(const [id] of context.pantry)assert.ok(fs.existsSync(path.join(__dirname,'../images/ingredients/hatri-'+id+'.webp')),id);
+  const rus=rows.find(r=>r.name==='Kumaoni Rus');
+  const coriander=rus.pantry.indexOf('coriander?');
+  assert.notEqual(coriander,-1);
+  const garnish=rus.amounts.en[coriander];
+  assert.match(garnish,/\boptional\b/i);
+  assert.equal(context.measured.get(rus.pantry.join('|')+'\n'+garnish),'coriander');
   assert.ok(rows.find(r=>r.name==='Garhwali Chainsoo').keywords.includes('Chansoo'));
   assert.match(src,/regionalFlatbreads,cafeRecipes,northIndia\)\.forEach/);
   assert.ok(sw.includes("'./north-india-recipes.js'")&&sw.includes("'./north-india-hindi.js'"));

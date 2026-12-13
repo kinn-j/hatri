@@ -1511,6 +1511,456 @@ const NORTH_INDIA_RECIPES = [
     ],
     "source": "https://www.goya.in/blog/recipe-for-gucchi-pulao",
     "photoReview": "Distinct morels shown; dedicated food-grade dried-morel pantry ID and photo required."
+  },
+  {
+    "name": "Dogri Maa da Madra",
+    "region": "North Indian",
+    "origin": "Jammu & Kashmir",
+    "course": "Main",
+    "extraCategories": [
+      "Curd"
+    ],
+    "prep": 10,
+    "cook": 45,
+    "soak": 480,
+    "serves": 2,
+    "pantry": [
+      "wholeblackurad",
+      "curd",
+      "ghee",
+      "cuminseeds",
+      "cinnamon",
+      "cloves",
+      "turmeric",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "¾ cup whole black urad",
+        "¾ cup plain full-fat curd",
+        "1 tbsp ghee",
+        "½ tsp cumin seeds",
+        "1 small cinnamon stick",
+        "2 cloves",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "2½ cups water, more if needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak urad overnight, discard the water, rinse and pressure-cook in fresh water until completely tender. Allow pressure to release naturally.",
+        "Whisk curd until smooth. Warm ghee and add cumin, cinnamon, cloves and turmeric.",
+        "Reduce heat and stir in curd gradually; keep stirring until gently bubbling. Add cooked urad and salt. Simmer 10 minutes, adjusting thickness with hot water."
+      ]
+    },
+    "photo": "dogri-maa-da-madra.webp",
+    "keywords": [
+      "Maa da Madra",
+      "Dogra urad madra",
+      "North Indian",
+      "Jammu & Kashmir"
+    ],
+    "source": "https://www.prod.incredibleindia.gov.in/content/incredible-india-v2/en/destinations/jammu/food-and-cuisine.html",
+    "photoReview": "Generated individual image; regional ingredient and pairing review; not live until exact R2 readback and release gates pass."
+  },
+  {
+    "name": "Kumaoni Rus",
+    "region": "Pahadi",
+    "origin": "Uttarakhand",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 65,
+    "soak": 480,
+    "serves": 2,
+    "pantry": [
+      "blacksoybeans",
+      "horsegram",
+      "rajma",
+      "chickpea",
+      "wholeblackurad",
+      "riceflour",
+      "ginger",
+      "garlic",
+      "cuminseeds",
+      "oil",
+      "salt",
+      "water",
+      "coriander?"
+    ],
+    "amounts": {
+      "en": [
+        "2 tbsp dried black soybeans",
+        "2 tbsp horse gram",
+        "2 tbsp dried rajma",
+        "2 tbsp dried chickpeas",
+        "2 tbsp whole black urad",
+        "1 tbsp rice flour",
+        "1 tsp grated ginger",
+        "2 garlic cloves",
+        "½ tsp cumin",
+        "1 tbsp cooking oil",
+        "½ tsp salt",
+        "4 cups fresh water",
+        "1 tbsp coriander leaves (optional)"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak pulses overnight, drain and rinse. Bring to a vigorous boil in fresh water for at least 30 minutes, then pressure-cook until all beans, especially rajma and soybeans, are completely soft.",
+        "Strain and retain the broth; reserve the cooked pulses for another meal. Mix rice flour with ¼ cup cool water.",
+        "Warm oil with cumin, ginger and garlic. Pour in the broth and slurry; simmer while stirring for 12 minutes. Season and serve with rice. Garnish with coriander if using."
+      ]
+    },
+    "photo": "kumaoni-rus.webp",
+    "keywords": [
+      "Kumaoni Ras",
+      "Rus dal stock",
+      "Pahadi",
+      "Uttarakhand"
+    ],
+    "source": "https://www.euttaranchal.com/culture/rus.php",
+    "photoReview": "Generated individual image; regional ingredient and pairing review; not live until exact R2 readback and release gates pass."
+  },
+  {
+    "name": "Sindhi Seyal Bhaji",
+    "region": "Sindhi",
+    "origin": "Sindh",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 30,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "potato",
+      "brinjal",
+      "cauliflower",
+      "onion",
+      "tomato",
+      "garlic",
+      "coriander",
+      "turmeric",
+      "oil",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "1 medium potato",
+        "1 small brinjal",
+        "150 g cauliflower",
+        "1 medium onion",
+        "1 tomato",
+        "2 garlic cloves",
+        "2 tbsp chopped coriander",
+        "¼ tsp turmeric",
+        "1½ tbsp oil",
+        "½ tsp salt",
+        "¼ cup water if needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Chop vegetables into even pieces. Soften onion and garlic in oil; stir in tomato, coriander and turmeric.",
+        "Add potato and cauliflower; cover and cook on low heat for 10 minutes. Add brinjal, salt and just enough water to prevent sticking.",
+        "Cook covered until all vegetables are tender, stirring gently. Uncover to reduce remaining liquid. Serve with phulka."
+      ]
+    },
+    "photo": "sindhi-seyal-bhaji.webp",
+    "keywords": [
+      "Seyal Bhaji",
+      "Sindhi",
+      "Sindh"
+    ],
+    "source": "https://sindhirasoi.com/2009/11/seyal-bhaji/",
+    "photoReview": "Generated individual image; regional ingredient and pairing review; not live until exact R2 readback and release gates pass."
+  },
+  {
+    "name": "Sindhi Bhee Basar",
+    "region": "Sindhi",
+    "origin": "Sindh",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 35,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "lotusstem",
+      "springonion",
+      "tomato",
+      "gchilli",
+      "turmeric",
+      "corianderpowder",
+      "oil",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "250 g fresh lotus stem",
+        "1 bunch spring onions",
+        "1 large tomato",
+        "1 green chilli",
+        "¼ tsp turmeric",
+        "1 tsp coriander powder",
+        "1 tbsp oil",
+        "½ tsp salt",
+        "2 cups water for boiling"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash lotus stem thoroughly, peel, clean the channels thoroughly, and slice. Pressure-cook in fresh water until tender, then release pressure naturally and drain.",
+        "Separate onion greens from whites. Sauté whites in oil; add tomato, chilli, turmeric and salt, cooking until tomato softens.",
+        "Add cooked lotus stem and coriander powder. Stir-fry 4 minutes, add greens and cook another 2 minutes."
+      ]
+    },
+    "photo": "sindhi-bhee-basar.webp",
+    "keywords": [
+      "Beeh Sawa Basar",
+      "Lotus stem and spring onions",
+      "Sindhi",
+      "Sindh"
+    ],
+    "source": "https://test.sindhirasoi.com/2022/12/beeh-sawa-basar-lotus-stem-and-spring-onions-curry/",
+    "photoReview": "Generated individual image; regional ingredient and pairing review; not live until exact R2 readback and release gates pass."
+  },
+  {
+    "name": "Himachali Auriya Kaddu",
+    "region": "Pahadi",
+    "origin": "Himachal Pradesh",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 30,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "pumpkin",
+      "potato",
+      "mustardseeds",
+      "mustardoil",
+      "panchphoron",
+      "turmeric",
+      "amchur",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "350 g pumpkin",
+        "1 medium potato",
+        "1 tbsp mustard seeds",
+        "1 tbsp edible mustard oil",
+        "½ tsp panch phoron",
+        "¼ tsp turmeric",
+        "½ tsp amchur",
+        "½ tsp salt",
+        "½ cup water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak mustard briefly and grind with 2 tbsp water. Peel and dice potato and pumpkin.",
+        "Temper panch phoron in oil. Add potatoes and cook 5 minutes, then add pumpkin, turmeric, salt and remaining water. Cover until tender.",
+        "Mash some vegetables, add amchur and mustard paste and mix. Heat through briefly and serve with rice."
+      ]
+    },
+    "photo": "himachali-auriya-kaddu.webp",
+    "keywords": [
+      "Auriya Kadoo",
+      "Mustard pumpkin",
+      "Pahadi",
+      "Himachal Pradesh"
+    ],
+    "source": "https://www.archanaskitchen.com/recipe/himachali-style-pahari-auriya-kaddoo-recipe-tangy-pumpkin-dry",
+    "photoReview": "Generated individual image; regional ingredient and pairing review; not live until exact R2 readback and release gates pass."
+  },
+  {
+    "name": "Gujarati Padvali Rotli",
+    "region": "Gujarati",
+    "origin": "Gujarat",
+    "course": "Bread",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 15,
+    "soak": 20,
+    "serves": 2,
+    "pantry": [
+      "atta",
+      "oil",
+      "salt",
+      "water",
+      "ghee"
+    ],
+    "amounts": {
+      "en": [
+        "1 cup atta",
+        "2 tsp oil",
+        "½ tsp salt",
+        "½ cup water",
+        "1 tsp ghee"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead a soft dough with flour, salt and water; rest 20 minutes. Divide into eight small balls.",
+        "Roll two discs, oil and dust the inner surfaces, stack and roll very thin. Repeat with the other balls.",
+        "Cook both sides on a hot tawa, separate layers carefully and brush with ghee. Serve with aamras when in season."
+      ]
+    },
+    "photo": "gujarati-padvali-rotli.webp",
+    "keywords": [
+      "Padwali Rotli",
+      "Be pad wali rotli",
+      "Gujarati",
+      "Gujarat"
+    ],
+    "source": "https://gujarati.indianexpress.com/lifestyle/gujarati-padwali-roti-recipe-soft-double-layered-padvali-rotli-for-aamras-rp-11767434",
+    "photoReview": "Generated individual image; regional ingredient and pairing review; not live until exact R2 readback and release gates pass."
+  },
+  {
+    "name": "Gujarati Crispy Wheat Bhakri",
+    "region": "Gujarati",
+    "origin": "Gujarat",
+    "course": "Bread",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 25,
+    "soak": 10,
+    "serves": 2,
+    "pantry": [
+      "atta",
+      "ghee",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "1 cup coarse atta",
+        "2 tbsp ghee",
+        "½ tsp salt",
+        "⅓ cup water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rub ghee into flour and salt; add water gradually to make a stiff dough.",
+        "Rest 10 minutes, divide into four and roll thick discs. Prick with a fork.",
+        "Cook on low-medium tawa heat, pressing gently, until both sides are crisp and the centre is cooked."
+      ]
+    },
+    "photo": "gujarati-crispy-wheat-bhakri.webp",
+    "keywords": [
+      "Kathiyawadi Bhakhri",
+      "Wheat Bhakri",
+      "Gujarati",
+      "Gujarat"
+    ],
+    "source": "https://zeelskitchen.com/recipe/kathiyawadi-bhakhri-gujarati-bhakhri-recipe/",
+    "photoReview": "Generated individual image; regional ingredient and pairing review; not live until exact R2 readback and release gates pass."
+  },
+  {
+    "name": "Himachali Bhaturu",
+    "region": "Pahadi",
+    "origin": "Himachal Pradesh",
+    "course": "Bread",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 20,
+    "soak": 90,
+    "serves": 2,
+    "pantry": [
+      "atta",
+      "yeast",
+      "salt",
+      "sugar",
+      "water",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "1½ cups atta",
+        "½ tsp instant yeast",
+        "½ tsp salt",
+        "½ tsp sugar",
+        "¾ cup water",
+        "1 tsp oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead a soft dough with flour, yeast, salt, sugar and water.",
+        "Cover in a warm place until risen, about 60–90 minutes.",
+        "Shape four thick rounds and cook on a lightly oiled tawa over medium-low heat, turning until puffed and fully cooked."
+      ]
+    },
+    "photo": "himachali-bhaturu.webp",
+    "keywords": [
+      "Bhatooru",
+      "Baturu",
+      "Fermented wheat bread",
+      "Pahadi",
+      "Himachal Pradesh"
+    ],
+    "source": "https://link.springer.com/article/10.1186/s42779-024-00236-4",
+    "photoReview": "Generated individual image; regional ingredient and pairing review; not live until exact R2 readback and release gates pass."
+  },
+  {
+    "name": "Sindhi Bhuga Chawal",
+    "region": "Sindhi",
+    "origin": "Sindh",
+    "course": "Rice",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 25,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "rice",
+      "onion",
+      "oil",
+      "cuminseeds",
+      "bayleaf",
+      "cloves",
+      "redchillipowder",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "¾ cup rice",
+        "1 large onion",
+        "1 tbsp oil",
+        "½ tsp cumin",
+        "1 bay leaf",
+        "2 cloves",
+        "¼ tsp chilli powder",
+        "½ tsp salt",
+        "1½ cups water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse rice well and drain. Slice onion thinly and cook slowly in oil until deep golden brown, not burnt.",
+        "Add cumin, cloves and bay leaf. Stir in rice and chilli powder for 1 minute.",
+        "Add water and salt, bring to a boil and cover. Cook on low heat until tender and liquid absorbed; rest 5 minutes and fluff."
+      ]
+    },
+    "photo": "sindhi-bhuga-chawal.webp",
+    "keywords": [
+      "Bhuga Chawar",
+      "Bhuga Pulao",
+      "Sindhi browned onion rice",
+      "Sindhi",
+      "Sindh"
+    ],
+    "source": "https://www.archanaskitchen.com/recipe/sindhi-bhuga-chawal-recipe",
+    "photoReview": "Generated individual image; regional ingredient and pairing review; not live until exact R2 readback and release gates pass."
   }
 ];
 const NORTH_INDIA_INGREDIENT_ROWS = new Map();
@@ -1518,9 +1968,10 @@ for (const recipe of NORTH_INDIA_RECIPES) {
   const identity=recipe.pantry.join('|');
   recipe.amounts.en.forEach((line,i)=>{
     const key=identity+'\n'+line;
-    if(NORTH_INDIA_INGREDIENT_ROWS.has(key)&&NORTH_INDIA_INGREDIENT_ROWS.get(key)!==recipe.pantry[i])
+    const ingredientId=recipe.pantry[i].replace(/\?$/,'');
+    if(NORTH_INDIA_INGREDIENT_ROWS.has(key)&&NORTH_INDIA_INGREDIENT_ROWS.get(key)!==ingredientId)
       throw Error('Ambiguous measured ingredient: '+recipe.name+' '+line);
-    NORTH_INDIA_INGREDIENT_ROWS.set(key,recipe.pantry[i]);
+    NORTH_INDIA_INGREDIENT_ROWS.set(key,ingredientId);
   });
 }
 
