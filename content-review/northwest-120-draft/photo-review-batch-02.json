@@ -1,0 +1,45 @@
+{
+  "status": "local image candidates only; not verified in R2 or published",
+  "images": [
+    {
+      "path": "images/himachali-bhaturu.webp",
+      "bytes": 219184,
+      "sha256": "3dffd68fb0780bad0e011e47a0a5292d6c61bdd1dd8fe25fd60178f197211498",
+      "width": 1000,
+      "height": 1000,
+      "source": "https://www.madhusavara.com/recipe/himachali-bhaturu-recipe/",
+      "review": "Fermented wheat bread, porous crumb, dal",
+      "status": "review-only-not-uploaded"
+    },
+    {
+      "path": "images/gujarati-crispy-wheat-bhakri.webp",
+      "bytes": 237676,
+      "sha256": "1b773d2c3bd3977656dfea37227317d19ae5cdc62cf45ff8c24e558587c89665",
+      "width": 1000,
+      "height": 1000,
+      "source": "https://zeelskitchen.com/recipe/kathiyawadi-bhakhri-gujarati-bhakhri-recipe/",
+      "review": "Thick crisp wheat discs, pickle and chai",
+      "status": "review-only-not-uploaded"
+    },
+    {
+      "path": "images/sindhi-juar-jo-dodo.webp",
+      "bytes": 247002,
+      "sha256": "00b61ea009fb17495c7a0360f481bfa26f494d4a746ee6c9a0de0ecfc859bfdf",
+      "width": 1000,
+      "height": 1000,
+      "source": "https://sindhirasoi.com/2008/09/juar-jo-dhodho/",
+      "review": "Sorghum with green garlic/onion, pickle and yogurt; reconcile recipe",
+      "status": "review-only-not-uploaded"
+    },
+    {
+      "path": "images/kumaoni-rus.webp",
+      "bytes": 179476,
+      "sha256": "a5b87579e75192d9105442f31566063a94c2a706ec7b0e56bbf37e8937a3a117",
+      "width": 1000,
+      "height": 750,
+      "source": "https://www.euttaranchal.com/culture/rus.php",
+      "review": "Replacement candidate for strained mixed-pulse broth",
+      "status": "review-only-not-uploaded"
+    }
+  ]
+}
