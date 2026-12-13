@@ -1,0 +1,82 @@
+name: Hatri catalogue photo intake
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/photo-intake.yml'
+      - 'scripts/photo-intake*'
+      - 'scripts/catalogue-cleanup.py'
+      - 'tests/test-photo-intake.py'
+      - 'tests/photo-intake-worker.test.cjs'
+  issue_comment:
+    types: [created]
+permissions:
+  contents: read
+jobs:
+  tests:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/photo-venv"
+          "$RUNNER_TEMP/photo-venv/bin/pip" install Pillow==11.3.0
+          "$RUNNER_TEMP/photo-venv/bin/python" -m unittest discover -s tests -p test-photo-intake.py
+          node --test tests/photo-intake-worker.test.cjs
+  intake:
+    if: >-
+      github.event_name == 'issue_comment' &&
+      github.repository == 'kinn-j/hatri' &&
+      !github.event.issue.pull_request &&
+      github.event.comment.user.id == github.event.repository.owner.id &&
+      github.event.issue.user.id == github.event.repository.owner.id &&
+      startsWith(github.event.issue.title, 'Hatri photo intake: ') &&
+      contains(github.event.comment.body, 'https://github.com/user-attachments/files/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      group: hatri-catalogue-photo-intake
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Validate candidate manifest and ZIP without cloud secrets
+        run: |
+          python3 -m venv "$RUNNER_TEMP/photo-venv"
+          "$RUNNER_TEMP/photo-venv/bin/pip" install Pillow==11.3.0 boto3==1.40.45
+          "$RUNNER_TEMP/photo-venv/bin/python" scripts/photo-intake.py prepare "$RUNNER_TEMP/hatri-intake" --event "$GITHUB_EVENT_PATH"
+      - name: Upload immutable objects and independently verify R2 bytes
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.HATRI_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.HATRI_R2_SECRET_ACCESS_KEY }}
+          HATRI_R2_ENDPOINT: ${{ secrets.HATRI_R2_ENDPOINT }}
+          AWS_EC2_METADATA_DISABLED: 'true'
+          AWS_DEFAULT_REGION: auto
+        run: '"$RUNNER_TEMP/photo-venv/bin/python" scripts/photo-intake.py upload "$RUNNER_TEMP/hatri-intake/validated"'
+      - name: Deploy isolated read-only review Worker
+        env:
+          CLOUDFLARE_ACCOUNT_ID: a6f5643d2eb8927aef9e25596b8b587d
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          npx --yes wrangler@4 deploy --config scripts/photo-intake-wrangler.json
+      - name: Verify public review image bytes
+        run: '"$RUNNER_TEMP/photo-venv/bin/python" scripts/photo-intake.py verify "$RUNNER_TEMP/hatri-intake/validated"'
+      - name: Report verified intake
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: gh issue comment "$ISSUE" --body "Photo intake passed: immutable R2 objects and review URLs verified. The pinned candidate is eligible for ordinary release PR checks. No live app or D1 data has been changed."

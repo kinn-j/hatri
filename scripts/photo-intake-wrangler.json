@@ -1,0 +1,13 @@
+{
+  "name": "hatri-catalogue-review",
+  "main": "photo-intake-worker.mjs",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": true,
+  "preview_urls": false,
+  "r2_buckets": [
+    {
+      "binding": "CATALOGUE",
+      "bucket_name": "hatri-catalogue"
+    }
+  ]
+}
