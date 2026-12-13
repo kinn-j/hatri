@@ -2,6 +2,8 @@
 if(typeof HATRI_HINDI_CATALOG!=="undefined"){
   Object.assign(HATRI_HINDI_CATALOG.ingredients,{
     "Cooking oil":"खाना पकाने का तेल",
+    "Guava (amrood)":"अमरूद",
+    "Naan bread":"नान",
     "Rock salt (sendha namak)":"सेंधा नमक",
     "Biryani masala":"बिरयानी मसाला",
     "Sambar powder":"सांभर मसाला",

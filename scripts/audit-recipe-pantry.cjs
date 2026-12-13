@@ -27,7 +27,7 @@ vm.runInContext(html.slice(vratFrom,vratTo)+'; ingredients.forEach(i=>NAME[i[0]]
 const from=html.indexOf('var groups={',html.indexOf('// Register recipes with measured ingredients'));
 const to=html.indexOf('if(typeof RAJASTHANI_PANTRY',from);
 vm.runInContext(html.slice(from,to)+'; Object.values(groups).flat().forEach(i=>NAME[i[0]]=i[1]);',ctx);
-const catalogs=vm.runInContext('({all:[QUICK_NORTH_RECIPES,STREET_FOOD_RECIPES,NORTH_CHAAT_CATALOG,NO_COOK_RECIPES,INDIAN_FLATBREAD_RECIPES,CAFE_RECIPES,RAJASTHANI_RECIPES,SEASONAL_RECIPES,WINTER_RECIPES,INTERNATIONAL_RECIPES,DESI_RECIPES,ADDITIONAL_RECIPES],pantry:[RAJASTHANI_PANTRY,SEASONAL_PANTRY,WINTER_PANTRY,INTERNATIONAL_PANTRY,NORTH_CHAAT_PANTRY,NO_COOK_PANTRY,CAFE_PANTRY]})',ctx);
+const catalogs=vm.runInContext('({all:[QUICK_NORTH_RECIPES,STREET_FOOD_RECIPES,NORTH_CHAAT_CATALOG,NO_COOK_RECIPES,INDIAN_FLATBREAD_RECIPES,CAFE_RECIPES,CAFE_SANDWICHES,RAJASTHANI_RECIPES,SEASONAL_RECIPES,WINTER_RECIPES,INTERNATIONAL_RECIPES,DESI_RECIPES,ADDITIONAL_RECIPES],pantry:[RAJASTHANI_PANTRY,SEASONAL_PANTRY,WINTER_PANTRY,INTERNATIONAL_PANTRY,NORTH_CHAAT_PANTRY,NO_COOK_PANTRY,CAFE_PANTRY]})',ctx);
 for(const pantry of catalogs.pantry)for(const item of Array.isArray(pantry)?pantry:Object.values(pantry).flat()){
   vm.runInContext('NAME['+JSON.stringify(item[0])+']='+JSON.stringify(item[1]),ctx);
 }
@@ -43,6 +43,7 @@ const externalRecipes=catalogs.all.flat();
 const missingIds=externalRecipes.flatMap(r=>(r.pantry||[]).filter(id=>!catalogIds.has(id.replace(/\?$/,''))).map(id=>[r.name,id]));
 vm.runInContext(html.slice(html.indexOf('function recipeIngredientIds('),html.indexOf('function recipeSafety(')),ctx);
 const details=vm.runInContext('HATRI_RECIPE_DETAILS',ctx);
+vm.runInContext('Object.values(HATRI_RECIPE_DETAILS).filter(recipe=>recipe.pantry).forEach(registerCafeMeasuredIngredients);',ctx);
 const amounts=Object.entries(details).concat(externalRecipes.filter(r=>r.amounts?.en).map(r=>[r.name,r]));
 const failures=[];
 for(const [name,recipe] of amounts){

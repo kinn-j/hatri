@@ -2210,5 +2210,920 @@ const CAFE_RECIPES = [
 ];
 const CAFE_PANTRY = [
   ['rawjackfruit', 'Raw jackfruit (kathal)', 'images/ingredients/hatri-rawjackfruit.webp'],
-  ['babycorn', 'Baby corn', 'images/ingredients/hatri-babycorn.webp']
+  ['babycorn', 'Baby corn', 'images/ingredients/hatri-babycorn.webp'],
+  ["guava", "Guava (amrood)", "images/ingredients/hatri-guava.webp"],
+  ["naan", "Naan bread", "images/ingredients/hatri-naan.webp"]
 ];
+
+const CAFE_SANDWICHES = [
+  {
+    "name": "Mumbai Veg Club",
+    "region": "Maharashtrian",
+    "course": "Snack",
+    "prep": 18,
+    "cook": 12,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "bread",
+      "besan",
+      "water",
+      "turmeric",
+      "salt",
+      "oil",
+      "butter",
+      "greenchutney",
+      "cucumber",
+      "tomato",
+      "carrot",
+      "cabbage",
+      "egglessmayonnaise",
+      "cheese"
+    ],
+    "amounts": {
+      "en": [
+        "6 slices sandwich bread",
+        "¼ cup besan",
+        "¼ cup water",
+        "⅛ tsp turmeric",
+        "¼ tsp salt",
+        "1 tsp cooking oil",
+        "2 tsp butter",
+        "1½ tbsp coriander chutney",
+        "¼ cucumber, sliced",
+        "1 small tomato, sliced",
+        "¼ cup grated carrot",
+        "¼ cup finely shredded cabbage",
+        "1½ tbsp eggless mayonnaise",
+        "2 tbsp grated vegetarian cheese"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Whisk besan, water, turmeric and salt to a smooth batter. Heat a lightly oiled tawa, make two thin bread-sized chillas and cook each on both sides until set and spotted golden.",
+        "Toast the bread on the tawa. Stir carrot, cabbage, mayo and cheese together. Pat the cucumber and tomato dry so they do not soak the toast.",
+        "Butter and chutney the first two slices for each stack. Lay vegetables on the bottom, then the middle toast, slaw and chilla. Cap with toast, press lightly, cut and serve immediately."
+      ]
+    },
+    "photo": "mumbai-veg-club.webp",
+    "keywords": [
+      "Indian Veg Club",
+      "Vegetable Club Sandwich"
+    ],
+    "source": "https://www.vegrecipesofindia.com/veg-club-sandwich-recipe/"
+  },
+  {
+    "name": "Chilli Cheese Toast",
+    "region": "Maharashtrian",
+    "course": "Snack",
+    "prep": 6,
+    "cook": 8,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "bread",
+      "cheese",
+      "capsicum",
+      "gchilli",
+      "butter",
+      "blackpepper?"
+    ],
+    "amounts": {
+      "en": [
+        "4 slices sandwich bread",
+        "¾ cup grated vegetarian cheese",
+        "¼ cup finely diced green capsicum",
+        "1 small green chilli, minced",
+        "2 tsp butter",
+        "1 pinch black pepper (optional)"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Lightly toast one side of each slice in a dry tawa over medium heat. Mix the cheese with capsicum, green chilli and optional pepper.",
+        "Butter the untoasted side. Place buttered-side down and spread the cheese mixture on the toasted top, keeping it inside the edges.",
+        "Cover and cook on low heat for 3–5 minutes until the topping melts and the base is crisp. Lift out before the bread darkens and cut into halves."
+      ]
+    },
+    "photo": "chilli-cheese-toast.webp",
+    "keywords": [
+      "Chili Cheese Toast",
+      "Capsicum Chilli Cheese Toast"
+    ],
+    "source": "https://www.prokerala.com/recipes/capsicum-cheese-toast-sandwich-35.html"
+  },
+  {
+    "name": "Paneer Tikka Naan Fold",
+    "region": "North Indian",
+    "course": "Snack",
+    "prep": 13,
+    "cook": 12,
+    "soak": 15,
+    "serves": 2,
+    "pantry": [
+      "naan",
+      "paneer",
+      "curd",
+      "capsicum",
+      "onion",
+      "gingergarlicpaste",
+      "redchillipowder",
+      "garammasala",
+      "salt",
+      "oil",
+      "greenchutney"
+    ],
+    "amounts": {
+      "en": [
+        "2 ready-made naan",
+        "180 g paneer, cubed",
+        "¼ cup thick plain curd",
+        "½ green capsicum, cut into chunks",
+        "1 small onion, half chunked and half sliced",
+        "1 tsp ginger-garlic paste",
+        "½ tsp Kashmiri chilli powder",
+        "¼ tsp garam masala",
+        "¼ tsp salt",
+        "2 tsp cooking oil",
+        "2 tbsp mint-coriander chutney"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Reserve 1 tbsp curd and mix the rest with the ginger-garlic paste, spices, salt and 1 tsp oil. Coat paneer, capsicum and onion chunks and rest 15 minutes.",
+        "Heat the remaining oil on a tawa. In one layer, sear the paneer and vegetables 2–3 minutes per side until lightly charred. Lift gently so the cubes hold their shape.",
+        "Warm the naan on the same tawa until pliable. Mix reserved curd with chutney, spread on the naan, add paneer and onion slices, then fold and serve warm."
+      ]
+    },
+    "photo": "paneer-tikka-naan-fold.webp",
+    "keywords": [
+      "Paneer Tikka Naan Sandwich",
+      "Paneer Tikka Flatbread"
+    ],
+    "source": "https://foodnetwork.co.uk/recipes/paneer-tikka-with-cilantro-mint-chutney"
+  },
+  {
+    "name": "Chicken Junglee Sandwich",
+    "region": "Pan-Indian",
+    "course": "Snack",
+    "prep": 12,
+    "cook": 8,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "bread",
+      "chicken",
+      "carrot",
+      "onion",
+      "greenchutney",
+      "egglessmayonnaise",
+      "coriander",
+      "butter"
+    ],
+    "amounts": {
+      "en": [
+        "4 slices sandwich bread",
+        "150 g cooked boneless chicken, shredded",
+        "¼ cup grated carrot",
+        "2 tbsp finely diced onion",
+        "1 tbsp coriander-mint chutney",
+        "2 tbsp mayonnaise",
+        "1 tbsp chopped coriander",
+        "2 tsp butter"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Check the cooked chicken for bones and shred it into short, fine strands. Combine with carrot, onion, chutney, mayo and coriander until the filling holds together.",
+        "Divide the filling between two bread slices, keep it just inside the edges and close with the other slices. Butter the outer faces thinly.",
+        "Toast in a sandwich press or on a medium tawa, pressing lightly and turning if needed, until both sides are golden and the filling is hot. Cut into triangles."
+      ]
+    },
+    "photo": "chicken-junglee-sandwich.webp",
+    "keywords": [
+      "Junglee Chicken",
+      "Chicken Chutney Mayo Sandwich"
+    ],
+    "source": "https://www.youtube.com/watch?v=0hfQYpAuTiw",
+    "nonveg": true
+  },
+  {
+    "name": "Mumbai Keema Pav",
+    "region": "Maharashtrian",
+    "course": "Snack",
+    "prep": 12,
+    "cook": 27,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "mutton",
+      "pav",
+      "onion",
+      "tomato",
+      "gingergarlicpaste",
+      "oil",
+      "cuminseeds",
+      "turmeric",
+      "redchillipowder",
+      "garammasala",
+      "salt",
+      "water",
+      "coriander",
+      "butter"
+    ],
+    "amounts": {
+      "en": [
+        "250 g minced mutton",
+        "4 pav rolls",
+        "1 medium onion, finely chopped",
+        "1 medium tomato, finely chopped",
+        "2 tsp ginger-garlic paste",
+        "1 tbsp cooking oil",
+        "½ tsp cumin seeds",
+        "¼ tsp turmeric",
+        "½ tsp red chilli powder",
+        "½ tsp garam masala",
+        "½ tsp salt",
+        "⅓ cup water",
+        "2 tbsp chopped coriander",
+        "2 tsp butter"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Crackle cumin in oil and soften the onion over medium heat until it starts to turn golden. Fry ginger-garlic paste briefly, then cook tomato, turmeric and chilli until thick and soft.",
+        "Add the mince and break it into fine crumbs. Stir until browned, add salt and water, then cover and simmer until cooked through to 71°C. Uncover and reduce until moist but spoonable.",
+        "Stir in garam masala and coriander. Split pav without separating the halves, toast the cut faces in butter, and spoon in the hot keema."
+      ]
+    },
+    "photo": "mumbai-keema-pav.webp",
+    "keywords": [
+      "Keema Pav",
+      "Mumbai Irani Cafe Kheema Pav"
+    ],
+    "source": "https://www.sanjeevkapoor.com/Recipe/keema-pav-11901574",
+    "nonveg": true
+  },
+  {
+    "name": "Tricolour Chutney Pinwheels",
+    "region": "Pan-Indian",
+    "course": "Snack",
+    "prep": 14,
+    "cook": 0,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "bread",
+      "carrot",
+      "greenchutney",
+      "egglessmayonnaise"
+    ],
+    "amounts": {
+      "en": [
+        "6 slices soft white bread",
+        "½ cup finely grated carrot",
+        "2 tbsp thick green chutney",
+        "2 tbsp eggless mayonnaise"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Trim the crusts and roll the bread thin with a rolling pin. Squeeze excess moisture from the grated carrot and mix it with half the mayo.",
+        "For each roll stack a chutney-spread slice, a slice with plain mayo and a slice topped with carrot. Press gently so the layers grip.",
+        "Roll up firmly from one edge. Wrap and chill briefly if needed for a clean cut, then slice into pinwheels with a sharp knife."
+      ]
+    },
+    "photo": "tricolour-chutney-pinwheels.webp",
+    "keywords": [
+      "Tricolour Sandwich",
+      "Veg Chutney Pinwheel"
+    ],
+    "source": "https://www.zaykakatadka.com/recipe/pinwheel-sandwich-tricolour-sandwich/"
+  },
+  {
+    "name": "Dahi ke Sholay",
+    "region": "North Indian",
+    "course": "Snack",
+    "prep": 18,
+    "cook": 12,
+    "soak": 120,
+    "serves": 2,
+    "pantry": [
+      "bread",
+      "curd",
+      "capsicum",
+      "coriander",
+      "gchilli?",
+      "blackpepper",
+      "salt",
+      "maida",
+      "water",
+      "fryingoil"
+    ],
+    "amounts": {
+      "en": [
+        "6 slices fresh soft white bread",
+        "1 cup plain thick curd, to be hung",
+        "¼ cup finely diced red and green capsicum",
+        "1 tbsp chopped coriander",
+        "1 small green chilli, minced (optional)",
+        "¼ tsp black pepper",
+        "¼ tsp salt",
+        "1½ tbsp plain flour",
+        "1½ tbsp water, for sealing",
+        "Neutral oil for shallow-frying, about ¼ cup"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Drain the curd in a cloth-lined strainer in the fridge for about 2 hours until it holds a spoon shape. Mix the thick curd with capsicum, coriander, pepper, salt and optional chilli just before filling.",
+        "Trim and roll the bread slices flat. Make a paste with maida and water. Place one heaped tablespoon of filling toward an edge of each slice, roll firmly and seal the seam and ends with the paste.",
+        "Shallow-fry the rolls seam-side down first over medium heat. Turn until golden and crisp all over, drain on a rack and serve hot."
+      ]
+    },
+    "photo": "dahi-ke-sholay.webp",
+    "keywords": [
+      "Dahi Bread Rolls",
+      "Hung Curd Bread Rolls"
+    ],
+    "source": "https://www.vegrecipesofindia.com/dahi-ke-sholay/"
+  },
+  {
+    "name": "Samosa Chutney Sandwich",
+    "region": "Maharashtrian",
+    "course": "Snack",
+    "prep": 8,
+    "cook": 8,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "bread",
+      "samosa",
+      "greenchutney",
+      "tamarindchutney",
+      "onion",
+      "butter",
+      "chaatmasala?"
+    ],
+    "amounts": {
+      "en": [
+        "4 slices sandwich bread",
+        "2 cooked medium potato samosas",
+        "2 tbsp thick coriander chutney",
+        "2 tsp sweet tamarind chutney",
+        "¼ small onion, thinly sliced",
+        "2 tsp butter",
+        "¼ tsp chaat masala (optional)"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Bring chilled cooked samosas up to piping hot in a covered pan, then uncover briefly to crisp the shells. Press each lightly so it can lie flat.",
+        "Spread green chutney on two bread slices. Lay on the samosas and onion, drizzle with tamarind chutney and sprinkle optional chaat masala. Close with the other slices.",
+        "Butter the outer faces and toast on a medium tawa, using light pressure, until both faces are crisp and golden. Cut so the potato and pastry are visible."
+      ]
+    },
+    "photo": "samosa-chutney-sandwich.webp",
+    "keywords": [
+      "Mumbai Samosa Sandwich",
+      "Samosa Toast"
+    ],
+    "source": "https://www.vegrecipesofindia.com/samosa-sandwich-recipe/"
+  },
+  {
+    "name": "Egg Masala Sandwich",
+    "region": "Pan-Indian",
+    "course": "Snack",
+    "prep": 9,
+    "cook": 18,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "bread",
+      "eggs",
+      "onion",
+      "tomato",
+      "oil",
+      "redchillipowder",
+      "turmeric",
+      "salt",
+      "coriander",
+      "greenchutney",
+      "butter"
+    ],
+    "amounts": {
+      "en": [
+        "4 slices sandwich bread",
+        "3 eggs",
+        "½ small onion, finely diced",
+        "1 small tomato, finely diced",
+        "1 tsp cooking oil",
+        "¼ tsp red chilli powder",
+        "⅛ tsp turmeric",
+        "¼ tsp salt",
+        "1 tbsp chopped coriander",
+        "1 tbsp coriander chutney",
+        "2 tsp butter"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Bring the eggs to a boil in a saucepan of water, then reduce to a steady simmer for 10 minutes until the whites and yolks are firm. Cool in cold water, peel and chop coarsely.",
+        "Fry onion in oil until soft, add tomato, chilli, turmeric and salt, then cook until the mixture is thick. Fold in the egg pieces and coriander without mashing them.",
+        "Spread chutney on two slices, divide the egg filling and close. Butter the outside and toast both sides on a tawa until golden and hot."
+      ]
+    },
+    "photo": "egg-masala-sandwich.webp",
+    "keywords": [
+      "Boiled Egg Masala Sandwich",
+      "Desi Egg Chutney Sandwich"
+    ],
+    "source": "https://food.ndtv.com/webstories/food/street-style-egg-masala-sandwich-for-breakfast-38702",
+    "nonveg": true
+  },
+  {
+    "name": "Mumbai Chocolate Toastie",
+    "region": "Maharashtrian",
+    "course": "Snack",
+    "prep": 5,
+    "cook": 8,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "bread",
+      "darkchocolate",
+      "butter"
+    ],
+    "amounts": {
+      "en": [
+        "4 slices white sandwich bread",
+        "60 g dark chocolate, finely chopped or grated",
+        "1 tbsp soft butter"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Set aside 1 tbsp grated chocolate for the top. Divide the rest between two bread slices, leaving a narrow border, and cap with the other slices.",
+        "Butter the outer faces, then toast on a medium-low tawa for 2–3 minutes on each side. Use gentle pressure so the chocolate melts without spilling into the pan.",
+        "Rest 1 minute so the filling settles, cut each toastie in half and finish with the reserved chocolate while warm."
+      ]
+    },
+    "photo": "mumbai-chocolate-toastie.webp",
+    "keywords": [
+      "Bombay Chocolate Sandwich",
+      "Grilled Chocolate Sandwich"
+    ],
+    "source": "https://vismaifood.com/en/mumbai-street-style-chocolate-sandwich-chocolate-sandwich"
+  },
+  {
+    "name": "Bombay Chutney Sandwich",
+    "region": "Maharashtrian",
+    "course": "Snack",
+    "prep": 13,
+    "cook": 18,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "bread",
+      "potato",
+      "beetroot",
+      "cucumber",
+      "tomato",
+      "onion?",
+      "butter",
+      "greenchutney",
+      "chaatmasala"
+    ],
+    "amounts": {
+      "en": [
+        "4 slices soft white bread",
+        "1 small potato",
+        "1 small beetroot",
+        "¼ cucumber, thinly sliced",
+        "1 small firm tomato, sliced",
+        "¼ small onion, thinly sliced (optional)",
+        "1 tbsp soft butter",
+        "2 tbsp thick coriander chutney",
+        "½ tsp sandwich or chaat masala"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Boil the potato and beetroot until tender, removing each as it is done. Cool, peel and thinly slice. Pat all the vegetables dry to keep the bread soft without making it soggy.",
+        "Trim the crusts if you like. Spread a thin layer of butter and then green chutney on the bread. Layer potato, beetroot, cucumber, tomato and optional onion, scattering the masala between layers.",
+        "Close with the remaining slices and press gently. Cut each into small squares and serve untoasted, while the vegetables are still crisp."
+      ]
+    },
+    "photo": "bombay-chutney-sandwich.webp",
+    "keywords": [
+      "Bombay Sandwich",
+      "Mumbai Cold Vegetable Sandwich"
+    ],
+    "source": "https://www.vegrecipesofindia.com/bombay-veg-sandwich/"
+  },
+  {
+    "name": "Ahmedabad Ghughra Sandwich",
+    "region": "Gujarati",
+    "course": "Snack",
+    "prep": 9,
+    "cook": 9,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "bread",
+      "capsicum",
+      "onion",
+      "gchilli",
+      "ginger",
+      "cumin",
+      "coriander",
+      "cheese",
+      "butter",
+      "greenchutney?"
+    ],
+    "amounts": {
+      "en": [
+        "4 slices white sandwich bread",
+        "½ cup finely diced green capsicum",
+        "¼ cup finely diced onion",
+        "1 small green chilli, minced",
+        "½ tsp grated ginger",
+        "¼ tsp ground cumin",
+        "1 tbsp chopped coriander",
+        "¾ cup grated vegetarian cheese",
+        "2 tsp butter",
+        "2 tsp coriander chutney (optional)"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix capsicum, onion, chilli, ginger, ground cumin and coriander. Reserve 2 tbsp cheese for finishing and mix the rest into the vegetables.",
+        "Spread optional chutney on two slices. Divide the filling between them, leaving a border, close and butter the outer faces.",
+        "Press in a sandwich toaster or toast on a medium-low tawa until both sides are crisp and the filling is melted. Cut into squares and grate the reserved cheese over the hot toast."
+      ]
+    },
+    "photo": "ahmedabad-ghughra-sandwich.webp",
+    "keywords": [
+      "Ghughra Sandwich",
+      "Gujarati Capsicum Cheese Sandwich"
+    ],
+    "source": "https://hebbarskitchen.com/ghughra-sandwich-recipe-double-cheese/"
+  },
+  {
+    "name": "Open Paneer Bhurji Sandwich",
+    "region": "North Indian",
+    "course": "Snack",
+    "prep": 9,
+    "cook": 12,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "bread",
+      "paneer",
+      "onion",
+      "tomato",
+      "oil",
+      "cuminseeds",
+      "turmeric",
+      "redchillipowder",
+      "salt",
+      "coriander",
+      "butter"
+    ],
+    "amounts": {
+      "en": [
+        "4 slices multigrain or sandwich bread",
+        "160 g paneer, crumbled",
+        "½ medium onion, finely chopped",
+        "1 small tomato, finely chopped",
+        "2 tsp cooking oil",
+        "½ tsp cumin seeds",
+        "⅛ tsp turmeric",
+        "¼ tsp red chilli powder",
+        "¼ tsp salt",
+        "1 tbsp chopped coriander",
+        "2 tsp butter"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Crackle cumin in the oil and sauté the onion until soft. Add tomato, spices and salt and cook until the tomato softens and excess moisture evaporates.",
+        "Stir in crumbled paneer for 2 minutes until hot and still tender. Take off the heat and fold in the coriander.",
+        "Butter and toast the bread until crisp. Spoon the hot bhurji thickly onto each slice and serve open while the toast is crisp."
+      ]
+    },
+    "photo": "open-paneer-bhurji-sandwich.webp",
+    "keywords": [
+      "Paneer Bhurji Toast",
+      "Open Paneer Sandwich"
+    ],
+    "source": "https://www.youtube.com/watch?v=TNtvS7dnCKo"
+  },
+  {
+    "name": "Railway Veg Cutlet Sandwich",
+    "region": "Pan-Indian",
+    "course": "Snack",
+    "prep": 18,
+    "cook": 22,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "bread",
+      "potato",
+      "peas",
+      "carrot",
+      "beans",
+      "ginger",
+      "redchillipowder",
+      "salt",
+      "maida",
+      "water",
+      "suji",
+      "oil",
+      "butter",
+      "tomatosauce"
+    ],
+    "amounts": {
+      "en": [
+        "4 slices soft white bread",
+        "220 g potatoes",
+        "¼ cup green peas",
+        "¼ cup finely diced carrot",
+        "¼ cup finely chopped French beans",
+        "½ tsp grated ginger",
+        "¼ tsp red chilli powder",
+        "½ tsp salt",
+        "1 tbsp plain flour",
+        "2 tbsp water, for the coating",
+        "¼ cup fine suji",
+        "2 tbsp cooking oil",
+        "2 tsp butter",
+        "2 tsp tomato ketchup"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Boil the potatoes until tender, drain, peel and mash. Steam peas, carrot and beans until just tender, then drain well and mix with the potato, ginger, chilli and salt.",
+        "Shape two flattened oval cutlets. Whisk the flour and water until smooth, coat the cutlets lightly, and press in suji to cover evenly.",
+        "Shallow-fry in a medium-hot pan for 3–4 minutes per side until golden and crisp. Butter the bread, spread a thin layer of ketchup, enclose one cutlet per sandwich and serve."
+      ]
+    },
+    "photo": "railway-veg-cutlet-sandwich.webp",
+    "keywords": [
+      "Indian Railways Veg Cutlet Sandwich",
+      "Railway Cutlet Sandwich"
+    ],
+    "source": "https://chefstoppe.com/recipe/indian-railways-veg-cutlet-sandwich"
+  },
+  {
+    "name": "Veg Coleslaw Sandwich",
+    "region": "Pan-Indian",
+    "course": "Snack",
+    "prep": 12,
+    "cook": 0,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "bread",
+      "cabbage",
+      "carrot",
+      "capsicum",
+      "egglessmayonnaise",
+      "lemon",
+      "blackpepper",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "4 slices soft brown sandwich bread",
+        "¾ cup finely shredded cabbage",
+        "¼ cup grated carrot",
+        "2 tbsp very finely diced capsicum",
+        "3 tbsp eggless mayonnaise",
+        "1 tsp lemon juice",
+        "⅛ tsp black pepper",
+        "1 pinch salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash and dry the vegetables before shredding. Finely shred the cabbage, grate the carrot and dice the capsicum very small so the filling will stay inside the bread.",
+        "Toss the vegetables with mayo, lemon juice, pepper and salt right before assembling. The vegetables should be evenly coated without liquid pooling in the bowl.",
+        "Spoon the slaw onto two slices, close with the remaining bread and halve. Serve cold while the cabbage is crunchy."
+      ]
+    },
+    "photo": "veg-coleslaw-sandwich.webp",
+    "keywords": [
+      "Cold Coleslaw Sandwich",
+      "Eggless Mayo Slaw Sandwich"
+    ],
+    "source": "https://www.vegrecipesofindia.com/veg-coleslaw-sandwich-recipe/"
+  },
+  {
+    "name": "Ahmedabad Pineapple Cheese Toastie",
+    "region": "Gujarati",
+    "course": "Snack",
+    "prep": 8,
+    "cook": 8,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "bread",
+      "pineapple",
+      "cheese",
+      "butter",
+      "chaatmasala"
+    ],
+    "amounts": {
+      "en": [
+        "4 slices sandwich bread",
+        "100 g ripe pineapple, thinly sliced",
+        "4 slices vegetarian cheese",
+        "1 tbsp soft butter",
+        "¼ tsp chaat masala"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Pat the pineapple slices dry and trim hard core if present. Place cheese and pineapple on two bread slices and sprinkle chaat masala.",
+        "Cover with the remaining bread and press lightly so the pineapple stays in place. Butter the two outer faces of each sandwich.",
+        "Toast on a medium-low tawa until golden and melted, about 2–3 minutes per side. Rest briefly, halve and serve warm."
+      ]
+    },
+    "photo": "ahmedabad-pineapple-cheese-toastie.webp",
+    "keywords": [
+      "Pineapple Cheese Sandwich",
+      "Manek Chowk Pineapple Toast"
+    ],
+    "source": "https://cookpad.com/eng/recipes/17212268"
+  },
+  {
+    "name": "Masala Moong Sprouts Sandwich",
+    "region": "Pan-Indian",
+    "course": "Snack",
+    "prep": 10,
+    "cook": 14,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "bread",
+      "sprouts",
+      "carrot",
+      "onion",
+      "oil",
+      "cumin",
+      "redchillipowder",
+      "salt",
+      "water",
+      "greenchutney",
+      "butter"
+    ],
+    "amounts": {
+      "en": [
+        "4 slices whole-wheat bread",
+        "1 cup moong sprouts",
+        "¼ cup grated carrot",
+        "¼ cup finely chopped onion",
+        "2 tsp cooking oil",
+        "½ tsp ground cumin",
+        "¼ tsp red chilli powder",
+        "¼ tsp salt",
+        "¼ cup water",
+        "1 tbsp thick green chutney",
+        "2 tsp butter"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soften onion in oil over medium heat. Stir in carrot, sprouts, cumin, chilli, salt and water. Cover and simmer until the sprouts are cooked through and tender.",
+        "Uncover and stir until the water evaporates. Lightly crush a spoonful of the sprouts against the pan to bind the filling, then cool for a few minutes.",
+        "Spread chutney on two bread slices, fill with the sprouts and close. Butter the outsides and toast both sides on a tawa until evenly crisp."
+      ]
+    },
+    "photo": "masala-moong-sprouts-sandwich.webp",
+    "keywords": [
+      "Sprouted Moong Toast",
+      "Sprouts Masala Sandwich"
+    ],
+    "source": "https://www.jeyashriskitchen.com/sprouted-green-moong-dal-sandwich/"
+  },
+  {
+    "name": "Aloo Tikki Burger",
+    "region": "Pan-Indian",
+    "course": "Snack",
+    "prep": 14,
+    "cook": 24,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "pav",
+      "potato",
+      "peas",
+      "cornflour",
+      "breadcrumbs",
+      "chaatmasala",
+      "redchillipowder",
+      "salt",
+      "oil",
+      "onion",
+      "tomato",
+      "egglessmayonnaise",
+      "tomatosauce"
+    ],
+    "amounts": {
+      "en": [
+        "2 small burger buns or round pav",
+        "250 g potatoes",
+        "¼ cup green peas",
+        "1 tbsp cornflour",
+        "¼ cup breadcrumbs",
+        "½ tsp chaat masala",
+        "¼ tsp red chilli powder",
+        "¼ tsp salt",
+        "2 tbsp cooking oil",
+        "¼ small onion, sliced",
+        "1 small tomato, sliced",
+        "1½ tbsp eggless mayonnaise",
+        "1½ tsp tomato ketchup"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Boil the potatoes and peas until tender, drain well, peel the potatoes and mash them together roughly. Mix in chaat masala, chilli, salt and cornflour.",
+        "Shape the mixture into two thick discs and press each into breadcrumbs. Shallow-fry in medium-hot oil for 3–4 minutes per side until crisp and evenly golden.",
+        "Split and toast the buns. Mix mayo and ketchup, spread on the cut faces and add a hot tikki, onion and tomato to each. Close and serve."
+      ]
+    },
+    "photo": "aloo-tikki-burger.webp",
+    "keywords": [
+      "Indian Potato Patty Burger",
+      "Aloo Tikki Bun"
+    ],
+    "source": "https://hebbarskitchen.com/ALOO-TIKKI-BURGER-RECIPE-MCALOO-TIKKI/"
+  },
+  {
+    "name": "Gujarati Sandwich Dhokla",
+    "region": "Gujarati",
+    "course": "Snack",
+    "prep": 19,
+    "cook": 25,
+    "soak": 15,
+    "serves": 4,
+    "pantry": [
+      "suji",
+      "besan",
+      "curd",
+      "water",
+      "lemon",
+      "salt",
+      "turmeric",
+      "enofruitsaltorbakingsoda",
+      "greenchutney",
+      "oil",
+      "mustardseeds",
+      "currylv"
+    ],
+    "amounts": {
+      "en": [
+        "½ cup fine suji",
+        "½ cup besan",
+        "¼ cup plain curd",
+        "¾ cup water, divided, for batters",
+        "1 tbsp lemon juice, divided",
+        "½ tsp salt, divided",
+        "⅛ tsp turmeric",
+        "1 tsp plain fruit salt, divided",
+        "3 tbsp thick coriander chutney",
+        "2 tsp cooking oil, divided",
+        "½ tsp mustard seeds",
+        "6 curry leaves"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Whisk suji with curd, ¼ cup water and half the salt. Rest 15 minutes. In another bowl whisk besan with the remaining water, salt, turmeric and half the lemon juice.",
+        "Bring a steamer to a steady boil and grease two small equal-size trays with 1 tsp oil. Stir the remaining lemon juice and ½ tsp fruit salt into the suji just before pouring into one tray. Steam 8–10 minutes until set.",
+        "Stir the remaining fruit salt into the besan batter just before pouring into the second tray. Steam 10–12 minutes until a skewer comes out clean. Cool both layers slightly, spread chutney on the white layer and place the yellow layer over it.",
+        "Crackle mustard in the remaining oil and briefly fry the curry leaves. Spoon the tempering over the layered dhokla, cut into squares and serve."
+      ]
+    },
+    "photo": "gujarati-sandwich-dhokla.webp",
+    "keywords": [
+      "Sandwich Dhokla",
+      "Chutney Layered Dhokla"
+    ],
+    "source": "https://binjalsvegkitchen.com/instant-sandwich-dhokla/"
+  }
+];
+const CAFE_MEASURED_INGREDIENT_ROWS = new Map();
+function registerCafeMeasuredIngredients(recipe) {
+  const identity = recipe.pantry.join('|');
+  recipe.amounts.en.forEach((line, index) => {
+    const key = identity + '\n' + line;
+    const ingredientId = recipe.pantry[index].replace(/\?$/, '');
+    const previous = CAFE_MEASURED_INGREDIENT_ROWS.get(key);
+    if (previous && previous !== ingredientId) throw Error('Ambiguous café ingredient: ' + line);
+    CAFE_MEASURED_INGREDIENT_ROWS.set(key, ingredientId);
+  });
+}
+CAFE_SANDWICHES.forEach(registerCafeMeasuredIngredients);
