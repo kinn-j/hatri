@@ -1,0 +1,23 @@
+{
+  "status": "local-candidates-only; no R2 readback or production mapping",
+  "images": [
+    {
+      "path": "images/dogri-maa-da-madra.webp",
+      "bytes": 200168,
+      "sha256": "2f0854aadc4da58ef3e168ae24765c048c14491545c58dd9b703bc9df680788e",
+      "width": 1000,
+      "height": 1000,
+      "key": "catalogue/sha256/2f0854aadc4da58ef3e168ae24765c048c14491545c58dd9b703bc9df680788e.webp",
+      "status": "local-generated-candidate-not-uploaded"
+    },
+    {
+      "path": "images/sindhi-seyal-bhaji.webp",
+      "bytes": 216242,
+      "sha256": "4b1a4e9e5fa618358315621e077ec876d6c35af41e6164806b09e32242c8dce2",
+      "width": 1000,
+      "height": 1000,
+      "key": "catalogue/sha256/4b1a4e9e5fa618358315621e077ec876d6c35af41e6164806b09e32242c8dce2.webp",
+      "status": "local-generated-candidate-not-uploaded"
+    }
+  ]
+}
