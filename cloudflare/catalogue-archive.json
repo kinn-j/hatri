@@ -5364,9 +5364,9 @@
     },
     {
       "path": "images/meal-previews-north-india.webp",
-      "bytes": 42938,
-      "sha256": "e34b7697a9058a474419d81e4abf46cb0bb0b95ae984722c3ee5bdb9081c65c0",
-      "key": "catalogue/sha256/e34b7697a9058a474419d81e4abf46cb0bb0b95ae984722c3ee5bdb9081c65c0.webp"
+      "bytes": 44592,
+      "sha256": "35773b8e9233010f3639f04551d92b91fae8510cfae8c84fbc4e56741e6575ce",
+      "key": "catalogue/sha256/35773b8e9233010f3639f04551d92b91fae8510cfae8c84fbc4e56741e6575ce.webp"
     },
     {
       "path": "images/meal-previews.webp",
@@ -8988,8 +8988,8 @@
     }
   ],
   "fixture_artifact": {
-    "id": 16662531690,
-    "sha256": "31b218f85d94d53639ef629d7f409d1850fb7c77890fec2669047d54b4ad8bfc",
-    "expires_at": "2026-12-27T07:20:45Z"
+    "id": 16662827125,
+    "sha256": "0e37bfc8515ebd735d25a6b0401b40cca2a9b31d650864b0a48a6eec8fcf934f",
+    "expires_at": "2026-12-27T07:29:10Z"
   }
 }
