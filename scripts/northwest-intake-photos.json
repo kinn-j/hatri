@@ -1,0 +1,56 @@
+[
+  {
+    "path": "images/dogri-maa-da-madra.webp",
+    "bytes": 184740,
+    "sha256": "c0cde6eca93f8c8bca2a18ac6edeb8ffbcd3e4013332933d4434d97345c55a6e",
+    "key": "catalogue/sha256/c0cde6eca93f8c8bca2a18ac6edeb8ffbcd3e4013332933d4434d97345c55a6e.webp"
+  },
+  {
+    "path": "images/gujarati-crispy-wheat-bhakri.webp",
+    "bytes": 237676,
+    "sha256": "1b773d2c3bd3977656dfea37227317d19ae5cdc62cf45ff8c24e558587c89665",
+    "key": "catalogue/sha256/1b773d2c3bd3977656dfea37227317d19ae5cdc62cf45ff8c24e558587c89665.webp"
+  },
+  {
+    "path": "images/gujarati-padvali-rotli.webp",
+    "bytes": 199248,
+    "sha256": "767467633c8ba0a427b08a7cadce848a4c8d640c6c0d84502fb5adc0bafb6d96",
+    "key": "catalogue/sha256/767467633c8ba0a427b08a7cadce848a4c8d640c6c0d84502fb5adc0bafb6d96.webp"
+  },
+  {
+    "path": "images/himachali-auriya-kaddu.webp",
+    "bytes": 212844,
+    "sha256": "ebc2e2e4c47683655d356eccd27b69ce7233885a37158ffee1e79663e9b4ac08",
+    "key": "catalogue/sha256/ebc2e2e4c47683655d356eccd27b69ce7233885a37158ffee1e79663e9b4ac08.webp"
+  },
+  {
+    "path": "images/himachali-bhaturu.webp",
+    "bytes": 219184,
+    "sha256": "3dffd68fb0780bad0e011e47a0a5292d6c61bdd1dd8fe25fd60178f197211498",
+    "key": "catalogue/sha256/3dffd68fb0780bad0e011e47a0a5292d6c61bdd1dd8fe25fd60178f197211498.webp"
+  },
+  {
+    "path": "images/kumaoni-rus.webp",
+    "bytes": 179476,
+    "sha256": "a5b87579e75192d9105442f31566063a94c2a706ec7b0e56bbf37e8937a3a117",
+    "key": "catalogue/sha256/a5b87579e75192d9105442f31566063a94c2a706ec7b0e56bbf37e8937a3a117.webp"
+  },
+  {
+    "path": "images/sindhi-bhee-basar.webp",
+    "bytes": 208452,
+    "sha256": "bd94de6af67785733b7ed30543f12785f2e47c692cbc579b4199bb3ff6ae31a9",
+    "key": "catalogue/sha256/bd94de6af67785733b7ed30543f12785f2e47c692cbc579b4199bb3ff6ae31a9.webp"
+  },
+  {
+    "path": "images/sindhi-bhuga-chawal.webp",
+    "bytes": 181272,
+    "sha256": "cb38cffbc564b09b31c47840969df8b7d0f2fc7795b2eeffcecd592cd37d7e11",
+    "key": "catalogue/sha256/cb38cffbc564b09b31c47840969df8b7d0f2fc7795b2eeffcecd592cd37d7e11.webp"
+  },
+  {
+    "path": "images/sindhi-seyal-bhaji.webp",
+    "bytes": 246882,
+    "sha256": "d87803d22d0b24d1209fd0a6f995d1f72c7c4f150ef6efcab7c3fe56615b7b86",
+    "key": "catalogue/sha256/d87803d22d0b24d1209fd0a6f995d1f72c7c4f150ef6efcab7c3fe56615b7b86.webp"
+  }
+]
