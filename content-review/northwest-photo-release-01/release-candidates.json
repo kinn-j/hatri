@@ -1,0 +1,719 @@
+{
+  "status": "prepared; not uploaded or released",
+  "rows": [
+    {
+      "recipe": {
+        "name": "Dogri Maa da Madra",
+        "region": "North Indian",
+        "origin": "Jammu & Kashmir",
+        "course": "Main",
+        "extraCategories": [
+          "Curd"
+        ],
+        "prep": 10,
+        "cook": 45,
+        "soak": 480,
+        "serves": 2,
+        "pantry": [
+          "wholeblackurad",
+          "curd",
+          "ghee",
+          "cuminseeds",
+          "cinnamon",
+          "cloves",
+          "turmeric",
+          "salt",
+          "water"
+        ],
+        "amounts": {
+          "en": [
+            "¾ cup whole black urad",
+            "¾ cup plain full-fat curd",
+            "1 tbsp ghee",
+            "½ tsp cumin seeds",
+            "1 small cinnamon stick",
+            "2 cloves",
+            "¼ tsp turmeric",
+            "½ tsp salt",
+            "2½ cups water, more if needed"
+          ]
+        },
+        "steps": {
+          "en": [
+            "Soak urad overnight, discard the water, rinse and pressure-cook in fresh water until completely tender. Allow pressure to release naturally.",
+            "Whisk curd until smooth. Warm ghee and add cumin, cinnamon, cloves and turmeric.",
+            "Reduce heat and stir in curd gradually; keep stirring until gently bubbling. Add cooked urad and salt. Simmer 10 minutes, adjusting thickness with hot water."
+          ]
+        },
+        "photo": "dogri-maa-da-madra.webp",
+        "keywords": [
+          "Maa da Madra",
+          "Dogra urad madra",
+          "North Indian",
+          "Jammu & Kashmir"
+        ],
+        "source": "https://www.prod.incredibleindia.gov.in/content/incredible-india-v2/en/destinations/jammu/food-and-cuisine.html",
+        "photoReview": "Generated individual image; regional ingredient and pairing review; not live until exact R2 readback and release gates pass."
+      },
+      "hindi": {
+        "name": "Dogri Maa da Madra",
+        "title": "डोगरी माँ दा मदरा",
+        "amounts": [
+          "¾ कप साबुत काली उड़द",
+          "¾ कप सादा दही",
+          "1 बड़ा चम्मच घी",
+          "½ छोटा चम्मच जीरा",
+          "1 छोटा टुकड़ा दालचीनी",
+          "2 लौंग",
+          "¼ छोटा चम्मच हल्दी",
+          "½ छोटा चम्मच नमक",
+          "2½ कप पानी, आवश्यकता अनुसार और"
+        ],
+        "steps": [
+          "उड़द रातभर भिगोएँ, पानी फेंककर धोएँ। ताज़े पानी में प्रेशर कुकर में पूरी तरह नरम होने तक पकाएँ और दबाव अपने आप निकलने दें।",
+          "दही फेंटें। घी गरम कर जीरा, दालचीनी, लौंग और हल्दी डालें।",
+          "आँच धीमी कर लगातार चलाते हुए थोड़ा-थोड़ा दही डालें। हल्का उबाल आने पर उड़द और नमक डालें। दस मिनट पकाएँ और आवश्यकता अनुसार गरम पानी मिलाएँ।"
+        ],
+        "aliases": []
+      },
+      "image": {
+        "path": "images/dogri-maa-da-madra.webp",
+        "bytes": 184740,
+        "sha256": "c0cde6eca93f8c8bca2a18ac6edeb8ffbcd3e4013332933d4434d97345c55a6e",
+        "key": "catalogue/sha256/c0cde6eca93f8c8bca2a18ac6edeb8ffbcd3e4013332933d4434d97345c55a6e.webp"
+      },
+      "pairing": "Steamed rice"
+    },
+    {
+      "recipe": {
+        "name": "Kumaoni Rus",
+        "region": "Pahadi",
+        "origin": "Uttarakhand",
+        "course": "Main",
+        "extraCategories": [],
+        "prep": 15,
+        "cook": 65,
+        "soak": 480,
+        "serves": 2,
+        "pantry": [
+          "blacksoybeans",
+          "horsegram",
+          "rajma",
+          "chickpea",
+          "wholeblackurad",
+          "riceflour",
+          "ginger",
+          "garlic",
+          "cuminseeds",
+          "oil",
+          "salt",
+          "water",
+          "coriander?"
+        ],
+        "amounts": {
+          "en": [
+            "2 tbsp dried black soybeans",
+            "2 tbsp horse gram",
+            "2 tbsp dried rajma",
+            "2 tbsp dried chickpeas",
+            "2 tbsp whole black urad",
+            "1 tbsp rice flour",
+            "1 tsp grated ginger",
+            "2 garlic cloves",
+            "½ tsp cumin",
+            "1 tbsp cooking oil",
+            "½ tsp salt",
+            "4 cups fresh water",
+            "1 tbsp coriander leaves (optional)"
+          ]
+        },
+        "steps": {
+          "en": [
+            "Soak pulses overnight, drain and rinse. Bring to a vigorous boil in fresh water for at least 30 minutes, then pressure-cook until all beans, especially rajma and soybeans, are completely soft.",
+            "Strain and retain the broth; reserve the cooked pulses for another meal. Mix rice flour with ¼ cup cool water.",
+            "Warm oil with cumin, ginger and garlic. Pour in the broth and slurry; simmer while stirring for 12 minutes. Season and serve with rice. Garnish with coriander if using."
+          ]
+        },
+        "photo": "kumaoni-rus.webp",
+        "keywords": [
+          "Kumaoni Ras",
+          "Rus dal stock",
+          "Pahadi",
+          "Uttarakhand"
+        ],
+        "source": "https://www.euttaranchal.com/culture/rus.php",
+        "photoReview": "Generated individual image; regional ingredient and pairing review; not live until exact R2 readback and release gates pass."
+      },
+      "hindi": {
+        "name": "Kumaoni Rus",
+        "title": "कुमाऊँनी रस",
+        "amounts": [
+          "2 बड़े चम्मच सूखे भट्ट",
+          "2 बड़े चम्मच गहत",
+          "2 बड़े चम्मच सूखा राजमा",
+          "2 बड़े चम्मच सूखे चने",
+          "2 बड़े चम्मच साबुत उड़द",
+          "1 बड़ा चम्मच चावल का आटा",
+          "1 छोटा चम्मच कद्दूकस किया अदरक",
+          "2 लहसुन की कलियाँ",
+          "½ छोटा चम्मच जीरा",
+          "1 बड़ा चम्मच तेल",
+          "½ छोटा चम्मच नमक",
+          "4 कप ताज़ा पानी",
+          "1 बड़ा चम्मच हरा धनिया (वैकल्पिक)"
+        ],
+        "steps": [
+          "दालें रातभर भिगोकर पानी फेंकें और धोएँ। ताज़े पानी में कम से कम 30 मिनट तेज़ उबालें, फिर प्रेशर कुकर में राजमा और भट्ट समेत सभी दालें पूरी तरह नरम होने तक पकाएँ।",
+          "रस छानकर रखें; पकी दालें दूसरी डिश में इस्तेमाल करें। चावल का आटा ¼ कप ठंडे पानी में घोलें।",
+          "तेल में जीरा, अदरक और लहसुन भूनें। दाल का रस और घोल डालकर 12 मिनट चलाते हुए पकाएँ। नमक डालकर चावल के साथ परोसें। चाहें तो हरा धनिया डालें।"
+        ],
+        "aliases": []
+      },
+      "image": {
+        "path": "images/kumaoni-rus.webp",
+        "bytes": 179476,
+        "sha256": "a5b87579e75192d9105442f31566063a94c2a706ec7b0e56bbf37e8937a3a117",
+        "key": "catalogue/sha256/a5b87579e75192d9105442f31566063a94c2a706ec7b0e56bbf37e8937a3a117.webp"
+      },
+      "pairing": "Rice and green chutney"
+    },
+    {
+      "recipe": {
+        "name": "Sindhi Seyal Bhaji",
+        "region": "Sindhi",
+        "origin": "Sindh",
+        "course": "Main",
+        "extraCategories": [],
+        "prep": 15,
+        "cook": 30,
+        "soak": 0,
+        "serves": 2,
+        "pantry": [
+          "potato",
+          "brinjal",
+          "cauliflower",
+          "onion",
+          "tomato",
+          "garlic",
+          "coriander",
+          "turmeric",
+          "oil",
+          "salt",
+          "water"
+        ],
+        "amounts": {
+          "en": [
+            "1 medium potato",
+            "1 small brinjal",
+            "150 g cauliflower",
+            "1 medium onion",
+            "1 tomato",
+            "2 garlic cloves",
+            "2 tbsp chopped coriander",
+            "¼ tsp turmeric",
+            "1½ tbsp oil",
+            "½ tsp salt",
+            "¼ cup water if needed"
+          ]
+        },
+        "steps": {
+          "en": [
+            "Chop vegetables into even pieces. Soften onion and garlic in oil; stir in tomato, coriander and turmeric.",
+            "Add potato and cauliflower; cover and cook on low heat for 10 minutes. Add brinjal, salt and just enough water to prevent sticking.",
+            "Cook covered until all vegetables are tender, stirring gently. Uncover to reduce remaining liquid. Serve with phulka."
+          ]
+        },
+        "photo": "sindhi-seyal-bhaji.webp",
+        "keywords": [
+          "Seyal Bhaji",
+          "Sindhi",
+          "Sindh"
+        ],
+        "source": "https://sindhirasoi.com/2009/11/seyal-bhaji/",
+        "photoReview": "Generated individual image; regional ingredient and pairing review; not live until exact R2 readback and release gates pass."
+      },
+      "hindi": {
+        "name": "Sindhi Seyal Bhaji",
+        "title": "सिंधी सेयल भाजी",
+        "amounts": [
+          "1 मध्यम आलू",
+          "1 छोटा बैंगन",
+          "150 ग्राम फूलगोभी",
+          "1 मध्यम प्याज़",
+          "1 टमाटर",
+          "2 लहसुन की कलियाँ",
+          "2 बड़े चम्मच कटा धनिया",
+          "¼ छोटा चम्मच हल्दी",
+          "1½ बड़ा चम्मच तेल",
+          "½ छोटा चम्मच नमक",
+          "आवश्यक हो तो ¼ कप पानी"
+        ],
+        "steps": [
+          "सब्ज़ियाँ बराबर टुकड़ों में काटें। तेल में प्याज़ और लहसुन नरम करें; टमाटर, धनिया और हल्दी मिलाएँ।",
+          "आलू और फूलगोभी डालकर धीमी आँच पर दस मिनट ढककर पकाएँ। बैंगन, नमक और चिपकने से बचाने के लिए थोड़ा पानी डालें।",
+          "सब्ज़ियाँ नरम होने तक ढककर पकाएँ और धीरे चलाएँ। बचा पानी सुखाएँ। फुल्के के साथ परोसें।"
+        ],
+        "aliases": []
+      },
+      "image": {
+        "path": "images/sindhi-seyal-bhaji.webp",
+        "bytes": 246882,
+        "sha256": "d87803d22d0b24d1209fd0a6f995d1f72c7c4f150ef6efcab7c3fe56615b7b86",
+        "key": "catalogue/sha256/d87803d22d0b24d1209fd0a6f995d1f72c7c4f150ef6efcab7c3fe56615b7b86.webp"
+      },
+      "pairing": "Phulka"
+    },
+    {
+      "recipe": {
+        "name": "Sindhi Bhee Basar",
+        "region": "Sindhi",
+        "origin": "Sindh",
+        "course": "Main",
+        "extraCategories": [],
+        "prep": 15,
+        "cook": 35,
+        "soak": 0,
+        "serves": 2,
+        "pantry": [
+          "lotusstem",
+          "springonion",
+          "tomato",
+          "gchilli",
+          "turmeric",
+          "corianderpowder",
+          "oil",
+          "salt",
+          "water"
+        ],
+        "amounts": {
+          "en": [
+            "250 g fresh lotus stem",
+            "1 bunch spring onions",
+            "1 large tomato",
+            "1 green chilli",
+            "¼ tsp turmeric",
+            "1 tsp coriander powder",
+            "1 tbsp oil",
+            "½ tsp salt",
+            "2 cups water for boiling"
+          ]
+        },
+        "steps": {
+          "en": [
+            "Wash lotus stem thoroughly, peel, clean the channels thoroughly, and slice. Pressure-cook in fresh water until tender, then release pressure naturally and drain.",
+            "Separate onion greens from whites. Sauté whites in oil; add tomato, chilli, turmeric and salt, cooking until tomato softens.",
+            "Add cooked lotus stem and coriander powder. Stir-fry 4 minutes, add greens and cook another 2 minutes."
+          ]
+        },
+        "photo": "sindhi-bhee-basar.webp",
+        "keywords": [
+          "Beeh Sawa Basar",
+          "Lotus stem and spring onions",
+          "Sindhi",
+          "Sindh"
+        ],
+        "source": "https://test.sindhirasoi.com/2022/12/beeh-sawa-basar-lotus-stem-and-spring-onions-curry/",
+        "photoReview": "Generated individual image; regional ingredient and pairing review; not live until exact R2 readback and release gates pass."
+      },
+      "hindi": {
+        "name": "Sindhi Bhee Basar",
+        "title": "सिंधी भी बसर",
+        "amounts": [
+          "250 ग्राम ताज़ी कमल ककड़ी",
+          "1 गुच्छा हरा प्याज़",
+          "1 बड़ा टमाटर",
+          "1 हरी मिर्च",
+          "¼ छोटा चम्मच हल्दी",
+          "1 छोटा चम्मच धनिया पाउडर",
+          "1 बड़ा चम्मच तेल",
+          "½ छोटा चम्मच नमक",
+          "उबालने के लिए 2 कप पानी"
+        ],
+        "steps": [
+          "कमल ककड़ी अच्छी तरह साफ करें, छीलें, छेद अच्छी तरह साफ करें और काटें। ताज़े पानी में प्रेशर कुकर में नरम होने तक पकाएँ, दबाव अपने आप निकलने दें और पानी छानें।",
+          "हरे प्याज़ का सफेद और हरा भाग अलग काटें। सफेद भाग तेल में भूनें; टमाटर, मिर्च, हल्दी और नमक डालकर नरम करें।",
+          "पकी कमल ककड़ी और धनिया पाउडर डालकर चार मिनट भूनें। हरा भाग डालकर दो मिनट और पकाएँ।"
+        ],
+        "aliases": []
+      },
+      "image": {
+        "path": "images/sindhi-bhee-basar.webp",
+        "bytes": 208452,
+        "sha256": "bd94de6af67785733b7ed30543f12785f2e47c692cbc579b4199bb3ff6ae31a9",
+        "key": "catalogue/sha256/bd94de6af67785733b7ed30543f12785f2e47c692cbc579b4199bb3ff6ae31a9.webp"
+      },
+      "pairing": "Phulka"
+    },
+    {
+      "recipe": {
+        "name": "Himachali Auriya Kaddu",
+        "region": "Pahadi",
+        "origin": "Himachal Pradesh",
+        "course": "Main",
+        "extraCategories": [],
+        "prep": 15,
+        "cook": 30,
+        "soak": 0,
+        "serves": 2,
+        "pantry": [
+          "pumpkin",
+          "potato",
+          "mustardseeds",
+          "mustardoil",
+          "panchphoron",
+          "turmeric",
+          "amchur",
+          "salt",
+          "water"
+        ],
+        "amounts": {
+          "en": [
+            "350 g pumpkin",
+            "1 medium potato",
+            "1 tbsp mustard seeds",
+            "1 tbsp edible mustard oil",
+            "½ tsp panch phoron",
+            "¼ tsp turmeric",
+            "½ tsp amchur",
+            "½ tsp salt",
+            "½ cup water"
+          ]
+        },
+        "steps": {
+          "en": [
+            "Soak mustard briefly and grind with 2 tbsp water. Peel and dice potato and pumpkin.",
+            "Temper panch phoron in oil. Add potatoes and cook 5 minutes, then add pumpkin, turmeric, salt and remaining water. Cover until tender.",
+            "Mash some vegetables, add amchur and mustard paste and mix. Heat through briefly and serve with rice."
+          ]
+        },
+        "photo": "himachali-auriya-kaddu.webp",
+        "keywords": [
+          "Auriya Kadoo",
+          "Mustard pumpkin",
+          "Pahadi",
+          "Himachal Pradesh"
+        ],
+        "source": "https://www.archanaskitchen.com/recipe/himachali-style-pahari-auriya-kaddoo-recipe-tangy-pumpkin-dry",
+        "photoReview": "Generated individual image; regional ingredient and pairing review; not live until exact R2 readback and release gates pass."
+      },
+      "hindi": {
+        "name": "Himachali Auriya Kaddu",
+        "title": "हिमाचली औरिया कद्दू",
+        "amounts": [
+          "350 ग्राम कद्दू",
+          "1 मध्यम आलू",
+          "1 बड़ा चम्मच राई",
+          "1 बड़ा चम्मच खाने योग्य सरसों का तेल",
+          "½ छोटा चम्मच पंचफोरन",
+          "¼ छोटा चम्मच हल्दी",
+          "½ छोटा चम्मच अमचूर",
+          "½ छोटा चम्मच नमक",
+          "½ कप पानी"
+        ],
+        "steps": [
+          "राई थोड़ी देर भिगोकर दो बड़े चम्मच पानी में पीसें। आलू और कद्दू छीलकर काटें।",
+          "तेल में पंचफोरन का तड़का लगाएँ। आलू पाँच मिनट पकाएँ, फिर कद्दू, हल्दी, नमक और बाकी पानी डालकर ढकें और नरम करें।",
+          "कुछ सब्ज़ियाँ मसलें, अमचूर और राई का पेस्ट मिलाएँ। थोड़ा गरम करके चावल के साथ परोसें।"
+        ],
+        "aliases": []
+      },
+      "image": {
+        "path": "images/himachali-auriya-kaddu.webp",
+        "bytes": 212844,
+        "sha256": "ebc2e2e4c47683655d356eccd27b69ce7233885a37158ffee1e79663e9b4ac08",
+        "key": "catalogue/sha256/ebc2e2e4c47683655d356eccd27b69ce7233885a37158ffee1e79663e9b4ac08.webp"
+      },
+      "pairing": "Steamed rice"
+    },
+    {
+      "recipe": {
+        "name": "Gujarati Padvali Rotli",
+        "region": "Gujarati",
+        "origin": "Gujarat",
+        "course": "Bread",
+        "extraCategories": [],
+        "prep": 15,
+        "cook": 15,
+        "soak": 20,
+        "serves": 2,
+        "pantry": [
+          "atta",
+          "oil",
+          "salt",
+          "water",
+          "ghee"
+        ],
+        "amounts": {
+          "en": [
+            "1 cup atta",
+            "2 tsp oil",
+            "½ tsp salt",
+            "½ cup water",
+            "1 tsp ghee"
+          ]
+        },
+        "steps": {
+          "en": [
+            "Knead a soft dough with flour, salt and water; rest 20 minutes. Divide into eight small balls.",
+            "Roll two discs, oil and dust the inner surfaces, stack and roll very thin. Repeat with the other balls.",
+            "Cook both sides on a hot tawa, separate layers carefully and brush with ghee. Serve with aamras when in season."
+          ]
+        },
+        "photo": "gujarati-padvali-rotli.webp",
+        "keywords": [
+          "Padwali Rotli",
+          "Be pad wali rotli",
+          "Gujarati",
+          "Gujarat"
+        ],
+        "source": "https://gujarati.indianexpress.com/lifestyle/gujarati-padwali-roti-recipe-soft-double-layered-padvali-rotli-for-aamras-rp-11767434",
+        "photoReview": "Generated individual image; regional ingredient and pairing review; not live until exact R2 readback and release gates pass."
+      },
+      "hindi": {
+        "name": "Gujarati Padvali Rotli",
+        "title": "गुजराती पड़वाली रोटली",
+        "amounts": [
+          "1 कप आटा",
+          "2 छोटे चम्मच तेल",
+          "½ छोटा चम्मच नमक",
+          "½ कप पानी",
+          "1 छोटा चम्मच घी"
+        ],
+        "steps": [
+          "आटा, नमक और पानी से नरम लोई गूँधकर 20 मिनट रखें। आठ पेड़े बनाएँ।",
+          "दो छोटी रोटियाँ बेलें, बीच में तेल और सूखा आटा लगाकर साथ बहुत पतला बेलें। बाकी पेड़ों से भी ऐसे ही बनाएँ।",
+          "तवे पर दोनों ओर सेंकें, परतें अलग कर घी लगाएँ। मौसम में आमरस के साथ परोसें।"
+        ],
+        "aliases": []
+      },
+      "image": {
+        "path": "images/gujarati-padvali-rotli.webp",
+        "bytes": 199248,
+        "sha256": "767467633c8ba0a427b08a7cadce848a4c8d640c6c0d84502fb5adc0bafb6d96",
+        "key": "catalogue/sha256/767467633c8ba0a427b08a7cadce848a4c8d640c6c0d84502fb5adc0bafb6d96.webp"
+      },
+      "pairing": "Dal and pickle"
+    },
+    {
+      "recipe": {
+        "name": "Gujarati Crispy Wheat Bhakri",
+        "region": "Gujarati",
+        "origin": "Gujarat",
+        "course": "Bread",
+        "extraCategories": [],
+        "prep": 10,
+        "cook": 25,
+        "soak": 10,
+        "serves": 2,
+        "pantry": [
+          "atta",
+          "ghee",
+          "salt",
+          "water"
+        ],
+        "amounts": {
+          "en": [
+            "1 cup coarse atta",
+            "2 tbsp ghee",
+            "½ tsp salt",
+            "⅓ cup water"
+          ]
+        },
+        "steps": {
+          "en": [
+            "Rub ghee into flour and salt; add water gradually to make a stiff dough.",
+            "Rest 10 minutes, divide into four and roll thick discs. Prick with a fork.",
+            "Cook on low-medium tawa heat, pressing gently, until both sides are crisp and the centre is cooked."
+          ]
+        },
+        "photo": "gujarati-crispy-wheat-bhakri.webp",
+        "keywords": [
+          "Kathiyawadi Bhakhri",
+          "Wheat Bhakri",
+          "Gujarati",
+          "Gujarat"
+        ],
+        "source": "https://zeelskitchen.com/recipe/kathiyawadi-bhakhri-gujarati-bhakhri-recipe/",
+        "photoReview": "Generated individual image; regional ingredient and pairing review; not live until exact R2 readback and release gates pass."
+      },
+      "hindi": {
+        "name": "Gujarati Crispy Wheat Bhakri",
+        "title": "गुजराती कुरकुरी गेहूँ भाखरी",
+        "amounts": [
+          "1 कप मोटा गेहूँ आटा",
+          "2 बड़े चम्मच घी",
+          "½ छोटा चम्मच नमक",
+          "⅓ कप पानी"
+        ],
+        "steps": [
+          "आटे और नमक में घी मिलाएँ; थोड़ा-थोड़ा पानी डालकर सख्त लोई बनाएँ।",
+          "10 मिनट रखकर चार मोटी भाखरी बेलें और काँटे से छेद करें।",
+          "धीमी-मध्यम आँच पर दबाते हुए दोनों ओर कुरकुरी तथा अंदर से पकी होने तक सेंकें।"
+        ],
+        "aliases": []
+      },
+      "image": {
+        "path": "images/gujarati-crispy-wheat-bhakri.webp",
+        "bytes": 237676,
+        "sha256": "1b773d2c3bd3977656dfea37227317d19ae5cdc62cf45ff8c24e558587c89665",
+        "key": "catalogue/sha256/1b773d2c3bd3977656dfea37227317d19ae5cdc62cf45ff8c24e558587c89665.webp"
+      },
+      "pairing": "Chai and pickle"
+    },
+    {
+      "recipe": {
+        "name": "Himachali Bhaturu",
+        "region": "Pahadi",
+        "origin": "Himachal Pradesh",
+        "course": "Bread",
+        "extraCategories": [],
+        "prep": 15,
+        "cook": 20,
+        "soak": 90,
+        "serves": 2,
+        "pantry": [
+          "atta",
+          "yeast",
+          "salt",
+          "sugar",
+          "water",
+          "oil"
+        ],
+        "amounts": {
+          "en": [
+            "1½ cups atta",
+            "½ tsp instant yeast",
+            "½ tsp salt",
+            "½ tsp sugar",
+            "¾ cup water",
+            "1 tsp oil"
+          ]
+        },
+        "steps": {
+          "en": [
+            "Knead a soft dough with flour, yeast, salt, sugar and water.",
+            "Cover in a warm place until risen, about 60–90 minutes.",
+            "Shape four thick rounds and cook on a lightly oiled tawa over medium-low heat, turning until puffed and fully cooked."
+          ]
+        },
+        "photo": "himachali-bhaturu.webp",
+        "keywords": [
+          "Bhatooru",
+          "Baturu",
+          "Fermented wheat bread",
+          "Pahadi",
+          "Himachal Pradesh"
+        ],
+        "source": "https://link.springer.com/article/10.1186/s42779-024-00236-4",
+        "photoReview": "Generated individual image; regional ingredient and pairing review; not live until exact R2 readback and release gates pass."
+      },
+      "hindi": {
+        "name": "Himachali Bhaturu",
+        "title": "हिमाचली भटूरू",
+        "amounts": [
+          "1½ कप आटा",
+          "½ छोटा चम्मच यीस्ट",
+          "½ छोटा चम्मच नमक",
+          "½ छोटा चम्मच चीनी",
+          "¾ कप पानी",
+          "1 छोटा चम्मच तेल"
+        ],
+        "steps": [
+          "आटा, यीस्ट, नमक, चीनी और पानी गूँधकर नरम लोई बनाएँ।",
+          "ढककर गरम जगह 60–90 मिनट फूलने दें।",
+          "चार मोटी रोटियाँ बनाएँ और हल्के तेल वाले तवे पर धीमी-मध्यम आँच में पलटकर फूलने और अंदर तक पकने तक सेंकें।"
+        ],
+        "aliases": []
+      },
+      "image": {
+        "path": "images/himachali-bhaturu.webp",
+        "bytes": 219184,
+        "sha256": "3dffd68fb0780bad0e011e47a0a5292d6c61bdd1dd8fe25fd60178f197211498",
+        "key": "catalogue/sha256/3dffd68fb0780bad0e011e47a0a5292d6c61bdd1dd8fe25fd60178f197211498.webp"
+      },
+      "pairing": "Dal and pickle"
+    },
+    {
+      "recipe": {
+        "name": "Sindhi Bhuga Chawal",
+        "region": "Sindhi",
+        "origin": "Sindh",
+        "course": "Rice",
+        "extraCategories": [],
+        "prep": 10,
+        "cook": 25,
+        "soak": 0,
+        "serves": 2,
+        "pantry": [
+          "rice",
+          "onion",
+          "oil",
+          "cuminseeds",
+          "bayleaf",
+          "cloves",
+          "redchillipowder",
+          "salt",
+          "water"
+        ],
+        "amounts": {
+          "en": [
+            "¾ cup rice",
+            "1 large onion",
+            "1 tbsp oil",
+            "½ tsp cumin",
+            "1 bay leaf",
+            "2 cloves",
+            "¼ tsp chilli powder",
+            "½ tsp salt",
+            "1½ cups water"
+          ]
+        },
+        "steps": {
+          "en": [
+            "Rinse rice well and drain. Slice onion thinly and cook slowly in oil until deep golden brown, not burnt.",
+            "Add cumin, cloves and bay leaf. Stir in rice and chilli powder for 1 minute.",
+            "Add water and salt, bring to a boil and cover. Cook on low heat until tender and liquid absorbed; rest 5 minutes and fluff."
+          ]
+        },
+        "photo": "sindhi-bhuga-chawal.webp",
+        "keywords": [
+          "Bhuga Chawar",
+          "Bhuga Pulao",
+          "Sindhi browned onion rice",
+          "Sindhi",
+          "Sindh"
+        ],
+        "source": "https://www.archanaskitchen.com/recipe/sindhi-bhuga-chawal-recipe",
+        "photoReview": "Generated individual image; regional ingredient and pairing review; not live until exact R2 readback and release gates pass."
+      },
+      "hindi": {
+        "name": "Sindhi Bhuga Chawal",
+        "title": "सिंधी भूगा चावल",
+        "amounts": [
+          "¾ कप चावल",
+          "1 बड़ा प्याज़",
+          "1 बड़ा चम्मच तेल",
+          "½ छोटा चम्मच जीरा",
+          "1 तेजपत्ता",
+          "2 लौंग",
+          "¼ छोटा चम्मच मिर्च पाउडर",
+          "½ छोटा चम्मच नमक",
+          "1½ कप पानी"
+        ],
+        "steps": [
+          "चावल अच्छी तरह धोकर छानें। प्याज़ पतला काटकर तेल में धीमी आँच पर गहरा सुनहरा भूरा करें, जलाएँ नहीं।",
+          "जीरा, लौंग और तेजपत्ता डालें। चावल और मिर्च पाउडर डालकर 1 मिनट चलाएँ।",
+          "पानी व नमक डालकर उबालें, ढककर धीमी आँच पर नरम होने और पानी सूखने तक पकाएँ। 5 मिनट रखकर धीरे खोलें।"
+        ],
+        "aliases": []
+      },
+      "image": {
+        "path": "images/sindhi-bhuga-chawal.webp",
+        "bytes": 181272,
+        "sha256": "cb38cffbc564b09b31c47840969df8b7d0f2fc7795b2eeffcecd592cd37d7e11",
+        "key": "catalogue/sha256/cb38cffbc564b09b31c47840969df8b7d0f2fc7795b2eeffcecd592cd37d7e11.webp"
+      },
+      "pairing": "Sai bhaji"
+    }
+  ]
+}
