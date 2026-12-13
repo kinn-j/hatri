@@ -1,0 +1,75 @@
+{
+  "status": "Reference research only. Generation returned generic thalis and unrelated collages; none accepted. No uploads.",
+  "rows": [
+    {
+      "name": "Ladakhi Paba",
+      "path": "images/ladakhi-paba.webp",
+      "source": "https://www.jktdc.co.in/ladakh-Cuisine.aspx",
+      "visual": "Dense cooked roasted barley and pea flour; shaped portions, tangtur (greens in buttermilk), butter. No flatbread.",
+      "status": "generation rejected; no approved image bytes"
+    },
+    {
+      "name": "Himachali Aktori",
+      "path": "images/himachali-aktori.webp",
+      "source": "https://himachalpedia.com/food/",
+      "visual": "Thick griddle pancake with buckwheat leaves and flour; pickle or chilli chutney. Review leaf-based recipe versus flour-only adaptation.",
+      "status": "generation rejected; no approved image bytes"
+    },
+    {
+      "name": "Rajasthani Tikar",
+      "path": "images/rajasthani-tikar.webp",
+      "source": "https://foodiesonly.in/recipes/rajasthani-tikkad-roti",
+      "visual": "Maize and wheat flatbread with embedded chopped onion and tomato; curd and garlic chutney.",
+      "status": "generation rejected; no approved image bytes"
+    },
+    {
+      "name": "Gujarati Vagharelo Bhaat",
+      "path": "images/gujarati-vagharelo-bhaat.webp",
+      "source": "https://www.foodwithbhav.co.uk/post/vagharelo-bhaat-gujarati-style-fried-rice",
+      "visual": "Yellow tempered rice, visible mustard, cumin and curry leaves; plain curd.",
+      "status": "generation rejected; no approved image bytes"
+    },
+    {
+      "name": "Gujarati Khari Bhaat",
+      "path": "images/gujarati-khari-bhaat.webp",
+      "source": "https://www.theroute2roots.com/khaari-bhaat-the-spiced-rice-of-kutch/",
+      "visual": "Vegetarian Kutchi adaptation: spiced rice with seasonal vegetables; Gujarati kadhi.",
+      "status": "generation rejected; no approved image bytes"
+    },
+    {
+      "name": "Gujarati Tuvar Lilva Bhaat",
+      "path": "images/gujarati-tuvar-lilva-bhaat.webp",
+      "source": "https://pepkitchen.com/recipe/tuvar-dana-bhaat-pigeon-peas-rice/",
+      "visual": "Fresh green pigeon peas in rice; yogurt and papad.",
+      "status": "generation rejected; no approved image bytes"
+    },
+    {
+      "name": "Sindhi Bhuga Chawal",
+      "path": "images/sindhi-bhuga-chawal.webp",
+      "source": "https://sindhirasoi.com/2009/05/sindhi_saibhaj/",
+      "visual": "Deep browned onions color rice brown; green sai bhaji alongside.",
+      "status": "generation rejected; no approved image bytes"
+    },
+    {
+      "name": "Punjabi Wadiyan Pulao",
+      "path": "images/punjabi-wadiyan-pulao.webp",
+      "source": "https://www.indiancookingmanual.com/amritsari-vadi-pulao/",
+      "visual": "Visible cooked irregular urad wadi chunks among spiced grains; raita; only one identity with Wadiyan Te Chawal.",
+      "status": "generation rejected; no approved image bytes"
+    },
+    {
+      "name": "Haryanvi Cholia Pulao",
+      "path": "images/haryanvi-cholia-pulao.webp",
+      "source": "https://www.youtube.com/watch?v=GJsI9xrNvRM",
+      "visual": "Fresh green chickpeas mixed into rice, not ordinary green peas; curd. Regional attribution needs independent confirmation.",
+      "status": "generation rejected; no approved image bytes"
+    },
+    {
+      "name": "Karnataka Menthe Bath",
+      "path": "images/karnataka-menthe-bath.webp",
+      "source": "https://www.savi-ruchi.com/2013/07/menthe-soppu-bath-spiced-fenugreek.html",
+      "visual": "Fenugreek-leaf spiced rice, distinct wilted greens throughout; yogurt. Check equivalent Methi Pulao before release.",
+      "status": "generation rejected; no approved image bytes"
+    }
+  ]
+}
