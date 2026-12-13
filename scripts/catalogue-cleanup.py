@@ -2,6 +2,7 @@
 """Prepare one reviewable cleanup commit; verify R2 bytes before removing any file."""
 import argparse, concurrent.futures, hashlib, json, os, subprocess, tempfile, urllib.request
 from pathlib import Path
+from catalogue_photo_intake import read_original, validate_row
 ROOT=Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
 MANIFEST=ROOT/'cloudflare/catalogue-archive.json'
@@ -40,9 +41,8 @@ def download(row):
 def load():
     m=json.loads(MANIFEST.read_text(encoding='utf-8'))
     assert m['format']==1 and m['images']
-    for r in m['images']:
-        p=Path(r['path'])
-        assert not p.is_absolute() and '..' not in p.parts and p.parts[0]=='images'
+    for row in m['images']:
+        validate_row(row)
     return m
 def prepare():
     if MANIFEST.exists(): raise RuntimeError('Manifest already exists')
@@ -73,6 +73,24 @@ def prepare():
     for i in range(0,len(rows),100):
         subprocess.run(['git','rm','--',*[r['path'] for r in rows[i:i+100]]],check=True)
     print('Prepared manifest and',len(rows),'tracked photo removals. Review git diff --cached before committing.')
+def fixture_original(row):
+    endpoint = os.environ.get("HATRI_R2_ENDPOINT")
+    has_credentials = (os.environ.get("AWS_PROFILE") or
+                       (os.environ.get("AWS_ACCESS_KEY_ID") and os.environ.get("AWS_SECRET_ACCESS_KEY")))
+    if endpoint and has_credentials:
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "original"
+            read_original(endpoint, row, target)
+            return target.read_bytes()
+    try:
+        return download(row)
+    except (OSError, subprocess.CalledProcessError, RuntimeError) as error:
+        raise RuntimeError(
+            f"Cannot restore {row['path']} from the published Worker. "
+            "New or changed photos require verified R2 originals and a configured catalogue fixture reader."
+        ) from error
+
+
 def fixtures():
     if not MANIFEST.exists(): return
     m=load()
@@ -97,10 +115,10 @@ def fixtures():
             # An updated photo at the same path can legitimately have a new
             # manifest hash. Fetch that version from R2, then verify it.
             if len(data)!=r['bytes'] or digest(data)!=r['sha256']:
-                data=download(r)
+                data=fixture_original(r)
                 source='r2'
         else:
-            data=download(r)
+            data=fixture_original(r)
             source='r2'
         check(r,data)
         target.parent.mkdir(parents=True,exist_ok=True)
