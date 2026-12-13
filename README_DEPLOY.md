@@ -27,6 +27,8 @@ See [Firebase setup](AUTH_SETUP.md) for the required backend configuration and
 the Reels migration. Deploy and verify Firebase before publishing a website
 release that requires new backend behavior.
 
+For a batch of new dishes and photos, follow the [catalogue batch release flow](docs/CATALOGUE_BATCH_RELEASE.md).
+
 ## Local smoke test
 
 Serve the built site on loopback.
