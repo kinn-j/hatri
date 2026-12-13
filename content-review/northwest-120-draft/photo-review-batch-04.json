@@ -1,0 +1,16 @@
+{
+  "status": "One local candidate; unrelated collages excluded; no R2 upload",
+  "images": [
+    {
+      "name": "Sindhi Bhuga Chawal",
+      "path": "images/sindhi-bhuga-chawal.webp",
+      "bytes": 181272,
+      "sha256": "cb38cffbc564b09b31c47840969df8b7d0f2fc7795b2eeffcecd592cd37d7e11",
+      "width": 1000,
+      "height": 1000,
+      "key": "catalogue/sha256/cb38cffbc564b09b31c47840969df8b7d0f2fc7795b2eeffcecd592cd37d7e11.webp",
+      "source": "https://www.archanaskitchen.com/recipe/sindhi-bhuga-chawal-recipe",
+      "status": "review-candidate-not-uploaded"
+    }
+  ]
+}
