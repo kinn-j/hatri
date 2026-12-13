@@ -1040,10 +1040,12 @@ test('changed recipe batches must be promoted before release', () => {
 test('North Indian batch records are bilingual, unique and fully mapped',()=>{
   const context=vm.createContext({});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../north-india-recipes.js'),'utf8')+'\n;globalThis.batch=NORTH_INDIA_RECIPES;globalThis.pantry=NORTH_INDIA_PANTRY;globalThis.measured=NORTH_INDIA_INGREDIENT_ROWS;',context);
-  const rows=context.batch;assert.equal(rows.length,38);assert.equal(new Set(rows.map(r=>r.name)).size,38);
-  assert.equal(rows.filter(r=>r.course==='Main').length,25);
-  assert.equal(rows.filter(r=>r.course==='Bread').length,9);
-  assert.equal(rows.filter(r=>r.course==='Rice').length,4);
+  const rows=context.batch;assert.equal(rows.length,68);assert.equal(new Set(rows.map(r=>r.name)).size,rows.length);
+  assert.equal(rows.filter(r=>r.course==='Main').length,38);
+  assert.equal(rows.filter(r=>r.course==='Bread').length,12);
+  assert.equal(rows.filter(r=>r.course==='Rice').length,5);
+  assert.equal(rows.filter(r=>r.course==='Side').length,11);
+  assert.equal(rows.filter(r=>r.course==='Snack').length,2);
   const map=JSON.parse(fs.readFileSync(path.join(__dirname,'../images/photos.json')));
   for(const r of rows){
     assert.equal(r.amounts.en.length,r.pantry.length,r.name);

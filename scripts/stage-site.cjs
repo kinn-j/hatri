@@ -39,7 +39,7 @@ if(r2Only){
     .tgrid>.tile[data-recipe]>summary{width:100%;align-self:stretch}
     .tgrid>.tile[data-recipe]>summary>.ti{width:100%;min-width:0}
     .mos .mc,.tile .ti,.dt-photo,.meal-dish-opener .tile{background:var(--surface,#f5f5f5)!important}
-    .recipe-photo-fallback,.meal-preview-fallback{display:none!important}
+    .recipe-photo-fallback,.mos .mc::before{display:none!important}
     #slides .sl.photo-backed{position:relative;overflow:hidden;isolation:isolate;background:#283630!important}
     #slides .sl.photo-backed>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none}
     #slides .sl.photo-backed>b,#slides .sl.photo-backed>small,#slides .sl.photo-backed>u{z-index:2}

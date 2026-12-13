@@ -324,6 +324,8 @@ var INGREDIENT_LOCAL_IMAGES = {
   "poha": "images/ingredients/poha.webp",
   "soya": "images/ingredients/soya.webp",
   "tinda": "images/ingredients/tinda.webp",
+  "pointedgourd": "images/ingredients/hatri-pointedgourd.webp",
+  "namkeenboondi": "images/ingredients/hatri-namkeenboondi.webp",
   // Individually generated photos for ingredients registered by the specialty catalog.
   "blackrice": "images/ingredients/hatri-blackrice.webp",
   "khoya": "images/ingredients/hatri-khoya.webp",
