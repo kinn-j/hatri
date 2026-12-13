@@ -1968,9 +1968,10 @@ for (const recipe of NORTH_INDIA_RECIPES) {
   const identity=recipe.pantry.join('|');
   recipe.amounts.en.forEach((line,i)=>{
     const key=identity+'\n'+line;
-    if(NORTH_INDIA_INGREDIENT_ROWS.has(key)&&NORTH_INDIA_INGREDIENT_ROWS.get(key)!==recipe.pantry[i])
+    const ingredientId=recipe.pantry[i].replace(/\?$/,'');
+    if(NORTH_INDIA_INGREDIENT_ROWS.has(key)&&NORTH_INDIA_INGREDIENT_ROWS.get(key)!==ingredientId)
       throw Error('Ambiguous measured ingredient: '+recipe.name+' '+line);
-    NORTH_INDIA_INGREDIENT_ROWS.set(key,recipe.pantry[i]);
+    NORTH_INDIA_INGREDIENT_ROWS.set(key,ingredientId);
   });
 }
 
