@@ -70,8 +70,15 @@ test('Cloudflare Explore opens directly and survives a reload of the exact publi
    assert.equal(await page.locator('.explore-card > h3').count(),0);
    assert.equal(await page.locator('.explore-photo > h3').count(),3);
    const header=await page.locator('.explore-brand,.explore-nav,#reels-upload-open').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()));
-   assert.ok(header[0].right<=header[1].left&&header[1].right<=header[2].left,'brand, tabs and add button do not overlap');
+   assert.ok(Math.abs(header[0].left-17)<2,'brand aligned to Cook header gutter');
+   assert.ok(Math.abs(header[2].right-373)<2,'add photo is at the right gutter');
+   assert.ok(header[0].right<header[2].left&&header[1].top>=header[2].bottom,'tabs occupy their own row');
    assert.ok(Math.abs((header[1].left+header[1].right)/2-195)<3,'tabs centered');
+   const cardLayout=await page.locator('.explore-featured .explore-card').evaluate(el=>{
+    const body=el.querySelector('.explore-card-body'),by=body.querySelector('.explore-byline'),caption=body.querySelector('.explore-caption');
+    return {contained:body.parentElement===el&&el.firstElementChild.matches('.explore-photo'),gap:caption.getBoundingClientRect().top-by.getBoundingClientRect().bottom,border:getComputedStyle(caption).borderTopWidth};
+   });
+   assert.equal(cardLayout.contained,true);assert.ok(cardLayout.gap>=0&&cardLayout.gap<=2,'no empty space before divider');assert.equal(cardLayout.border,'1px');
    const img=page.locator('.explore-featured img');
    assert.equal(await img.getAttribute('fetchpriority'),'high');
    await page.waitForFunction(()=>{const im=document.querySelector('.explore-photo img');return im?.dataset.decoded==='1'&&im.naturalWidth===30&&getComputedStyle(im).opacity==='1';});
@@ -83,6 +90,11 @@ test('Cloudflare Explore opens directly and survives a reload of the exact publi
   await page.getByRole('button',{name:'आलू पराठा',exact:true}).waitFor({state:'visible'});
   await page.getByRole('button',{name:'मेरी प्रोफ़ाइल',exact:true}).waitFor({state:'visible'});
   assert.equal(await page.locator('.explore-brand').textContent(),'हटरी');
+  await page.setViewportSize({width:320,height:720});
+  const smallHeader=await page.locator('.explore-brand,.explore-nav,#reels-upload-open').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()));
+  assert.ok(Math.abs(smallHeader[0].left-17)<2&&Math.abs(smallHeader[2].right-303)<2,'narrow Hindi header aligns to both edges');
+  assert.ok(smallHeader[1].left>=0&&smallHeader[1].right<=320&&smallHeader[1].top>=smallHeader[2].bottom);
+  await page.setViewportSize({width:390,height:844});
   assert.equal(await page.locator('.explore-columns h3').first().textContent(),'Family lunch');
   await page.evaluate(()=>window.setLang('en'));
   await page.getByRole('button',{name:'My profile',exact:true}).waitFor({state:'visible'});
@@ -100,7 +112,8 @@ test('Explore photo composer exports edits and posts mapped or custom dishes in 
  let server;
  try{
   const page=await browser.newPage({viewport:{width:390,height:844}});
-  const posted=[];
+  const posted=[];let rejectFirst=true,releaseUpload;
+  const uploadGate=new Promise(resolve=>{releaseUpload=resolve;});
   const index=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
   const source=fs.readFileSync(path.join(__dirname,'../recipe-explore.js'),'utf8');
   const markup=index.match(/<main id="reels-page"[\s\S]*?<\/main>/)[0];
@@ -124,6 +137,7 @@ test('Explore photo composer exports edits and posts mapped or custom dishes in 
      for await(const chunk of req)chunks.push(chunk);
      const form=await new Response(Buffer.concat(chunks),{headers:{'Content-Type':req.headers['content-type']}}).formData();
      const {cleanJPEG}=await import('../cloudflare/explore.mjs');
+     if(rejectFirst){rejectFirst=false;await uploadGate;res.writeHead(503).end(JSON.stringify({error:'request_failed'}));return;}
      posted.push({details:JSON.parse(form.get('details')),photo:cleanJPEG(new Uint8Array(await form.get('photo').arrayBuffer()))});
      res.writeHead(201).end(JSON.stringify({id:'new-photo'}));
     }catch(error){res.writeHead(400).end(JSON.stringify({error:error.message}));}
@@ -167,6 +181,19 @@ test('Explore photo composer exports edits and posts mapped or custom dishes in 
   await dialog.locator('#explore-caption').fill('घर का खाना');
   await dialog.locator('#explore-tags').fill('#घर, Sunday');
   await dialog.getByRole('button',{name:'पोस्ट करें',exact:true}).click();
+  const posting=dialog.locator('.explore-submit');
+  try{
+   await dialog.locator('.explore-submit-spinner').waitFor({state:'visible'});
+   assert.equal(await posting.isDisabled(),true);
+   assert.equal(await posting.getAttribute('aria-busy'),'true');
+   assert.equal(await posting.textContent(),'पोस्ट हो रही है…');
+  }finally{releaseUpload();}
+  await dialog.locator('.explore-dialog-status').filter({hasText:'अनुरोध पूरा नहीं हुआ। फिर प्रयास करें।'}).waitFor();
+  assert.equal(await posting.isEnabled(),true);
+  assert.equal(await dialog.locator('.explore-submit-spinner').isHidden(),true);
+  assert.equal(await dialog.locator('#explore-caption').inputValue(),'घर का खाना');
+  assert.equal(await posted.length,0);
+  await posting.click();
   await dialog.waitFor({state:'hidden'});
   assert.deepEqual(posted[0].details,{dishName:'Aloo Paratha',mapped:true,caption:'घर का खाना',tags:['घर','Sunday']});
   assert.equal(posted[0].photo.width,30);assert.equal(posted[0].photo.height,30);
