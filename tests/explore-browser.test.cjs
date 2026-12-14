@@ -68,7 +68,11 @@ test('Cloudflare Explore opens directly and survives a reload of the exact publi
    assert.equal(await page.locator('.explore-featured .explore-photo').getAttribute('aria-busy'),null);
   }
   assert.ok(reads>=2,'a refreshed page reads the existing public feed again');assert.ok(imageRequests>=2);
-  await page.locator('.explore-tag').click();
+  await page.evaluate(()=>window.setLang('hi'));
+  await page.getByRole('button',{name:'आलू पराठा',exact:true}).waitFor({state:'visible'});
+  assert.equal(await page.locator('.explore-columns h3').first().textContent(),'Family lunch');
+  await page.evaluate(()=>window.setLang('en'));
+  await page.getByRole('button',{name:'Aloo Paratha',exact:true}).click();
   await page.locator('#dtray[open]').waitFor({state:'visible'});
   await page.keyboard.press('Escape');
   await page.locator('#dtray[open]').waitFor({state:'detached'});

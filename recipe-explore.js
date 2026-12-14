@@ -392,9 +392,9 @@ function heart(){
 }
 function card(item,priority){
  const article=node('article','explore-card'),photo=node('div','explore-photo'),img=node('img');
- const mapped=item.mapped!==false,displayName=mapped?dishLabel(item.recipeName):item.recipeName;
+ const mapped=item.mapped!==false,displayName=item.recipeName;
  photo.style.aspectRatio=String(!own&&priority===0?1.78:Math.max(.65,Math.min(1.45,item.width/item.height)));
- img.alt=displayName;img.translate=false;img.loading=priority<4?'eager':'lazy';img.fetchPriority=priority<2?'high':priority<4?'auto':'low';img.decoding='async';img.width=item.width;img.height=item.height;
+ img.alt=displayName;img.translate=mapped;img.loading=priority<4?'eager':'lazy';img.fetchPriority=priority<2?'high':priority<4?'auto':'low';img.decoding='async';img.width=item.width;img.height=item.height;
  const photoURL=API+'/'+item.id+'/photo';
  let attempt=0;
  const retry=button(t('Retry photo','फोटो फिर लोड करें'),'btn explore-photo-retry',()=>start());retry.hidden=true;
@@ -427,7 +427,7 @@ function card(item,priority){
   tag.dataset.openDish=String(idx);tag.setAttribute('aria-haspopup','dialog');tag.setAttribute('aria-controls','dtray');
   recipeHeading.append(tag);
  }
- recipeHeading.translate=false;
+ recipeHeading.translate=mapped;
  photo.append(img,retry);
  const by=node('div','explore-byline'),author=node('span','explore-author','@'+item.username);
  author.title=author.textContent;author.translate=false;
