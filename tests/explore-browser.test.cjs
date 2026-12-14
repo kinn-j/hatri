@@ -60,7 +60,18 @@ test('Cloudflare Explore opens directly and survives a reload of the exact publi
    assert.equal(await page.locator('#reels-upload-open').isEnabled(),true);
    assert.equal(await page.locator('#explore-username').count(),0);
    assert.equal(await page.locator('#explore-recipe-input').evaluate(el=>getComputedStyle(el).fontSize),'16px');
-   assert.equal(await page.locator('#explore-profile-name').evaluate(el=>getComputedStyle(el).fontSize),'16px');
+   assert.equal(await page.locator('#explore-profile-name').count(),0);
+   assert.equal(await page.locator('.explore-brand').textContent(),'Hatri');
+   assert.equal(await page.locator('#reels-explore').getAttribute('aria-pressed'),'true');
+   assert.equal(await page.locator('#reels-mine').getAttribute('aria-pressed'),'false');
+   assert.equal(await page.locator('#reels-upload-open').textContent(),'');
+   assert.equal(await page.locator('#reels-upload-open').getAttribute('aria-label'),'Add photo');
+   assert.equal(await page.locator('.explore-leaf').getAttribute('aria-hidden'),'true');
+   assert.equal(await page.locator('.explore-card > h3').count(),0);
+   assert.equal(await page.locator('.explore-photo > h3').count(),3);
+   const header=await page.locator('.explore-brand,.explore-nav,#reels-upload-open').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()));
+   assert.ok(header[0].right<=header[1].left&&header[1].right<=header[2].left,'brand, tabs and add button do not overlap');
+   assert.ok(Math.abs((header[1].left+header[1].right)/2-195)<3,'tabs centered');
    const img=page.locator('.explore-featured img');
    assert.equal(await img.getAttribute('fetchpriority'),'high');
    await page.waitForFunction(()=>{const im=document.querySelector('.explore-photo img');return im?.dataset.decoded==='1'&&im.naturalWidth===30&&getComputedStyle(im).opacity==='1';});
@@ -70,8 +81,12 @@ test('Cloudflare Explore opens directly and survives a reload of the exact publi
   assert.ok(reads>=2,'a refreshed page reads the existing public feed again');assert.ok(imageRequests>=2);
   await page.evaluate(()=>window.setLang('hi'));
   await page.getByRole('button',{name:'आलू पराठा',exact:true}).waitFor({state:'visible'});
+  await page.getByRole('button',{name:'मेरी प्रोफ़ाइल',exact:true}).waitFor({state:'visible'});
+  assert.equal(await page.locator('.explore-brand').textContent(),'हटरी');
   assert.equal(await page.locator('.explore-columns h3').first().textContent(),'Family lunch');
   await page.evaluate(()=>window.setLang('en'));
+  await page.getByRole('button',{name:'My profile',exact:true}).waitFor({state:'visible'});
+  assert.equal(await page.locator('.explore-brand').textContent(),'Hatri');
   await page.getByRole('button',{name:'Aloo Paratha',exact:true}).click();
   await page.locator('#dtray[open]').waitFor({state:'visible'});
   await page.keyboard.press('Escape');
@@ -97,9 +112,13 @@ test('Explore photo composer exports edits and posts mapped or custom dishes in 
      '<script type="module" src="/explore.js"></script>');
    }else if(req.url==='/explore.js'){
     res.writeHead(200,{'Content-Type':'text/javascript'}).end(source.replace('https://hatri-api.kinjangid09.workers.dev/community/explore','/community/explore'));
-   }else if(req.url==='/community/explore'){
+   }else if(req.url.split('?')[0]==='/community/explore'){
     res.setHeader('Content-Type','application/json');
-    if(req.method!=='POST'){res.end(JSON.stringify({items:[],next:null}));return;}
+    if(req.method!=='POST'){
+     const mine=new URL(req.url,'http://localhost').searchParams.has('mine');
+     const items=mine?[{id:'00000000-0000-4000-8000-000000000004',recipeName:'My dish',username:'cook',width:30,height:40,likes:0,liked:false,owner:true,mapped:false}]:[{id:'00000000-0000-4000-8000-000000000005',recipeName:'Community dish',username:'other',width:30,height:40,likes:0,liked:false,owner:false,mapped:false}];
+     res.end(JSON.stringify({items,next:null}));return;
+    }
     try{
      const chunks=[];
      for await(const chunk of req)chunks.push(chunk);
@@ -108,7 +127,8 @@ test('Explore photo composer exports edits and posts mapped or custom dishes in 
      posted.push({details:JSON.parse(form.get('details')),photo:cleanJPEG(new Uint8Array(await form.get('photo').arrayBuffer()))});
      res.writeHead(201).end(JSON.stringify({id:'new-photo'}));
     }catch(error){res.writeHead(400).end(JSON.stringify({error:error.message}));}
-   }else res.writeHead(404).end();
+   }else if(/^\/community\/explore\/[^/]+\/photo$/.test(req.url))res.writeHead(200,{'Content-Type':'image/png'}).end(photo);
+   else res.writeHead(404).end();
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   await page.route('https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js',route=>route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:'export const getApp=()=>({});'}));
@@ -117,6 +137,19 @@ test('Explore photo composer exports edits and posts mapped or custom dishes in 
   await page.goto('http://127.0.0.1:'+server.address().port);
   const open=page.locator('#reels-upload-open'),dialog=page.locator('.explore-dialog');
   const fixture={name:'food.png',mimeType:'image/png',buffer:photo};
+  await page.locator('.explore-featured h3').filter({hasText:'Community dish'}).waitFor();
+  await page.locator('#reels-mine').click();
+  await page.locator('.explore-columns h3').filter({hasText:'My dish'}).waitFor();
+  assert.equal(await page.locator('#reels-mine').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#reels-explore').getAttribute('aria-pressed'),'false');
+  assert.equal(await page.locator('.explore-intro').isHidden(),true);
+  assert.equal(await page.locator('.explore-featured .explore-card').count(),0);
+  assert.equal(await page.locator('#explore-profile-name').count(),0);
+  assert.equal(await page.locator('.explore-card').count(),1);
+  await page.locator('#reels-explore').click();
+  await page.locator('.explore-featured h3').filter({hasText:'Community dish'}).waitFor();
+  assert.equal(await page.locator('.explore-columns h3').count(),0);
+  assert.equal(await page.locator('.explore-intro').isVisible(),true);
   await open.click();
   assert.equal(await page.locator('#explore-camera-input').getAttribute('capture'),'environment');
   await page.locator('#explore-photo-input').setInputFiles(fixture);
