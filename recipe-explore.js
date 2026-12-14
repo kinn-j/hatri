@@ -7,44 +7,88 @@ const upload=document.getElementById('reels-upload-open'),title=document.getElem
 const mine=document.getElementById('reels-mine'),all=document.getElementById('reels-explore');
 const ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX=512*1024;
-let user=auth.currentUser,own=false,next=null,loading=false,version=0,initialized=false,busy=false,previewURL='',editing=null;
+let user=auth.currentUser,own=false,next=null,loading=false,version=0,initialized=false,busy=false,editing=null;
 const hi=()=>document.documentElement.lang==='hi';
 const t=(en,hindi)=>hi()?hindi:en;
 function node(tag,cls,text){const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;}
 function button(text,cls,click){const el=node('button',cls,text);el.type='button';el.addEventListener('click',click);return el;}
 const styles=node('style');
-styles.textContent=
-'html:has(>body[data-v="reels"]),body[data-v="reels"]{background:var(--bg)!important}'+
-'body[data-v="reels"]>#reels-page{width:min(100%,760px);background:var(--bg);color:var(--text);box-shadow:none;display:flex;flex-direction:column}'+
-'#reels-page .reels-top{position:relative;display:flex;justify-content:space-between;gap:8px;background:var(--bg);padding:calc(12px + env(safe-area-inset-top,0px)) 12px 12px;pointer-events:auto}'+
-'#reels-page .reels-top h1{color:var(--text);font-size:24px;text-align:start;flex:1}'+
-'#reels-page .reels-top button{background:var(--surface);color:var(--text);border:1px solid var(--line);flex:none}'+
-'#reels-page #reels-upload-open{display:flex;width:auto;gap:4px;padding:0 12px;border-radius:22px;background:var(--accent-bg);color:var(--accent);font-size:12px;font-weight:700}'+
-'#reels-page #reels-upload-open svg{width:17px;height:17px}'+
-'#reels-feed.explore-feed{flex:1;min-height:0;height:auto;scroll-snap-type:none;padding:0 10px 16px;overflow-y:auto;overscroll-behavior:contain}'+
-'.explore-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:start}'+
-'.explore-column{display:flex;flex-direction:column;gap:10px;min-width:0}'+
-'.explore-card{min-width:0}.explore-photo{position:relative;overflow:hidden;border-radius:14px;background:var(--surface);isolation:isolate}'+
-'.explore-photo img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;opacity:0}.explore-photo img[data-decoded="1"]{opacity:1}'+
-'.explore-photo-retry{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;max-width:90%;z-index:1}.explore-photo-retry[hidden]{display:none!important}'+
-'.explore-like,.explore-tag{position:absolute;border:0;font:600 11px var(--font-body);cursor:pointer;z-index:1}'+
-'.explore-like{top:7px;right:7px;padding:6px 8px;display:flex;gap:4px;align-items:center;border-radius:999px;color:#252521;background:#fffffff2;min-height:31px}'+
-'.explore-like svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}'+
-'.explore-like[aria-pressed="true"] svg{fill:#d64947;stroke:#d64947}'+
-'.explore-tag{bottom:7px;left:7px;max-width:calc(100% - 14px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#141410bd;color:white;padding:6px 8px;border-radius:7px;text-align:left}'+
-'.explore-byline{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:3px 2px 0;min-height:19px;color:var(--muted);font-size:11px;line-height:14px}'+
-'.explore-byline>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.explore-options{position:relative;flex:none}.explore-options summary{list-style:none;cursor:pointer;padding:0 5px;font-size:15px}.explore-options summary::-webkit-details-marker{display:none}'+
-'.explore-menu{position:absolute;right:0;top:20px;min-width:105px;z-index:5;display:grid;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:9px;box-shadow:0 5px 14px #0003;padding:3px}'+
-'.explore-menu button{border:0;background:transparent;color:inherit;text-align:left;padding:8px;font:inherit;cursor:pointer}'+
-'.explore-status{text-align:center;padding:18px 8px;color:var(--muted);font-size:13px}.explore-status:empty{display:none}.explore-more{display:block;margin:12px auto}'+
-'.explore-dialog{width:min(440px,calc(100% - 24px));max-height:90dvh;overflow:auto;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:18px}'+
-'.explore-dialog::backdrop{background:#0008}.explore-dialog form{display:grid;gap:10px}.explore-dialog label{display:grid;gap:4px;font-size:13px;font-weight:600}'+
-'.explore-dialog input{width:100%;min-width:0;padding:9px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font:inherit;font-size:16px!important}'+
-'.explore-dialog img{width:100%;max-height:240px;object-fit:contain;border-radius:10px}.explore-dialog [hidden]{display:none!important}'+
-'.explore-dialog .input-search-clear{display:flex;align-items:center}.explore-dialog .input-search-clear input{flex:1}.explore-dialog .row{justify-content:flex-end;margin-top:0}'+
-'.explore-photo button:focus-visible,.explore-options summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}'+
-'.explore-profile{padding:14px 4px 18px}.explore-profile form{display:grid;gap:8px}.explore-profile input{font:inherit;font-size:16px!important;width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text)}.explore-profile [hidden],.explore-profile[hidden]{display:none!important}.explore-profile h2{margin:14px 0 4px}.explore-profile .note{margin:4px 0}'+
-'@media(min-width:700px){.explore-columns{gap:13px}.explore-column{gap:14px}}';
+styles.textContent=`
+html:has(>body.explore-mode[data-v="reels"]),body.explore-mode[data-v="reels"]{background:var(--bg)!important}
+body.explore-mode[data-v="reels"]>#reels-page{width:min(100%,820px);background:var(--bg);color:var(--text);box-shadow:none;display:flex;flex-direction:column}
+body.explore-mode[data-v="reels"]:not([class*="sh-"])>.tabbar{background:#143426!important;border-color:#244938!important;box-shadow:0 8px 24px #122b2038!important}
+body.explore-mode[data-v="reels"]>.tabbar button.on{background:#345647!important}
+#reels-page .reels-top{position:relative;display:flex;justify-content:space-between;gap:8px;background:var(--bg);padding:calc(16px + var(--safe-top)) clamp(12px,4vw,28px) 10px;pointer-events:auto}
+.explore-brand{color:var(--accent);font:bold clamp(19px,5vw,29px)/1 "Hind",var(--font-display);padding-inline-end:8px;border-inline-end:1px solid var(--line)}
+#reels-page .reels-top h1{color:var(--text);font-size:clamp(16px,4.6vw,24px);text-align:start;flex:1}
+#reels-page .reels-top button{background:var(--surface);color:var(--text);border:1px solid var(--line);flex:none;width:44px;height:44px}
+#reels-page #reels-upload-open{display:flex;width:auto;gap:4px;padding:0 10px;border-radius:999px;background:var(--accent-bg);color:var(--green);font-size:clamp(11px,3.4vw,14px);font-weight:700}
+#reels-page #reels-upload-open svg{width:16px;height:16px}
+#reels-feed.explore-feed{flex:1;min-height:0;height:auto;scroll-snap-type:none;padding:0 clamp(12px,4vw,28px) 20px;overflow-y:auto;overscroll-behavior:contain}
+.explore-intro{padding:clamp(17px,4vw,36px) 0 clamp(18px,4vw,30px)}
+.explore-intro h2{max-width:12em;margin:0;color:var(--green);font-size:clamp(34px,8vw,57px);line-height:1.07;letter-spacing:-.055em;font-weight:800}
+.explore-intro p{max-width:34ch;margin:12px 0 0;color:var(--muted);font-size:clamp(14px,3.8vw,17px)}
+.explore-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,3vw,20px);align-items:start}
+.explore-column{display:flex;flex-direction:column;gap:20px;min-width:0}
+.explore-featured:not(:empty){margin-bottom:20px}
+.explore-card{min-width:0}.explore-photo{position:relative;overflow:hidden;border-radius:clamp(15px,4.5vw,24px);background:var(--accent-bg);isolation:isolate}
+.explore-photo img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;opacity:0}
+.explore-featured .explore-photo img{object-position:center}
+.explore-photo img[data-decoded="1"]{opacity:1}
+.explore-photo-retry{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;max-width:90%;z-index:1}
+.explore-byline{display:flex;align-items:center;gap:5px;padding:2px 0 0;min-height:42px;color:var(--muted);font-size:12px}
+.explore-avatar{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--green);font:700 11px var(--font-display)}
+.explore-author{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;color:var(--text)}
+.explore-like,.explore-options summary{border:0;background:transparent;color:var(--muted);cursor:pointer;min-height:40px;padding:0 4px;display:flex;align-items:center;font:600 12px var(--font-body)}
+.explore-like{gap:4px}
+.explore-like svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.explore-like[aria-pressed="true"] svg{fill:#da494d;stroke:#da494d}
+.explore-card h3{margin:0;color:var(--green);font-size:clamp(14px,3.6vw,19px);line-height:1.25;overflow-wrap:anywhere}
+.explore-featured h3{font-size:clamp(20px,5vw,27px)}
+.explore-tag{display:inline-block;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:800;text-align:start;cursor:pointer}
+.explore-tag:hover{text-decoration:underline}
+.explore-caption{margin:5px 0 0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.explore-tags{display:flex;flex-wrap:wrap;gap:4px;padding:0;margin:7px 0 0;list-style:none}
+.explore-tags li{border-radius:999px;background:var(--accent-bg);color:var(--green);padding:2px 8px;font-size:11px;overflow-wrap:anywhere;max-width:100%}
+.explore-options{position:relative;flex:none}.explore-options summary{list-style:none;font-size:19px}.explore-options summary::-webkit-details-marker{display:none}
+.explore-menu{position:absolute;right:0;top:36px;min-width:105px;z-index:5;display:grid;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:12px;box-shadow:0 5px 14px #0003;padding:3px}
+.explore-menu button{border:0;background:transparent;color:inherit;text-align:left;padding:10px;font:inherit;cursor:pointer}
+.explore-status{text-align:center;padding:18px 8px;color:var(--muted);font-size:14px}.explore-status:empty{display:none}.explore-more{display:block;margin:12px auto}
+.explore-dialog{width:min(540px,calc(100% - 30px));max-height:calc(100dvh - 30px);overflow:auto;overscroll-behavior:contain;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:26px;padding:0}
+.explore-dialog::backdrop{background:#11281ee0}.explore-dialog [hidden]{display:none!important}
+.explore-dialog-header{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:minmax(48px,1fr) auto minmax(48px,1fr);align-items:center;gap:8px;padding:12px clamp(12px,4vw,24px);background:var(--surface);border-bottom:1px solid var(--line)}
+.explore-dialog-header h2{margin:0;color:var(--green);font-size:clamp(15px,4.3vw,20px);text-align:center}
+.explore-dialog-header>:last-child{justify-self:end}
+.explore-dialog .btn{min-height:42px;border-radius:999px;font-weight:700}
+.explore-dialog .btn.primary{background:#194b32;border-color:#194b32;color:#fff}
+.explore-dialog .explore-close{justify-self:start;width:42px;padding:0;font-size:22px;line-height:1}
+.explore-stage{display:grid;gap:15px;padding:16px clamp(14px,5vw,26px) 22px}
+.explore-photo-stage{display:grid;place-items:center;min-height:120px;background:var(--accent-bg);border-radius:19px;overflow:hidden}
+.explore-photo-stage canvas,.explore-photo-stage img{display:block;width:100%;height:auto;max-height:min(43dvh,400px);object-fit:contain}
+.explore-source{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.explore-source .btn{width:100%}.explore-source .explore-file{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}
+.explore-source-art{display:grid;place-items:center;min-height:clamp(160px,43vw,235px);border-radius:19px;background:radial-gradient(ellipse at 50% 35%,var(--surface),var(--accent-bg));color:var(--green)}
+.explore-source-art svg{width:54px;height:54px;fill:none;stroke:currentColor;stroke-width:1.15;stroke-linecap:round;stroke-linejoin:round}
+.explore-fields{display:grid;gap:12px}.explore-fields label,.explore-adjust label{display:grid;gap:4px;font-size:14px;font-weight:700}
+.explore-dialog :is(input:not([type=file]),textarea,select){width:100%;min-width:0;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font:inherit;font-size:16px}
+.explore-dialog input[type=range]{padding:4px 0;accent-color:var(--accent)}
+.explore-dialog textarea{resize:vertical;min-height:72px}.explore-dialog .note{margin:0}
+.explore-adjust{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 13px}
+.explore-dialog .explore-search{display:flex;align-items:center;gap:4px}.explore-search input{flex:1}
+.explore-dialog .explore-clear{width:42px;flex:none;padding:0;font-size:22px}
+.explore-matches{display:grid;gap:2px;max-height:190px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;padding:4px}
+.explore-matches button{min-height:40px;text-align:start;border:0;border-radius:8px;padding:6px 10px;color:var(--text);background:var(--accent-bg);font:inherit;cursor:pointer}
+.explore-dialog-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.explore-dialog-status{margin:0;padding:0 20px 16px;color:var(--muted)}.explore-dialog-status:empty{display:none}
+.explore-profile{padding:14px 4px 18px}.explore-profile form{display:grid;gap:8px}.explore-profile input{font:inherit;font-size:16px!important;width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text)}.explore-profile h2{margin:14px 0 4px}.explore-profile .note{margin:4px 0}
+.explore-dialog :focus-visible,.explore-card :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media(max-width:560px){.explore-dialog{width:100%;max-width:none;height:100%;max-height:100%;margin:0;border:0;border-radius:0}.explore-dialog-header{padding-top:calc(10px + var(--safe-top))}.explore-stage{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}}
+`;
+document.body.classList.add('explore-mode');
+const headerBrand=node('span','explore-brand','हटरी');
+headerBrand.lang='hi';headerBrand.translate=false;
+title.before(headerBrand);
+document.getElementById('reels-back').hidden=true;
 document.head.append(styles);
 title.textContent=t('Explore','खोजें');
 page.setAttribute('aria-labelledby',title.id);
@@ -55,6 +99,9 @@ upload.append(node('span','',t('Post photo','फोटो डालें')));
 upload.setAttribute('aria-label',t('Post photo','फोटो डालें'));upload.title=upload.getAttribute('aria-label');
 mine.setAttribute('aria-label',t('Profile','प्रोफ़ाइल'));mine.title=mine.getAttribute('aria-label');
 all.setAttribute('aria-label',t('All photos','सभी तस्वीरें'));all.title=all.getAttribute('aria-label');
+const intro=node('section','explore-intro'),featured=node('div','explore-featured');
+intro.append(node('h2','',t('Home-cooked food stories','घर के खाने की कहानियाँ')),
+ node('p','',t('Real meals, real cooks, real inspiration from the Hatri community.','हटरी समुदाय के घर के खाने और उसे बनाने वालों से प्रेरणा लें।')));
 const columns=node('div','explore-columns'),left=node('div','explore-column'),right=node('div','explore-column');
 columns.append(left,right);
 const status=node('p','explore-status');status.setAttribute('role','status');
@@ -74,37 +121,168 @@ profilePanel.append(profileName,profileHint,editProfile,profileForm,profileStatu
 let customName='',profileSaving=false,profileReady=false;
 function resetProfile(){customName='';profileReady=false;profileName.textContent='';profileInput.value='';profileStatus.textContent='';profileForm.hidden=true;editProfile.hidden=false;editProfile.disabled=true;}
 function showProfile(value){if(!value||typeof value.name!=='string'||typeof value.customName!=='string')return;customName=value.customName;profileName.textContent=value.name;profileReady=true;editProfile.disabled=false;if(profileForm.hidden)profileInput.value=customName;}
-feed.replaceChildren(profilePanel,columns,status,more);
-const dialog=node('dialog','explore-dialog'),form=node('form'),heading=node('h2','',t('Post a photo','फोटो डालें'));
-const preview=node('img');preview.alt=t('Selected photo preview','चुनी गई फोटो');preview.hidden=true;
-const file=document.createElement('input');file.type='file';file.accept='image/*';file.required=true;file.id='explore-photo-input';
-const fileLabel=node('label','',t('Choose photo','फोटो चुनें'));fileLabel.append(file);
-const recipe=document.createElement('input');recipe.id='explore-recipe-input';recipe.required=true;recipe.maxLength=140;recipe.autocomplete='off';recipe.setAttribute('list','explore-recipe-options');
-const list=document.createElement('datalist');list.id='explore-recipe-options';
-const recipeLabel=node('label','',t('Tag a Hatri recipe','हटरी रेसिपी चुनें'));const search=node('div','input-search-clear');
-const clear=button('×','search-clear',()=>{recipe.value='';recipe.setCustomValidity('');recipe.focus();});clear.setAttribute('aria-label',t('Clear recipe search','खोज साफ़ करें'));search.append(recipe,clear);recipeLabel.append(search,list);
-const info=node('p','note');info.setAttribute('role','status');info.setAttribute('aria-live','polite');
-const actions=node('div','row'),cancel=button(t('Cancel','रद्द करें'),'btn',()=>dialog.close()),submit=node('button','btn primary',t('Publish photo','फोटो प्रकाशित करें'));submit.type='submit';
-actions.append(cancel,submit);form.append(heading,fileLabel,preview,recipeLabel,info,actions);dialog.append(form);document.body.append(dialog);heading.id='explore-dialog-title';dialog.setAttribute('aria-labelledby',heading.id);
+feed.replaceChildren(intro,profilePanel,featured,columns,status,more);
+const dialog=node('dialog','explore-dialog'),form=node('form'),heading=node('h2');
+heading.id='explore-dialog-title';dialog.setAttribute('aria-labelledby',heading.id);
+const close=button('×','btn explore-close',()=>dialog.close());
+close.setAttribute('aria-label',t('Close','बंद करें'));
+const submit=node('button','btn primary',t('Post','पोस्ट करें'));submit.type='submit';
+const dialogHeader=node('header','explore-dialog-header');dialogHeader.append(close,heading,submit);
+const sourceStage=node('section','explore-stage'),editorStage=node('section','explore-stage'),postStage=node('section','explore-stage');
+const sourceArt=node('div','explore-source-art');
+const galleryIcon=document.querySelector('#reels-video-pick svg')?.cloneNode(true);
+if(galleryIcon)sourceArt.append(galleryIcon);
+const sources=node('div','explore-source');
+function photoSource(id,label,capture){
+ const input=node('input','explore-file');
+ input.id=id;input.type='file';input.accept='image/*';input.tabIndex=-1;
+ if(capture)input.setAttribute('capture','environment');
+ const pick=button(label,'btn',()=>{input.value='';input.click();});
+ input.setAttribute('aria-label',label);
+ input.addEventListener('change',()=>{if(input.files[0])void choosePhoto(input.files[0]);});
+ sources.append(input,pick);
+ return pick;
+}
+photoSource('explore-camera-input',t('Camera','कैमरा'),true);
+const gallery=photoSource('explore-photo-input',t('Gallery','गैलरी'),false);
+const keepPhoto=button(t('Use current photo','मौजूदा फोटो इस्तेमाल करें'),'btn',()=>showStage('editor',heading));
+sourceStage.append(sourceArt,sources,keepPhoto);
+const photoStage=node('div','explore-photo-stage'),preview=node('canvas');
+preview.setAttribute('role','img');preview.setAttribute('aria-label',t('Selected photo preview','चुनी गई फोटो'));
+const existingPhoto=node('img');existingPhoto.alt=t('Published photo','प्रकाशित फोटो');existingPhoto.hidden=true;
+photoStage.append(preview,existingPhoto);
+const adjustments=node('div','explore-adjust');
+function control(label,input){
+ const wrapper=node('label','',label);wrapper.append(input);return wrapper;
+}
+function optionControl(id,label,options){
+ const input=node('select');input.id=id;
+ for(const [value,text] of options){const option=node('option','',text);option.value=value;input.append(option);}
+ adjustments.append(control(label,input));return input;
+}
+function range(id,label,min,max,value){
+ const input=node('input');Object.assign(input,{id,type:'range',min,max,value,defaultValue:value});
+ adjustments.append(control(label,input));return input;
+}
+const crop=optionControl('explore-crop',t('Crop','काटें'),[
+ ['original',t('Original','मूल फोटो')],['1',t('Square','चौकोर')],['0.8',t('Portrait','पोर्ट्रेट')],['1.5',t('Landscape','लैंडस्केप')]
+]);
+const filter=optionControl('explore-filter',t('Filter','फ़िल्टर'),[
+ ['original',t('Original','मूल रंग')],['warm',t('Warm','गर्म रंग')],['vivid',t('Vivid','चमकीले रंग')],['mono',t('Black and white','काला और सफ़ेद')]
+]);
+const zoom=range('explore-zoom',t('Zoom','ज़ूम'),100,250,100);
+const brightness=range('explore-brightness',t('Brightness','चमक'),60,140,100);
+const horizontal=range('explore-horizontal',t('Horizontal position','दाएँ-बाएँ खिसकाएँ'),0,100,50);
+const vertical=range('explore-vertical',t('Vertical position','ऊपर-नीचे खिसकाएँ'),0,100,50);
+const changePhoto=button(t('Change photo','फोटो बदलें'),'btn',()=>showStage('source',gallery));
+const nextStep=button(t('Next','आगे'),'btn primary',()=>showStage('post',heading));
+const editorActions=node('div','explore-dialog-actions');
+editorActions.append(changePhoto,nextStep);editorStage.append(adjustments,editorActions);
+
+const fields=node('div','explore-fields'),recipe=node('input');
+Object.assign(recipe,{id:'explore-recipe-input',type:'text',required:true,maxLength:140,autocomplete:'off',placeholder:t('Search Hatri dishes','हटरी में डिश खोजें')});
+const recipeLabel=node('label','',t('Dish name','डिश का नाम'));recipeLabel.htmlFor=recipe.id;
+const search=node('div','explore-search');
+const clear=button('×','btn explore-clear',()=>{recipe.value='';updateMatches();recipe.focus();});
+clear.setAttribute('aria-label',t('Clear dish search','खोज साफ़ करें'));search.append(recipe,clear);
+const matches=node('div','explore-matches');matches.hidden=true;
+matches.setAttribute('role','group');matches.setAttribute('aria-label',t('Matching Hatri dishes','मिलती हुई हटरी डिश'));
+const dishHint=node('p','note');dishHint.id='explore-dish-hint';dishHint.setAttribute('role','status');
+recipe.setAttribute('aria-describedby',dishHint.id);
+const dishField=node('div');dishField.append(recipeLabel,search,dishHint,matches);
+const caption=node('textarea');Object.assign(caption,{id:'explore-caption',maxLength:500,rows:2,placeholder:t('Tell us about your dish','अपनी डिश के बारे में बताएँ')});
+const tags=node('input');Object.assign(tags,{id:'explore-tags',type:'text',maxLength:160,placeholder:t('Separate with commas','कॉमा से अलग करें')});
+const back=button(t('Back to edits','फोटो संपादन पर लौटें'),'btn',()=>showStage('editor',heading));
+const postActions=node('div','explore-dialog-actions');postActions.append(back);
+fields.append(dishField,control(t('Caption (optional)','कैप्शन (वैकल्पिक)'),caption),control(t('Tags (optional)','टैग (वैकल्पिक)'),tags));
+postStage.append(fields,postActions);
+const info=node('p','explore-dialog-status');info.setAttribute('role','status');
+form.append(dialogHeader,sourceStage,editorStage,postStage,info);dialog.append(form);document.body.append(dialog);
+let photoImage=null,selection=0,selectedDish=null,catalogue=[],stage='';
 function recipes(){return new Map((window.MEALS||[]).map((r,i)=>[r[0],i]));}
+function dishLabel(name){return (hi()&&window.HatriTranslation?.lookup(name))||name;}
+function normalize(value){return value.trim().normalize('NFKC').toLowerCase();}
+function updateMatches(){
+ recipe.setCustomValidity('');matches.replaceChildren();
+ const term=normalize(recipe.value);
+ if(selectedDish&&recipe.value!==selectedDish.label)selectedDish=null;
+ if(!term||selectedDish){
+  matches.hidden=true;
+  dishHint.textContent=selectedDish?.mapped?t('Linked to a Hatri recipe','हटरी रेसिपी से जुड़ी है'):
+   selectedDish?t('New dish name','नई डिश का नाम'):'';
+  return;
+ }
+ const hits=catalogue.filter(d=>d.english.includes(term)||d.local.includes(term)).sort((a,b)=>
+  Number(b.english.startsWith(term)||b.local.startsWith(term))-Number(a.english.startsWith(term)||a.local.startsWith(term)));
+ function choose(value,label){
+  matches.append(button(label,'',()=>{selectedDish=value;recipe.value=value.label;updateMatches();recipe.focus();}));
+ }
+ for(const hit of hits.slice(0,8))choose({name:hit.name,label:hit.label,mapped:true},hit.label);
+ const exactMatch=hits.some(d=>d.english===term||d.local===term);
+ if(!exactMatch)choose({name:recipe.value.trim(),label:recipe.value.trim(),mapped:false},
+  t('Use new dish: ','नई डिश इस्तेमाल करें: ')+recipe.value.trim());
+ matches.hidden=false;
+ dishHint.textContent=hits.length?'':t('No Hatri recipe found. You can use your own dish name.','हटरी में रेसिपी नहीं मिली। आप अपनी डिश का नाम इस्तेमाल कर सकते हैं।');
+}
+function showStage(value,focus){
+ stage=value;info.textContent='';
+ sourceStage.hidden=value!=='source';editorStage.hidden=value!=='editor';postStage.hidden=value!=='post';
+ submit.hidden=value!=='post';back.hidden=!!editing;keepPhoto.hidden=!photoImage;
+ heading.textContent=value==='source'?t('Choose a photo','फोटो चुनें'):value==='editor'?t('Edit photo','फोटो संपादित करें'):
+  editing?t('Edit post','पोस्ट संपादित करें'):t('Post to Hatri','हटरी पर पोस्ट करें');
+ heading.tabIndex=-1;
+ if(value!=='source')(value==='editor'?editorStage:postStage).prepend(photoStage);
+ dialog.scrollTop=0;
+ focus?.focus();
+}
 function profile(){window.toast?.(t('Sign in with Google to continue.','जारी रखने के लिए Google से साइन इन करें।'));document.querySelector('[data-rr-profile-open]')?.click();}
 function requireUser(){if(user&&!user.isAnonymous&&auth.currentUser===user)return true;profile();return false;}
 function openForm(item=null){
  if(!requireUser())return;
- editing=item;form.reset();recipe.setCustomValidity('');info.textContent='';preview.hidden=true;fileLabel.hidden=!!item;file.required=!item;
- heading.textContent=item?t('Edit photo details','फोटो की जानकारी बदलें'):t('Post a photo','फोटो डालें');
- submit.textContent=item?t('Save','सहेजें'):t('Publish photo','फोटो प्रकाशित करें');
- const options=document.createDocumentFragment();
- for(const value of [...recipes().keys()].sort((a,b)=>a.localeCompare(b))){const option=node('option');option.value=value;options.append(option);}
- list.replaceChildren(options);
- if(item)recipe.value=item.recipeName;
+ editing=item;form.reset();photoImage=null;selectedDish=null;
+ catalogue=[...recipes().keys()].map(name=>{
+  const label=dishLabel(name);return {name,label,english:normalize(name),local:normalize(label)};
+ });
+ existingPhoto.hidden=!item;preview.hidden=!!item;
+ submit.textContent=item?t('Save','सहेजें'):t('Post','पोस्ट करें');
+ if(item){
+  const mapped=item.mapped!==false,label=mapped?dishLabel(item.recipeName):item.recipeName;
+  selectedDish={name:item.recipeName,label,mapped};recipe.value=label;
+  existingPhoto.src=API+'/'+item.id+'/photo';
+  caption.value=item.caption||'';tags.value=(item.tags||[]).join(', ');
+ }
+ updateMatches();showStage(item?'post':'source');
  dialog.showModal();
 }
-function clearPreview(){if(previewURL)URL.revokeObjectURL(previewURL);previewURL='';preview.removeAttribute('src');preview.hidden=true;}
-file.addEventListener('change',()=>{clearPreview();if(file.files[0]){previewURL=URL.createObjectURL(file.files[0]);preview.src=previewURL;preview.hidden=false;}});
-recipe.addEventListener('input',()=>recipe.setCustomValidity(''));
+async function choosePhoto(source){
+ const generation=++selection;
+ info.textContent=t('Opening photo…','फोटो खोली जा रही है…');
+ try{
+  if(source.size>20*1024*1024)throw Error('invalid_photo');
+  const url=URL.createObjectURL(source),image=new Image();
+  try{await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('invalid_photo'));image.src=url;});}
+  finally{URL.revokeObjectURL(url);}
+  if(generation!==selection||!dialog.open)return;
+  if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>50000000)throw Error('invalid_photo');
+  photoImage=image;
+  for(const input of [crop,filter])input.selectedIndex=0;
+  for(const input of [zoom,brightness,horizontal,vertical])input.value=input.defaultValue;
+  renderPhoto(preview,640);showStage('editor',heading);
+ }catch(error){if(generation===selection&&dialog.open)info.textContent=explain(error);}
+}
+let previewFrame=0;
+adjustments.addEventListener('input',()=>{
+ cancelAnimationFrame(previewFrame);
+ previewFrame=requestAnimationFrame(()=>{if(photoImage&&stage==='editor')renderPhoto(preview,640);});
+});
+nextStep.addEventListener('click',()=>{if(photoImage)renderPhoto(preview,640);});
+recipe.addEventListener('input',updateMatches);
+tags.addEventListener('input',()=>tags.setCustomValidity(''));
 dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
-dialog.addEventListener('close',()=>{clearPreview();form.reset();editing=null;});
+dialog.addEventListener('close',()=>{
+ selection++;cancelAnimationFrame(previewFrame);photoImage=null;preview.width=preview.height=1;existingPhoto.removeAttribute('src');
+ form.reset();editing=null;stage='';recipe.setCustomValidity('');tags.setCustomValidity('');
+});
 upload.addEventListener('click',()=>openForm());
 async function request(method,suffix='',body,contentType){
  const current=user;const registered=current&&!current.isAnonymous;
@@ -128,48 +306,85 @@ profileForm.addEventListener('submit',async e=>{
  }catch(error){if(user===account&&own)profileStatus.textContent=explain(error);}
  finally{profileSaving=false;profileSave.disabled=profileCancel.disabled=false;}
 });
-function explain(e){return e.message==='media_daily_budget'?t('Upload limit reached. Try again later.','अपलोड सीमा पूरी हुई। बाद में प्रयास करें।'):e.message==='invalid_profile_name'?t('Enter a name of up to 40 characters, not an email address.','40 अक्षरों तक का नाम डालें, ईमेल नहीं।'):e.message==='invalid_recipe_or_username'?t('Choose a current Hatri recipe.','हटरी की रेसिपी चुनें।'):e.message==='invalid_photo'?t('Choose a supported photo.','मान्य फोटो चुनें।'):t('Could not complete this request. Please retry.','अनुरोध पूरा नहीं हुआ। फिर प्रयास करें।');}
-async function compressPhoto(source){
- if(!source||source.size>20*1024*1024)throw Error('invalid_photo');
- const url=URL.createObjectURL(source),image=new Image();
- try{
-  await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('invalid_photo'));image.src=url;});
-  if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth*image.naturalHeight>50000000)throw Error('invalid_photo');
-  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');if(!ctx)throw Error('invalid_photo');
-  // One display-quality photograph (not a tiny preview). Prefer <=180 KiB
-  // without dropping below reasonable JPEG quality; preserve a safe fallback.
-  let fallback=null;
-  for(const size of [1200,960]){
-   const ratio=Math.min(1,size/Math.max(image.naturalWidth,image.naturalHeight));
-   canvas.width=Math.max(1,Math.round(image.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(image.naturalHeight*ratio));
-   ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
-   for(const quality of [.84,.76,.68]){
-    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
-    if(blob?.type!=='image/jpeg'||blob.size>MAX)continue;
-    if(!fallback)fallback=blob;
-    if(blob.size<=180*1024)return blob;
-   }
-   if(ratio===1)break;
+function explain(e){
+ const messages={
+  media_daily_budget:t('Upload limit reached. Try again later.','अपलोड सीमा पूरी हुई। बाद में प्रयास करें।'),
+  invalid_profile_name:t('Enter a name of up to 40 characters, without an email address.','40 अक्षरों तक का नाम डालें, ईमेल नहीं।'),
+  invalid_dish:t('Choose a current Hatri recipe or enter a new dish name.','हटरी की रेसिपी चुनें या नई डिश का नाम डालें।'),
+  invalid_details:t('Check the dish name, caption and tags.','डिश का नाम, कैप्शन और टैग जाँचें।'),
+  invalid_photo:t('Choose a supported photo under 20 MB.','20 MB से छोटी मान्य फोटो चुनें।')
+ };
+ return messages[e.message]||t('Could not complete this request. Please retry.','अनुरोध पूरा नहीं हुआ। फिर प्रयास करें।');
+}
+function renderPhoto(canvas,maxSize){
+ const image=photoImage;
+ if(!image)throw Error('invalid_photo');
+ const {naturalWidth:width,naturalHeight:height}=image;
+ const aspect=Number(crop.value)||width/height,magnification=Number(zoom.value)/100;
+ const cropWidth=Math.min(width,height*aspect)/magnification,cropHeight=cropWidth/aspect;
+ const x=(width-cropWidth)*Number(horizontal.value)/100,y=(height-cropHeight)*Number(vertical.value)/100;
+ const ratio=Math.min(1,maxSize/Math.max(cropWidth,cropHeight));
+ canvas.width=Math.max(1,Math.round(cropWidth*ratio));canvas.height=Math.max(1,Math.round(cropHeight*ratio));
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('invalid_photo');
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.drawImage(image,x,y,cropWidth,cropHeight,0,0,canvas.width,canvas.height);
+
+ // Use the same pixels for the editor and export, including on iOS WebKit.
+ const light=Number(brightness.value)/100;
+ if(filter.value==='original'&&light===1)return;
+ const saturation=filter.value==='mono'?0:filter.value==='vivid'?1.35:1;
+ const warmth=filter.value==='warm'?12:0;
+ const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),{data}=pixels;
+ for(let i=0;i<data.length;i+=4){
+  const luminance=.2126*data[i]+.7152*data[i+1]+.0722*data[i+2];
+  data[i]=(luminance+(data[i]-luminance)*saturation)*light+warmth;
+  data[i+1]=(luminance+(data[i+1]-luminance)*saturation)*light;
+  data[i+2]=(luminance+(data[i+2]-luminance)*saturation)*light-warmth;
+ }
+ ctx.putImageData(pixels,0,0);
+}
+async function compressPhoto(){
+ const canvas=node('canvas');let fallback=null;
+ for(const size of [1200,960]){
+  const previous=Math.max(canvas.width,canvas.height);
+  renderPhoto(canvas,size);
+  if(size===960&&Math.max(canvas.width,canvas.height)===previous)break;
+  for(const quality of [.84,.76,.68]){
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+   if(blob?.type!=='image/jpeg'||blob.size>MAX)continue;
+   if(!fallback)fallback=blob;
+   if(blob.size<=180*1024)return blob;
   }
-  if(fallback)return fallback;
-  throw Error('invalid_photo');
- }finally{URL.revokeObjectURL(url);}
+ }
+ if(fallback)return fallback;
+ throw Error('invalid_photo');
 }
 form.addEventListener('submit',async e=>{
- e.preventDefault();if(busy||!requireUser())return;
- const selected=recipe.value.trim();
- if(!recipes().has(selected)){recipe.setCustomValidity(t('Choose an exact Hatri recipe.','हटरी की सही रेसिपी चुनें।'));recipe.reportValidity();return;}
+ e.preventDefault();if(stage!=='post'||busy||!requireUser())return;
+ const term=normalize(recipe.value);
+ const match=catalogue.find(d=>d.english===term)||catalogue.find(d=>d.local===term);
+ const chosen=selectedDish||(match?{name:match.name,mapped:true}:{name:recipe.value.trim(),mapped:false});
+ if(!chosen.name||/[\x00-\x1f\x7f<>]/.test(chosen.name)){
+  recipe.setCustomValidity(t('Enter a valid dish name.','मान्य डिश का नाम डालें।'));recipe.reportValidity();return;
+ }
+ const tagList=[...new Set(tags.value.split(',').map(tag=>tag.trim().replace(/^#\s*/,'')))].filter(Boolean);
+ if(tagList.length>5||tagList.some(tag=>tag.length>30||/[\x00-\x1f\x7f<>]/.test(tag))){
+  tags.setCustomValidity(t('Use up to five tags of 30 characters each.','ज़्यादा से ज़्यादा पाँच टैग डालें, हर टैग 30 अक्षरों तक।'));tags.reportValidity();return;
+ }
+ const details={dishName:chosen.name,mapped:chosen.mapped,caption:caption.value.trim(),tags:tagList};
  const account=user,job=editing;
- busy=true;submit.disabled=cancel.disabled=true;info.textContent=t('Publishing…','प्रकाशित हो रहा है…');
+ busy=true;submit.disabled=close.disabled=back.disabled=true;fields.inert=true;
+ info.textContent=job?t('Saving…','सहेजा जा रहा है…'):t('Posting…','पोस्ट हो रही है…');
  try{
-  if(job)await post({action:'edit',id:job.id,recipeName:selected});
+  if(job)await post({action:'edit',id:job.id,...details});
   else{
-   const blob=await compressPhoto(file.files[0]);if(user!==account||auth.currentUser!==account)throw Error('account_changed');
-   await request('POST','?'+new URLSearchParams({recipe:selected}),blob,'image/jpeg');
+   const blob=await compressPhoto();if(user!==account||auth.currentUser!==account)throw Error('account_changed');
+   const body=new FormData();body.append('details',JSON.stringify(details));body.append('photo',blob,'hatri.jpg');
+   await request('POST','',body);
   }
-  dialog.close();await load(true);
- }catch(error){info.textContent=explain(error);}
- finally{busy=false;submit.disabled=cancel.disabled=false;}
+  dialog.close();feed.scrollTop=0;await load(true);
+ }catch(error){if(user!==account||auth.currentUser!==account)dialog.close();else info.textContent=explain(error);}
+ finally{busy=false;submit.disabled=close.disabled=back.disabled=false;fields.inert=false;}
 });
 function heart(){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
@@ -177,8 +392,9 @@ function heart(){
 }
 function card(item,priority){
  const article=node('article','explore-card'),photo=node('div','explore-photo'),img=node('img');
- photo.style.aspectRatio=String(Math.max(.65,Math.min(1.45,item.width/item.height)));
- img.alt=window.dn?.(item.recipeName)||item.recipeName;img.loading=priority<4?'eager':'lazy';img.fetchPriority=priority<2?'high':priority<4?'auto':'low';img.decoding='async';img.width=item.width;img.height=item.height;
+ const mapped=item.mapped!==false,displayName=mapped?dishLabel(item.recipeName):item.recipeName;
+ photo.style.aspectRatio=String(!own&&priority===0?1.78:Math.max(.65,Math.min(1.45,item.width/item.height)));
+ img.alt=displayName;img.translate=false;img.loading=priority<4?'eager':'lazy';img.fetchPriority=priority<2?'high':priority<4?'auto':'low';img.decoding='async';img.width=item.width;img.height=item.height;
  const photoURL=API+'/'+item.id+'/photo';
  let attempt=0;
  const retry=button(t('Retry photo','फोटो फिर लोड करें'),'btn explore-photo-retry',()=>start());retry.hidden=true;
@@ -204,23 +420,38 @@ function card(item,priority){
  const count=node('span');like.append(heart(),count);
  function update(){like.setAttribute('aria-pressed',String(item.liked));like.setAttribute('aria-label',t(item.liked?'Unlike photo':'Like photo',item.liked?'पसंद हटाएँ':'पसंद करें')+' · '+item.likes);count.textContent=String(item.likes);}
  update();
- const tag=button(window.dn?.(item.recipeName)||item.recipeName,'explore-tag',()=>{});
- const idx=recipes().get(item.recipeName);
- if(idx!==undefined){tag.dataset.openDish=String(idx);tag.setAttribute('aria-haspopup','dialog');tag.setAttribute('aria-controls','dtray');}else tag.disabled=true;
- tag.title=tag.textContent;
- photo.append(img,retry,like,tag);
- const by=node('div','explore-byline'),author=node('span','', '@'+item.username);author.title=author.textContent;author.translate=false;
+ const recipeHeading=node('h3'),idx=mapped?recipes().get(item.recipeName):undefined;
+ if(idx===undefined)recipeHeading.textContent=displayName;
+ else{
+  const tag=node('button','explore-tag',displayName);tag.type='button';
+  tag.dataset.openDish=String(idx);tag.setAttribute('aria-haspopup','dialog');tag.setAttribute('aria-controls','dtray');
+  recipeHeading.append(tag);
+ }
+ recipeHeading.translate=false;
+ photo.append(img,retry);
+ const by=node('div','explore-byline'),author=node('span','explore-author','@'+item.username);
+ author.title=author.textContent;author.translate=false;
+ const initials=item.username.trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('').toLocaleUpperCase();
+ const avatar=node('span','explore-avatar',initials);avatar.setAttribute('aria-hidden','true');avatar.translate=false;
  const options=node('details','explore-options'),summary=node('summary','','⋯');summary.setAttribute('aria-label',t('Photo options','फोटो विकल्प'));
  const menu=node('div','explore-menu');
  if(item.owner){
   menu.append(button(t('Edit','बदलें'),'',()=>{options.open=false;openForm(item);}));
   menu.append(button(t('Remove','हटाएँ'),'',async()=>{options.open=false;if(!requireUser()||!window.confirm(t('Remove this public photo?','यह सार्वजनिक फोटो हटाएँ?')))return;try{await post({action:'delete',id:item.id});await load(true);}catch(e){window.toast?.(explain(e));}}));
  }else menu.append(button(t('Report','रिपोर्ट करें'),'',async()=>{options.open=false;if(!requireUser())return;const reason=window.prompt(t('Reason: spam, harmful, privacy, copyright, other','कारण: spam, harmful, privacy, copyright, other'),'other');if(!['spam','harmful','privacy','copyright','other'].includes(reason))return;try{await post({action:'report',id:item.id,reason});window.toast?.(t('Report sent.','रिपोर्ट भेजी गई।'));}catch(e){window.toast?.(explain(e));}}));
- options.append(summary,menu);by.append(author,options);article.append(photo,by);return article;
+ options.append(summary,menu);by.append(avatar,author,like,options);
+ article.append(photo,by,recipeHeading);
+ if(item.caption){const caption=node('p','explore-caption',item.caption);caption.translate=false;article.append(caption);}
+ if(item.tags?.length){
+  const tags=node('ul','explore-tags');tags.translate=false;
+  for(const tag of item.tags)tags.append(node('li','', '#'+tag));
+  article.append(tags);
+ }
+ return article;
 }
 let heights=[0,0],shown=new Set();
 async function load(reset){
- if(reset){version++;loading=false;next=null;shown=new Set();heights=[0,0];left.replaceChildren();right.replaceChildren();}
+ if(reset){version++;loading=false;next=null;shown=new Set();heights=[0,0];featured.replaceChildren();left.replaceChildren();right.replaceChildren();}
  if(loading||(!reset&&!next))return;
  const generation=version;loading=true;initialized=true;more.hidden=true;status.textContent=t('Loading photos…','फोटो लोड हो रही हैं…');
  try{
@@ -230,8 +461,13 @@ async function load(reset){
   if(own)showProfile(result.profile);
   for(const item of result.items||[]){
    if(!ID.test(item.id)||shown.has(item.id)||typeof item.recipeName!=='string'||typeof item.username!=='string'||!Number.isInteger(item.width)||!Number.isInteger(item.height)||item.width<1||item.height<1)continue;
-   const col=heights[0]<=heights[1]?0:1;(col?right:left).append(card(item,shown.size));shown.add(item.id);
-   heights[col]+=Math.max(.69,Math.min(1.54,item.height/item.width))+.13;
+   const tile=card(item,shown.size);
+   if(!own&&!shown.size)featured.append(tile);
+   else{
+    const col=heights[0]<=heights[1]?0:1;(col?right:left).append(tile);
+    heights[col]+=Math.max(.69,Math.min(1.54,item.height/item.width))+.26+(item.caption?.length||0)/200+(item.tags?.length ? .2 : 0);
+   }
+   shown.add(item.id);
   }
   next=typeof result.next==='string'?result.next:null;
   more.hidden=!next;more.textContent=t('Load more','और देखें');
@@ -244,10 +480,23 @@ async function load(reset){
  }finally{if(generation===version)loading=false;}
 }
 more.addEventListener('click',()=>{if(!next&&!loading)load(true);});
-function openProfile(){if(requireUser()){own=true;resetProfile();profilePanel.hidden=false;mine.hidden=true;all.hidden=false;title.textContent=t('Profile','प्रोफ़ाइल');feed.scrollTop=0;load(true);}}
+function showFeed(){
+ own=false;resetProfile();intro.hidden=false;profilePanel.hidden=true;all.hidden=true;mine.hidden=false;
+ title.textContent=t('Explore','खोजें');feed.scrollTop=0;
+}
+function openProfile(){
+ if(!requireUser())return;
+ own=true;resetProfile();intro.hidden=true;profilePanel.hidden=false;mine.hidden=true;all.hidden=false;
+ title.textContent=t('Profile','प्रोफ़ाइल');feed.scrollTop=0;load(true);
+}
 mine.addEventListener('click',openProfile);
 export {openProfile};
-all.addEventListener('click',()=>{own=false;resetProfile();profilePanel.hidden=true;all.hidden=true;mine.hidden=!user||user.isAnonymous;title.textContent=t('Explore','खोजें');load(true);});
+all.addEventListener('click',()=>{showFeed();load(true);});
 if('IntersectionObserver'in window)new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)&&next&&!loading&&document.body.dataset.v==='reels')load(false);},{root:feed,rootMargin:'250px'}).observe(more);
 document.addEventListener('hatri:view-change',()=>{if(document.body.dataset.v==='reels'&&!initialized)load(true);});
-onAuthStateChanged(auth,value=>{if(value===user&&own)return;user=value;own=false;resetProfile();profilePanel.hidden=true;all.hidden=true;mine.hidden=!value||value.isAnonymous;title.textContent=t('Explore','खोजें');if(dialog.open&&!busy)dialog.close();if(document.body.dataset.v==='reels')load(true);else{version++;initialized=false;loading=false;}});
+onAuthStateChanged(auth,value=>{
+ if(value===user&&own)return;
+ user=value;showFeed();
+ if(dialog.open&&!busy)dialog.close();
+ if(document.body.dataset.v==='reels')load(true);else{version++;initialized=false;loading=false;}
+});
