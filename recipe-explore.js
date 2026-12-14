@@ -15,20 +15,26 @@ function button(text,cls,click){const el=node('button',cls,text);el.type='button
 const styles=node('style');
 styles.textContent=`
 html:has(>body.explore-mode[data-v="reels"]),body.explore-mode[data-v="reels"]{background:var(--bg)!important}
-body.explore-mode[data-v="reels"]>#reels-page{width:min(100%,820px);background:var(--bg);color:var(--text);box-shadow:none;display:flex;flex-direction:column}
+body.explore-mode[data-v="reels"]>#reels-page{width:100%;background:var(--bg);color:var(--text);box-shadow:none;display:flex;flex-direction:column}
 body.explore-mode[data-v="reels"]:not([class*="sh-"])>.tabbar{background:#143426!important;border-color:#244938!important;box-shadow:0 8px 24px #122b2038!important}
 body.explore-mode[data-v="reels"]>.tabbar button.on{background:#345647!important}
-#reels-page .reels-top{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:5px;background:var(--bg);padding:calc(12px + var(--safe-top)) clamp(10px,3vw,24px) 10px;pointer-events:auto}
-.explore-brand{justify-self:start;color:var(--accent);font:800 clamp(19px,5.3vw,29px)/1 var(--font-display);letter-spacing:-.045em;white-space:nowrap}
+#reels-page .reels-top{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:44px auto;align-items:center;gap:4px 8px;box-sizing:border-box;width:100%;max-width:none;margin:0;padding:calc(10px + var(--safe-top,0px)) max(20px,var(--safe-right,0px)) 4px max(20px,var(--safe-left,0px));background:var(--bg);pointer-events:auto}
+@media(min-width:701px){#reels-page .reels-top{padding-inline:max(20px,calc(50% - 486px))}}
+@media(max-width:480px){#reels-page .reels-top{padding:calc(8px + var(--safe-top,0px)) 17px 4px}}
+#reels-page .reels-top #reels-back[hidden]{display:none!important}
+.explore-brand{grid-area:1/1;justify-self:start;display:inline-flex;align-items:center;gap:6px;color:var(--accent);font:800 24px/1.45 var(--font-display);letter-spacing:-.065em;white-space:nowrap}
+.explore-brand svg{width:22px;height:22px;stroke-width:2.5;flex:none}
+.explore-brand span{text-transform:lowercase}.explore-brand span::after{content:"."}
 .explore-brand:lang(hi){font-family:"Hind",var(--font-display)}
+@media(max-width:480px){.explore-brand{font-size:22px}}
 #reels-page .reels-top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.explore-nav{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0}
+.explore-nav{grid-area:2/1/3/3;justify-self:center;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
 #reels-page .reels-top .explore-nav button{width:auto;height:40px;min-width:0;padding:0 clamp(7px,2.1vw,16px);border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);font:700 clamp(11px,3.1vw,14px)/1 var(--font-body);white-space:nowrap}
 #reels-page .reels-top .explore-nav button[aria-pressed="true"]{background:#194b32;border-color:#194b32;color:#fff}
-#reels-page .reels-tools{justify-self:end}
+#reels-page .reels-tools{grid-area:1/2;justify-self:end}
 #reels-page #reels-upload-open{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--accent-bg);color:var(--green)}
 #reels-page #reels-upload-open svg{width:23px;height:23px}
-#reels-feed.explore-feed{flex:1;min-height:0;height:auto;scroll-snap-type:none;padding:0 clamp(12px,4vw,28px) 20px;overflow-y:auto;overscroll-behavior:contain}
+#reels-feed.explore-feed{flex:1;min-height:0;height:auto;box-sizing:border-box;width:100%;max-width:820px;margin:0 auto;scroll-snap-type:none;padding:0 clamp(12px,4vw,28px) 20px;overflow-y:auto;overscroll-behavior:contain}
 .explore-intro{position:relative;isolation:isolate;overflow:hidden;padding:clamp(17px,4vw,36px) 0 clamp(18px,4vw,30px)}
 .explore-intro h2{position:relative;max-width:min(12em,77%);margin:0;color:var(--green);font-size:clamp(30px,7.4vw,54px);line-height:1.08;letter-spacing:-.045em;font-weight:800}
 .explore-intro p{position:relative;max-width:min(34ch,76%);margin:12px 0 0;color:var(--muted);font-size:clamp(14px,3.8vw,17px)}
@@ -36,12 +42,16 @@ body.explore-mode[data-v="reels"]>.tabbar button.on{background:#345647!important
 .explore-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,3vw,20px);align-items:start}
 .explore-column{display:flex;flex-direction:column;gap:20px;min-width:0}
 .explore-featured:not(:empty){margin-bottom:20px}
-.explore-card{min-width:0}.explore-photo{position:relative;overflow:hidden;border-radius:clamp(15px,4.5vw,24px);background:var(--accent-bg);isolation:isolate}
+.explore-card{position:relative;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:clamp(15px,4.5vw,24px);box-shadow:0 2px 7px #183b2010}
+.explore-card:has(.explore-options[open]){z-index:6}
+.explore-photo{position:relative;overflow:hidden;border-radius:clamp(14px,4.3vw,23px) clamp(14px,4.3vw,23px) 0 0;background:var(--accent-bg);isolation:isolate}
+.explore-card-body{padding:0 9px 4px}
+.explore-card-body:has(.explore-caption,.explore-tags){padding-bottom:8px}
 .explore-photo img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;opacity:0}
 .explore-featured .explore-photo img{object-position:center}
 .explore-photo img[data-decoded="1"]{opacity:1}
 .explore-photo-retry{position:absolute;inset:0;margin:auto;width:max-content;height:max-content;max-width:90%;z-index:3}
-.explore-byline{display:flex;align-items:center;gap:5px;padding:2px 0 0;min-height:42px;color:var(--muted);font-size:12px}
+.explore-byline{display:flex;align-items:center;gap:4px;padding:0;min-height:40px;color:var(--muted);font-size:12px}
 .explore-avatar{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--accent-bg);color:var(--green);font:700 11px var(--font-display)}
 .explore-author{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;color:var(--text)}
 .explore-like,.explore-options summary{border:0;background:transparent;color:var(--muted);cursor:pointer;min-height:40px;padding:0 4px;display:flex;align-items:center;font:600 12px var(--font-body)}
@@ -52,7 +62,8 @@ body.explore-mode[data-v="reels"]>.tabbar button.on{background:#345647!important
 .explore-featured .explore-photo h3{font-size:clamp(16px,4.4vw,23px);inset:auto auto 12px 12px;max-width:calc(100% - 24px);padding:8px 12px}
 .explore-tag{display:inline-block;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:800;text-align:start;cursor:pointer}
 .explore-tag:hover{text-decoration:underline}
-.explore-caption{margin:5px 0 0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.explore-caption{margin:0;padding-top:5px;border-top:1px solid var(--line);font-size:14px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
+.explore-byline+.explore-tags{border-top:1px solid var(--line);padding-top:5px;margin-top:0}
 .explore-tags{display:flex;flex-wrap:wrap;gap:4px;padding:0;margin:7px 0 0;list-style:none}
 .explore-tags li{border-radius:999px;background:var(--accent-bg);color:var(--green);padding:2px 8px;font-size:11px;overflow-wrap:anywhere;max-width:100%}
 .explore-options{position:relative;flex:none}.explore-options summary{list-style:none;font-size:19px}.explore-options summary::-webkit-details-marker{display:none}
@@ -66,6 +77,11 @@ body.explore-mode[data-v="reels"]>.tabbar button.on{background:#345647!important
 .explore-dialog-header>:last-child{justify-self:end}
 .explore-dialog .btn{min-height:42px;border-radius:999px;font-weight:700}
 .explore-dialog .btn.primary{background:#194b32;border-color:#194b32;color:#fff}
+.explore-dialog .explore-submit{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.explore-dialog .explore-submit[aria-busy="true"]{opacity:1;cursor:wait}
+.explore-submit-spinner{display:inline-block;flex:none;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:explore-submit-spin .7s linear infinite}
+@keyframes explore-submit-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.explore-submit-spinner{animation:none}}
 .explore-dialog .explore-close{justify-self:start;width:42px;padding:0;font-size:22px;line-height:1}
 .explore-stage{display:grid;gap:15px;padding:16px clamp(14px,5vw,26px) 22px}
 .explore-photo-stage{display:grid;place-items:center;min-height:120px;background:var(--accent-bg);border-radius:19px;overflow:hidden}
@@ -89,7 +105,10 @@ body.explore-mode[data-v="reels"]>.tabbar button.on{background:#345647!important
 @media(max-width:560px){.explore-dialog{width:100%;max-width:none;height:100%;max-height:100%;margin:0;border:0;border-radius:0}.explore-dialog-header{padding-top:calc(10px + var(--safe-top))}.explore-stage{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}}
 `;
 document.body.classList.add('explore-mode');
-const headerBrand=node('span','explore-brand'),headerNav=node('nav','explore-nav');
+const headerBrand=node('span','explore-brand'),brandText=node('span'),headerNav=node('nav','explore-nav');
+const brandIcon=document.querySelector('.nav .logo svg')?.cloneNode(true);
+if(brandIcon)headerBrand.append(brandIcon);
+headerBrand.append(brandText);
 headerBrand.translate=false;headerNav.translate=false;title.translate=false;upload.translate=false;
 title.before(headerBrand,headerNav);
 headerNav.append(all,mine);all.hidden=false;mine.hidden=false;
@@ -109,7 +128,7 @@ for(const d of ['M40 37 Q12 28 10 2 Q35 8 40 37','M53 29 Q44 9 56 0 Q68 15 53 29
 }
 intro.append(leaf,introHeading,introCopy);
 function syncHeader(){
- headerBrand.textContent=t('Hatri','हटरी');headerBrand.lang=hi()?'hi':'en';
+ brandText.textContent=t('Hatri','हटरी');headerBrand.lang=hi()?'hi':'en';
  const explore=t('Explore','खोजें'),myProfile=t('My profile','मेरी प्रोफ़ाइल'),add=t('Add photo','फोटो डालें');
  title.textContent=own?myProfile:explore;
  headerNav.setAttribute('aria-label',t('Explore pages','खोजें पृष्ठ'));
@@ -133,7 +152,13 @@ const dialog=node('dialog','explore-dialog'),form=node('form'),heading=node('h2'
 heading.id='explore-dialog-title';dialog.setAttribute('aria-labelledby',heading.id);
 const close=button('×','btn explore-close',()=>dialog.close());
 close.setAttribute('aria-label',t('Close','बंद करें'));
-const submit=node('button','btn primary',t('Post','पोस्ट करें'));submit.type='submit';
+const submit=node('button','btn primary explore-submit'),submitLabel=node('span','',t('Post','पोस्ट करें')),submitSpinner=node('span','explore-submit-spinner');
+submit.type='submit';submitSpinner.hidden=true;submitSpinner.setAttribute('aria-hidden','true');submit.append(submitSpinner,submitLabel);
+function setSubmitBusy(active,job){
+ submitSpinner.hidden=!active;
+ if(active)submit.setAttribute('aria-busy','true');else submit.removeAttribute('aria-busy');
+ submitLabel.textContent=active?(job?t('Saving…','सहेजा जा रहा है…'):t('Posting…','पोस्ट हो रही है…')):(job?t('Save','सहेजें'):t('Post','पोस्ट करें'));
+}
 const dialogHeader=node('header','explore-dialog-header');dialogHeader.append(close,heading,submit);
 const sourceStage=node('section','explore-stage'),editorStage=node('section','explore-stage'),postStage=node('section','explore-stage');
 const sourceArt=node('div','explore-source-art');
@@ -245,13 +270,13 @@ function showStage(value,focus){
 function profile(){window.toast?.(t('Sign in with Google to continue.','जारी रखने के लिए Google से साइन इन करें।'));document.querySelector('[data-rr-profile-open]')?.click();}
 function requireUser(){if(user&&!user.isAnonymous&&auth.currentUser===user)return true;profile();return false;}
 function openForm(item=null){
- if(!requireUser())return;
+ if(busy||!requireUser())return;
  editing=item;form.reset();photoImage=null;selectedDish=null;
  catalogue=[...recipes().keys()].map(name=>{
   const label=dishLabel(name);return {name,label,english:normalize(name),local:normalize(label)};
  });
  existingPhoto.hidden=!item;preview.hidden=!!item;
- submit.textContent=item?t('Save','सहेजें'):t('Post','पोस्ट करें');
+ setSubmitBusy(false,item);
  if(item){
   const mapped=item.mapped!==false,label=mapped?dishLabel(item.recipeName):item.recipeName;
   selectedDish={name:item.recipeName,label,mapped};recipe.value=label;
@@ -369,18 +394,22 @@ form.addEventListener('submit',async e=>{
  }
  const details={dishName:chosen.name,mapped:chosen.mapped,caption:caption.value.trim(),tags:tagList};
  const account=user,job=editing;
- busy=true;submit.disabled=close.disabled=back.disabled=true;fields.inert=true;
+ busy=true;submit.disabled=close.disabled=back.disabled=true;fields.inert=true;setSubmitBusy(true,job);
  info.textContent=job?t('Saving…','सहेजा जा रहा है…'):t('Posting…','पोस्ट हो रही है…');
  try{
+  // Paint the busy state before starting potentially expensive canvas work.
+  await new Promise(resolve=>{const timer=setTimeout(resolve,100);requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(timer);resolve();}));});
+  if(user!==account||auth.currentUser!==account)throw Error('account_changed');
   if(job)await post({action:'edit',id:job.id,...details});
   else{
    const blob=await compressPhoto();if(user!==account||auth.currentUser!==account)throw Error('account_changed');
    const body=new FormData();body.append('details',JSON.stringify(details));body.append('photo',blob,'hatri.jpg');
    await request('POST','',body);
   }
-  dialog.close();feed.scrollTop=0;await load(true);
+  dialog.close();if(!job)showFeed();feed.scrollTop=0;
+  window.toast?.(job?t('Saved!','सहेज लिया!'):t('Posted!','पोस्ट हो गई!'));await load(true);
  }catch(error){if(user!==account||auth.currentUser!==account)dialog.close();else info.textContent=explain(error);}
- finally{busy=false;submit.disabled=close.disabled=back.disabled=false;fields.inert=false;}
+ finally{busy=false;submit.disabled=close.disabled=back.disabled=false;fields.inert=false;setSubmitBusy(false,job);}
 });
 function heart(){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
@@ -436,12 +465,12 @@ function card(item,priority){
   menu.append(button(t('Remove','हटाएँ'),'',async()=>{options.open=false;if(!requireUser()||!window.confirm(t('Remove this public photo?','यह सार्वजनिक फोटो हटाएँ?')))return;try{await post({action:'delete',id:item.id});await load(true);}catch(e){window.toast?.(explain(e));}}));
  }else menu.append(button(t('Report','रिपोर्ट करें'),'',async()=>{options.open=false;if(!requireUser())return;const reason=window.prompt(t('Reason: spam, harmful, privacy, copyright, other','कारण: spam, harmful, privacy, copyright, other'),'other');if(!['spam','harmful','privacy','copyright','other'].includes(reason))return;try{await post({action:'report',id:item.id,reason});window.toast?.(t('Report sent.','रिपोर्ट भेजी गई।'));}catch(e){window.toast?.(explain(e));}}));
  options.append(summary,menu);by.append(avatar,author,like,options);
- article.append(photo,by);
- if(item.caption){const caption=node('p','explore-caption',item.caption);caption.translate=false;article.append(caption);}
+ const cardBody=node('div','explore-card-body');cardBody.append(by);article.append(photo,cardBody);
+ if(item.caption){const caption=node('p','explore-caption',item.caption);caption.translate=false;cardBody.append(caption);}
  if(item.tags?.length){
   const tags=node('ul','explore-tags');tags.translate=false;
   for(const tag of item.tags)tags.append(node('li','', '#'+tag));
-  article.append(tags);
+  cardBody.append(tags);
  }
  return article;
 }
