@@ -22,8 +22,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api -H 'Accept: application/octet-stream' repos/kinn-j/hatri/releases/assets/880347796 > "$RUNNER_TEMP/hatri-winter39.zip"
-          printf '%s  %s\n' '4a6c08bbe9659f0387ea5ec2ade3761e5439d5a0c65b61006331aec134413063' "$RUNNER_TEMP/hatri-winter39.zip" | sha256sum --check
+          gh api -H 'Accept: application/octet-stream' repos/kinn-j/hatri/releases/assets/880382333 > "$RUNNER_TEMP/hatri-winter39.zip"
+          printf '%s  %s\n' 'fef5a96ddee5a05b5ea5cd0034400f73bbd3f6c1632adbe1c474f51adfd0e50f' "$RUNNER_TEMP/hatri-winter39.zip" | sha256sum --check
       - name: Validate and stage the exact dish and pantry photos
         run: |
           python3 -m venv "$RUNNER_TEMP/intake-venv"
@@ -35,7 +35,7 @@ jobs:
           rows, new_paths = intake["rows"], set(intake["new_paths"])
           selected = new_paths
           expected = {row["path"]:row for row in rows if row["path"] in selected}
-          assert len(expected) == 48
+          assert len(expected) == 1
           root = pathlib.Path(os.environ["RUNNER_TEMP"])
           with zipfile.ZipFile(root / "hatri-winter39.zip") as archive:
               assert sorted(archive.namelist()) == sorted(expected)
@@ -70,7 +70,7 @@ jobs:
               target.parent.mkdir(parents=True, exist_ok=True)
               if row["path"] in new_paths:
                   source = root / "winter39-stage" / row["path"]
-                  size = (576, 648) if source.name == "meal-previews-north-india.webp" else (
+                  size = (576, 1008) if source.name == "meal-previews-north-india.webp" else (
                       (640, 640) if row["path"].startswith("images/ingredients/") else (960, 960))
                   with Image.open(source) as photo:
                       assert photo.format == "WEBP" and photo.size == size

@@ -1,53 +1,6 @@
 {
   "new_paths": [
-    "images/amritsari-til-bhugga.webp",
-    "images/banarasi-chhena-dahi-vada.webp",
-    "images/bathua-ki-kachori.webp",
-    "images/bura-roti.webp",
-    "images/chamba-rajma-madra.webp",
-    "images/chamba-teliya-maah.webp",
-    "images/chamba-tudkiya-bhath.webp",
-    "images/delhi-matar-kulcha.webp",
-    "images/delhi-nagori-halwa.webp",
-    "images/garhwal-baadi.webp",
-    "images/garhwal-gahat-ki-dal.webp",
-    "images/garhwal-gahat-paratha.webp",
-    "images/himachali-chilra.webp",
-    "images/himachali-guchhi-matar.webp",
-    "images/ingredients/hatri-burasugar.webp",
-    "images/ingredients/hatri-culinaryhemp.webp",
-    "images/ingredients/hatri-flaxseed.webp",
-    "images/ingredients/hatri-jakhiya.webp",
-    "images/ingredients/hatri-kohlrabigreens.webp",
-    "images/ingredients/hatri-sugarcanejuice.webp",
-    "images/ingredients/hatri-taroleaves.webp",
-    "images/ingredients/hatri-wheatsourdoughstarter.webp",
-    "images/ingredients/hatri-yardlongbeans.webp",
-    "images/jammu-kachalu-chaat.webp",
-    "images/kashmiri-gogji-nadir.webp",
-    "images/kashmiri-monji-haakh.webp",
-    "images/kashmiri-mujh-chetin.webp",
-    "images/kashmiri-tamatar-chaman.webp",
-    "images/kumaoni-bhatt-ki-churkani.webp",
-    "images/ladakhi-tangtur.webp",
-    "images/ladakhi-vegetable-chhutagi.webp",
-    "images/ladakhi-vegetable-skyu.webp",
-    "images/makki-mooli-paratha.webp",
-    "images/meerut-revdi.webp",
-    "images/moradabadi-dal.webp",
-    "images/punjabi-alsi-di-pinni.webp",
-    "images/punjabi-gajar-gobhi-shalgam-achar.webp",
-    "images/punjabi-rauh-di-kheer.webp",
-    "images/rajasthani-dahi-bhindi.webp",
-    "images/rajasthani-mangodi-pulao.webp",
-    "images/rajasthani-methi-mangodi.webp",
-    "images/rajasthani-palak-mangodi.webp",
-    "images/rajasthani-panchmel-sabzi.webp",
-    "images/rikwach-ki-sabzi.webp",
-    "images/shalgam-ka-bharta.webp",
-    "images/urad-dal-khichdi.webp",
-    "images/uttarakhand-bhang-ki-chutney.webp",
-    "images/uttarakhand-jholi.webp"
+    "images/meal-previews-north-india.webp"
   ],
   "rows": [
     {
@@ -565,6 +518,12 @@
       "bytes": 105238,
       "sha256": "59046c090618cb1851eb7b5448e9c5f90f11920e3b7bd8237f12e6c7a739ab5f",
       "key": "catalogue/sha256/59046c090618cb1851eb7b5448e9c5f90f11920e3b7bd8237f12e6c7a739ab5f.webp"
+    },
+    {
+      "path": "images/meal-previews-north-india.webp",
+      "bytes": 109036,
+      "sha256": "a1af64df2671026270ab54ad96d442b271ead4bc83c679b37e66c8db00fb57e7",
+      "key": "catalogue/sha256/a1af64df2671026270ab54ad96d442b271ead4bc83c679b37e66c8db00fb57e7.webp"
     }
   ]
 }
