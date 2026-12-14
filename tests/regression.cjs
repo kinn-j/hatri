@@ -3169,23 +3169,24 @@ async function openWinterCollection(page) {
   await page.getByRole('link', {name: 'Winter recipes & soups'}).click();
 }
 
-test('winter collection registers 50 unique recipes with working images and pantry ingredients', async () => {
+test('winter collection registers 64 unique recipes with working images and pantry ingredients', async () => {
   const {page, context} = await open();
   try {
     await openWinterCollection(page);
     const winter = page.locator('#winter-page');
     await winter.waitFor();
     assert.equal(new URL(page.url()).hash, '#winter');
-    assert.equal(await winter.locator('article').count(), 45);
+    assert.equal(await winter.locator('article').count(), 59);
     assert.equal(await winter.getByRole('heading', {name: 'Soups', exact: true}).count(), 1);
     await winter.getByLabel('Include meat and egg recipes').check();
-    assert.equal(await winter.locator('article').count(), 50);
+    assert.equal(await winter.locator('article').count(), 64);
 
     await page.waitForFunction(() => WINTER_RECIPES.every(recipe => IMG[pslug(recipe.name)]));
     const audit = await page.evaluate(async () => {
-      const groups = WINTER_RECIPES.map(recipe => MEALS.filter(m => m[0] === recipe.name));
-      const missing = WINTER_RECIPES.flatMap(recipe => recipe.pantry.filter(id => !NAME[id.replace(/\?$/, '')]));
-      const filenames = WINTER_RECIPES.map(recipe => photoSrc(IMG[pslug(recipe.name)]));
+      const recipes = WINTER_RECIPES.concat(NORTH_INDIA_RECIPES.filter(recipe => recipe.season === 'Winter'));
+      const groups = recipes.map(recipe => MEALS.filter(m => m[0] === recipe.name));
+      const missing = recipes.flatMap(recipe => recipe.pantry.filter(id => !NAME[id.replace(/\?$/, '')]));
+      const filenames = recipes.map(recipe => photoSrc(IMG[pslug(recipe.name)]));
       const pictures = await Promise.all(filenames.map(async filename => {
         const photo = new Image();
         photo.src = filename;
@@ -3201,8 +3202,8 @@ test('winter collection registers 50 unique recipes with working images and pant
         dimensions: pictures.every(([width, height]) => width >= 500 && height >= 500)
       };
     });
-    assert.deepEqual(audit, {counts: Array(50).fill(1), missing: [], tagged: true,
-      soups: 24, images: 50, dimensions: true});
+    assert.deepEqual(audit, {counts: Array(64).fill(1), missing: [], tagged: true,
+      soups: 24, images: 64, dimensions: true});
     const soup = winter.locator('article').filter({has: page.getByRole('heading', {name: 'Carrot Ginger Soup', exact: true})});
     await soup.getByRole('button', {name: 'View recipe'}).click();
     await page.locator('#dtray[open]').waitFor();
