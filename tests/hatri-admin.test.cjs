@@ -90,10 +90,12 @@ test('release preparation freezes exact new recipe revisions, validates mappings
  s.sql.prepare('INSERT INTO catalog_v_tags VALUES(?,?,?)').run(snapshot,'category','Dal');
  s.sql.prepare('INSERT INTO catalog_v_tags VALUES(?,?,?)').run(snapshot,'region','North Indian');
  const input={...recipe,name:'Masala Dal',nameHi:'मसाला दाल',image:null,releaseMeta:{prep:5,cook:20,soak:0,serves:2,occasions:['Daily'],amountIds:[['dal']]}};
- const bytes=Buffer.from('UklGRuYAAABXRUJQVlA4INoAAACQFgCdASosASwBPm02mkmkIyKhICgAgA2JaW7hd2EbQAnsA99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtWAA/v94L//h3c3XrW/52rY+HAAAAAAAAAAAAAAAAA==','base64');
+ const bytes=Buffer.from('UklGRtoAAABXRUJQVlA4IM4AAACQFgCdASosASwBPm02mUmkIyKhICgAgA2JaW7hd2EbQAnsA99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtWAA/v/rAAAAAAAAAAAAAAAAAA==','base64');
  assert.equal((await s.put(worker,draftId,0,input)).status,200);
- const uploaded=await (await s.send(worker,'/api/drafts/'+draftId+'/image',{method:'POST',headers:{'Content-Type':'image/webp'},body:bytes})).json();
- assert.ok(uploaded.key);
+ const upload=await s.send(worker,'/api/drafts/'+draftId+'/image',{method:'POST',headers:{'Content-Type':'image/webp'},body:bytes});
+ assert.equal(upload.status,200,await upload.clone().text());
+ const uploaded=await upload.json();
+ assert.equal(uploaded.key,'admin-drafts/'+draftId+'/'+createHash('sha256').update(bytes).digest('hex')+'.webp');
  assert.equal((await s.put(worker,draftId,1,{...input,image:uploaded.key})).status,200);
  const prepare=(revision=2,over={})=>s.send(worker,'/api/release-packages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({snapshot,drafts:[{id:draftId,revision}],...over})});
  assert.equal((await prepare(1)).status,409);
@@ -103,6 +105,7 @@ test('release preparation freezes exact new recipe revisions, validates mappings
  const manifest=await (await s.send(worker,'/api/release-packages/'+candidate.id)).json();
  assert.equal(createHash('sha256').update(manifest.payload).digest('hex'),candidate.id);
  const entry=JSON.parse(manifest.payload).entries[0];assert.equal(entry.recipe.legacyRow[0],input.name);assert.equal(entry.recipe.image,'images/masala-dal.webp');assert.deepEqual(entry.recipe.ingredientRows,[{line:'1 cup dal',ids:['dal'],componentRecipes:[]}]);
+ assert.deepEqual([entry.photo.width,entry.photo.height],[300,300]);
  const readPhoto=await s.send(worker,'/api/release-packages/'+candidate.id+'/image/'+draftId);assert.deepEqual(Buffer.from(await readPhoto.arrayBuffer()),bytes);
  assert.equal((await s.put(worker,draftId,2,{...input,image:uploaded.key,name:'Test dal'})).status,200);
  assert.equal((await (await prepare(3)).json()).error,'release_duplicate_name');
