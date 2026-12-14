@@ -5364,9 +5364,9 @@
     },
     {
       "path": "images/meal-previews-north-india.webp",
-      "bytes": 74308,
-      "sha256": "977980eccc645409a3e0acc0c55a26fd909a0cec3838ee1f3f538087a91237aa",
-      "key": "catalogue/sha256/977980eccc645409a3e0acc0c55a26fd909a0cec3838ee1f3f538087a91237aa.webp"
+      "bytes": 109036,
+      "sha256": "a1af64df2671026270ab54ad96d442b271ead4bc83c679b37e66c8db00fb57e7",
+      "key": "catalogue/sha256/a1af64df2671026270ab54ad96d442b271ead4bc83c679b37e66c8db00fb57e7.webp"
     },
     {
       "path": "images/meal-previews.webp",
@@ -9321,11 +9321,299 @@
       "bytes": 133998,
       "sha256": "df40845fbde8019fb812985f14cdba513ec19a64f5f0bb2598c6339056f4b55b",
       "key": "catalogue/sha256/df40845fbde8019fb812985f14cdba513ec19a64f5f0bb2598c6339056f4b55b.webp"
+    },
+    {
+      "path": "images/amritsari-til-bhugga.webp",
+      "bytes": 161574,
+      "sha256": "0daef6cb062768e98f6469e70a1c3271e04bd883c300329ba0018f6fba6f927f",
+      "key": "catalogue/sha256/0daef6cb062768e98f6469e70a1c3271e04bd883c300329ba0018f6fba6f927f.webp"
+    },
+    {
+      "path": "images/banarasi-chhena-dahi-vada.webp",
+      "bytes": 189934,
+      "sha256": "fc1443194dd58a7a55d20cf4b9ba8bec0be6be717f0726bb6fd8e14f8ab410c6",
+      "key": "catalogue/sha256/fc1443194dd58a7a55d20cf4b9ba8bec0be6be717f0726bb6fd8e14f8ab410c6.webp"
+    },
+    {
+      "path": "images/bathua-ki-kachori.webp",
+      "bytes": 208198,
+      "sha256": "fbfd9df1a2e0bf1bd8c285b27745e8334a50284cd7bd5d1270c19bd9b3171e6a",
+      "key": "catalogue/sha256/fbfd9df1a2e0bf1bd8c285b27745e8334a50284cd7bd5d1270c19bd9b3171e6a.webp"
+    },
+    {
+      "path": "images/bura-roti.webp",
+      "bytes": 199972,
+      "sha256": "948ea1079c244eed1616f716f5ffba1e5b2863e9db0af484178f8b8eacfc2482",
+      "key": "catalogue/sha256/948ea1079c244eed1616f716f5ffba1e5b2863e9db0af484178f8b8eacfc2482.webp"
+    },
+    {
+      "path": "images/chamba-rajma-madra.webp",
+      "bytes": 137036,
+      "sha256": "ff6a7d200ce16fabc8fa8153b6d7df71dd1ce58f27df8b9be93f1d8312ff19d0",
+      "key": "catalogue/sha256/ff6a7d200ce16fabc8fa8153b6d7df71dd1ce58f27df8b9be93f1d8312ff19d0.webp"
+    },
+    {
+      "path": "images/chamba-teliya-maah.webp",
+      "bytes": 138062,
+      "sha256": "f7429f99e6d62e4f253143c5cd0fc606ddec6a0d7dcf345d7edf88a35ba455bd",
+      "key": "catalogue/sha256/f7429f99e6d62e4f253143c5cd0fc606ddec6a0d7dcf345d7edf88a35ba455bd.webp"
+    },
+    {
+      "path": "images/chamba-tudkiya-bhath.webp",
+      "bytes": 193192,
+      "sha256": "00ec3b47b064b8db8c5e48a6ebcc9781b5f753892b1c2bcee40619a270d80a65",
+      "key": "catalogue/sha256/00ec3b47b064b8db8c5e48a6ebcc9781b5f753892b1c2bcee40619a270d80a65.webp"
+    },
+    {
+      "path": "images/delhi-matar-kulcha.webp",
+      "bytes": 168424,
+      "sha256": "52c7bd762c10294c0fbb8a164da6b26e7e5cc0e4f90c6fc9642046a30c6e7869",
+      "key": "catalogue/sha256/52c7bd762c10294c0fbb8a164da6b26e7e5cc0e4f90c6fc9642046a30c6e7869.webp"
+    },
+    {
+      "path": "images/delhi-nagori-halwa.webp",
+      "bytes": 191496,
+      "sha256": "8ac824dddd7d2b1afbc0cbf89eaa99ab8639171908f9e7c20b4d0d0c91174ef9",
+      "key": "catalogue/sha256/8ac824dddd7d2b1afbc0cbf89eaa99ab8639171908f9e7c20b4d0d0c91174ef9.webp"
+    },
+    {
+      "path": "images/garhwal-baadi.webp",
+      "bytes": 170056,
+      "sha256": "03a7160455b1bd5ba03e2fcd6d7ce6e16605ca2f1bcd403fd6669edb34787b35",
+      "key": "catalogue/sha256/03a7160455b1bd5ba03e2fcd6d7ce6e16605ca2f1bcd403fd6669edb34787b35.webp"
+    },
+    {
+      "path": "images/garhwal-gahat-ki-dal.webp",
+      "bytes": 183242,
+      "sha256": "9392f99a35d2c6d63ed587a76789de6675f40400b70ff2ec4d13a7b2218837e2",
+      "key": "catalogue/sha256/9392f99a35d2c6d63ed587a76789de6675f40400b70ff2ec4d13a7b2218837e2.webp"
+    },
+    {
+      "path": "images/garhwal-gahat-paratha.webp",
+      "bytes": 194758,
+      "sha256": "c6d5dcb2a370c10f21fdc3960a4dad50daf3e3c2c7eefd656b3b74af13dd385b",
+      "key": "catalogue/sha256/c6d5dcb2a370c10f21fdc3960a4dad50daf3e3c2c7eefd656b3b74af13dd385b.webp"
+    },
+    {
+      "path": "images/himachali-chilra.webp",
+      "bytes": 238776,
+      "sha256": "62edf15efad2536a26bdd7736716cae064f8047a850454622c3ed57c077c80f4",
+      "key": "catalogue/sha256/62edf15efad2536a26bdd7736716cae064f8047a850454622c3ed57c077c80f4.webp"
+    },
+    {
+      "path": "images/himachali-guchhi-matar.webp",
+      "bytes": 184808,
+      "sha256": "d56d316a1abbde3b53439c4a159ac81511471d9103a1d8accbf9b03ccec429d4",
+      "key": "catalogue/sha256/d56d316a1abbde3b53439c4a159ac81511471d9103a1d8accbf9b03ccec429d4.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-burasugar.webp",
+      "bytes": 52638,
+      "sha256": "d33b1e6e78bc3cc62c80437b3baaef943ed428203e3f4ecdae368d47c72ba762",
+      "key": "catalogue/sha256/d33b1e6e78bc3cc62c80437b3baaef943ed428203e3f4ecdae368d47c72ba762.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-culinaryhemp.webp",
+      "bytes": 79292,
+      "sha256": "19ea0b70cb3ce3e32d229f92eb36680fde734abc9a89d1f09f44cc309517300c",
+      "key": "catalogue/sha256/19ea0b70cb3ce3e32d229f92eb36680fde734abc9a89d1f09f44cc309517300c.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-flaxseed.webp",
+      "bytes": 77772,
+      "sha256": "99fba05ac4bb7f7bab2befa777d59cbc091f301a4e34b46668ab1b1c3657d803",
+      "key": "catalogue/sha256/99fba05ac4bb7f7bab2befa777d59cbc091f301a4e34b46668ab1b1c3657d803.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-jakhiya.webp",
+      "bytes": 79992,
+      "sha256": "df180c2e3ca924272cc3a9abbe204e649a2af12fa0399664d138568e81146e0e",
+      "key": "catalogue/sha256/df180c2e3ca924272cc3a9abbe204e649a2af12fa0399664d138568e81146e0e.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-kohlrabigreens.webp",
+      "bytes": 66104,
+      "sha256": "75c1e9b2a107e1d35a54fcc88fe1b72bd0d5b94bd8710f62fb5bc41f57f371b8",
+      "key": "catalogue/sha256/75c1e9b2a107e1d35a54fcc88fe1b72bd0d5b94bd8710f62fb5bc41f57f371b8.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-sugarcanejuice.webp",
+      "bytes": 21186,
+      "sha256": "f43fdb16b78f3046c9b7b18e7a974162375bdf0272342612b1a5ac5d40d16964",
+      "key": "catalogue/sha256/f43fdb16b78f3046c9b7b18e7a974162375bdf0272342612b1a5ac5d40d16964.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-taroleaves.webp",
+      "bytes": 58014,
+      "sha256": "8072146083246717b45ec138892401199ff32b74381c1eb0ac922e24e5608836",
+      "key": "catalogue/sha256/8072146083246717b45ec138892401199ff32b74381c1eb0ac922e24e5608836.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-wheatsourdoughstarter.webp",
+      "bytes": 51700,
+      "sha256": "b7139c224590a76110b8e906340a11aae2b852ae4f4556120cd97cd0db2134dc",
+      "key": "catalogue/sha256/b7139c224590a76110b8e906340a11aae2b852ae4f4556120cd97cd0db2134dc.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-yardlongbeans.webp",
+      "bytes": 80508,
+      "sha256": "c7a45393da07d4224ed7745008e556dfde9f5e887111c3647ae0bb7b38750498",
+      "key": "catalogue/sha256/c7a45393da07d4224ed7745008e556dfde9f5e887111c3647ae0bb7b38750498.webp"
+    },
+    {
+      "path": "images/jammu-kachalu-chaat.webp",
+      "bytes": 190476,
+      "sha256": "172f25106045b87afe1fd8b479e73b2f8e0c9055e9d9b42408eed0f241f92b56",
+      "key": "catalogue/sha256/172f25106045b87afe1fd8b479e73b2f8e0c9055e9d9b42408eed0f241f92b56.webp"
+    },
+    {
+      "path": "images/kashmiri-gogji-nadir.webp",
+      "bytes": 160700,
+      "sha256": "e6a93244c933d55908fa61bda829e3e51ae26c173a6cb8dff28b748cc78ce08c",
+      "key": "catalogue/sha256/e6a93244c933d55908fa61bda829e3e51ae26c173a6cb8dff28b748cc78ce08c.webp"
+    },
+    {
+      "path": "images/kashmiri-monji-haakh.webp",
+      "bytes": 215796,
+      "sha256": "c2e4bf0ce0822d02be7ad9759daf2e3f2d6635f6733bef951221ece62023fb80",
+      "key": "catalogue/sha256/c2e4bf0ce0822d02be7ad9759daf2e3f2d6635f6733bef951221ece62023fb80.webp"
+    },
+    {
+      "path": "images/kashmiri-mujh-chetin.webp",
+      "bytes": 165372,
+      "sha256": "ea6f9a919cbec0f4f25bf0dbc24d10604c9a025bfada361c07f388c448e237f9",
+      "key": "catalogue/sha256/ea6f9a919cbec0f4f25bf0dbc24d10604c9a025bfada361c07f388c448e237f9.webp"
+    },
+    {
+      "path": "images/kashmiri-tamatar-chaman.webp",
+      "bytes": 237124,
+      "sha256": "6300b68b3b2e3a46da69661ed974539cc718c845555d99db2c90780368168ac3",
+      "key": "catalogue/sha256/6300b68b3b2e3a46da69661ed974539cc718c845555d99db2c90780368168ac3.webp"
+    },
+    {
+      "path": "images/kumaoni-bhatt-ki-churkani.webp",
+      "bytes": 258548,
+      "sha256": "62931aa08991e0d496b49d66baa2296ae65d44fba7ed2078b1454f4d13d35c55",
+      "key": "catalogue/sha256/62931aa08991e0d496b49d66baa2296ae65d44fba7ed2078b1454f4d13d35c55.webp"
+    },
+    {
+      "path": "images/ladakhi-tangtur.webp",
+      "bytes": 120584,
+      "sha256": "a7b062d829e6e4705f6b9a493ca06dc6524a0c9a3a9d573a29ea84708ff35e1f",
+      "key": "catalogue/sha256/a7b062d829e6e4705f6b9a493ca06dc6524a0c9a3a9d573a29ea84708ff35e1f.webp"
+    },
+    {
+      "path": "images/ladakhi-vegetable-chhutagi.webp",
+      "bytes": 126224,
+      "sha256": "f1ed12400ea061cc723d70e3b5e83c919902ecc425c21a054750592e2a570179",
+      "key": "catalogue/sha256/f1ed12400ea061cc723d70e3b5e83c919902ecc425c21a054750592e2a570179.webp"
+    },
+    {
+      "path": "images/ladakhi-vegetable-skyu.webp",
+      "bytes": 143618,
+      "sha256": "b745bd79466ca1151f606d7cafc1dbae194a0fe77ff33224a81b0ffb2015f5b8",
+      "key": "catalogue/sha256/b745bd79466ca1151f606d7cafc1dbae194a0fe77ff33224a81b0ffb2015f5b8.webp"
+    },
+    {
+      "path": "images/makki-mooli-paratha.webp",
+      "bytes": 230226,
+      "sha256": "a382cdc276bd2304544cd0724bf4f481e0e8af2b5b667c288a9a03a16dcfe722",
+      "key": "catalogue/sha256/a382cdc276bd2304544cd0724bf4f481e0e8af2b5b667c288a9a03a16dcfe722.webp"
+    },
+    {
+      "path": "images/meerut-revdi.webp",
+      "bytes": 157478,
+      "sha256": "d2097e4895296e928ca13a82c18a1480ffbbcad27d4f6a08cb69a88b5172ca91",
+      "key": "catalogue/sha256/d2097e4895296e928ca13a82c18a1480ffbbcad27d4f6a08cb69a88b5172ca91.webp"
+    },
+    {
+      "path": "images/moradabadi-dal.webp",
+      "bytes": 161912,
+      "sha256": "c9e69ae745e1e265c90c2b7f66212dd1ec22a6c543b9f716f32ff575e56d8ad0",
+      "key": "catalogue/sha256/c9e69ae745e1e265c90c2b7f66212dd1ec22a6c543b9f716f32ff575e56d8ad0.webp"
+    },
+    {
+      "path": "images/punjabi-alsi-di-pinni.webp",
+      "bytes": 190732,
+      "sha256": "3bf100d4a30ccff64af17ff9be42fb9005db54edab33ef652eb6a380d7067587",
+      "key": "catalogue/sha256/3bf100d4a30ccff64af17ff9be42fb9005db54edab33ef652eb6a380d7067587.webp"
+    },
+    {
+      "path": "images/punjabi-gajar-gobhi-shalgam-achar.webp",
+      "bytes": 177008,
+      "sha256": "83e77299fc7c522451409ed0ac95de422c0d45410d1ba50d50e3e0dff3de76be",
+      "key": "catalogue/sha256/83e77299fc7c522451409ed0ac95de422c0d45410d1ba50d50e3e0dff3de76be.webp"
+    },
+    {
+      "path": "images/punjabi-rauh-di-kheer.webp",
+      "bytes": 142602,
+      "sha256": "07c30ce42431d2f65a69533df502a8f312678eb3c9cb496ad0262ffa880583bf",
+      "key": "catalogue/sha256/07c30ce42431d2f65a69533df502a8f312678eb3c9cb496ad0262ffa880583bf.webp"
+    },
+    {
+      "path": "images/rajasthani-dahi-bhindi.webp",
+      "bytes": 185044,
+      "sha256": "e3ea17d62d9c9d7cc0f5fe88dd4cd5084f624e7b6430e9ec44728f3c5e24d8a0",
+      "key": "catalogue/sha256/e3ea17d62d9c9d7cc0f5fe88dd4cd5084f624e7b6430e9ec44728f3c5e24d8a0.webp"
+    },
+    {
+      "path": "images/rajasthani-mangodi-pulao.webp",
+      "bytes": 182766,
+      "sha256": "9392d645d017218a7f6a99c03206976c88ffd580fb6e816b70e8ae35dfc30149",
+      "key": "catalogue/sha256/9392d645d017218a7f6a99c03206976c88ffd580fb6e816b70e8ae35dfc30149.webp"
+    },
+    {
+      "path": "images/rajasthani-methi-mangodi.webp",
+      "bytes": 204472,
+      "sha256": "e16b4761379bbb29588f4dd15b3eade54d9ed3eb30ce06ecd86885b831d6fc56",
+      "key": "catalogue/sha256/e16b4761379bbb29588f4dd15b3eade54d9ed3eb30ce06ecd86885b831d6fc56.webp"
+    },
+    {
+      "path": "images/rajasthani-palak-mangodi.webp",
+      "bytes": 216140,
+      "sha256": "f18e78c2b38b9ba7875e029b80d95485edf039b6887b3452eead0840b3ab7969",
+      "key": "catalogue/sha256/f18e78c2b38b9ba7875e029b80d95485edf039b6887b3452eead0840b3ab7969.webp"
+    },
+    {
+      "path": "images/rajasthani-panchmel-sabzi.webp",
+      "bytes": 207808,
+      "sha256": "0670bc9f2224916a71752090f4034f32a19b1902fb38360b57b58fb1d2cbe311",
+      "key": "catalogue/sha256/0670bc9f2224916a71752090f4034f32a19b1902fb38360b57b58fb1d2cbe311.webp"
+    },
+    {
+      "path": "images/rikwach-ki-sabzi.webp",
+      "bytes": 206430,
+      "sha256": "4aeb00499eab53cfc98da6c9e237a202637b6ec4b84f3443c6de9555434429ad",
+      "key": "catalogue/sha256/4aeb00499eab53cfc98da6c9e237a202637b6ec4b84f3443c6de9555434429ad.webp"
+    },
+    {
+      "path": "images/shalgam-ka-bharta.webp",
+      "bytes": 178014,
+      "sha256": "f7494a27a2c238c48b161b28dcd59458eac025c699bc0d0beafd653f1401a40f",
+      "key": "catalogue/sha256/f7494a27a2c238c48b161b28dcd59458eac025c699bc0d0beafd653f1401a40f.webp"
+    },
+    {
+      "path": "images/urad-dal-khichdi.webp",
+      "bytes": 141614,
+      "sha256": "7565550ffe621d82a64d8e96ed59fabeb89753eaab23b445aea4487ac89df560",
+      "key": "catalogue/sha256/7565550ffe621d82a64d8e96ed59fabeb89753eaab23b445aea4487ac89df560.webp"
+    },
+    {
+      "path": "images/uttarakhand-bhang-ki-chutney.webp",
+      "bytes": 200182,
+      "sha256": "308edc5c06e5fc4dc7edb16dfda2c0e63e360c0aeba9915e2978326289322a3b",
+      "key": "catalogue/sha256/308edc5c06e5fc4dc7edb16dfda2c0e63e360c0aeba9915e2978326289322a3b.webp"
+    },
+    {
+      "path": "images/uttarakhand-jholi.webp",
+      "bytes": 109930,
+      "sha256": "7eadac45eb45db58ea63fb2aad1bdcd54893bb074cf1af0263a8725f35fcf09e",
+      "key": "catalogue/sha256/7eadac45eb45db58ea63fb2aad1bdcd54893bb074cf1af0263a8725f35fcf09e.webp"
     }
   ],
   "fixture_artifact": {
-    "id": 16687533388,
-    "sha256": "06da6fd392a802855b522ddc5da52aafa647b689bd01e7f4ca3924865089c397",
-    "expires_at": "2026-12-27T17:45:42Z"
+    "id": 16772788826,
+    "sha256": "591838f6130854e60301d8b8ebd7f725c0d789129c994186a1d26a4600df6386",
+    "expires_at": "2026-12-28T15:40:20Z"
   }
 }

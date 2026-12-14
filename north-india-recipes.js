@@ -74,6 +74,51 @@ const NORTH_INDIA_PANTRY = [
     "mangodi",
     "Dried moong dal mangodi",
     "Dals, pulses & more"
+  ],
+  [
+    "burasugar",
+    "Bura cane sugar",
+    "Kitchen basics & spices"
+  ],
+  [
+    "jakhiya",
+    "Jakhiya seeds",
+    "Kitchen basics & spices"
+  ],
+  [
+    "yardlongbeans",
+    "Yardlong beans (barbati)",
+    "Daily vegetables"
+  ],
+  [
+    "kohlrabigreens",
+    "Kohlrabi leaves",
+    "Daily vegetables"
+  ],
+  [
+    "culinaryhemp",
+    "Food-grade whole hemp seeds",
+    "Dry fruits & cereals"
+  ],
+  [
+    "wheatsourdoughstarter",
+    "Active whole-wheat sourdough starter",
+    "Specialty & other"
+  ],
+  [
+    "taroleaves",
+    "Food-grade taro leaves (arbi leaves)",
+    "Daily vegetables"
+  ],
+  [
+    "flaxseed",
+    "Brown flaxseed (alsi)",
+    "Dry fruits & cereals"
+  ],
+  [
+    "sugarcanejuice",
+    "Sugarcane juice",
+    "Drinks & specialty"
   ]
 ];
 const NORTH_INDIA_RECIPES = [
@@ -3449,6 +3494,1706 @@ const NORTH_INDIA_RECIPES = [
       "Kanpur Bhakosa"
     ],
     "source": "https://www.knocksense.com/kanpur/9-home-cooked-dishes-that-are-quintessentially-kanpuriya"
+  },
+  {
+    "name": "Shalgam ka Bharta",
+    "region": "Punjabi",
+    "origin": "Punjab",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 32,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "turnip",
+      "onion",
+      "tomato",
+      "ginger",
+      "gchilli",
+      "ghee",
+      "cumin",
+      "turmeric",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "350 g turnip",
+        "1 small onion",
+        "1 tomato",
+        "1 tsp ginger",
+        "1 green chilli",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "1 tbsp ghee",
+        "60 ml water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Simmer diced turnip, water and half the salt covered for 15–20 minutes, until fork-soft.",
+        "Mash most of it.",
+        "Sizzle cumin in ghee and fry chopped onion, ginger and chilli until soft.",
+        "Add chopped tomato, turmeric and remaining salt.",
+        "Once the tomato breaks down, stir in the mash and cook uncovered 4–6 minutes.",
+        "Leave small pieces visible."
+      ]
+    },
+    "photo": "shalgam-ka-bharta.webp",
+    "keywords": [],
+    "source": "https://ranveerbrar.com/recipes/shalgam-ki-sabzi/",
+    "season": "Winter"
+  },
+  {
+    "name": "Makki Mooli Paratha",
+    "region": "Punjabi",
+    "origin": "Punjab",
+    "course": "Bread",
+    "extraCategories": [],
+    "prep": 20,
+    "cook": 16,
+    "soak": 10,
+    "serves": 4,
+    "pantry": [
+      "makki",
+      "atta",
+      "mooli",
+      "gchilli",
+      "ajwain",
+      "salt",
+      "water",
+      "ghee"
+    ],
+    "amounts": {
+      "en": [
+        "120 g maize flour",
+        "40 g atta",
+        "130 g grated white radish",
+        "1 chopped green chilli",
+        "½ tsp ajwain",
+        "½ tsp salt",
+        "30–60 ml warm water",
+        "2 tsp ghee"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix flours, radish, chilli, ajwain and salt. Add water gradually to make a soft dough and rest for 10 minutes. Pat four 12–14 cm rounds between sheets of baking paper. Cook on a medium-hot tawa, turning after brown flecks form. Brush with ghee and cook both sides until no raw patches remain."
+      ]
+    },
+    "photo": "makki-mooli-paratha.webp",
+    "keywords": [],
+    "source": "https://maayeka.com/2016/12/makki-aur-mooli-ka-paratha.html",
+    "season": "Winter"
+  },
+  {
+    "name": "Bura Roti",
+    "region": "Haryanvi",
+    "origin": "Haryana",
+    "course": "Bread",
+    "extraCategories": [],
+    "prep": 18,
+    "cook": 12,
+    "soak": 15,
+    "serves": 4,
+    "pantry": [
+      "atta",
+      "water",
+      "burasugar",
+      "ghee"
+    ],
+    "amounts": {
+      "en": [
+        "120 g atta",
+        "70–85 ml water",
+        "2 tbsp bura sugar",
+        "2 tsp ghee"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead flour and enough water into a soft dough.",
+        "Rest covered for 15 minutes.",
+        "Roll four thin rotis.",
+        "Cook on a hot tawa, turning when bubbles form.",
+        "Cook until spotted on both sides.",
+        "Spread ghee and sprinkle bura just before serving."
+      ]
+    },
+    "photo": "bura-roti.webp",
+    "keywords": [],
+    "source": "https://origin04082023-niti.nic.in/hi/node/2250"
+  },
+  {
+    "name": "Delhi Matar Kulcha",
+    "region": "Delhi",
+    "origin": "Delhi",
+    "course": "Snack",
+    "extraCategories": [
+      "Complete"
+    ],
+    "prep": 15,
+    "cook": 90,
+    "soak": 480,
+    "serves": 2,
+    "pantry": [
+      "driedwhitepeas",
+      "water",
+      "blacksalt",
+      "cumin",
+      "amchur",
+      "redchillipowder",
+      "onion",
+      "lemon",
+      "coriander",
+      "kulcha"
+    ],
+    "amounts": {
+      "en": [
+        "120 g dried white peas",
+        "700 ml water",
+        "½ tsp black salt",
+        "½ tsp roasted cumin",
+        "½ tsp amchur",
+        "¼ tsp red chilli powder",
+        "¼ small red onion",
+        "1 lemon",
+        "2 tbsp coriander",
+        "2 plain kulchas"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak peas overnight and discard water.",
+        "Cover with fresh water and simmer until the peas crush easily, about 60–90 minutes.",
+        "Drain most liquid, reserving 60 ml.",
+        "Stir in salt, cumin, amchur and chilli.",
+        "Mash a quarter of the peas and loosen with reserved liquid.",
+        "Finish with onion, coriander and lemon.",
+        "Warm kulchas on a tawa."
+      ]
+    },
+    "photo": "delhi-matar-kulcha.webp",
+    "keywords": [],
+    "source": "https://www.hindustantimes.com/more-lifestyle/tried-and-tasted-head-to-asaf-ali-road-for-the-best-chholey-kulchey-in-delhi/story-JQyuc9dF6NjiLLEWVFActJ.html"
+  },
+  {
+    "name": "Delhi Nagori Halwa",
+    "region": "Delhi",
+    "origin": "Delhi",
+    "course": "Snack",
+    "extraCategories": [
+      "Sweet"
+    ],
+    "prep": 25,
+    "cook": 30,
+    "soak": 20,
+    "serves": 2,
+    "pantry": [
+      "suji",
+      "maida",
+      "ghee",
+      "water",
+      "sugar",
+      "cardamom",
+      "salt",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "150 g fine semolina",
+        "30 g maida",
+        "3 tbsp ghee",
+        "235 ml water",
+        "65 g sugar",
+        "¼ tsp ground cardamom",
+        "¼ tsp salt",
+        "frying oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix 80 g semolina, flour, salt and 1 tbsp ghee. Add 40–55 ml water to form a firm dough. Rest covered 20 minutes, roll eight thin disks and fry in oil at about 175°C until puffed and crisp. Roast remaining semolina in remaining ghee until fragrant. Dissolve sugar in the remaining hot water, add carefully to semolina and stir until thick and grainy. Finish with cardamom and serve with the puris."
+      ]
+    },
+    "photo": "delhi-nagori-halwa.webp",
+    "keywords": [],
+    "source": "https://indianexpress.com/article/express-sunday-eye/families-in-food-tastes-like-bhandara-6121212/",
+    "season": "Winter"
+  },
+  {
+    "name": "Moradabadi Dal",
+    "region": "Uttar Pradesh",
+    "origin": "Uttar Pradesh",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 35,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "moong",
+      "water",
+      "turmeric",
+      "salt",
+      "onion",
+      "ginger",
+      "gchilli",
+      "cumin",
+      "tamarindchutney",
+      "lemon",
+      "butter"
+    ],
+    "amounts": {
+      "en": [
+        "120 g dhuli moong",
+        "500 ml water",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "¼ onion",
+        "1 tsp ginger matchsticks",
+        "1 green chilli",
+        "½ tsp roasted cumin",
+        "1 tbsp tamarind chutney",
+        "2 tsp lemon juice",
+        "2 tsp butter"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Simmer rinsed moong, water, turmeric and salt 25–35 minutes until it crushes between two spoons.",
+        "Beat lightly until thick and spoonable.",
+        "Serve with finely chopped onion and chilli, ginger, cumin, chutney, lemon and butter."
+      ]
+    },
+    "photo": "moradabadi-dal.webp",
+    "keywords": [],
+    "source": "https://recipes.timesofindia.com/web-stories/heres-how-to-make-the-popular-dal-moradabadi/photostory/89435838.cms"
+  },
+  {
+    "name": "Banarasi Chhena Dahi Vada",
+    "region": "Uttar Pradesh",
+    "origin": "Uttar Pradesh",
+    "course": "Snack",
+    "extraCategories": [
+      "Curd"
+    ],
+    "prep": 20,
+    "cook": 15,
+    "soak": 30,
+    "serves": 2,
+    "pantry": [
+      "chhena",
+      "cornflour",
+      "curd",
+      "sugar",
+      "cumin",
+      "blacksalt",
+      "tamarindchutney",
+      "redchillipowder",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "180 g fresh chhena",
+        "1 tbsp cornflour",
+        "250 g plain curd",
+        "2 tsp sugar",
+        "½ tsp roasted cumin",
+        "¼ tsp black salt",
+        "1 tbsp tamarind chutney",
+        "¼ tsp chilli powder",
+        "frying oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Drain chhena well and knead with cornflour until smooth. Flatten six small balls. Fry at about 170°C until firm and lightly golden. Briefly dip in warm drinking water, drain, and chill under whisked sweetened curd. Top with cumin, black salt, chutney and chilli."
+      ]
+    },
+    "photo": "banarasi-chhena-dahi-vada.webp",
+    "keywords": [],
+    "source": "https://www.indiatoday.in/visualstories/information/flavours-of-varanasi-a-street-food-journey-244444-23-06-2025"
+  },
+  {
+    "name": "Urad Dal Khichdi",
+    "region": "Uttar Pradesh",
+    "origin": "Uttar Pradesh",
+    "course": "Complete",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 40,
+    "soak": 30,
+    "serves": 2,
+    "pantry": [
+      "rice",
+      "urad",
+      "water",
+      "cumin",
+      "asafoetida",
+      "salt",
+      "ghee"
+    ],
+    "amounts": {
+      "en": [
+        "100 g rice",
+        "75 g split skin-on urad",
+        "600 ml water",
+        "½ tsp cumin",
+        "¼ tsp asafoetida",
+        "¾ tsp salt",
+        "1 tbsp ghee"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse rice. Soak rinsed urad for 30 minutes and drain. Sizzle cumin and asafoetida in ghee. Add rice, dal, water and salt. Bring to a boil and simmer with the lid ajar for 30–40 minutes. Stir more often at the end and serve when both grains are soft through the centre."
+      ]
+    },
+    "photo": "urad-dal-khichdi.webp",
+    "keywords": [],
+    "source": "https://nchm.nic.in/sites/default/files/2022-11/Indian_Food_Heritage.pdf#page=203"
+  },
+  {
+    "name": "Gahat ki Dal",
+    "region": "Pahadi",
+    "origin": "Uttarakhand",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 35,
+    "soak": 480,
+    "serves": 2,
+    "pantry": [
+      "horsegram",
+      "water",
+      "ghee",
+      "jakhiya",
+      "garlic",
+      "dryredchilli",
+      "turmeric",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "140 g dried horse gram",
+        "650 ml fresh water",
+        "1 tbsp ghee",
+        "½ tsp jakhiya",
+        "2 garlic cloves",
+        "1 dried chilli",
+        "¼ tsp turmeric",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak overnight, drain and rinse.",
+        "Pressure-cook with fresh water and turmeric at high pressure for 25 minutes and let pressure release naturally.",
+        "Cook longer if beans cannot be mashed easily.",
+        "Mash a spoonful into the dal and add salt.",
+        "Sizzle jakhiya, sliced garlic and chilli in ghee.",
+        "Pour over the dal and simmer 2 minutes."
+      ]
+    },
+    "photo": "garhwal-gahat-ki-dal.webp",
+    "keywords": [],
+    "source": "https://basketofpahad.com/recipes",
+    "season": "Winter"
+  },
+  {
+    "name": "Mangodi Pulao",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Rice",
+    "extraCategories": [
+      "Complete"
+    ],
+    "prep": 15,
+    "cook": 30,
+    "soak": 20,
+    "serves": 2,
+    "pantry": [
+      "basmatirice",
+      "mangodi",
+      "ghee",
+      "cumin",
+      "bayleaf",
+      "turmeric",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "150 g basmati",
+        "50 g dried moong mangodi",
+        "1 tbsp ghee",
+        "½ tsp cumin",
+        "1 bay leaf",
+        "¼ tsp turmeric",
+        "¾ tsp salt",
+        "425 ml water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak rinsed rice for 20 minutes. Fry mangodi in ghee until lightly golden. Add cumin, bay, turmeric and 100 ml water. Cover and simmer 10 minutes to soften the dumplings. Add drained rice, salt and remaining water. Cook tightly covered over low heat for 14–17 minutes. Rest 10 minutes and fluff when both rice and mangodi are tender."
+      ]
+    },
+    "photo": "rajasthani-mangodi-pulao.webp",
+    "keywords": [],
+    "source": "https://food.ndtv.com/food-drinks/traditional-rajasthani-mangodi-pulao-a-flavourful-one-pot-recipe-11171324/amp/1"
+  },
+  {
+    "name": "Methi Mangodi",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 18,
+    "cook": 30,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "methi",
+      "mangodi",
+      "tomato",
+      "oil",
+      "cumin",
+      "corianderpowder",
+      "turmeric",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "180 g picked fenugreek leaves",
+        "75 g dried moong mangodi",
+        "1 tomato",
+        "1 tbsp oil",
+        "½ tsp cumin",
+        "½ tsp coriander powder",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "200 ml water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Fry the mangodi until golden in oil and remove.",
+        "Sizzle cumin in the oil.",
+        "Cook chopped tomato with the spices until pulpy.",
+        "Add mangodi and water, cover and simmer 15–20 minutes until tender.",
+        "Fold in clean chopped methi and cook uncovered 5 minutes until wilted and lightly moist."
+      ]
+    },
+    "photo": "rajasthani-methi-mangodi.webp",
+    "keywords": [],
+    "source": "https://www.archanaskitchen.com/recipe/rajasthani-methi-mangodi-sabzi-recipe"
+  },
+  {
+    "name": "Palak Mangodi",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 30,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "spinach",
+      "mangodi",
+      "tomato",
+      "garlic",
+      "oil",
+      "cumin",
+      "turmeric",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "250 g spinach",
+        "65 g moong mangodi",
+        "1 tomato",
+        "2 garlic cloves",
+        "1 tbsp oil",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "180 ml water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Fry mangodi in oil until lightly browned.",
+        "Add water and simmer covered until a piece crushes easily, 15–20 minutes.",
+        "In the remaining oil, sizzle cumin and sliced garlic.",
+        "Add chopped tomato and turmeric and cook until pulpy.",
+        "Stir in chopped spinach, the mangodi and its liquid.",
+        "Simmer uncovered until both are tender and the gravy clings."
+      ]
+    },
+    "photo": "rajasthani-palak-mangodi.webp",
+    "keywords": [],
+    "source": "https://nishamadhulika.com/604-palak-mangodi-recipe.html"
+  },
+  {
+    "name": "Panchmel ki Sabzi",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 20,
+    "cook": 20,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "clusterbeans",
+      "yardlongbeans",
+      "beans",
+      "capsicum",
+      "cucumber",
+      "tomato",
+      "oil",
+      "cumin",
+      "turmeric",
+      "corianderpowder",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "60 g cluster beans",
+        "60 g yardlong beans",
+        "60 g French beans",
+        "60 g capsicum",
+        "60 g cucumber",
+        "1 tomato",
+        "1 tbsp oil",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "½ tsp coriander powder",
+        "½ tsp salt",
+        "45 ml water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Trim and cut the beans and chop capsicum, cucumber and tomato. Sizzle cumin in oil and sauté the three beans 3 minutes. Add water, salt and turmeric. Cover 6–8 minutes until the beans are nearly tender. Add capsicum, cucumber, tomato and coriander powder and cook uncovered until the vegetables are tender with a little bite."
+      ]
+    },
+    "photo": "rajasthani-panchmel-sabzi.webp",
+    "keywords": [],
+    "source": "https://www.mycookingjourney.com/rajasthani-thaali-snc/"
+  },
+  {
+    "name": "Dahi Bhindi",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Main",
+    "extraCategories": [
+      "Curd"
+    ],
+    "prep": 14,
+    "cook": 22,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "okra",
+      "curd",
+      "besan",
+      "oil",
+      "cumin",
+      "turmeric",
+      "redchillipowder",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "250 g okra",
+        "160 g curd",
+        "1 tbsp besan",
+        "2 tbsp oil",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "¼ tsp red chilli powder",
+        "½ tsp salt",
+        "100 ml water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Dry washed okra, cut diagonally and sauté until lightly browned and no longer sticky.",
+        "Whisk curd, besan, spices and water.",
+        "Sizzle cumin in remaining oil.",
+        "Lower heat, add curd mixture and stir constantly until it gently bubbles.",
+        "Add okra and simmer 5 minutes."
+      ]
+    },
+    "photo": "rajasthani-dahi-bhindi.webp",
+    "keywords": [],
+    "source": "https://www.vegrecipesofindia.com/dahi-bhindi-dahi-wali-bhindi/"
+  },
+  {
+    "name": "Gahat ke Parathe",
+    "region": "Pahadi",
+    "origin": "Uttarakhand",
+    "course": "Bread",
+    "extraCategories": [],
+    "prep": 30,
+    "cook": 65,
+    "soak": 480,
+    "serves": 4,
+    "pantry": [
+      "horsegram",
+      "atta",
+      "water",
+      "water",
+      "cumin",
+      "amchur",
+      "salt",
+      "ghee"
+    ],
+    "amounts": {
+      "en": [
+        "90 g dried horse gram",
+        "140 g atta",
+        "85–105 ml dough water",
+        "500 ml cooking water",
+        "¼ tsp cumin",
+        "¼ tsp amchur",
+        "½ tsp salt",
+        "2 tsp ghee"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak gahat overnight, drain and simmer in fresh water until easily crushed.",
+        "Drain well and mash with cumin, amchur and half the salt.",
+        "Mix atta with remaining salt and enough water for soft dough.",
+        "Rest 15 minutes.",
+        "Divide into four, enclose cooled filling and roll gently.",
+        "Tawa-cook with ghee until both sides have brown spots and no damp raw patches."
+      ]
+    },
+    "photo": "garhwal-gahat-paratha.webp",
+    "keywords": [],
+    "source": "https://www.uou.ac.in/sites/default/files/slm/BHM-602AT.pdf#page=141",
+    "season": "Winter"
+  },
+  {
+    "name": "Jholi",
+    "region": "Pahadi",
+    "origin": "Uttarakhand",
+    "course": "Main",
+    "extraCategories": [
+      "Curd"
+    ],
+    "prep": 10,
+    "cook": 18,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "buttermilk",
+      "riceflour",
+      "water",
+      "ghee",
+      "mustardseeds",
+      "fenugreekseeds",
+      "turmeric",
+      "salt",
+      "dryredchilli"
+    ],
+    "amounts": {
+      "en": [
+        "350 ml cultured buttermilk",
+        "18 g rice flour",
+        "180 ml water",
+        "2 tsp ghee",
+        "½ tsp mustard seeds",
+        "⅛ tsp fenugreek seeds",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "1 dried red chilli"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Whisk buttermilk, rice flour, water, turmeric and salt smooth.",
+        "Sizzle mustard, fenugreek and chilli in ghee.",
+        "On low heat pour in the mixture gradually, stirring continuously to a gentle simmer.",
+        "Simmer 10–12 minutes until the raw flour taste is gone.",
+        "Keep it pourable."
+      ]
+    },
+    "photo": "uttarakhand-jholi.webp",
+    "keywords": [],
+    "source": "https://www.uou.ac.in/sites/default/files/slm/BHM-602AT.pdf#page=145"
+  },
+  {
+    "name": "Baadi",
+    "region": "Pahadi",
+    "origin": "Uttarakhand",
+    "course": "Bread",
+    "extraCategories": [],
+    "prep": 8,
+    "cook": 14,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "ragi",
+      "water",
+      "salt",
+      "ghee"
+    ],
+    "amounts": {
+      "en": [
+        "120 g finger millet flour",
+        "350 ml water",
+        "¼ tsp salt",
+        "1 tsp ghee"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Bring 270 ml water and salt to a boil. Whisk flour into remaining cool water, then add it gradually, stirring. Cook on low 10–14 minutes, stirring firmly as the dough thickens. When it pulls away from the pot and has no raw flour taste, form small mounds with a greased spoon and serve with dal."
+      ]
+    },
+    "photo": "garhwal-baadi.webp",
+    "keywords": [],
+    "source": "https://www.uou.ac.in/sites/default/files/slm/BHM-602AT.pdf#page=145"
+  },
+  {
+    "name": "Bhang ki Chutney",
+    "region": "Pahadi",
+    "origin": "Uttarakhand",
+    "course": "Side",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 4,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "culinaryhemp",
+      "gchilli",
+      "lemon",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "35 g culinary hemp seeds",
+        "1 green chilli",
+        "1 tbsp lemon juice",
+        "¼ tsp salt",
+        "30–45 ml drinking water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Dry-toast culinary hemp seeds over medium-low heat until nutty, about 3–4 minutes.",
+        "Cool, then pound with chilli and salt.",
+        "Add lemon and enough drinking water to make a coarse spoonable paste.",
+        "Serve fresh."
+      ]
+    },
+    "photo": "uttarakhand-bhang-ki-chutney.webp",
+    "keywords": [],
+    "source": "https://www.rediff.com/getahead/report/recipe-vidhyas-bhang-ki-chutney/20241025.htm"
+  },
+  {
+    "name": "Bhatt ki Churkani",
+    "region": "Pahadi",
+    "origin": "Uttarakhand",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 42,
+    "soak": 480,
+    "serves": 2,
+    "pantry": [
+      "blacksoybeans",
+      "water",
+      "mustardoil",
+      "atta",
+      "cumin",
+      "garlic",
+      "turmeric",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "130 g black soybeans",
+        "650 ml fresh water",
+        "1 tbsp mustard oil",
+        "25 g atta",
+        "½ tsp cumin",
+        "2 garlic cloves",
+        "¼ tsp turmeric",
+        "¾ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak beans overnight, drain and rinse. In a deep pressure cooker heat oil and stir the drained beans with cumin and garlic for 3 minutes. Add 550 ml fresh water and turmeric. Pressure-cook at high pressure for 25–30 minutes, release naturally, and continue cooking if the beans do not mash easily. Whisk flour with remaining water and stir it in with salt. Boil and simmer 10 minutes until lightly thickened."
+      ]
+    },
+    "photo": "kumaoni-bhatt-ki-churkani.webp",
+    "keywords": [],
+    "source": "https://indianexpress.com/article/lifestyle/food-wine/kumaon-kumaoni-dish-uttarakhand-bhatt-ki-churkani-food-history-india-9371799/",
+    "season": "Winter"
+  },
+  {
+    "name": "Chilra",
+    "region": "Pahadi",
+    "origin": "Himachal Pradesh",
+    "course": "Bread",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 20,
+    "soak": 360,
+    "serves": 4,
+    "pantry": [
+      "kuttu",
+      "atta",
+      "water",
+      "salt",
+      "oil",
+      "wheatsourdoughstarter"
+    ],
+    "amounts": {
+      "en": [
+        "85 g buckwheat flour",
+        "65 g atta",
+        "225–260 ml water",
+        "½ tsp salt",
+        "2 tsp oil",
+        "25 g active whole-wheat sourdough starter"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Whisk flours, starter and enough water for pourable batter. Ferment covered until lightly bubbly and tangy. Stir in salt. Pour a ladleful onto a lightly greased medium-hot tawa, spread thinly, and cook each side until browned with no wet batter."
+      ]
+    },
+    "photo": "himachali-chilra.webp",
+    "keywords": [],
+    "source": "https://nopr.niscpr.res.in/bitstream/123456789/9365/1/IJTK%20%283%29%20325-335.pdf#page=4"
+  },
+  {
+    "name": "Teliya Maah",
+    "region": "Pahadi",
+    "origin": "Himachal Pradesh",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 45,
+    "soak": 480,
+    "serves": 2,
+    "pantry": [
+      "wholeblackurad",
+      "water",
+      "mustardoil",
+      "cumin",
+      "asafoetida",
+      "corianderpowder",
+      "turmeric",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "140 g whole black urad",
+        "700 ml fresh cooking water",
+        "1 tbsp mustard oil",
+        "½ tsp cumin",
+        "¼ tsp asafoetida",
+        "½ tsp coriander powder",
+        "¼ tsp turmeric",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak overnight, drain and rinse. Pressure-cook in fresh water for 25–30 minutes at high pressure and release naturally. Continue if the centre is firm. Sizzle cumin and asafoetida in mustard oil, add coriander and turmeric, then stir into the fully cooked dal with salt. Simmer uncovered until spoonable."
+      ]
+    },
+    "photo": "chamba-teliya-maah.webp",
+    "keywords": [],
+    "source": "https://rsisinternational.org/journals/ijriss/Digital-Library/volume-7-issue-6/01-10.pdf#page=5"
+  },
+  {
+    "name": "Guchhi Matar",
+    "region": "Pahadi",
+    "origin": "Himachal Pradesh",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 28,
+    "soak": 25,
+    "serves": 2,
+    "pantry": [
+      "driedmorels",
+      "peas",
+      "onion",
+      "tomato",
+      "ginger",
+      "oil",
+      "cumin",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "25 g commercially sourced dried edible morels",
+        "150 g green peas",
+        "1 onion",
+        "1 tomato",
+        "1 tsp ginger",
+        "1 tbsp oil",
+        "½ tsp cumin",
+        "½ tsp salt",
+        "180 ml water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rehydrate morels in water as directed on the pack.",
+        "Drain, split lengthwise and rinse out any grit.",
+        "Sizzle cumin in oil and cook chopped onion, ginger and tomato until pulpy.",
+        "Add morels, peas, fresh water and salt.",
+        "Bring to a boil and simmer covered until mushrooms are thoroughly cooked and peas tender, about 20 minutes.",
+        "Reduce until the masala clings."
+      ]
+    },
+    "photo": "himachali-guchhi-matar.webp",
+    "keywords": [],
+    "source": "https://www.scitcentral.com/article.php?article=2213&article_title=CULTURAL+TOURISM+DEVELOPMENT+IN+HIMACHAL+PRADESH+EMPHASIZING+LOCAL+CUISINES+AND+THEIR+PROMOTION+-+A+REVIEW&journal=47"
+  },
+  {
+    "name": "Tudkiya Bhath",
+    "region": "Pahadi",
+    "origin": "Himachal Pradesh",
+    "course": "Rice",
+    "extraCategories": [
+      "Complete"
+    ],
+    "prep": 20,
+    "cook": 28,
+    "soak": 20,
+    "serves": 2,
+    "pantry": [
+      "basmatirice",
+      "masoor",
+      "potato",
+      "onion",
+      "tomato",
+      "curd",
+      "ghee",
+      "cinnamon",
+      "cumin",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "140 g basmati",
+        "45 g split masoor",
+        "150 g potato",
+        "1 onion",
+        "1 tomato",
+        "80 g curd",
+        "1 tbsp ghee",
+        "1 cinnamon piece",
+        "½ tsp cumin",
+        "¾ tsp salt",
+        "420 ml water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak rinsed rice and masoor 20 minutes.",
+        "Sizzle cumin and cinnamon in ghee.",
+        "Fry onion, tomato and potato wedges 6–8 minutes.",
+        "Lower heat and stir in whisked curd gradually.",
+        "Add drained rice, dal, water and salt.",
+        "Cover and cook gently for 16–20 minutes until rice, lentils and potato are tender.",
+        "Rest 10 minutes."
+      ]
+    },
+    "photo": "chamba-tudkiya-bhath.webp",
+    "keywords": [],
+    "source": "https://uou.ac.in/sites/default/files/slm/BHM-502AT.pdf#page=44",
+    "occasion": "Festive"
+  },
+  {
+    "name": "Rajma Madra",
+    "region": "Pahadi",
+    "origin": "Himachal Pradesh",
+    "course": "Main",
+    "extraCategories": [
+      "Curd"
+    ],
+    "prep": 10,
+    "cook": 20,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "cookedrajma",
+      "curd",
+      "ghee",
+      "cinnamon",
+      "cardamom",
+      "cumin",
+      "turmeric",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "240 g drained canned kidney beans",
+        "220 g full-fat plain curd",
+        "1 tbsp ghee",
+        "1 cinnamon piece",
+        "2 green cardamom pods",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "100 ml water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse the fully cooked kidney beans.",
+        "Sizzle whole spices in ghee.",
+        "Reduce heat and add whisked curd gradually while stirring continuously.",
+        "When it gently bubbles, add kidney beans, turmeric, salt and water.",
+        "Simmer 10–15 minutes and stir occasionally until thick enough to coat a spoon."
+      ]
+    },
+    "photo": "chamba-rajma-madra.webp",
+    "keywords": [],
+    "source": "https://www.sciencedirect.com/science/article/pii/S2352618117301476/pdf#page=5",
+    "occasion": "Festive"
+  },
+  {
+    "name": "Tamatar Chaman",
+    "region": "Kashmiri",
+    "origin": "Jammu & Kashmir",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 24,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "paneer",
+      "tomato",
+      "mustardoil",
+      "redchillipowder",
+      "fennelpowder",
+      "drygingerpowder",
+      "asafoetida",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "220 g paneer",
+        "300 g tomato",
+        "1½ tbsp mustard oil",
+        "½ tsp Kashmiri chilli powder",
+        "½ tsp fennel powder",
+        "¼ tsp ginger powder",
+        "1 pinch asafoetida",
+        "½ tsp salt",
+        "120 ml water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Slice paneer into thick rectangles and shallow-fry until lightly golden. Cook crushed tomato in the remaining oil with asafoetida until the pulp thickens. Add chilli, fennel, ginger, salt and water. Simmer 5 minutes. Add paneer and gently simmer 4 minutes until hot through and evenly coated."
+      ]
+    },
+    "photo": "kashmiri-tamatar-chaman.webp",
+    "keywords": [],
+    "source": "https://www.sbs.com.au/food/article/frying-paneer-is-a-kashmiri-cooking-tradition-and-its-delicious/936x6n39j"
+  },
+  {
+    "name": "Monji Haakh",
+    "region": "Kashmiri",
+    "origin": "Jammu & Kashmir",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 22,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "kohlrabi",
+      "kohlrabigreens",
+      "mustardoil",
+      "dryredchilli",
+      "asafoetida",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "300 g peeled kohlrabi",
+        "130 g tender kohlrabi leaves",
+        "1 tbsp mustard oil",
+        "1 dried red chilli",
+        "1 pinch asafoetida",
+        "½ tsp salt",
+        "350 ml water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash and tear the leaves. Slice the bulb into thick wedges. Heat oil, briefly sizzle chilli and asafoetida, and add wedges, water and salt. Simmer covered 10 minutes. Add leaves and simmer 8–12 minutes more, until stems and wedges are fork-tender and the broth remains thin."
+      ]
+    },
+    "photo": "kashmiri-monji-haakh.webp",
+    "keywords": [],
+    "source": "https://www.iqwat.com/cuisine",
+    "season": "Winter"
+  },
+  {
+    "name": "Mujh Chetin",
+    "region": "Kashmiri",
+    "origin": "Jammu & Kashmir",
+    "course": "Curd",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 0,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "mooli",
+      "curd",
+      "gchilli",
+      "cumin",
+      "salt",
+      "walnuts"
+    ],
+    "amounts": {
+      "en": [
+        "120 g white radish",
+        "180 g plain curd",
+        "1 green chilli",
+        "¼ tsp roasted cumin",
+        "¼ tsp salt",
+        "15 g walnuts"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Peel and grate radish. Squeeze gently if watery. Whisk chilled curd with cumin and salt, then fold in radish, finely chopped chilli and crushed walnuts. Chill until served."
+      ]
+    },
+    "photo": "kashmiri-mujh-chetin.webp",
+    "keywords": [],
+    "source": "https://khaana.com/recipes/mujh-chetin.html"
+  },
+  {
+    "name": "Gogji Nadir",
+    "region": "Kashmiri",
+    "origin": "Jammu & Kashmir",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 16,
+    "cook": 38,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "turnip",
+      "lotusstem",
+      "mustardoil",
+      "redchillipowder",
+      "asafoetida",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "160 g turnip",
+        "160 g cleaned lotus stem",
+        "1 tbsp mustard oil",
+        "½ tsp Kashmiri chilli powder",
+        "¼ tsp asafoetida",
+        "½ tsp salt",
+        "400 ml water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse lotus stem thoroughly, peel and slice thinly crosswise. Sizzle asafoetida in oil, lower heat and stir in chilli powder and a splash of water. Add lotus stem and remaining water and simmer covered 15 minutes. Add turnip wedges and salt and simmer 15–20 minutes until both are tender. Keep some thin red broth."
+      ]
+    },
+    "photo": "kashmiri-gogji-nadir.webp",
+    "keywords": [],
+    "source": "https://nchm.nic.in/sites/default/files/2022-11/Indian_Food_Heritage.pdf#page=56"
+  },
+  {
+    "name": "Kachalu Chaat",
+    "region": "North Indian",
+    "origin": "Jammu & Kashmir",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 24,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "arbi",
+      "tamarind",
+      "cumin",
+      "blacksalt",
+      "drygingerpowder",
+      "redchillipowder",
+      "jaggery",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "300 g edible large taro corm",
+        "1 tbsp tamarind pulp",
+        "½ tsp roasted cumin",
+        "¼ tsp black salt",
+        "¼ tsp dried ginger",
+        "¼ tsp chilli powder",
+        "1 tsp jaggery",
+        "400 ml cooking water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Boil the taro until completely tender through the centre. Drain, cool enough to handle, peel and cut into wedges. Dissolve jaggery in tamarind with 1 tbsp drinking water. Toss the fully cooked wedges with the sauce and spices. Serve warm."
+      ]
+    },
+    "photo": "jammu-kachalu-chaat.webp",
+    "keywords": [],
+    "source": "https://blessmyfoodbypayal.com/kachalu-chaat-recipe-jammu-special-kachalu-chaat-delhi-special-kachalu-chaat-colocasia-roots-recipe/"
+  },
+  {
+    "name": "Rikwach ki Sabzi",
+    "region": "Uttar Pradesh",
+    "origin": "Uttar Pradesh",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 28,
+    "cook": 55,
+    "soak": 240,
+    "serves": 2,
+    "pantry": [
+      "taroleaves",
+      "spliturad",
+      "ginger",
+      "gchilli",
+      "cumin",
+      "turmeric",
+      "salt",
+      "tamarind",
+      "mustardoil",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "6 culinary colocasia leaves",
+        "100 g split skinned urad",
+        "1 tsp ginger",
+        "1 green chilli",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "¾ tsp salt",
+        "2 tbsp tamarind pulp",
+        "1 tbsp mustard oil",
+        "350 ml water plus steaming water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak the urad 4 hours and grind with ginger, chilli, cumin, half the salt and just enough water for a thick paste. Remove the thick ribs from washed culinary leaves. Layer leaves with a thin coating of paste, roll tightly, and steam until fully cooked and leaves are tender, 30–40 minutes. Cool slightly and slice. Heat oil, add turmeric, then add tamarind, remaining salt and water. Bring to a boil and simmer the slices 12–15 minutes. Serve only once the leaf layers are fully cooked."
+      ]
+    },
+    "photo": "rikwach-ki-sabzi.webp",
+    "keywords": [],
+    "source": "https://www.amitakitchen.com/recipe/up-style-sahina-aur-rickwach-urad-dal-kadhi"
+  },
+  {
+    "name": "Vegetable Skyu",
+    "region": "Ladakhi",
+    "origin": "Ladakh",
+    "course": "Complete",
+    "extraCategories": [],
+    "prep": 25,
+    "cook": 27,
+    "soak": 15,
+    "serves": 2,
+    "pantry": [
+      "atta",
+      "water",
+      "potato",
+      "carrot",
+      "onion",
+      "oil",
+      "vegetablestock",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "120 g atta",
+        "65–75 ml dough water",
+        "120 g potato",
+        "90 g carrot",
+        "1 small onion",
+        "1 tsp oil",
+        "700 ml vegetable stock",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead the flour and enough water into a firm dough. Rest covered 15 minutes. Roll into ropes, cut small pieces and press an indentation into each with the thumb. Sauté chopped onion, potato and carrot in oil, add stock and salt, and boil. Add dough pieces separately and simmer 12–16 minutes. Cut one open and check the centre has no raw flour."
+      ]
+    },
+    "photo": "ladakhi-vegetable-skyu.webp",
+    "keywords": [],
+    "source": "https://www.ladakhecotourism.com/food-and-cuisine/",
+    "season": "Winter"
+  },
+  {
+    "name": "Vegetable Chhutagi",
+    "region": "Ladakhi",
+    "origin": "Ladakh",
+    "course": "Complete",
+    "extraCategories": [],
+    "prep": 26,
+    "cook": 25,
+    "soak": 15,
+    "serves": 2,
+    "pantry": [
+      "atta",
+      "water",
+      "potato",
+      "carrot",
+      "spinach",
+      "oil",
+      "onion",
+      "vegetablestock",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "130 g atta",
+        "70–85 ml dough water",
+        "120 g potato",
+        "80 g carrot",
+        "80 g spinach",
+        "1 tbsp oil",
+        "1 small onion",
+        "700 ml vegetable stock",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead a firm dough with flour and water and rest 15 minutes. Roll medium-thin, cut small circles and pinch the centre of each into a bow. Soften onion and root vegetables in oil, then add stock and salt and bring to a boil. Add bows individually. Simmer 12–16 minutes until the dough is cooked through. Add chopped leaves for the last 3 minutes."
+      ]
+    },
+    "photo": "ladakhi-vegetable-chhutagi.webp",
+    "keywords": [],
+    "source": "https://www.ladakhecotourism.com/food-and-cuisine/"
+  },
+  {
+    "name": "Tangtur",
+    "region": "Ladakhi",
+    "origin": "Ladakh",
+    "course": "Curd",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 6,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "spinach",
+      "buttermilk",
+      "salt",
+      "redchillipowder",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "120 g tender edible local greens or spinach",
+        "300 ml cultured buttermilk",
+        "¼ tsp salt",
+        "⅛ tsp chilli powder",
+        "350 ml blanching water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash and cook greens in boiling water until tender, drain and cool. Squeeze lightly and chop. Whisk buttermilk with salt and chilli, fold in greens and chill until serving. Use spinach for a test batch when cultivated Ladakhi greens are unavailable."
+      ]
+    },
+    "photo": "ladakhi-tangtur.webp",
+    "keywords": [],
+    "source": "https://www.jktdc.co.in/info.aspx?id=141"
+  },
+  {
+    "name": "Bathua ki Kachori",
+    "region": "Uttar Pradesh",
+    "origin": "Uttar Pradesh",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 30,
+    "cook": 22,
+    "soak": 20,
+    "serves": 6,
+    "pantry": [
+      "bathua",
+      "atta",
+      "suji",
+      "garlic",
+      "cumin",
+      "redchillipowder",
+      "salt",
+      "water",
+      "oil",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "180 g bathua leaves",
+        "140 g atta",
+        "25 g semolina",
+        "1 tsp grated garlic",
+        "½ tsp cumin",
+        "¼ tsp chilli powder",
+        "½ tsp salt",
+        "85–100 ml water",
+        "1 tsp oil for filling",
+        "frying oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash leaves, blanch until wilted, drain and squeeze.",
+        "Chop finely.",
+        "Sizzle cumin and garlic in 1 tsp oil, then cook leaves, chilli and half the salt until dry.",
+        "Cool.",
+        "Knead flour, semolina, remaining salt and water into pliable dough and rest 20 minutes.",
+        "Seal six portions around the filling, roll gently and fry in oil at about 170–175°C until puffed and evenly golden."
+      ]
+    },
+    "photo": "bathua-ki-kachori.webp",
+    "keywords": [],
+    "source": "https://www.goya.in/blog/the-glorious-winter-breakfasts-of-uttar-pradeshi-homes",
+    "season": "Winter"
+  },
+  {
+    "name": "Alsi di Pinni",
+    "region": "Punjabi",
+    "origin": "Punjab",
+    "course": "Sweet",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 18,
+    "soak": 0,
+    "serves": 8,
+    "pantry": [
+      "flaxseed",
+      "atta",
+      "ghee",
+      "jaggery",
+      "cardamom"
+    ],
+    "amounts": {
+      "en": [
+        "70 g flaxseed",
+        "90 g atta",
+        "65 g ghee",
+        "75 g fine jaggery powder",
+        "¼ tsp ground cardamom"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Dry-roast flaxseed gently until lightly fragrant, cool and grind.",
+        "Roast atta in ghee over low heat until nutty and evenly brown.",
+        "Take off the heat, stir in flaxseed and cardamom, and cool until comfortably warm.",
+        "Work in fine jaggery and shape while still pliable.",
+        "Test that the cooled pinni holds when lifted and crumbles when bitten."
+      ]
+    },
+    "photo": "punjabi-alsi-di-pinni.webp",
+    "keywords": [],
+    "source": "https://www.madhusavara.com/forgotten-punjabi-winter-foods/",
+    "season": "Winter"
+  },
+  {
+    "name": "Til Bhugga",
+    "region": "Punjabi",
+    "origin": "Punjab",
+    "course": "Sweet",
+    "extraCategories": [],
+    "prep": 16,
+    "cook": 16,
+    "soak": 0,
+    "serves": 8,
+    "pantry": [
+      "mawa",
+      "sesame",
+      "sugar",
+      "ghee",
+      "cardamom",
+      "almonds"
+    ],
+    "amounts": {
+      "en": [
+        "200 g fresh khoya",
+        "60 g white sesame",
+        "55 g powdered sugar",
+        "2 tsp ghee",
+        "¼ tsp cardamom",
+        "15 g sliced almonds"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Toast sesame lightly and cool.",
+        "Crumble and cook khoya in ghee over low heat, stirring until slightly dry and fragrant.",
+        "Take off the heat and mix in sesame, sugar and cardamom.",
+        "Press into a small lined tray, top with almonds, cool and cut.",
+        "Refrigerate the dairy sweet after cooling."
+      ]
+    },
+    "photo": "amritsari-til-bhugga.webp",
+    "keywords": [],
+    "source": "https://www.tribuneindia.com/news/amritsar/beat-the-winter-chill-with-til-bhugga",
+    "season": "Winter"
+  },
+  {
+    "name": "Rauh di Kheer",
+    "region": "Punjabi",
+    "origin": "Punjab",
+    "course": "Sweet",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 40,
+    "soak": 20,
+    "serves": 2,
+    "pantry": [
+      "sugarcanejuice",
+      "rice",
+      "cardamom"
+    ],
+    "amounts": {
+      "en": [
+        "700 ml food-grade sugarcane juice",
+        "75 g rice",
+        "¼ tsp cardamom"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse and soak rice for 20 minutes. Strain the juice through a clean fine strainer and bring it to a full boil. Skim foam and add drained rice. Simmer gently, stirring more often as it thickens, until the rice is soft and the juice coats a spoon, about 30–40 minutes. Add cardamom and chill promptly if serving cold."
+      ]
+    },
+    "photo": "punjabi-rauh-di-kheer.webp",
+    "keywords": [],
+    "source": "https://www.downtoearth.org.in/my-food-story/rauh-di-kheer-reflected-the-punjab-regions-frugal-climate-smart-food-traditions",
+    "season": "Winter"
+  },
+  {
+    "name": "Meerut Revdi",
+    "region": "Uttar Pradesh",
+    "origin": "Uttar Pradesh",
+    "course": "Sweet",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 18,
+    "soak": 0,
+    "serves": 18,
+    "pantry": [
+      "sesame",
+      "jaggery",
+      "water",
+      "ghee"
+    ],
+    "amounts": {
+      "en": [
+        "80 g white sesame",
+        "100 g jaggery",
+        "25 ml water",
+        "½ tsp ghee"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Toast sesame lightly and keep warm. Melt jaggery and water, then cook the strained syrup to hard-crack stage, about 149–152°C. Take off the heat, stir in most of the sesame, and drop tiny spoonfuls onto a lightly greased heat-safe mat. Sprinkle remaining seeds and cool fully before lifting. Keep hands clear of hot syrup."
+      ]
+    },
+    "photo": "meerut-revdi.webp",
+    "keywords": [],
+    "source": "https://www.odocup.in/en/districts/meerut",
+    "season": "Winter"
+  },
+  {
+    "name": "Gajar Gobhi Shalgam ka Achar",
+    "region": "Punjabi",
+    "origin": "Punjab",
+    "course": "Pickle",
+    "extraCategories": [],
+    "prep": 20,
+    "cook": 10,
+    "soak": 480,
+    "serves": 8,
+    "pantry": [
+      "carrot",
+      "cauliflower",
+      "turnip",
+      "vinegar",
+      "jaggery",
+      "mustardoil",
+      "mustardseeds",
+      "salt",
+      "redchillipowder",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "120 g carrot",
+        "120 g cauliflower",
+        "120 g turnip",
+        "150 ml 5% vinegar",
+        "60 g jaggery",
+        "1½ tbsp mustard oil",
+        "1 tbsp crushed mustard",
+        "1½ tsp salt",
+        "½ tsp chilli",
+        "500 ml blanching water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Blanch cut vegetables 2 minutes and drain thoroughly.",
+        "Simmer vinegar, jaggery and salt just until dissolved.",
+        "Heat mustard oil, take off the heat, then add crushed mustard and chilli.",
+        "Combine with the vinegar mixture and drained vegetables.",
+        "Pack in a clean container, cool promptly and refrigerate overnight before the tasting.",
+        "This draft is a refrigerator pickle."
+      ]
+    },
+    "photo": "punjabi-gajar-gobhi-shalgam-achar.webp",
+    "keywords": [],
+    "source": "https://app.ckbk.com/recipe/howt21351c12s001r015/gajar-gobhi-shalgam-ka-achar",
+    "season": "Winter"
   }
 ];
 const NORTH_INDIA_INGREDIENT_ROWS = new Map();
