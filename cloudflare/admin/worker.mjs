@@ -54,6 +54,52 @@ function validWebp(bytes){
  return ascii(0,4)==='RIFF'&&ascii(8,4)==='WEBP'&&['VP8 ','VP8L','VP8X'].includes(ascii(12,4))&&new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getUint32(4,true)+8===bytes.length;
 }
 const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+const releaseSlug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const releaseName=s=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+const authored=s=>typeof s==='string'&&s===s.trim()&&s.length>0&&s.length<=1000&&!/[<>\x00-\x1f\x7f]/.test(s);
+const distinct=a=>new Set(a).size===a.length;
+const boundedInt=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
+function dimensions(bytes){
+ if(!validWebp(bytes))return null;
+ const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),kind=String.fromCharCode(...bytes.slice(12,16));
+ if(kind==='VP8 '&&bytes.length>=30&&bytes[23]===157&&bytes[24]===1&&bytes[25]===42)return [view.getUint16(26,true)&16383,view.getUint16(28,true)&16383];
+ if(kind==='VP8L'&&bytes.length>=25&&bytes[20]===47){const bits=view.getUint32(21,true);return [(bits&16383)+1,((bits>>>14)&16383)+1];}
+ if(kind==='VP8X'&&bytes.length>=30&&!(bytes[20]&2))return [1+bytes[24]+(bytes[25]<<8)+(bytes[26]<<16),1+bytes[27]+(bytes[28]<<8)+(bytes[29]<<16)];
+ return null;
+}
+async function verifiedPhoto(env,id,key){
+ if(!stageKey(id,key)||!env.ADMIN_MEDIA)throw Error('release_photo_required');
+ const object=await env.ADMIN_MEDIA.get(key);
+ if(!object||!Number.isSafeInteger(object.size)||object.size<20||object.size>MAX_IMAGE)throw Error('release_photo_missing');
+ const bytes=new Uint8Array(await new Response(object.body).arrayBuffer());
+ const sha=await digest(bytes),size=dimensions(bytes);
+ if(bytes.length!==object.size||key!=='admin-drafts/'+id+'/'+sha+'.webp'||object.customMetadata?.sha256!==sha||!size||Math.min(...size)<300||Math.max(...size)>1200)throw Error('release_photo_invalid');
+ return {sha256:sha,bytes:bytes.length,width:size[0],height:size[1],data:bytes};
+}
+export function prepareNewRecipe(recipe,id,allowed){
+ if(!newId.test(id)||!validRecipe(recipe,id))throw Error('release_new_recipe_required');
+ const m=recipe.releaseMeta;
+ if(!isObject(m)||!boundedInt(m.prep,0,720)||!boundedInt(m.cook,0,720)||!boundedInt(m.soak,0,2880)||!boundedInt(m.serves,1,50)||!Array.isArray(m.amountIds)||m.amountIds.length!==recipe.amounts.length||!Array.isArray(m.occasions)||!m.occasions.length||!distinct(m.occasions)||m.occasions.some(x=>!['Daily','Festive','Vrat','Sweets'].includes(x)))throw Error('release_metadata_required');
+ if(m.prep+m.cook===0&&m.soak===0)throw Error('release_time_required');
+ const slug=releaseSlug(recipe.name);
+ if(!authored(recipe.name)||!authored(recipe.nameHi)||!slug||!/\p{Script=Devanagari}/u.test(recipe.nameHi)||!recipe.amounts.length||!recipe.pantry.length||!recipe.required.length)throw Error('release_incomplete_recipe');
+ if([...recipe.amounts,...recipe.amountsHi,...recipe.steps,...recipe.stepsHi].some(x=>!authored(x))||[...recipe.amountsHi,...recipe.stepsHi].some(x=>!/\p{Script=Devanagari}/u.test(x)))throw Error('release_translation_required');
+ if(!distinct(recipe.categories)||!distinct(recipe.regions)||recipe.categories.some(x=>!allowed.categories.has(x))||recipe.regions.some(x=>!allowed.regions.has(x)))throw Error('release_unknown_tag');
+ const clean=recipe.pantry.map(x=>x.replace(/\?$/,''));
+ if(!distinct(clean)||clean.some(x=>!allowed.ingredients.has(x)))throw Error('release_unknown_ingredient');
+ const required=recipe.pantry.filter(x=>!x.endsWith('?'));
+ if(!distinct(recipe.required)||recipe.required.length!==required.length||recipe.required.some(x=>!required.includes(x)))throw Error('release_required_mismatch');
+ const mapped=new Set();
+ const ingredientRows=m.amountIds.map((ids,i)=>{
+  if(!Array.isArray(ids)||!ids.length||!distinct(ids)||ids.some(x=>!clean.includes(x)))throw Error('release_ingredient_mapping');
+  ids.forEach(x=>mapped.add(x));
+  return {line:recipe.amounts[i],ids:[...ids],componentRecipes:[]};
+ });
+ if(clean.some(x=>!mapped.has(x)))throw Error('release_ingredient_mapping');
+ if(recipe.diet==='vegetarian'&&clean.some(x=>/^(eggs?|eggwhite|eggyolk|beef|chicken|fish|mutton|prawn|fishballs|chickenstock|gelatin)$/.test(x)))throw Error('release_diet_mismatch');
+ const region=recipe.regions[0],measured={serves:m.serves,amounts:{en:recipe.amounts.slice()},steps:{en:recipe.steps.slice()}};
+ return {name:recipe.name,nameHi:recipe.nameHi,diet:recipe.diet,categories:recipe.categories.slice(),regions:recipe.regions.slice(),labels:[region],legacyRow:[recipe.name,recipe.diet==='vegetarian'?1:0,m.prep,m.cook,m.soak?[m.soak,'Soak']:0,recipe.pantry.slice(),region,0,m.occasions.slice(),''],pantry:recipe.pantry.slice(),required:recipe.required.slice(),hostel:[],amounts:recipe.amounts.slice(),amountsHi:recipe.amountsHi.slice(),steps:recipe.steps.slice(),stepsHi:recipe.stepsHi.slice(),measured,reviewed:null,image:'images/'+slug+'.webp',ingredientRows};
+}
 function page(url){
  const keys=[...url.searchParams.keys()];
  if(keys.some(k=>!['q','after'].includes(k))||new Set(keys).size!==keys.length)return null;
@@ -84,7 +130,8 @@ export function createAdmin({verify=verifyFirebaseToken,check=checkRehearsalAcco
    if(!present)return error('snapshot_missing',503);
    if(path==='/api/status'&&request.method==='GET'&&!url.search){
     const counts=await stmt('SELECT (SELECT COUNT(*) FROM catalog_v_recipes WHERE snapshot=?) AS recipes,(SELECT COUNT(*) FROM catalog_v_ingredients WHERE snapshot=?) AS ingredients,(SELECT COUNT(*) FROM hatri_admin_drafts) AS drafts',snapshot,snapshot).first();
-    return json({snapshot,...counts,images:!!env.ADMIN_MEDIA,publishing:false});
+    const ready=await stmt("SELECT name FROM sqlite_master WHERE type='table' AND name='hatri_admin_release_packages'").first();
+    return json({snapshot,...counts,images:!!env.ADMIN_MEDIA,publishing:false,releasePreparation:!!ready});
    }
    if(['/api/recipes','/api/ingredients','/api/drafts'].includes(path)&&request.method==='GET'){
     const p=page(url);if(!p)return error('invalid_query',400);
@@ -95,6 +142,51 @@ export function createAdmin({verify=verifyFirebaseToken,check=checkRehearsalAcco
     return json({items:rows.slice(0,50),next:rows.length>50?rows[49].id:null});
    }
    if(url.search)return error('invalid_query',400);
+   if(path==='/api/release-packages'&&request.method==='POST'){
+    let body;try{body=await bodyJson(request);}catch{return error('invalid_body',400);}
+    if(!isObject(body)||Object.keys(body).sort().join(',')!=='drafts,snapshot'||body.snapshot!==snapshot||!Array.isArray(body.drafts)||body.drafts.length<1||body.drafts.length>20||body.drafts.some(x=>!isObject(x)||Object.keys(x).sort().join(',')!=='id,revision'||!newId.test(x.id)||!boundedInt(x.revision,1,Number.MAX_SAFE_INTEGER))||!distinct(body.drafts.map(x=>x.id)))return error('invalid_release_selection',400);
+    const tags=resultRows(await stmt('SELECT kind,id FROM catalog_v_tags WHERE snapshot=?',snapshot).all());
+    const ingredients=resultRows(await stmt('SELECT id FROM catalog_v_ingredients WHERE snapshot=?',snapshot).all());
+    const allowed={categories:new Set(tags.filter(x=>x.kind==='category').map(x=>x.id)),regions:new Set(tags.filter(x=>x.kind==='region').map(x=>x.id)),ingredients:new Set(ingredients.map(x=>x.id))};
+    // Scan the pinned snapshot by stable cursor; never rely on a truncated D1 result.
+    const names=new Set(),slugs=new Set();let after='';
+    for(let page=0;page<401;page++){
+     const rows=resultRows(await stmt('SELECT id,name,name_hi FROM catalog_v_recipes WHERE snapshot=? AND id>? ORDER BY id LIMIT 50',snapshot,after).all());
+     for(const row of rows){names.add(releaseName(row.name));slugs.add(releaseSlug(row.name));}
+     if(rows.length<50)break;
+     if(page===400)return error('release_catalogue_limit',503);
+     after=rows.at(-1).id;
+    }
+    const entries=[],photos=new Set();
+    for(const selected of body.drafts.slice().sort((a,b)=>a.id.localeCompare(b.id))){
+     const row=await draft(selected.id);
+     if(!row||row.revision!==selected.revision)return error('revision_conflict',409);
+     try{
+      const original=JSON.parse(row.payload),recipe=prepareNewRecipe(original,row.id,allowed),name=releaseName(recipe.name),slug=releaseSlug(recipe.name);
+      if(names.has(name)||slugs.has(slug))throw Error('release_duplicate_name');
+      const photo=await verifiedPhoto(env,row.id,original.image);
+      if(photos.has(photo.sha256))throw Error('release_duplicate_photo');
+      names.add(name);slugs.add(slug);photos.add(photo.sha256);
+      entries.push({id:row.id,revision:row.revision,recipe,photo:{key:original.image,sha256:photo.sha256,bytes:photo.bytes,width:photo.width,height:photo.height,path:recipe.image}});
+     }catch(e){return json({error:String(e.message).startsWith('release_')?e.message:'release_validation_failed',draft:selected.id},400);}
+    }
+    const payload=JSON.stringify({format:1,snapshot,entries});
+    if(new TextEncoder().encode(payload).length>524288)return error('release_package_too_large',413);
+    const id=await digest(new TextEncoder().encode(payload));
+    await stmt('INSERT INTO hatri_admin_release_packages(id,snapshot,payload,created_at) VALUES(?,?,?,?) ON CONFLICT(id) DO NOTHING',id,snapshot,payload,Date.now()).run();
+    return json({id,recipes:entries.length,state:'prepared',published:false},201);
+   }
+   const release=/^\/api\/release-packages\/([a-f0-9]{64})(?:\/image\/(draft-[a-f0-9-]{36}))?$/.exec(path);
+   if(release&&request.method==='GET'){
+    const row=await stmt('SELECT payload FROM hatri_admin_release_packages WHERE id=?',release[1]).first();
+    if(!row)return error('release_not_found',404);
+    if(await digest(new TextEncoder().encode(row.payload))!==release[1])return error('release_integrity_failed',503);
+    if(!release[2])return json({id:release[1],payload:row.payload});
+    const entry=JSON.parse(row.payload).entries.find(x=>x.id===release[2]);
+    if(!entry)return error('image_missing',404);
+    try{const photo=await verifiedPhoto(env,entry.id,entry.photo.key);if(photo.sha256!==entry.photo.sha256||photo.bytes!==entry.photo.bytes)throw Error('release_image_changed');return new Response(photo.data,{headers:{...headers,'Content-Type':'image/webp'}});}
+    catch{return error('release_image_changed',503);}
+   }
    const match=/^\/api\/(recipes|drafts)\/([A-Za-z0-9_-]{1,128})(\/image)?$/.exec(path);
    if(!match)return error('not_found',404);
    const [,kind,id,image]=match;

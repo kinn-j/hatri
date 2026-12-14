@@ -83,3 +83,36 @@ test('image staging is authenticated, bounded and immutable; only the saved mapp
  assert.equal((await s.put(worker,id,2,{...recipe,image:'https://evil.example/img.webp'})).status,400);
  }finally{s.sql.close();}
 });
+
+test('release preparation freezes exact new recipe revisions, validates mappings and hashes dedicated photos without publication',async()=>{
+ const s=setup();try{
+ const worker=await admin();
+ s.sql.prepare('INSERT INTO catalog_v_tags VALUES(?,?,?)').run(snapshot,'category','Dal');
+ s.sql.prepare('INSERT INTO catalog_v_tags VALUES(?,?,?)').run(snapshot,'region','North Indian');
+ const input={...recipe,name:'Masala Dal',nameHi:'मसाला दाल',image:null,releaseMeta:{prep:5,cook:20,soak:0,serves:2,occasions:['Daily'],amountIds:[['dal']]}};
+ const bytes=Buffer.from('UklGRtoAAABXRUJQVlA4IM4AAACQFgCdASosASwBPm02mUmkIyKhICgAgA2JaW7hd2EbQAnsA99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtWAA/v/rAAAAAAAAAAAAAAAAAA==','base64');
+ assert.equal((await s.put(worker,draftId,0,input)).status,200);
+ const upload=await s.send(worker,'/api/drafts/'+draftId+'/image',{method:'POST',headers:{'Content-Type':'image/webp'},body:bytes});
+ assert.equal(upload.status,200,await upload.clone().text());
+ const uploaded=await upload.json();
+ assert.equal(uploaded.key,'admin-drafts/'+draftId+'/'+createHash('sha256').update(bytes).digest('hex')+'.webp');
+ assert.equal((await s.put(worker,draftId,1,{...input,image:uploaded.key})).status,200);
+ const prepare=(revision=2,over={})=>s.send(worker,'/api/release-packages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({snapshot,drafts:[{id:draftId,revision}],...over})});
+ assert.equal((await prepare(1)).status,409);
+ assert.equal((await prepare(2,{snapshot:'b'.repeat(64)})).status,400);
+ const first=await prepare();assert.equal(first.status,201,await first.clone().text());const candidate=await first.json();assert.equal(candidate.published,false);
+ assert.equal((await (await prepare()).json()).id,candidate.id);
+ const manifest=await (await s.send(worker,'/api/release-packages/'+candidate.id)).json();
+ assert.equal(createHash('sha256').update(manifest.payload).digest('hex'),candidate.id);
+ const entry=JSON.parse(manifest.payload).entries[0];assert.equal(entry.recipe.legacyRow[0],input.name);assert.equal(entry.recipe.image,'images/masala-dal.webp');assert.deepEqual(entry.recipe.ingredientRows,[{line:'1 cup dal',ids:['dal'],componentRecipes:[]}]);
+ assert.deepEqual([entry.photo.width,entry.photo.height],[300,300]);
+ const readPhoto=await s.send(worker,'/api/release-packages/'+candidate.id+'/image/'+draftId);assert.deepEqual(Buffer.from(await readPhoto.arrayBuffer()),bytes);
+ assert.equal((await s.put(worker,draftId,2,{...input,image:uploaded.key,name:'Test dal'})).status,200);
+ assert.equal((await (await prepare(3)).json()).error,'release_duplicate_name');
+ assert.equal((await (await s.send(worker,'/api/release-packages/'+candidate.id)).json()).payload,manifest.payload);
+ assert.equal((await s.put(worker,draftId,3,{...input,image:uploaded.key,required:['unknown']})).status,200);
+ assert.equal((await (await prepare(4)).json()).error,'release_required_mismatch');
+ assert.equal(s.sql.prepare('SELECT count(*) n FROM catalog_v_recipes').get().n,1);
+ assert.equal(s.sql.prepare('SELECT count(*) n FROM hatri_admin_release_packages').get().n,1);
+ }finally{s.sql.close();}
+});
