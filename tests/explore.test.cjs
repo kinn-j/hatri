@@ -57,7 +57,7 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
   const deps={verifyToken:async token=>{if(!token)throw Error('no token');return {uid:token,provider:token==='guest'?'anonymous':'google.com'};},accountCheck:async(_,uid)=>uid!=='revoked',claimsFor:token=>({auth_time:1,name:token==='cook'?'Google Cook':'Other Cook'}),boundedJson:r=>r.json(),edge,ctx};
   const base='https://example.test/community/explore';
   async function req(method,suffix='',who=null,body=null,type='application/json',expected=200,extraHeaders={}){
-   const r=new Request(base+suffix,{method,headers:{Origin:'https://kinn-j.github.io',...extraHeaders,...(who?{Authorization:'Bearer '+who}:{}),...(body&&type?{'Content-Type':type}:{})},...(body?{body:type==='application/json'?JSON.stringify(body):body}:{})});
+   const r=new Request(base+suffix,{method,headers:{Origin:'https://kinn-j.github.io',...extraHeaders,...(who?{Authorization:'Bearer '+who}:{}),...(body?{'Content-Type':type}:{})},...(body?{body:type==='application/json'?JSON.stringify(body):body}:{})});
    const result=await exploreResponse(r,env,new URL(r.url),{'Content-Type':'application/json','Cache-Control':'no-store'},deps);
    assert.equal(result.status,expected,await result.clone().text());return result;
   }
@@ -72,11 +72,14 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
   sql('run','DELETE FROM hatri_explore_posts WHERE id=?',[oldId]);
   await cleanupExplore(env,Date.now()+10800000);
   const details={dishName:'घर की थाली',mapped:false,caption:'रविवार का खाना\nMake it spicy',tags:['घर','weekend']};
-  const upload=(data,who='custom',expected=201,bytes=jpeg)=>{
-   const body=new FormData();
-   body.append('details',JSON.stringify(data));
-   body.append('photo',new Blob([bytes],{type:'image/jpeg'}),'photo.jpg');
-   return req('POST','',who,body,null,expected);
+  const upload=async(data,who='custom',expected=201,bytes=jpeg)=>{
+   const form=new FormData();
+   form.append('details',JSON.stringify(data));
+   form.append('photo',new Blob([bytes],{type:'image/jpeg'}),'photo.jpg');
+   // Submit the encoded wire bytes. Cancelling Undici's live FormData
+   // encoder can close its stream before the encoder finishes on Node 24.
+   const body=new Response(form);
+   return req('POST','',who,await body.arrayBuffer(),body.headers.get('Content-Type'),expected);
   };
   await upload({...details,dishName:'Aloo Paratha'},'custom',400);
   await upload({...details,mapped:true},'custom',400);
