@@ -141,6 +141,7 @@ test('Explore photo composer exports edits and posts mapped or custom dishes in 
   await page.locator('#explore-camera-input').setInputFiles(fixture);
   await dialog.getByRole('button',{name:'आगे',exact:true}).click();
   await recipe.fill('नई थाली');
+  assert.equal(await dialog.locator('.explore-matches').getAttribute('translate'),'no');
   await dialog.getByRole('button',{name:/नई डिश इस्तेमाल करें/}).click();
   await dialog.getByRole('button',{name:'पोस्ट करें',exact:true}).click();
   await dialog.waitFor({state:'hidden'});

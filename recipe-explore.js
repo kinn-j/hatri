@@ -185,7 +185,7 @@ const recipeLabel=node('label','',t('Dish name','डिश का नाम'));r
 const search=node('div','explore-search');
 const clear=button('×','btn explore-clear',()=>{recipe.value='';updateMatches();recipe.focus();});
 clear.setAttribute('aria-label',t('Clear dish search','खोज साफ़ करें'));search.append(recipe,clear);
-const matches=node('div','explore-matches');matches.hidden=true;
+const matches=node('div','explore-matches');matches.hidden=true;matches.translate=false;
 matches.setAttribute('role','group');matches.setAttribute('aria-label',t('Matching Hatri dishes','मिलती हुई हटरी डिश'));
 const dishHint=node('p','note');dishHint.id='explore-dish-hint';dishHint.setAttribute('role','status');
 recipe.setAttribute('aria-describedby',dishHint.id);
