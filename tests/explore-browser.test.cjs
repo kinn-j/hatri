@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),http=require('node:http');
 const {execFileSync}=require('node:child_process');
 const {chromium,webkit}=require('playwright');
+const photo=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAB4AAAAoCAIAAABmcd1FAAAALklEQVR4nO3MQQEAQAQAsHNxJBFKeCl4bQEW2fV2/KVXrVar1Wq1Wq1Wq9WH9QB97wE+NKnS9QAAAABJRU5ErkJggg==','base64');
 test('Cloudflare Explore opens directly and survives a reload of the exact published bundle',{timeout:120000},async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-explore-browser-'));
  let server,browser,context;
@@ -29,13 +30,17 @@ test('Cloudflare Explore opens directly and survives a reload of the exact publi
   let reads=0;
   await context.route('https://hatri-api.kinjangid09.workers.dev/community/explore',route=>{
    reads++;
-   return route.fulfill({json:{items:[{id:'00000000-0000-4000-8000-000000000001',recipeName:'Aloo Paratha',username:'refreshcook',width:100,height:100,likes:2,liked:false,owner:false}],next:null},headers:{'Access-Control-Allow-Origin':'*'}});
+   return route.fulfill({json:{items:[
+    {id:'00000000-0000-4000-8000-000000000001',recipeName:'Aloo Paratha',username:'refreshcook',width:100,height:100,likes:2,liked:false,owner:false,mapped:true,caption:'Sunday breakfast',tags:['homemade']},
+    {id:'00000000-0000-4000-8000-000000000002',recipeName:'Family lunch',username:'homecook',width:100,height:140,likes:0,mapped:false},
+    {id:'00000000-0000-4000-8000-000000000003',recipeName:'Kitchen special',username:'guestcook',width:140,height:100,likes:0,mapped:false}
+   ],next:null},headers:{'Access-Control-Allow-Origin':'*'}});
   });
   let imageRequests=0;
   await context.route('https://hatri-api.kinjangid09.workers.dev/community/explore/*/photo',async route=>{
    imageRequests++;
    await new Promise(resolve=>setTimeout(resolve,350));
-   await route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAB4AAAAoCAIAAABmcd1FAAAALklEQVR4nO3MQQEAQAQAsHNxJBFKeCl4bQEW2fV2/KVXrVar1Wq1Wq1Wq9WH9QB97wE+NKnS9QAAAABJRU5ErkJggg==','base64')});
+   await route.fulfill({contentType:'image/png',body:photo});
   });
   const page=await context.newPage();
   page.setDefaultTimeout(20000);
@@ -43,18 +48,104 @@ test('Cloudflare Explore opens directly and survives a reload of the exact publi
    if(i===0)await page.goto(origin+'/?reels=1',{waitUntil:'domcontentloaded'});else await page.reload({waitUntil:'domcontentloaded'});
    await page.locator('.explore-byline').filter({hasText:'@refreshcook'}).waitFor({state:'visible'});
    assert.equal(await page.locator('#reels-title').textContent(),'Explore');
-   assert.equal(await page.locator('.explore-like span').textContent(),'2');
+   assert.equal(await page.locator('.explore-featured .explore-like span').textContent(),'2');
+   assert.equal(await page.locator('.explore-featured .explore-caption').textContent(),'Sunday breakfast');
+   assert.equal(await page.locator('.explore-featured .explore-tags li').textContent(),'#homemade');
+   assert.equal(await page.locator('.explore-featured .explore-avatar').textContent(),'R');
+   assert.equal(await page.locator('.explore-column').count(),2);
+   assert.equal(await page.locator('.explore-columns button[data-open-dish]').count(),0);
+   const boxes=await page.locator('.explore-columns .explore-photo').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()));
+   assert.equal(boxes[0].top,boxes[1].top);assert.ok(boxes[0].right<boxes[1].left);
    assert.equal(await page.locator('.explore-tag').textContent(),'Aloo Paratha');
    assert.equal(await page.locator('#reels-upload-open').isEnabled(),true);
    assert.equal(await page.locator('#explore-username').count(),0);
    assert.equal(await page.locator('#explore-recipe-input').evaluate(el=>getComputedStyle(el).fontSize),'16px');
    assert.equal(await page.locator('#explore-profile-name').evaluate(el=>getComputedStyle(el).fontSize),'16px');
-   const img=page.locator('.explore-photo img');
+   const img=page.locator('.explore-featured img');
    assert.equal(await img.getAttribute('fetchpriority'),'high');
    await page.waitForFunction(()=>{const im=document.querySelector('.explore-photo img');return im?.dataset.decoded==='1'&&im.naturalWidth===30&&getComputedStyle(im).opacity==='1';});
-   assert.equal(await page.locator('.explore-photo-retry').isHidden(),true);
-   assert.equal(await page.locator('.explore-photo').getAttribute('aria-busy'),null);
+   assert.equal(await page.locator('.explore-featured .explore-photo-retry').isHidden(),true);
+   assert.equal(await page.locator('.explore-featured .explore-photo').getAttribute('aria-busy'),null);
   }
   assert.ok(reads>=2,'a refreshed page reads the existing public feed again');assert.ok(imageRequests>=2);
+  await page.evaluate(()=>window.setLang('hi'));
+  await page.getByRole('button',{name:'आलू पराठा',exact:true}).waitFor({state:'visible'});
+  assert.equal(await page.locator('.explore-columns h3').first().textContent(),'Family lunch');
+  await page.evaluate(()=>window.setLang('en'));
+  await page.getByRole('button',{name:'Aloo Paratha',exact:true}).click();
+  await page.locator('#dtray[open]').waitFor({state:'visible'});
+  await page.keyboard.press('Escape');
+  await page.locator('#dtray[open]').waitFor({state:'detached'});
  }finally{await context?.close();await browser?.close();if(server)await new Promise(resolve=>server.close(resolve));fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+
+test('Explore photo composer exports edits and posts mapped or custom dishes in Hindi',{timeout:60000},async()=>{
+ const browser=await (process.env.HATRI_BROWSER==='webkit'?webkit:chromium).launch({headless:true,executablePath:process.env.HATRI_BROWSER_PATH||undefined});
+ let server;
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844}});
+  const posted=[];
+  const index=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+  const source=fs.readFileSync(path.join(__dirname,'../recipe-explore.js'),'utf8');
+  const markup=index.match(/<main id="reels-page"[\s\S]*?<\/main>/)[0];
+  server=http.createServer(async(req,res)=>{
+   if(req.url==='/'){
+    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(
+     '<html lang="hi"><body data-v="reels">'+markup+
+     '<script>window.MEALS=[["Aloo Paratha"]];window.HatriTranslation={lookup:()=>"आलू पराठा"}</script>'+
+     '<script type="module" src="/explore.js"></script>');
+   }else if(req.url==='/explore.js'){
+    res.writeHead(200,{'Content-Type':'text/javascript'}).end(source.replace('https://hatri-api.kinjangid09.workers.dev/community/explore','/community/explore'));
+   }else if(req.url==='/community/explore'){
+    res.setHeader('Content-Type','application/json');
+    if(req.method!=='POST'){res.end(JSON.stringify({items:[],next:null}));return;}
+    try{
+     const chunks=[];
+     for await(const chunk of req)chunks.push(chunk);
+     const form=await new Response(Buffer.concat(chunks),{headers:{'Content-Type':req.headers['content-type']}}).formData();
+     const {cleanJPEG}=await import('../cloudflare/explore.mjs');
+     posted.push({details:JSON.parse(form.get('details')),photo:cleanJPEG(new Uint8Array(await form.get('photo').arrayBuffer()))});
+     res.writeHead(201).end(JSON.stringify({id:'new-photo'}));
+    }catch(error){res.writeHead(400).end(JSON.stringify({error:error.message}));}
+   }else res.writeHead(404).end();
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  await page.route('https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js',route=>route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:'export const getApp=()=>({});'}));
+  await page.route('https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js',route=>route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:
+   'const account={isAnonymous:false,getIdToken:async()=>"registered"};export const getAuth=()=>({currentUser:account}),onAuthStateChanged=(auth,callback)=>callback(account);'}));
+  await page.goto('http://127.0.0.1:'+server.address().port);
+  const open=page.locator('#reels-upload-open'),dialog=page.locator('.explore-dialog');
+  const fixture={name:'food.png',mimeType:'image/png',buffer:photo};
+  await open.click();
+  assert.equal(await page.locator('#explore-camera-input').getAttribute('capture'),'environment');
+  await page.locator('#explore-photo-input').setInputFiles(fixture);
+  const canvas=dialog.locator('canvas');
+  await canvas.waitFor();
+  const recipe=dialog.locator('#explore-recipe-input');
+  const initial=await canvas.evaluate(el=>el.toDataURL());
+  await dialog.locator('#explore-crop').selectOption('1');
+  await dialog.locator('#explore-filter').selectOption('mono');
+  await dialog.getByRole('button',{name:'आगे',exact:true}).click();
+  assert.equal(await dialog.getByRole('heading').textContent(),'हटरी पर पोस्ट करें');
+  assert.notEqual(await canvas.evaluate(el=>el.toDataURL()),initial);
+  await recipe.fill('आलू');
+  await dialog.getByRole('button',{name:'आलू पराठा',exact:true}).click();
+  await dialog.locator('#explore-caption').fill('घर का खाना');
+  await dialog.locator('#explore-tags').fill('#घर, Sunday');
+  await dialog.getByRole('button',{name:'पोस्ट करें',exact:true}).click();
+  await dialog.waitFor({state:'hidden'});
+  assert.deepEqual(posted[0].details,{dishName:'Aloo Paratha',mapped:true,caption:'घर का खाना',tags:['घर','Sunday']});
+  assert.equal(posted[0].photo.width,30);assert.equal(posted[0].photo.height,30);
+  await open.click();
+  await page.locator('#explore-camera-input').setInputFiles(fixture);
+  await dialog.getByRole('button',{name:'आगे',exact:true}).click();
+  await recipe.fill('नई थाली');
+  assert.equal(await dialog.locator('.explore-matches').getAttribute('translate'),'no');
+  await dialog.getByRole('button',{name:/नई डिश इस्तेमाल करें/}).click();
+  await dialog.getByRole('button',{name:'पोस्ट करें',exact:true}).click();
+  await dialog.waitFor({state:'hidden'});
+  assert.deepEqual(posted[1].details,{dishName:'नई थाली',mapped:false,caption:'',tags:[]});
+  assert.equal(posted[1].photo.width,30);assert.equal(posted[1].photo.height,40);
+ }finally{await browser.close();if(server)await new Promise(resolve=>server.close(resolve));}
 });
