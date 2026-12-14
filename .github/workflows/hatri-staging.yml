@@ -12,6 +12,7 @@ on:
       - scripts/stage-site.cjs
       - cloudflare/migrations/0012_explore.sql
       - cloudflare/migrations/0013_explore_profiles.sql
+      - cloudflare/migrations/0014_explore_post_details.sql
       - recipe-explore.js
       - tests/catalogue-r2-delivery.test.cjs
       - cloudflare/catalogue-image-manifest.json
@@ -159,6 +160,7 @@ jobs:
             const status = await fetch(origin + '/launch/status', {redirect:'error', signal:AbortSignal.timeout(15000)});
             if (!status.ok) throw Error('Staging status returned ' + status.status);
             verifyLaunch(await status.json(), 'cloudflare');
+            await require('./scripts/check-explore-release.cjs').check(fetch, origin);
             const site = await fetch(origin + '/', {redirect:'error', signal:AbortSignal.timeout(15000)});
             if (!site.ok || !(await site.text()).includes('hatri-kitchen-backend')) throw Error('Staging frontend unavailable');
             const entries=Object.values(require('./cloudflare/catalogue-image-manifest.json'));

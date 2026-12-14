@@ -36,6 +36,7 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
  try{
   const migration=fs.readFileSync(path.join(root,'cloudflare/migrations/0012_explore.sql'),'utf8');
   const profiles=fs.readFileSync(path.join(root,'cloudflare/migrations/0013_explore_profiles.sql'),'utf8');
+  const detailsMigration=fs.readFileSync(path.join(root,'cloudflare/migrations/0014_explore_post_details.sql'),'utf8');
   const media=fs.readFileSync(path.join(root,'cloudflare/migrations/0011_media.sql'),'utf8');
   const catalogue=fs.readFileSync(path.join(root,'cloudflare/catalogue-versioned.sql'),'utf8');
   sql('schema','CREATE TABLE hatri_kitchen_erasure(uid TEXT PRIMARY KEY,erased_at INTEGER);'+media+catalogue+migration+migration+profiles+profiles);
@@ -60,7 +61,43 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
    const result=await exploreResponse(r,env,new URL(r.url),{'Content-Type':'application/json','Cache-Control':'no-store'},deps);
    assert.equal(result.status,expected,await result.clone().text());return result;
   }
-  assert.deepEqual(await (await req('GET','/status')).json(),{ready:true,format:2});
+  // Run the migration against an existing post so the legacy defaults are exercised.
+  const oldId='00000000-0000-4000-8000-000000000001';
+  sql('run','INSERT INTO hatri_explore_posts(id,uid,recipe_name,username,width,height,size_bytes,created_at,published_at,etag) VALUES(?,?,?,?,?,?,?,?,?,?)',[oldId,'legacy','Aloo Paratha','Legacy Cook',30,20,20,1,2,'legacy']);
+  assert.deepEqual(await (await req('GET','/status',null,null,'application/json',503)).json(),{ready:false,format:3});
+  sql('schema',detailsMigration);
+  assert.deepEqual(await (await req('GET','/status')).json(),{ready:true,format:3});
+  const [legacy]=(await (await req('GET')).json()).items;
+  assert.equal(legacy.mapped,true);assert.equal(legacy.caption,'');assert.deepEqual(legacy.tags,[]);
+  sql('run','DELETE FROM hatri_explore_posts WHERE id=?',[oldId]);
+  await cleanupExplore(env,Date.now()+10800000);
+  const details={dishName:'घर की थाली',mapped:false,caption:'रविवार का खाना\nMake it spicy',tags:['घर','weekend']};
+  const upload=async(data,who='custom',expected=201,bytes=jpeg)=>{
+   const form=new FormData();
+   form.append('details',JSON.stringify(data));
+   form.append('photo',new Blob([bytes],{type:'image/jpeg'}),'photo.jpg');
+   // Submit the encoded wire bytes. Cancelling Undici's live FormData
+   // encoder can close its stream before the encoder finishes on Node 24.
+   const body=new Response(form);
+   return req('POST','',who,await body.arrayBuffer(),body.headers.get('Content-Type'),expected);
+  };
+  await upload({...details,dishName:'Aloo Paratha'},'custom',400);
+  await upload({...details,mapped:true},'custom',400);
+  await upload({...details,caption:'a'.repeat(501)},'custom',400);
+  await upload({...details,tags:Array(6).fill('a')},'custom',400);
+  await upload(details,'custom',400,new Uint8Array(540*1024));
+  await upload(details,'guest',403);
+  const {id:customId}=await (await upload(details)).json();
+  const [custom]=(await (await req('GET')).json()).items;
+  assert.equal(custom.recipeName,details.dishName);assert.equal(custom.mapped,false);
+  assert.equal(custom.caption,details.caption);assert.deepEqual(custom.tags,details.tags);
+  await req('POST','','other',{action:'edit',id:customId,...details},'application/json',403);
+  const linked={...details,dishName:'Aloo Paratha',mapped:true,caption:'New caption'};
+  await req('POST','','custom',{action:'edit',id:customId,...linked});
+  const [updated]=(await (await req('GET','?mine=1','custom')).json()).items;
+  assert.equal(updated.mapped,true);assert.equal(updated.caption,'New caption');
+  await req('POST','','custom',{action:'delete',id:customId});
+  await cleanupExplore(env,Date.now()+10800000);
   const suffix='?recipe=Aloo+Paratha';
   await req('POST',suffix,null,jpeg,'image/jpeg',401);
   await req('POST',suffix,'guest',jpeg,'image/jpeg',403);
@@ -114,7 +151,8 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
 });
 test('Cloudflare Explore publication gate rejects an unready or old backend',async()=>{
  const {check}=require('../scripts/check-explore-release.cjs');
- await check(async()=>new Response(JSON.stringify({ready:true,format:2})));
+ await check(async()=>new Response(JSON.stringify({ready:true,format:3})));
+ await assert.rejects(check(async()=>new Response(JSON.stringify({ready:true,format:2}))));
  await assert.rejects(check(async()=>new Response(JSON.stringify({ready:true,format:1}))));
  await assert.rejects(check(async()=>new Response('{}',{status:503})));
  await assert.rejects(check(async()=>new Response(JSON.stringify({ready:true,format:0}))));
