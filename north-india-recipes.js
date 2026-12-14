@@ -119,6 +119,21 @@ const NORTH_INDIA_PANTRY = [
     "sugarcanejuice",
     "Sugarcane juice",
     "Drinks & specialty"
+  ],
+  [
+    "driedker",
+    "Dried ker berries",
+    "Specialty & other"
+  ],
+  [
+    "wholewheatberries",
+    "Whole wheat kernels (gehun)",
+    "Dry fruits & cereals"
+  ],
+  [
+    "papadkhar",
+    "Food-grade papad khar",
+    "Kitchen basics & spices"
   ]
 ];
 const NORTH_INDIA_RECIPES = [
@@ -5194,6 +5209,925 @@ const NORTH_INDIA_RECIPES = [
     "keywords": [],
     "source": "https://app.ckbk.com/recipe/howt21351c12s001r015/gajar-gobhi-shalgam-ka-achar",
     "season": "Winter"
+  },
+  {
+    "name": "Rajasthani Shakkar Para",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Sweet",
+    "extraCategories": [],
+    "prep": 20,
+    "cook": 20,
+    "soak": 15,
+    "serves": 6,
+    "pantry": [
+      "atta",
+      "jaggery",
+      "water",
+      "ghee",
+      "sesame",
+      "fennel",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "160 g whole-wheat flour",
+        "65 g grated jaggery",
+        "60 ml warm water",
+        "2 tbsp melted ghee",
+        "2 tsp sesame seeds",
+        "1 tsp fennel seeds",
+        "300 ml neutral oil for frying"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Dissolve the jaggery in warm water and strain. Rub the ghee into the flour and stir in the sesame and lightly crushed fennel. Add the jaggery liquid in stages to make a firm dough, then cover for 15 minutes.",
+        "Roll the dough about 5 mm thick and cut into small squares. Fry in batches over medium-low heat, stirring gently, until evenly golden brown and crisp. Drain and cool fully before serving with chai."
+      ]
+    },
+    "photo": "rajasthani-shakkar-para.webp",
+    "keywords": [
+      "Gur Shakkar Pare",
+      "Shakkarpara"
+    ],
+    "source": "https://www.goya.in/blog/shakkar-para-rajasthan-holi"
+  },
+  {
+    "name": "Dal Banjari",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 45,
+    "soak": 60,
+    "serves": 3,
+    "pantry": [
+      "spliturad",
+      "chanadal",
+      "water",
+      "ghee",
+      "cumin",
+      "cloves",
+      "cinnamon",
+      "onion",
+      "ginger",
+      "garlic",
+      "gchilli",
+      "turmeric",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "100 g split black urad with skin",
+        "50 g chana dal",
+        "650 ml water",
+        "1½ tbsp ghee",
+        "1 tsp cumin seeds",
+        "2 cloves",
+        "2 cm cinnamon",
+        "1 small onion chopped",
+        "1 tsp grated ginger",
+        "2 garlic cloves crushed",
+        "1 green chilli minced",
+        "¼ tsp turmeric",
+        "¾ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse and soak both dals for an hour. Drain and pressure-cook with 550 ml of the water, turmeric and salt for 15 minutes at high pressure. Let the pressure release naturally and check that both dals crush easily.",
+        "Heat ghee and fry cumin, cloves and cinnamon briefly. Brown the onion lightly, then stir in ginger, garlic and chilli. Add the cooked dal and remaining water as needed. Simmer until thick and spoonable, about 5 minutes."
+      ]
+    },
+    "photo": "dal-banjari.webp",
+    "keywords": [
+      "Banjari Dal"
+    ],
+    "source": "https://vanitascorner.com/dal-banjari/"
+  },
+  {
+    "name": "Gehun ki Bikaneri Khichdi",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Complete",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 40,
+    "soak": 480,
+    "serves": 3,
+    "pantry": [
+      "wholewheatberries",
+      "moong",
+      "water",
+      "ghee",
+      "cumin",
+      "turmeric",
+      "asafoetida",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "120 g whole wheat kernels",
+        "100 g split yellow moong dal",
+        "850 ml water",
+        "1 tbsp ghee",
+        "1 tsp cumin seeds",
+        "¼ tsp turmeric",
+        "1 pinch asafoetida",
+        "¾ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak the wheat overnight. Drain, rinse and pulse briefly with a splash of the measured water to crack some kernels, keeping plenty whole. Rinse the moong separately.",
+        "Heat ghee in a pressure cooker and sizzle the cumin and asafoetida. Add wheat, moong, turmeric, salt and the remaining water. Cook at high pressure for 25 minutes and allow a natural release. Stir briskly once the wheat is tender. Simmer briefly if needed to get a thick, spoonable khichdi."
+      ]
+    },
+    "photo": "gehun-ki-bikaneri-khichdi.webp",
+    "keywords": [
+      "Bikaneri Wheat Khichdi",
+      "Gehu ki Khichdi"
+    ],
+    "source": "https://www.archanaskitchen.com/recipe/gehun-ki-bikaneri-khichdi-recipe-wheat-kernel-and-moong-dal-khichdi"
+  },
+  {
+    "name": "Moth Dal Kadhi",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Main",
+    "extraCategories": [
+      "Curd"
+    ],
+    "prep": 10,
+    "cook": 40,
+    "soak": 480,
+    "serves": 3,
+    "pantry": [
+      "matki",
+      "curd",
+      "besan",
+      "water",
+      "ghee",
+      "cumin",
+      "asafoetida",
+      "turmeric",
+      "redchillipowder",
+      "corianderpowder",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "65 g dried moth beans",
+        "180 g sour plain curd",
+        "25 g besan",
+        "750 ml water",
+        "1 tbsp ghee",
+        "1 tsp cumin seeds",
+        "1 pinch asafoetida",
+        "¼ tsp turmeric",
+        "½ tsp red chilli powder",
+        "1 tsp ground coriander",
+        "¾ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak moth beans overnight. Drain and pressure-cook with 300 ml water for 10 minutes at high pressure, then release naturally. Check for tender beans that still hold their shape.",
+        "Whisk curd, besan, turmeric and remaining water until smooth. Heat ghee and sizzle cumin and asafoetida. Briefly stir in the chilli and coriander powders, then pour in the curd mixture while stirring. Bring to a gentle boil, add the cooked beans and salt and simmer for 15 minutes, stirring occasionally."
+      ]
+    },
+    "photo": "moth-dal-kadhi.webp",
+    "keywords": [
+      "Jodhpuri Moth ki Kadhi"
+    ],
+    "source": "https://cookpad.com/eng/recipes/26585087"
+  },
+  {
+    "name": "Mangodi ki Kadhi",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Main",
+    "extraCategories": [
+      "Curd"
+    ],
+    "prep": 12,
+    "cook": 32,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "mangodi",
+      "curd",
+      "besan",
+      "water",
+      "ghee",
+      "cumin",
+      "fenugreekseeds",
+      "dryredchilli",
+      "turmeric",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "65 g dried moong mangodi",
+        "200 g plain slightly sour curd",
+        "25 g besan",
+        "650 ml water",
+        "1½ tbsp ghee",
+        "1 tsp cumin seeds",
+        "¼ tsp fenugreek seeds",
+        "1 dried red chilli",
+        "¼ tsp turmeric",
+        "¾ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Roast the mangodi in half the ghee until lightly golden. Cover with 200 ml of the water and simmer until the nuggets are tender through the center, about 15 minutes.",
+        "Whisk curd, besan, turmeric, salt and the remaining water. Crackle cumin, fenugreek and dry chilli in remaining ghee. Add the curd mixture, stirring until it gently boils. Stir in the mangodi and its cooking liquid and simmer uncovered for 12 minutes."
+      ]
+    },
+    "photo": "mangodi-ki-kadhi.webp",
+    "keywords": [
+      "Moong Badi Kadhi",
+      "Mungodi Kadhi"
+    ],
+    "source": "https://cookwithrenu.com/mangodi-ki-kadhi/"
+  },
+  {
+    "name": "Rajasthani Bharwa Lauki",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 30,
+    "cook": 40,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "lauki",
+      "paneer",
+      "cashews",
+      "raisins",
+      "ginger",
+      "gchilli",
+      "tomato",
+      "oil",
+      "cumin",
+      "corianderpowder",
+      "redchillipowder",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "450 g tender bottle gourd",
+        "150 g crumbled paneer",
+        "20 g chopped cashews",
+        "15 g raisins",
+        "2 tsp grated ginger",
+        "1 green chilli minced",
+        "250 g tomatoes puréed",
+        "2 tbsp neutral oil",
+        "1 tsp cumin seeds",
+        "1 tsp ground coriander",
+        "½ tsp red chilli powder",
+        "1 tsp salt",
+        "150 ml water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Peel the lauki and divide it into two cylinders. Scoop out the seeds, leaving stout walls. Steam the cylinders until just tender, about 10 minutes, then drain. Mix paneer, cashews, raisins, half of the ginger, chilli and a little salt and pack the filling into the cylinders.",
+        "Brown the filled cylinders lightly in half the oil. In the remaining oil sizzle cumin and fry the remaining ginger, then reduce the tomato purée with coriander and chilli powder. Add water and remaining salt, simmer until spoonable, slice the cylinders into thick rounds and warm briefly in the gravy."
+      ]
+    },
+    "photo": "rajasthani-bharwa-lauki.webp",
+    "keywords": [],
+    "source": "https://lunchrecipe.blogspot.com/2013/05/how-to-make-bharwa-lauki-rajasthani.html"
+  },
+  {
+    "name": "Ker aur Kismis ki Sabzi",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 35,
+    "soak": 480,
+    "serves": 3,
+    "pantry": [
+      "driedker",
+      "raisins",
+      "ghee",
+      "cumin",
+      "fennel",
+      "corianderpowder",
+      "redchillipowder",
+      "amchur",
+      "mawa?",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "70 g dried culinary ker berries",
+        "45 g golden raisins",
+        "1½ tbsp ghee",
+        "½ tsp cumin seeds",
+        "½ tsp fennel seeds",
+        "1 tsp ground coriander",
+        "½ tsp red chilli powder",
+        "½ tsp amchur",
+        "25 g crumbled mawa (optional)",
+        "½ tsp salt",
+        "650 ml water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse packaged culinary ker berries well, soak overnight, then drain and rinse again. Simmer in 550 ml fresh water until tender, 20 to 30 minutes, and drain. Rinse the raisins.",
+        "Sizzle cumin and fennel in ghee. Add cooked ker, raisins, ground coriander, chilli and salt with enough of the remaining water to prevent sticking. Cook until the raisins plump and the masala coats the berries. Stir in amchur and optional crumbled mawa at the end."
+      ]
+    },
+    "photo": "ker-aur-kismis-ki-sabzi.webp",
+    "keywords": [
+      "Ker Kishmish"
+    ],
+    "source": "https://ramjeevanfoods.com/blogs/recipes/ker-kismis-sabji-rajasthans-ancient-sweet-sour-desert-treasure"
+  },
+  {
+    "name": "Shimla Mirch ki Launji",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Side",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 16,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "capsicum",
+      "oil",
+      "nigella",
+      "fennel",
+      "gchilli",
+      "corianderpowder",
+      "turmeric",
+      "jaggery",
+      "amchur",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "300 g green bell pepper",
+        "1 tbsp neutral oil",
+        "½ tsp nigella seeds",
+        "1 tsp fennel seeds",
+        "1 green chilli slit",
+        "1 tsp ground coriander",
+        "¼ tsp turmeric",
+        "20 g grated jaggery",
+        "¾ tsp amchur",
+        "½ tsp salt",
+        "45 ml water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Cut the peppers into bite-size pieces. Sizzle nigella, fennel and green chilli in oil. Add peppers, coriander, turmeric and salt and sauté for 3 minutes.",
+        "Add water, cover and cook until the peppers are tender but keep their shape. Stir in jaggery and amchur and simmer uncovered until the sweet-sour seasoning lightly coats each piece."
+      ]
+    },
+    "photo": "shimla-mirch-ki-launji.webp",
+    "keywords": [],
+    "source": "https://www.archanaskitchen.com/recipe/shimla-mirch-ki-launji-recipe"
+  },
+  {
+    "name": "Mooli Moong Dal",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 30,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "moong",
+      "mooli",
+      "water",
+      "ghee",
+      "cumin",
+      "asafoetida",
+      "turmeric",
+      "redchillipowder",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "125 g split yellow moong dal",
+        "200 g white radish diced",
+        "620 ml water",
+        "1 tbsp ghee",
+        "1 tsp cumin seeds",
+        "1 pinch asafoetida",
+        "¼ tsp turmeric",
+        "¼ tsp red chilli powder",
+        "¾ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse the dal and simmer with radish, water and turmeric for 20 to 25 minutes, until the lentils break down and the radish is tender. Stir in salt and lightly mash a spoonful of lentils against the pot.",
+        "Heat ghee, sizzle cumin and asafoetida, then take the pan off the heat and add chilli powder. Pour the tempering over the dal and stir once just before serving."
+      ]
+    },
+    "photo": "mooli-moong-dal.webp",
+    "keywords": [],
+    "source": "https://recipes.timesofindia.com/recipes/mooli-moong-dal/rs58694323.cms"
+  },
+  {
+    "name": "Masala Tikadia",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Bread",
+    "extraCategories": [],
+    "prep": 20,
+    "cook": 20,
+    "soak": 15,
+    "serves": 4,
+    "pantry": [
+      "atta",
+      "water",
+      "gchilli",
+      "coriander",
+      "cumin",
+      "redchillipowder",
+      "salt",
+      "ghee"
+    ],
+    "amounts": {
+      "en": [
+        "200 g whole-wheat flour",
+        "115 ml water",
+        "1 green chilli minced",
+        "2 tbsp chopped coriander leaves",
+        "1 tsp crushed cumin",
+        "¼ tsp red chilli powder",
+        "½ tsp salt",
+        "1½ tbsp ghee"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix the flour, chilli, coriander, cumin and salt. Add water gradually to make a firm pliable dough. Cover for 15 minutes, then divide into four balls and roll into thick rounds.",
+        "Cook each on a medium-hot tawa until light brown spots appear. Turn and spread a little ghee on both sides. Keep turning until both sides have deep brown spots and the center is cooked through."
+      ]
+    },
+    "photo": "masala-tikadia.webp",
+    "keywords": [
+      "Masala Tikadiya",
+      "Marwari Tikkad"
+    ],
+    "source": "https://www.spicingyourlife.com/rajasthani-masala-tikadia/"
+  },
+  {
+    "name": "Bajre ke Dhokle",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 20,
+    "cook": 25,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "bajra",
+      "methi",
+      "cumin",
+      "ajwain",
+      "gchilli",
+      "ghee",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "180 g pearl millet flour",
+        "30 g fresh fenugreek leaves chopped",
+        "1 tsp cumin seeds",
+        "½ tsp carom seeds",
+        "1 green chilli minced",
+        "1½ tbsp ghee",
+        "½ tsp salt",
+        "130 ml warm water plus water for steaming"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix bajra flour, fenugreek, cumin, ajwain, chilli and salt. Rub in a teaspoon of ghee, then add warm water a little at a time to form a firm dough. Shape into six small flattened rounds and press a hole or deep dimple into each.",
+        "Steam on a lightly greased steamer tray for 20 to 25 minutes until firm and cooked through. Brush with the remaining ghee and serve warm."
+      ]
+    },
+    "photo": "bajre-ke-dhokle.webp",
+    "keywords": [
+      "Bajra Dhokla"
+    ],
+    "source": "https://storage.googleapis.com/wzukusers/user-27977377/documents/7e8d2cb4e07c4609bbf0c8f0656f9dec/2023A-DeshBidesh_%20Final_Corrected_Puja%20Magazine_.pdf#page=37"
+  },
+  {
+    "name": "Papad ki Churi",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Side",
+    "extraCategories": [],
+    "prep": 5,
+    "cook": 5,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "papad",
+      "ghee",
+      "redchillipowder",
+      "cumin"
+    ],
+    "amounts": {
+      "en": [
+        "4 thin lentil papads",
+        "1 tbsp melted ghee",
+        "¼ tsp red chilli powder",
+        "¼ tsp roasted ground cumin"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Roast the papads individually on a hot dry tawa, turning and pressing the edges lightly until they blister. Cool briefly until crisp.",
+        "Crush the papads by hand into bite-size flakes and coarse crumbs. Toss with the ghee, chilli and cumin just before serving so the churi stays crisp."
+      ]
+    },
+    "photo": "papad-ki-churi.webp",
+    "keywords": [],
+    "source": "https://cookpad.com/eng/recipes/24491532"
+  },
+  {
+    "name": "Suhaali",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 20,
+    "cook": 25,
+    "soak": 15,
+    "serves": 6,
+    "pantry": [
+      "maida",
+      "ajwain",
+      "cumin",
+      "ghee",
+      "salt",
+      "water",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "150 g plain flour",
+        "½ tsp carom seeds",
+        "½ tsp cumin seeds",
+        "2 tbsp ghee",
+        "½ tsp salt",
+        "65 ml water",
+        "300 ml neutral oil for frying"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix flour, ajwain, cumin and salt. Rub in ghee and add water just until a stiff smooth dough comes together. Rest, covered, for 15 minutes.",
+        "Roll about 6 mm thick, cut small rounds and prick each with a fork. Fry in batches over medium-low heat until golden and crisp through the center. Drain and cool before serving."
+      ]
+    },
+    "photo": "suhaali.webp",
+    "keywords": [
+      "Suhali"
+    ],
+    "source": "https://khanakhazana.com/recipes/view.aspx?id=5934"
+  },
+  {
+    "name": "Bikaneri Moong Papad",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 40,
+    "cook": 8,
+    "soak": 720,
+    "serves": 8,
+    "pantry": [
+      "moong",
+      "urad",
+      "blackpepper",
+      "cumin",
+      "asafoetida",
+      "papadkhar",
+      "salt",
+      "water",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "120 g split skinned moong dal",
+        "80 g split skinned urad dal",
+        "1 tsp coarsely crushed black pepper",
+        "½ tsp cumin seeds",
+        "1 pinch asafoetida",
+        "⅓ tsp food-grade papad khar",
+        "¾ tsp salt",
+        "105 ml water",
+        "1 tsp neutral oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mill the dry moong and urad separately to very fine flours and sieve. Mix with pepper and cumin. Dissolve the food-grade papad khar, asafoetida and salt in the water and add gradually to form a stiff dough. Knead or pound until smooth and stretchy.",
+        "Divide into small balls, keep covered and roll one at a time as thinly as possible on a lightly oiled board. Dry on clean mesh in strong sun, turning once, and finish drying in a clean dry airy spot until brittle all the way through. Roast the fully dried discs on a hot dry tawa, turning until blistered."
+      ]
+    },
+    "photo": "bikaneri-moong-papad.webp",
+    "keywords": [],
+    "source": "https://vinayasculinarydelights.com/rajasthani-papad/"
+  },
+  {
+    "name": "Ker ka Achaar",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Pickle",
+    "extraCategories": [],
+    "prep": 20,
+    "cook": 20,
+    "soak": 480,
+    "serves": 8,
+    "pantry": [
+      "driedker",
+      "water",
+      "mustardoil",
+      "mustardseeds",
+      "fennel",
+      "fenugreekseeds",
+      "redchillipowder",
+      "turmeric",
+      "salt",
+      "vinegar"
+    ],
+    "amounts": {
+      "en": [
+        "80 g dried culinary ker berries",
+        "600 ml water",
+        "60 ml mustard oil",
+        "2 tsp coarsely crushed mustard seeds",
+        "1 tsp crushed fennel",
+        "¼ tsp crushed fenugreek seeds",
+        "¾ tsp red chilli powder",
+        "¼ tsp turmeric",
+        "1 tsp salt",
+        "2 tbsp plain food-grade vinegar"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse the dried edible ker and soak it overnight. Drain, rinse again and boil in fresh measured water until tender, about 15 to 20 minutes. Drain thoroughly and pat dry with a clean towel.",
+        "Warm the mustard oil, remove it from the heat and let it cool slightly. Stir in mustard, fennel, fenugreek, chilli, turmeric and salt. Toss with ker and vinegar, transfer to a clean jar and refrigerate. Use a clean dry spoon to serve small portions."
+      ]
+    },
+    "photo": "ker-ka-achaar.webp",
+    "keywords": [
+      "Ker ka Achar",
+      "Tenti Pickle"
+    ],
+    "source": "https://thegastrographer.com/recipe/ker-ka-achar"
+  },
+  {
+    "name": "Chana Dal aur Gur Chawal",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Complete",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 40,
+    "soak": 45,
+    "serves": 3,
+    "pantry": [
+      "chanadal",
+      "basmatirice",
+      "water",
+      "jaggery",
+      "ghee",
+      "fennel",
+      "cumin",
+      "redchillipowder",
+      "turmeric",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "100 g chana dal",
+        "150 g basmati rice",
+        "760 ml water",
+        "70 g grated jaggery",
+        "2 tbsp ghee",
+        "1 tsp fennel seeds",
+        "½ tsp cumin seeds",
+        "¼ tsp red chilli powder",
+        "¼ tsp turmeric",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak the chana dal for 45 minutes and the rice separately for the last 20 minutes. Drain both. Simmer the chana dal in 400 ml water with turmeric until tender and still distinct. Drain and toss in half the ghee with sizzled cumin, chilli and salt.",
+        "Fry fennel in remaining ghee and stir in the soaked rice. Cover and cook with 300 ml of water until just tender. Separately melt jaggery in the last 60 ml of water and strain. Fold the syrup into the rice and cook on low until absorbed. Serve the savoury dal and sweet rice side by side."
+      ]
+    },
+    "photo": "chana-dal-aur-gur-chawal.webp",
+    "keywords": [
+      "Chana Dal with Jaggery Rice"
+    ],
+    "source": "https://rasoitime.com/food-to-try-in-rajsthan/"
+  },
+  {
+    "name": "Doodhiya Kheech",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Sweet",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 38,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "daliya",
+      "water",
+      "milk",
+      "sugar",
+      "ghee",
+      "cardamom",
+      "almonds?",
+      "saffron?"
+    ],
+    "amounts": {
+      "en": [
+        "85 g hulled cracked wheat",
+        "300 ml water",
+        "650 ml whole milk",
+        "55 g sugar",
+        "1 tbsp ghee",
+        "3 green cardamom pods",
+        "1 tbsp slivered almonds (optional)",
+        "4 saffron strands (optional)"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Heat half the ghee, stir in the wheat and water and simmer until the grains are soft, about 20 minutes. Warm the milk separately. Crush the cardamom seeds.",
+        "Add the milk and simmer, stirring along the bottom, until it thickens lightly. Add sugar, cardamom and remaining ghee and simmer for another 4 minutes. Serve warm with the optional almonds and saffron."
+      ]
+    },
+    "photo": "doodhiya-kheech.webp",
+    "keywords": [
+      "Doodh ka Kheech",
+      "Doodhiya Khich"
+    ],
+    "source": "https://cookpad.com/eng/recipes/17314958"
+  },
+  {
+    "name": "Chhena Malpua",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Sweet",
+    "extraCategories": [],
+    "prep": 18,
+    "cook": 22,
+    "soak": 20,
+    "serves": 4,
+    "pantry": [
+      "chhena",
+      "maida",
+      "suji",
+      "milk",
+      "fennel",
+      "cardamom",
+      "sugar",
+      "water",
+      "ghee",
+      "almonds?"
+    ],
+    "amounts": {
+      "en": [
+        "110 g fresh unsalted chhena",
+        "60 g plain flour",
+        "20 g fine semolina",
+        "155 ml milk",
+        "½ tsp lightly crushed fennel",
+        "3 green cardamom pods",
+        "100 g sugar",
+        "100 ml water",
+        "80 g ghee for shallow frying",
+        "1 tbsp slivered almonds (optional)"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rub the chhena smooth and whisk with flour, semolina, milk and fennel into a thick but pourable batter. Rest for 20 minutes. Simmer sugar, water and crushed cardamom until the syrup lightly coats the back of a spoon, then take it off the heat.",
+        "Heat a shallow layer of ghee over medium heat. Pour in small ladlefuls of batter and fry both sides until deep golden and cooked through. Drain briefly, dip each malpua in warm syrup and add the optional almonds."
+      ]
+    },
+    "photo": "chhena-malpua.webp",
+    "keywords": [],
+    "source": "https://milletrevivalproject.in/2025/01/12/ragi-chhena-malpua/"
+  },
+  {
+    "name": "Boondi Payas",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Sweet",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 24,
+    "soak": 60,
+    "serves": 4,
+    "pantry": [
+      "milk",
+      "sugar",
+      "cardamom",
+      "besan",
+      "water",
+      "oil",
+      "pistachios?"
+    ],
+    "amounts": {
+      "en": [
+        "750 ml whole milk",
+        "45 g sugar",
+        "3 green cardamom pods",
+        "55 g besan",
+        "60 ml water",
+        "250 ml neutral oil for frying",
+        "1 tbsp chopped pistachios (optional)"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Simmer the milk with crushed cardamom, stirring until slightly reduced. Stir in sugar and cool, then refrigerate until chilled. Whisk besan and water into a smooth batter that falls in drops.",
+        "Pass small amounts of batter through a perforated ladle into medium-hot oil and fry the pearls until the bubbling slows. Drain and cool them completely. Add cooled boondi to the chilled milk shortly before serving, with optional pistachios."
+      ]
+    },
+    "photo": "boondi-payas.webp",
+    "keywords": [
+      "Rus Boondi"
+    ],
+    "source": "https://snehasrecipe.blogspot.com/2014/08/boondi-payas-rus-boondi.html"
+  },
+  {
+    "name": "Udaipuri Diljani",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Sweet",
+    "extraCategories": [],
+    "prep": 18,
+    "cook": 25,
+    "soak": 15,
+    "serves": 5,
+    "pantry": [
+      "besan",
+      "water",
+      "sugar",
+      "orange",
+      "oil",
+      "almonds"
+    ],
+    "amounts": {
+      "en": [
+        "80 g besan",
+        "120 ml water divided",
+        "100 g sugar",
+        "1 sweet orange for fresh juice",
+        "300 ml neutral oil for frying",
+        "15 g slivered almonds"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Whisk besan with about 75 ml water until smooth and thin enough to drip. Pass through a fine boondi ladle into medium-hot oil. Fry in small batches just until set, drain well and keep the pearls loose.",
+        "Simmer sugar with the remaining water until lightly syrupy. Remove from the heat, stir in 45 ml strained orange juice, then fold in the boondi and almonds. Let it absorb the syrup for about 15 minutes before serving."
+      ]
+    },
+    "photo": "udaipuri-diljani.webp",
+    "keywords": [
+      "Dilljani",
+      "Diljani"
+    ],
+    "source": "https://timesofindia.indiatimes.com/travel/udaipur/diljani-at-jagdish-misthan-bhandar/amp_poishow/68694578.cms"
   }
 ];
 const NORTH_INDIA_INGREDIENT_ROWS = new Map();
