@@ -3,7 +3,7 @@ export const CSS=':root{font:15px/1.5 system-ui,sans-serif;color:#25352c;backgro
 export const JS=String.raw`
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {initializeAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,inMemoryPersistence,browserPopupRedirectResolver} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-const auth=initializeAuth(initializeApp({apiKey:'AIzaSyAWl1eGaT9tbHqGWvfve4OkoVYJFEo2Se4',authDomain:'hatri-5b44d.firebaseapp.com',projectId:'hatri-5b44d',appId:'1:253486795611:web:34655e72cb5fa7217d687e',messagingSenderId:'253486795611'}),{persistence:inMemoryPersistence,popupRedirectResolver:browserPopupRedirectResolver});
+const auth=initializeAuth(initializeApp({apiKey:'AIzaSyAWl1eHaT9tbHqGWvfve4OkoVYJFEo2Se4',authDomain:'hatri-5b44d.firebaseapp.com',projectId:'hatri-5b44d',appId:'1:253486795611:web:34655e72cb5fa7217d687e',messagingSenderId:'253486795611'}),{persistence:inMemoryPersistence,popupRedirectResolver:browserPopupRedirectResolver});
 const $=id=>document.getElementById(id);
 const fields=['categories','regions','pantry','required','amounts','amountsHi','steps','stepsHi'];
 let user=null,epoch=0,tab='recipes',cursor=null,active=null,busy=false,previewUrl=null,listVersion=0,pinnedSnapshot='',releaseReady=false;

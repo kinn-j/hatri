@@ -1,0 +1,306 @@
+name: Deploy Hatri Admin Studio
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/deploy-hatri-admin.yml
+      - cloudflare/admin/**
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "Provision disabled, enable after Firebase domain setup, or disable"
+        required: true
+        type: choice
+        options:
+          - provision
+          - enable
+          - disable
+      catalogue_snapshot:
+        description: "Optional verified 64-character D1 snapshot; required only when no production pin exists and D1 has multiple snapshots"
+        required: false
+        type: string
+      firebase_domain_authorized:
+        description: "Confirm the deployed Worker hostname has been added to Firebase Authorized domains (enable only)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hatri-admin-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    env:
+      ADMIN_ACTION: ${{ github.event_name == 'workflow_dispatch' && inputs.action || 'auto' }}
+      ADMIN_CATALOGUE_SNAPSHOT: ${{ inputs.catalogue_snapshot }}
+      FIREBASE_DOMAIN_AUTHORIZED: ${{ inputs.firebase_domain_authorized }}
+      CLOUDFLARE_ACCOUNT_ID: a6f5643d2eb8927aef9e25596b8b587d
+      HATRI_ADMIN_UID_PRESENT: ${{ secrets.HATRI_ADMIN_UID != '' }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+
+      - name: Validate deployment approval and credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_ADMIN_CLOUDFLARE_TOKEN || secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
+          HATRI_ADMIN_UID: ${{ secrets.HATRI_ADMIN_UID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$CLOUDFLARE_API_TOKEN" ]]; then
+            echo "::error::Add HATRI_ADMIN_CLOUDFLARE_TOKEN or verify the existing HATRI_STAGING_CLOUDFLARE_TOKEN secret."
+            exit 1
+          fi
+          if [[ "$ADMIN_ACTION" == "enable" ]]; then
+            if [[ -z "$HATRI_ADMIN_UID" ]]; then
+              echo "::error::Add the owner's Firebase UID as the HATRI_ADMIN_UID repository Actions secret. Do not put it in source code or chat."
+              exit 1
+            fi
+            if [[ "$FIREBASE_DOMAIN_AUTHORIZED" != "true" ]]; then
+              echo "::error::Add the deployed Worker hostname to Firebase Authentication > Settings > Authorized domains, then confirm this input."
+              exit 1
+            fi
+          fi
+
+      - name: Verify production resources, add isolated schema and prepare Worker config
+        id: prepare
+        env:
+          ADMIN_ACTION: ${{ github.event_name == 'workflow_dispatch' && inputs.action || 'auto' }}
+          ADMIN_CATALOGUE_SNAPSHOT: ${{ inputs.catalogue_snapshot }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_ADMIN_CLOUDFLARE_TOKEN || secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+
+          const account = process.env.CLOUDFLARE_ACCOUNT_ID;
+          const token = process.env.CLOUDFLARE_API_TOKEN;
+          const action = process.env.ADMIN_ACTION;
+          if (!['provision', 'enable', 'disable', 'auto'].includes(action)) throw Error('Unknown Admin deployment action.');
+          if (!/^[a-f0-9]{32}$/i.test(account || '') || !token) throw Error('Cloudflare account credentials are not configured.');
+
+          async function cloudflare(path, options = {}) {
+            const response = await fetch('https://api.cloudflare.com/client/v4' + path, {
+              method: options.method || 'GET',
+              headers: {
+                Authorization: 'Bearer ' + token,
+                ...(options.body ? { 'Content-Type': 'application/json' } : {})
+              },
+              ...(options.body ? { body: JSON.stringify(options.body) } : {})
+            });
+            const payload = await response.json();
+            if (!response.ok || payload.success !== true) {
+              const detail = (payload.errors || []).map(item => item.message).filter(Boolean).join('; ');
+              const failure = new Error('Cloudflare API request failed (' + response.status + ')' + (detail ? ': ' + detail : '.'));
+              failure.status = response.status;
+              throw failure;
+            }
+            return payload.result;
+          }
+
+          async function queryD1(databaseId, sql, params = []) {
+            const result = await cloudflare('/accounts/' + account + '/d1/database/' + databaseId + '/query', {
+              method: 'POST',
+              body: { sql, ...(params.length ? { params } : {}) }
+            });
+            if (!Array.isArray(result) || result.length === 0 || result.some(item => item.success !== true)) {
+              throw Error('D1 query did not complete successfully.');
+            }
+            return result;
+          }
+
+          const databases = await cloudflare('/accounts/' + account + '/d1/database?name=hatri-db&per_page=1000');
+          const matches = (databases || []).filter(item => item.name === 'hatri-db' && /^[a-f0-9-]{36}$/i.test(item.uuid || ''));
+          if (matches.length !== 1) throw Error('Expected exactly one existing production D1 database named hatri-db; found ' + matches.length + '. No database was created.');
+          const database = matches[0];
+
+          let productionBindings = [];
+          try {
+            const settings = await cloudflare('/accounts/' + account + '/workers/scripts/hatri-api/settings');
+            productionBindings = Array.isArray(settings.bindings) ? settings.bindings : [];
+          } catch (error) {
+            console.log('Could not read the hatri-api Worker settings; snapshot selection will use the explicit input or the unique D1 snapshot.');
+          }
+
+          const productionDb = productionBindings.find(item => item.type === 'd1' && item.name === 'DB');
+          if (productionDb?.database_id && productionDb.database_id !== database.uuid) {
+            throw Error('The hatri-api DB binding does not match the hatri-db database returned by Cloudflare. Refusing to attach Admin to a different database.');
+          }
+
+          const explorePin = productionBindings.find(item =>
+            item.type === 'plain_text' && item.name === 'EXPLORE_CATALOGUE_SNAPSHOT'
+          )?.text || '';
+          const previewPin = productionBindings.find(item =>
+            item.type === 'plain_text' && item.name === 'CATALOGUE_PREVIEW_SNAPSHOT'
+          )?.text || '';
+          const productionPin = explorePin || previewPin;
+          let enabled = action === 'enable' ? '1' : '0';
+          if (action === 'auto') {
+            try {
+              const currentAdmin = await cloudflare('/accounts/' + account + '/workers/scripts/hatri-admin/settings');
+              const currentFlag = currentAdmin.bindings?.find(item =>
+                item.type === 'plain_text' && item.name === 'HATRI_ADMIN_ENABLED'
+              )?.text;
+              if (!['0', '1'].includes(currentFlag)) throw Error('The existing Admin Worker has no readable HATRI_ADMIN_ENABLED flag; refusing to change its state.');
+              enabled = currentFlag;
+            } catch (error) {
+              if (error.status !== 404) throw Error('Could not safely preserve the current Admin enabled state; refusing to deploy.');
+              enabled = '0';
+            }
+          }
+          const suppliedPin = (process.env.ADMIN_CATALOGUE_SNAPSHOT || '').trim();
+          if (productionPin && suppliedPin && productionPin !== suppliedPin) {
+            throw Error('The supplied snapshot differs from the CATALOGUE_PREVIEW_SNAPSHOT pinned on hatri-api.');
+          }
+          let snapshot = productionPin || suppliedPin;
+          if (snapshot && !/^[a-f0-9]{64}$/.test(snapshot)) throw Error('The selected catalogue snapshot must be exactly 64 lowercase hexadecimal characters.');
+
+          if (snapshot) {
+            const rows = (await queryD1(database.uuid,
+              'SELECT snapshot FROM catalog_v_snapshots WHERE snapshot = ? LIMIT 1', [snapshot]))[0].results || [];
+            if (rows.length !== 1) throw Error('The selected snapshot does not exist in the production hatri-db.');
+          } else {
+            const rows = (await queryD1(database.uuid,
+              'SELECT snapshot FROM catalog_v_snapshots ORDER BY snapshot LIMIT 2'))[0].results || [];
+            if (rows.length !== 1) {
+              throw Error('Could not safely select a unique catalogue snapshot. Set the production CATALOGUE_PREVIEW_SNAPSHOT pin or provide the exact verified snapshot in the workflow input.');
+            }
+            snapshot = rows[0].snapshot;
+            if (!/^[a-f0-9]{64}$/.test(snapshot || '')) throw Error('The only D1 snapshot has an invalid identifier.');
+          }
+
+          const countRows = (await queryD1(database.uuid,
+            'SELECT (SELECT COUNT(*) FROM catalog_v_recipes WHERE snapshot = ?) AS recipes, (SELECT COUNT(*) FROM catalog_v_ingredients WHERE snapshot = ?) AS ingredients',
+            [snapshot, snapshot]))[0].results || [];
+          if (countRows.length !== 1 || Number(countRows[0].recipes) < 1 || Number(countRows[0].ingredients) < 1) {
+            throw Error('The selected catalogue snapshot has no recipes or no ingredients; refusing to deploy the Admin Studio against it.');
+          }
+
+          const bucketList = await cloudflare('/accounts/' + account + '/r2/buckets?name=hatri-admin-drafts');
+          const bucket = (bucketList.buckets || []).find(item => item.name === 'hatri-admin-drafts');
+          if (!bucket) {
+            await cloudflare('/accounts/' + account + '/r2/buckets', {
+              method: 'POST',
+              body: { name: 'hatri-admin-drafts', storageClass: 'Standard' }
+            });
+          } else if (bucket.storage_class && bucket.storage_class !== 'Standard') {
+            throw Error('The existing hatri-admin-drafts bucket is not Standard storage; refusing to change its storage class automatically.');
+          }
+          const managedDomain = await cloudflare('/accounts/' + account + '/r2/buckets/hatri-admin-drafts/domains/managed');
+          if (managedDomain.enabled === true) throw Error('The admin draft bucket has public r2.dev access enabled; disable public access before deployment.');
+          const customDomains = await cloudflare('/accounts/' + account + '/r2/buckets/hatri-admin-drafts/domains/custom');
+          if ((customDomains.domains || []).some(item => item.enabled === true)) {
+            throw Error('The admin draft bucket has an enabled public custom domain; remove public access before deployment.');
+          }
+
+          const schema = fs.readFileSync('cloudflare/admin/schema.sql', 'utf8');
+          await queryD1(database.uuid, schema);
+          const adminTables = (await queryD1(database.uuid,
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('hatri_admin_drafts','hatri_admin_release_packages') ORDER BY name"))[0].results || [];
+          if (adminTables.map(item => item.name).join(',') !== 'hatri_admin_drafts,hatri_admin_release_packages') {
+            throw Error('The two additive Admin tables were not both verified after schema application.');
+          }
+
+          const appSource = fs.readFileSync('auth.js', 'utf8');
+          const adminSource = fs.readFileSync('cloudflare/admin/ui.mjs', 'utf8');
+          const firebaseKey = appSource.match(/\bapiKey:\s*'([^']+)'/)?.[1];
+          const adminKey = adminSource.match(/initializeApp\(\{apiKey:'([^']+)'/)?.[1];
+          if (!firebaseKey || adminKey !== firebaseKey) throw Error('Admin and Hatri Firebase web-app keys do not match.');
+
+          const config = {
+            name: 'hatri-admin',
+            main: 'cloudflare/admin/worker.mjs',
+            compatibility_date: '2026-12-10',
+            workers_dev: true,
+            preview_urls: false,
+            vars: {
+              HATRI_ADMIN_ENABLED: enabled,
+              ADMIN_CATALOGUE_SNAPSHOT: snapshot,
+              FIREBASE_WEB_API_KEY: firebaseKey
+            },
+            d1_databases: [{
+              binding: 'DB',
+              database_name: 'hatri-db',
+              database_id: database.uuid
+            }],
+            r2_buckets: [{
+              binding: 'ADMIN_MEDIA',
+              bucket_name: 'hatri-admin-drafts'
+            }]
+          };
+          fs.writeFileSync('wrangler.admin.generated.json', JSON.stringify(config, null, 2) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'snapshot=' + snapshot + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'recipes=' + Number(countRows[0].recipes) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'ingredients=' + Number(countRows[0].ingredients) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'enabled=' + enabled + '\n');
+          console.log('Verified existing hatri-db and pinned catalogue snapshot ' + snapshot.slice(0, 12) + '…');
+          console.log('Verified ' + countRows[0].recipes + ' recipes and ' + countRows[0].ingredients + ' ingredients.');
+          console.log('Confirmed isolated admin schema and private R2 bucket hatri-admin-drafts.');
+          NODE
+
+      - name: Deploy the isolated Admin Worker
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_ADMIN_CLOUDFLARE_TOKEN || secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4 deploy --config wrangler.admin.generated.json 2>&1 | tee "$RUNNER_TEMP/hatri-admin-deploy.log"
+          url="$(grep -Eo 'https://[A-Za-z0-9.-]+\.workers\.dev' "$RUNNER_TEMP/hatri-admin-deploy.log" | tail -n 1 || true)"
+          if [[ -z "$url" ]]; then
+            echo "::error::Wrangler did not print the deployed workers.dev URL. Check the deployment log before enabling the portal."
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Store the owner UID as a Worker secret
+        if: env.HATRI_ADMIN_UID_PRESENT == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_ADMIN_CLOUDFLARE_TOKEN || secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
+          HATRI_ADMIN_UID: ${{ secrets.HATRI_ADMIN_UID }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$HATRI_ADMIN_UID" | npx --yes wrangler@4 secret put HATRI_ADMIN_UID --config wrangler.admin.generated.json
+
+      - name: Verify deployed Worker is isolated and in the requested state
+        env:
+          WORKER_URL: ${{ steps.deploy.outputs.url }}
+          ADMIN_ACTION: ${{ github.event_name == 'workflow_dispatch' && inputs.action || 'auto' }}
+          ADMIN_ENABLED: ${{ steps.prepare.outputs.enabled }}
+        run: |
+          set -euo pipefail
+          test -n "$WORKER_URL"
+          root_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$WORKER_URL/")"
+          test "$root_status" = "200"
+          api_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$WORKER_URL/api/status")"
+          if [[ "$ADMIN_ENABLED" == "1" ]]; then
+            test "$api_status" = "401"
+          else
+            test "$api_status" = "503"
+          fi
+          {
+            echo "### Hatri Admin Studio deployment"
+            echo "- Worker: $WORKER_URL"
+            echo "- Action: $ADMIN_ACTION"
+            echo "- Admin enabled: $ADMIN_ENABLED"
+            echo "- Catalogue snapshot: ${{ steps.prepare.outputs.snapshot }}"
+            echo "- Verified catalogue: ${{ steps.prepare.outputs.recipes }} recipes, ${{ steps.prepare.outputs.ingredients }} ingredients"
+            if [[ "$ADMIN_ACTION" == "provision" || ( "$ADMIN_ACTION" == "auto" && "$ADMIN_ENABLED" == "0" ) ]]; then
+              echo "- Next: add this Worker hostname to Firebase Authorized domains, add HATRI_ADMIN_UID as a repository Actions secret, then run this workflow with action enable."
+            elif [[ "$ADMIN_ENABLED" == "1" ]]; then
+              echo "- Verification: landing page returned 200; unauthenticated API returned 401 as expected."
+            else
+              echo "- The portal is disabled. Existing draft data and the private bucket were retained."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

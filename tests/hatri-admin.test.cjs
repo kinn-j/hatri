@@ -116,3 +116,14 @@ test('release preparation freezes exact new recipe revisions, validates mappings
  assert.equal(s.sql.prepare('SELECT count(*) n FROM hatri_admin_release_packages').get().n,1);
  }finally{s.sql.close();}
 });
+
+
+
+test('Admin Studio Google sign-in uses the same Firebase web app key as Hatri',()=>{
+ const app=fs.readFileSync(path.join(root,'auth.js'),'utf8');
+ const adminUi=fs.readFileSync(path.join(root,'cloudflare/admin/ui.mjs'),'utf8');
+ const appKey=app.split("apiKey: '")[1]?.split("'")[0];
+ const adminKey=adminUi.split("initializeApp({apiKey:'")[1]?.split("'")[0];
+ assert.ok(appKey,'Hatri Firebase web API key must exist');
+ assert.equal(adminKey,appKey,'Admin Studio must use the same Firebase project web key');
+});
