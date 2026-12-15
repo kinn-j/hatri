@@ -718,6 +718,11 @@ test('PWA registers offline worker and caches the required shell files', () => {
   assert.match(src, /sw\.addEventListener\("controllerchange"/);
   assert.match(src, /if\(!interacted&&!document\.querySelector\("dialog\[open\]"\)\)location\.reload\(\)/);
   assert.match(src, /registration\.update\(\)/);
+  const update=src.slice(src.indexOf("async function checkUpdate(){"),src.indexOf('window.addEventListener("load",checkUpdate)'));
+  assert.match(update,/method:"HEAD",cache:"no-store"/);
+  assert.ok(update.indexOf("if(!probe.ok)return")<update.indexOf("sw.register("),'origin reachability must be checked before registration');
+  assert.ok(update.indexOf("if(!probe.ok)return")<update.indexOf("registration.update("),'origin reachability must be checked before updates');
+  assert.match(sw,/if\(req.method!=='GET'\) return/,'HEAD must bypass the installed shell cache');
   assert.match(sw, /const CACHE = 'hatri-v\d+[^']*'/);
   assert.match(sw, /'\.\/hindi-catalog\.js'/);
   assert.ok(sw.includes("'./translation.js'"));

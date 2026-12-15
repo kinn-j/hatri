@@ -6785,13 +6785,21 @@ if("serviceWorker" in navigator){
       if(!interacted&&!document.querySelector("dialog[open]"))location.reload();
       else toast("New Hatri update available. Refresh to update.");
     });
-    function checkUpdate(){
-      if(!registration||document.hidden||!navigator.onLine||Date.now()-lastCheck<60000)return;
-      lastCheck=Date.now();registration.update().catch(function(){});
+    async function checkUpdate(){
+      if(document.hidden||!navigator.onLine||Date.now()-lastCheck<60000)return;
+      lastCheck=Date.now();
+      // navigator.onLine does not guarantee the origin is reachable. HEAD
+      // bypasses the installed worker's GET-only cache and downloads no HTML.
+      var controller=new AbortController(),timer=setTimeout(function(){controller.abort()},5000);
+      try{
+        var probe=await fetch(new URL("./",location.href),{method:"HEAD",cache:"no-store",signal:controller.signal});
+        if(!probe.ok)return;
+        if(!registration)registration=await sw.register("./sw.js",{updateViaCache:"none"});
+        else await registration.update();
+      }catch(e){/* Keep the existing offline shell and try again on return. */}
+      finally{clearTimeout(timer)}
     }
-    window.addEventListener("load",function(){
-      sw.register("./sw.js",{updateViaCache:"none"}).then(function(value){registration=value;checkUpdate()}).catch(function(){});
-    });
+    window.addEventListener("load",checkUpdate);
     window.addEventListener("pageshow",checkUpdate);
     document.addEventListener("visibilitychange",checkUpdate);
   })();
