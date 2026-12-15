@@ -518,8 +518,8 @@ test('Back to top appears from the second screen of suggestions on mobile and de
     try {
       const button = page.getByRole('button', {name:'Back to top', includeHidden:true});
       const scrollToSuggestionPage = delta => page.evaluate(offset => {
-        const heading = document.getElementById('suggestions-title');
-        const pageTwo = window.scrollY + heading.getBoundingClientRect().top +
+        const results = document.getElementById('results');
+        const pageTwo = window.scrollY + results.getBoundingClientRect().top +
           document.documentElement.clientHeight;
         window.scrollTo(0, Math.ceil(pageTwo) + offset);
       }, delta);
@@ -2552,7 +2552,7 @@ test('category expansion is presentation-only, responsive, and filters live with
     assert.equal(await rail.evaluate(el=>getComputedStyle(el).display),'flex');
     assert.equal(await slides.locator('[data-mf-open]').count(),0);
     assert.equal(await page.locator('#results [data-mf-open]').count(),1);
-    assert.equal(await page.locator('.suggestions-heading [data-mf-open]').count(),0);
+    assert.equal(await page.locator('#suggestions-title, .suggestions-heading').count(),0,'redundant Suggestions heading is absent');
     await toggle.click();
     assert.equal(await toggle.getAttribute('aria-expanded'),'true');
     assert.equal(await rail.evaluate(el=>getComputedStyle(el).display),'grid');

@@ -751,7 +751,6 @@ body[data-v="table"] [data-vs="table"]{display:block}
     </div>
     <div class="ttabs" id="ttabs"></div><div class="trow"><button class="pkb" data-view="pantry">🧺 <span class="en">Pantry</span> <b id="pkCount"></b></button><button data-view="plan">⚙️ <span class="en">Filters</span><b id="fcount"></b></button></div><div class="achips" id="achips"></div></div>
     <div id="slides"></div>
-    <div class="suggestions-heading"><h2 class="sh" id="suggestions-title">Suggestions</h2></div>
     <div id="suggestionChips" aria-live="polite"></div>
     <button class="fab shuffle-fab" type="button" data-shuffle="1" aria-label="Shuffle suggestions" title="Shuffle suggestions">
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><g fill="currentColor" stroke="none"><circle cx="7.5" cy="7.5" r="1.5"/><circle cx="16.5" cy="7.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="7.5" cy="16.5" r="1.5"/><circle cx="16.5" cy="16.5" r="1.5"/></g></svg>
@@ -6091,8 +6090,6 @@ main#planner{box-shadow:none!important}
 #pantrySlides .pantry-tabs .ft:focus-visible{outline:2px solid var(--pantry-underline);outline-offset:-2px}
 #pantrySlides .pantry-panel{padding-top:16px;padding-bottom:16px}
 /* Compact filter action stays beside the first suggested dish group. */
-.suggestions-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:12px}
-.suggestions-heading .sh{margin:0}
 .suggestions-actions{display:flex;align-items:center;gap:7px;margin-left:auto}
 .suggestions-actions .mf-trigger{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:39px;padding:8px 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font:700 13px var(--font-body);cursor:pointer;box-shadow:none;white-space:nowrap}
 .suggestions-actions svg{flex:none}
@@ -6670,13 +6667,14 @@ body:is(.searching,.keyboard-open,.collection-open,[class*="sh-"]) .shuffle-fab{
   if(reelRoute(new URL(location.href)))setView("reels");
 })();
 (function(){
-  var button=$("suggestions-up"),title=$("suggestions-title"),results=$("results");
+  var button=$("suggestions-up"),results=$("results");
   var frame;
   function updateVisibility(){
     frame=undefined;
     // Enter the second viewport of Suggestions, not the third.
     var secondPage=document.documentElement.clientHeight;
-    button.toggleAttribute("hidden",title.getBoundingClientRect().top>-secondPage||results.getBoundingClientRect().bottom<=0);
+    var bounds=results.getBoundingClientRect();
+    button.toggleAttribute("hidden",bounds.top>-secondPage||bounds.bottom<=0);
   }
   function scheduleUpdate(){
     if(frame===undefined)frame=requestAnimationFrame(updateVisibility);

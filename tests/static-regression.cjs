@@ -258,6 +258,7 @@ test('compact suggestion filter and carousel-adjacent pantry reuse existing cont
   assert.doesNotMatch(src,/class="home-pantry-add"[^>]*data-view="pantry"/);
   const toolbar=src.slice(categories,src.indexOf('id="suggestions-up"'));
   assert.doesNotMatch(toolbar,/data-mf-open/);
+  assert.doesNotMatch(toolbar,/suggestions-title|suggestions-heading/,'omit the redundant Suggestions heading');
   assert.doesNotMatch(toolbar.slice(0,toolbar.indexOf('id="suggestionChips"')),/data-shuffle="1"/);
   assert.match(src,/<button class="fab shuffle-fab"[^>]*data-shuffle="1"/);
   assert.match(src,/body\[data-v="recipes"\][^\n]*\.shuffle-fab\{display:flex\}/);
