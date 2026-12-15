@@ -75,7 +75,7 @@ jobs:
       - name: Verify production resources, add isolated schema and prepare Worker config
         id: prepare
         env:
-          ADMIN_ACTION: ${{ inputs.action }}
+          ADMIN_ACTION: ${{ github.event_name == 'workflow_dispatch' && inputs.action || 'auto' }}
           ADMIN_CATALOGUE_SNAPSHOT: ${{ inputs.catalogue_snapshot }}
         run: |
           node --input-type=module <<'NODE'
