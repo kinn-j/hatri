@@ -1156,7 +1156,7 @@ test('saved heaviness selections do not restrict recipes or appear in filters or
     assert.equal(await more.locator('.mf-count').innerText(), '3');
     await more.click();
     const dialog = page.locator('#moreFiltersDialog');
-    assert.deepEqual(await dialog.locator('h3').allTextContents(), ['Time I have (prep + cook)', 'Region', 'Occasion']);
+    assert.deepEqual(await dialog.locator('h3').allTextContents(), ['Sort by', 'Time I have (prep + cook)', 'Region', 'Occasion']);
     assert.equal(await dialog.locator('[data-mf-option="t|t3"]').getAttribute('aria-pressed'), 'true');
     await dialog.locator('[data-mf-apply]').click();
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('rr-filters-v2'))), filters);
