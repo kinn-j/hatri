@@ -134,6 +134,31 @@ const NORTH_INDIA_PANTRY = [
     "papadkhar",
     "Food-grade papad khar",
     "Kitchen basics & spices"
+  ],
+  [
+    "ricerava",
+    "Rice rava (coarse rice grits)",
+    "Atta, Rice & Dal"
+  ],
+  [
+    "cassava",
+    "Sweet cassava (kappa)",
+    "Daily vegetables"
+  ],
+  [
+    "wholebajra",
+    "Whole pearl millet (sabut bajra)",
+    "Atta, Rice & Dal"
+  ],
+  [
+    "driedyellowpeas",
+    "Whole dried yellow peas",
+    "Dals, pulses & more"
+  ],
+  [
+    "plainjalebi",
+    "Plain ready-made jalebi",
+    "Bakery & Snacks"
   ]
 ];
 const NORTH_INDIA_RECIPES = [
@@ -6128,6 +6153,2136 @@ const NORTH_INDIA_RECIPES = [
       "Diljani"
     ],
     "source": "https://timesofindia.indiatimes.com/travel/udaipur/diljani-at-jagdish-misthan-bhandar/amp_poishow/68694578.cms"
+  },
+  {
+    "name": "Andhra Dibba Rotti",
+    "region": "Andhra Pradesh",
+    "origin": "Andhra Pradesh",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 18,
+    "cook": 25,
+    "soak": 180,
+    "serves": 3,
+    "pantry": [
+      "urad",
+      "ricerava",
+      "water",
+      "cumin",
+      "ginger",
+      "gchilli",
+      "salt",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "100 g urad dal",
+        "145 g rice rava (coarse rice grits)",
+        "160 ml water",
+        "1 tsp cumin",
+        "1 tsp ginger",
+        "1 green chilli",
+        "¾ tsp salt",
+        "1 tbsp cooking oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak the urad and rice rava separately for 3 hours. Drain both well. Grind the urad with just enough measured water for a fluffy thick batter. Fold in the rava, cumin, minced ginger, chopped chilli and salt.",
+        "Heat oil in a heavy shallow pan. Spread the batter about 2 cm thick, cover and cook on low until the edges release and the underside is deep golden, about 15 minutes. Flip and cook the other side until crisp and the centre has set, then cut into wedges."
+      ]
+    },
+    "photo": "andhra-dibba-rotti.webp",
+    "keywords": [
+      "Minapa Rotti"
+    ],
+    "source": "https://www.vegrecipesofindia.com/dibba-rotti/"
+  },
+  {
+    "name": "Goan Chonya Ros with Pao",
+    "region": "Goan & Konkan",
+    "origin": "Goa",
+    "course": "Complete",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 35,
+    "soak": 480,
+    "serves": 3,
+    "pantry": [
+      "driedwhitepeas",
+      "pav",
+      "water",
+      "onion",
+      "tomato",
+      "coconut",
+      "garlic",
+      "cumin",
+      "corianderpowder",
+      "turmeric",
+      "redchillipowder",
+      "oil",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "150 g dried white peas (vatana)",
+        "6 pav",
+        "650 ml water",
+        "1 onion",
+        "1 tomato",
+        "35 g coconut",
+        "2 garlic",
+        "½ tsp cumin",
+        "1 tsp coriander powder",
+        "¼ tsp turmeric",
+        "½ tsp red chilli powder",
+        "1 tbsp cooking oil",
+        "¾ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak the dried white peas overnight. Drain and pressure-cook in 500 ml fresh water until tender. Toast coconut lightly, then grind it with garlic and some of the remaining water into a thin paste.",
+        "Sizzle cumin in oil and sauté chopped onion and tomato until soft. Stir in the spices, coconut paste, peas, cooking liquid and salt. Simmer until the gravy is thin but coats a spoon. Split and warm the pav to serve with it."
+      ]
+    },
+    "photo": "goan-chonya-ros-with-pao.webp",
+    "keywords": [
+      "Chonya cha Ros",
+      "White Pea Curry with Pao"
+    ],
+    "source": "https://www.oceanpalmsgoa.com/blogs/goan-breakfast-and-bread-poi-pao"
+  },
+  {
+    "name": "Surti Sev Khamani",
+    "region": "Gujarati",
+    "origin": "Gujarat",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 14,
+    "cook": 20,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "besan",
+      "water",
+      "enofruitsaltorbakingsoda",
+      "turmeric",
+      "salt",
+      "oil",
+      "mustardseeds",
+      "ginger",
+      "gchilli",
+      "sugar",
+      "lemon",
+      "sev",
+      "pomegranate?"
+    ],
+    "amounts": {
+      "en": [
+        "130 g besan",
+        "160 ml water",
+        "1 tsp plain fruit salt",
+        "¼ tsp turmeric",
+        "½ tsp salt",
+        "1 tbsp cooking oil",
+        "½ tsp mustard seeds",
+        "1 tsp ginger",
+        "1 green chilli",
+        "2 tsp sugar",
+        "1 lemon",
+        "40 g sev / bhujia",
+        "2 tbsp pomegranate (optional)"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Whisk besan with turmeric, salt and most of the water to make a smooth batter. Stir in fruit salt last and immediately pour into a greased shallow dish. Steam for 12 to 15 minutes until a skewer comes out clean, then cool briefly and crumble.",
+        "Sizzle mustard seeds in oil with chopped ginger and chilli. Stir in sugar, the remaining water and lemon juice. Toss with the khaman crumbs until evenly moist and top with sev and optional pomegranate just before serving."
+      ]
+    },
+    "photo": "surti-sev-khamani.webp",
+    "keywords": [
+      "Sev Khamni",
+      "Amiri Khaman"
+    ],
+    "source": "https://www.nehascookbook.com/sev-khamani-recipe-how-to-make-instant-surti-sev-khamani-amiri-khaman-recipe/"
+  },
+  {
+    "name": "Punjabi Gur Pooda",
+    "region": "Punjabi",
+    "origin": "Punjab",
+    "course": "Sweet",
+    "extraCategories": [],
+    "prep": 8,
+    "cook": 18,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "atta",
+      "jaggery",
+      "fennel",
+      "water",
+      "ghee"
+    ],
+    "amounts": {
+      "en": [
+        "130 g atta",
+        "50 g jaggery",
+        "1 tsp fennel",
+        "215 ml water",
+        "2 tsp ghee"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Dissolve the jaggery in warm water, strain and cool slightly. Whisk it into the atta with crushed fennel until the batter pours in a thick ribbon.",
+        "Brush a medium-hot tawa with ghee. Pour a small ladleful and spread into a thin round. Cook until the edges set, then flip and cook until the second side is golden and no wet batter remains."
+      ]
+    },
+    "photo": "punjabi-gur-pooda.webp",
+    "keywords": [
+      "Meethe Pude",
+      "Gur Pua"
+    ],
+    "source": "https://renurecipes.com/2021/11/09/punjabi-pooda/"
+  },
+  {
+    "name": "Odia Bara Ghuguni",
+    "region": "Odia",
+    "origin": "Odisha",
+    "course": "Complete",
+    "extraCategories": [],
+    "prep": 25,
+    "cook": 45,
+    "soak": 360,
+    "serves": 4,
+    "pantry": [
+      "driedyellowpeas",
+      "urad",
+      "water",
+      "onion",
+      "ginger",
+      "gchilli",
+      "cumin",
+      "turmeric",
+      "salt",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "150 g whole dried yellow peas",
+        "160 g urad dal",
+        "600 ml water",
+        "1 onion",
+        "2 tsp ginger",
+        "2 green chilli",
+        "1 tsp cumin",
+        "¼ tsp turmeric",
+        "1 tsp salt",
+        "300 ml cooking oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak peas for 6 hours and urad separately for the last 3 hours. Cook the drained peas in 500 ml fresh water until tender. In a little oil sizzle half the cumin, cook half the onion and ginger with turmeric, then add peas, salt and enough cooking water to make a spoonable curry.",
+        "Grind drained urad with very little reserved water and beat until light. Mix in remaining onion, ginger, cumin, chopped chilli and a little salt. Fry small flattened bara until golden and cooked in the centre, then serve hot with the ghuguni."
+      ]
+    },
+    "photo": "odia-bara-ghuguni.webp",
+    "keywords": [],
+    "source": "https://www.slurrp.com/article/bara-ghuguni-this-popular-odia-combination-is-both-a-breakfast-item-and-a-snack-1655354306400"
+  },
+  {
+    "name": "Kanchipuram Idli",
+    "region": "Tamil Nadu",
+    "origin": "Tamil Nadu",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 20,
+    "cook": 28,
+    "soak": 720,
+    "serves": 4,
+    "pantry": [
+      "rice",
+      "urad",
+      "fenugreekseeds",
+      "water",
+      "ghee",
+      "blackpepper",
+      "cumin",
+      "drygingerpowder",
+      "currylv",
+      "asafoetida",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "200 g rice",
+        "100 g urad dal",
+        "½ tsp fenugreek seeds",
+        "300 ml water",
+        "1 tbsp ghee",
+        "1 tsp black pepper",
+        "1 tsp cumin",
+        "½ tsp dry ginger powder",
+        "8 curry leaves",
+        "1 pinch asafoetida",
+        "¾ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak rice and urad with fenugreek separately for 4 hours. Grind the urad fluffy and the rice slightly coarse, using enough water for a thick batter. Combine and ferment until risen and aerated, around 8 hours depending on warmth.",
+        "Fry crushed pepper, cumin, curry leaves, dry ginger and hing briefly in ghee. Fold into the batter with salt. Steam in a greased deep dish until a skewer comes out clean, about 20 to 25 minutes. Cool for 5 minutes before slicing."
+      ]
+    },
+    "photo": "kanchipuram-idli.webp",
+    "keywords": [
+      "Kovil Idli",
+      "Kanjeevaram Idli"
+    ],
+    "source": "https://www.vegrecipesofindia.com/kanchipuram-idli-recipe/"
+  },
+  {
+    "name": "Rayalaseema Uggani",
+    "region": "Andhra Pradesh",
+    "origin": "Andhra Pradesh",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 8,
+    "cook": 10,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "murmura",
+      "onion",
+      "tomato",
+      "gchilli",
+      "currylv",
+      "mustardseeds",
+      "sattu",
+      "peanut",
+      "lemon",
+      "turmeric",
+      "oil",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "100 g murmura (puffed rice)",
+        "1 onion",
+        "1 tomato",
+        "1 green chilli",
+        "8 curry leaves",
+        "½ tsp mustard seeds",
+        "25 g roasted chana sattu",
+        "20 g peanuts",
+        "1 lemon",
+        "¼ tsp turmeric",
+        "1 tbsp cooking oil",
+        "½ tsp salt",
+        "500 ml water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse the puffed rice briefly in the water and immediately drain and squeeze gently. Loosen any lumps in the roasted chana sattu.",
+        "Heat oil and crackle mustard seeds, curry leaves and chilli. Cook peanuts, chopped onion and tomato until the onion softens. Add turmeric, salt and puffed rice and toss until hot. Finish with roasted chana powder and lemon juice."
+      ]
+    },
+    "photo": "rayalaseema-uggani.webp",
+    "keywords": [
+      "Borugula Upma",
+      "Maramarala Upma",
+      "Buggani"
+    ],
+    "source": "https://www.archanaskitchen.com/recipe/rayalseema-style-borugula-upma-recipe"
+  },
+  {
+    "name": "Kolkata Hinger Kochuri",
+    "region": "Bengali",
+    "origin": "West Bengal",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 25,
+    "cook": 25,
+    "soak": 180,
+    "serves": 4,
+    "pantry": [
+      "maida",
+      "urad",
+      "water",
+      "asafoetida",
+      "fennel",
+      "ginger",
+      "gchilli",
+      "salt",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "200 g maida (refined flour)",
+        "75 g urad dal",
+        "125 ml water",
+        "¼ tsp asafoetida",
+        "1 tsp fennel",
+        "1 tsp ginger",
+        "1 green chilli",
+        "¾ tsp salt",
+        "300 ml cooking oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak urad for 3 hours and drain. Grind it coarsely with ginger and chilli using a splash of water. Cook the paste in a little oil with crushed fennel, hing and some salt until dry enough to roll into balls.",
+        "Knead flour, remaining salt, a teaspoon of oil and water to make a smooth dough. Enclose a little filling in each ball, roll into small rounds and fry over medium heat until puffed and lightly golden on both sides."
+      ]
+    },
+    "photo": "kolkata-hinger-kochuri.webp",
+    "keywords": [
+      "Hing Er Kochuri"
+    ],
+    "source": "https://calcuttakitchen.in/recipes/hinger-kochuri/"
+  },
+  {
+    "name": "Udupi Undi",
+    "region": "Karnataka",
+    "origin": "Karnataka",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 18,
+    "cook": 25,
+    "soak": 60,
+    "serves": 3,
+    "pantry": [
+      "rice",
+      "coconut",
+      "water",
+      "mustardseeds",
+      "fenugreekseeds",
+      "urad",
+      "currylv",
+      "coconutoil",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "150 g rice",
+        "55 g coconut",
+        "350 ml water",
+        "½ tsp mustard seeds",
+        "¼ tsp fenugreek seeds",
+        "1 tsp urad dal",
+        "8 curry leaves",
+        "1 tbsp coconut oil",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak the rice for an hour then drain and grind coarsely with most of the water. Mix in grated coconut and salt. Crackle mustard in coconut oil, then fry urad, fenugreek and curry leaves briefly.",
+        "Add the rice slurry and stir over low heat until it pulls together into a soft dough. Cool enough to handle, shape into dimpled balls with wet hands and steam for about 12 minutes until firm."
+      ]
+    },
+    "photo": "udupi-undi.webp",
+    "keywords": [
+      "Oondi",
+      "Pundi Gatti",
+      "Unde Kadubu"
+    ],
+    "source": "https://aahaaramonline.com/undi-oondi-pundi-gatti-recipe/"
+  },
+  {
+    "name": "Vidarbha Ukadpendi",
+    "region": "Maharashtrian",
+    "origin": "Maharashtra",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 8,
+    "cook": 18,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "atta",
+      "water",
+      "curd",
+      "onion",
+      "gchilli",
+      "mustardseeds",
+      "cumin",
+      "turmeric",
+      "oil",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "140 g atta",
+        "350 ml water",
+        "70 g curd",
+        "1 onion",
+        "1 green chilli",
+        "½ tsp mustard seeds",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "1 tbsp cooking oil",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Dry-roast coarse atta over low heat until lightly golden and nutty, then set it aside. In the same pan heat oil and temper mustard and cumin. Soften chopped onion and chilli with turmeric.",
+        "Whisk curd with water and salt and add to the pan. Bring to a gentle simmer, then rain in the flour while stirring. Cover and cook on low for 4 to 5 minutes until moist, cooked through and easy to fluff."
+      ]
+    },
+    "photo": "vidarbha-ukadpendi.webp",
+    "keywords": [],
+    "source": "https://cookpad.com/eng/recipes/24510361"
+  },
+  {
+    "name": "Himachali Babru",
+    "region": "Pahadi",
+    "origin": "Himachal Pradesh",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 28,
+    "cook": 22,
+    "soak": 360,
+    "serves": 4,
+    "pantry": [
+      "atta",
+      "wholeblackurad",
+      "water",
+      "cumin",
+      "salt",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "200 g atta",
+        "80 g whole black urad (sabut kali urad)",
+        "130 ml water",
+        "½ tsp cumin",
+        "¾ tsp salt",
+        "300 ml cooking oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak black gram for 6 hours. Drain well, grind it to a coarse thick paste and gently cook in a teaspoon of oil with cumin and a little salt until the filling is firm enough to portion.",
+        "Knead atta with remaining salt and water into firm dough. Enclose the cooled filling in small portions of dough, roll gently and fry on medium heat until puffed and evenly golden, turning once or twice."
+      ]
+    },
+    "photo": "himachali-babru.webp",
+    "keywords": [],
+    "source": "https://food.ndtv.com/recipe-babru-98846"
+  },
+  {
+    "name": "Maharashtrian Dhapate",
+    "region": "Maharashtrian",
+    "origin": "Maharashtra",
+    "course": "Bread",
+    "extraCategories": [],
+    "prep": 18,
+    "cook": 20,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "jowar",
+      "atta",
+      "besan",
+      "onion",
+      "gchilli",
+      "coriander",
+      "cumin",
+      "curd",
+      "water",
+      "salt",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "120 g jowar flour",
+        "70 g atta",
+        "40 g besan",
+        "1 onion",
+        "1 green chilli",
+        "2 tbsp fresh coriander leaves (hara dhaniya)",
+        "½ tsp cumin",
+        "2 tbsp curd",
+        "110 ml water",
+        "½ tsp salt",
+        "1 tbsp cooking oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Combine the three flours with finely chopped onion, chilli, coriander, cumin, curd and salt. Add water little by little until the dough holds together without becoming sticky.",
+        "Pat four portions into thick rounds with wet hands on a reusable sheet. Lift each onto a hot tawa, drizzle a little oil around the edge and turn when the underside has brown spots. Cook both sides and test that the centre is firm."
+      ]
+    },
+    "photo": "maharashtrian-dhapate.webp",
+    "keywords": [],
+    "source": "https://simpleindianrecipes.com/More/Dhapate.aspx"
+  },
+  {
+    "name": "Assamese Tekeli Pitha",
+    "region": "Assam & NE",
+    "origin": "Assam",
+    "course": "Sweet",
+    "extraCategories": [],
+    "prep": 18,
+    "cook": 18,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "riceflour",
+      "water",
+      "coconut",
+      "jaggery",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "160 g rice flour",
+        "75 ml water",
+        "50 g coconut",
+        "45 g jaggery",
+        "1 pinch salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rub rice flour with salt and enough water to make loose damp crumbs that hold briefly when squeezed. Mix grated coconut with finely crumbled jaggery.",
+        "Put a loose rice-flour layer in a small heatproof mould, add coconut filling and cover with more damp flour without packing hard. Steam over steadily boiling water for 10 to 12 minutes until firm. Rest briefly and turn out."
+      ]
+    },
+    "photo": "assamese-tekeli-pitha.webp",
+    "keywords": [],
+    "source": "https://rootsandleisure.com/recipe-of-tekeli-pitha/"
+  },
+  {
+    "name": "Kodagu Paputtu",
+    "region": "Karnataka",
+    "origin": "Karnataka",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 28,
+    "soak": 10,
+    "serves": 4,
+    "pantry": [
+      "ricerava",
+      "milk",
+      "water",
+      "coconut",
+      "salt",
+      "ghee"
+    ],
+    "amounts": {
+      "en": [
+        "180 g rice rava (coarse rice grits)",
+        "240 ml milk",
+        "200 ml water",
+        "60 g coconut",
+        "½ tsp salt",
+        "1 tsp ghee"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse coarse rice rava and drain well. Mix it with milk, water, grated coconut and salt. Rest for 10 minutes so the grains begin to swell.",
+        "Pour into a lightly greased shallow heatproof plate and stir once to distribute the rava. Steam for about 25 minutes until firm without a wet centre. Let it settle for 5 minutes, then slice."
+      ]
+    },
+    "photo": "kodagu-paputtu.webp",
+    "keywords": [
+      "Paaputtu",
+      "Palputtu"
+    ],
+    "source": "https://www.coorgtourisminfo.com/recipie/paputtu-by-sharada-mandanna/"
+  },
+  {
+    "name": "Andhra Uppudu Pindi",
+    "region": "Andhra Pradesh",
+    "origin": "Andhra Pradesh",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 22,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "ricerava",
+      "moong",
+      "water",
+      "mustardseeds",
+      "cumin",
+      "gchilli",
+      "currylv",
+      "oil",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "150 g rice rava (coarse rice grits)",
+        "50 g moong dal",
+        "560 ml water",
+        "½ tsp mustard seeds",
+        "½ tsp cumin",
+        "1 green chilli",
+        "8 curry leaves",
+        "1 tbsp cooking oil",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse moong and simmer it in the measured water until beginning to soften, about 10 minutes. In another pan heat oil and crackle mustard, cumin, chopped chilli and curry leaves.",
+        "Add rava to the moong and water in a steady stream, stirring to prevent lumps. Add the tempering and salt. Cover on low for 8 to 10 minutes until the grains are soft and the upma can be fluffed with a fork."
+      ]
+    },
+    "photo": "andhra-uppudu-pindi.webp",
+    "keywords": [
+      "Uppu Pindi",
+      "Rice Rava Moong Dal Upma"
+    ],
+    "source": "https://aahaaramonline.com/andhra-uppu-pindi-uppudu-pindi-recipe/"
+  },
+  {
+    "name": "Thengai Paal Kanji",
+    "region": "Tamil Nadu",
+    "origin": "Tamil Nadu",
+    "course": "Complete",
+    "extraCategories": [],
+    "prep": 8,
+    "cook": 28,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "rice",
+      "fenugreekseeds",
+      "garlic",
+      "water",
+      "coconutmilk",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "110 g rice",
+        "½ tsp fenugreek seeds",
+        "3 garlic",
+        "680 ml water",
+        "180 ml coconut milk",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse the rice and fenugreek. Simmer them with sliced garlic and water, partly covered, until the rice breaks down and the garlic is soft, about 22 minutes.",
+        "Stir in coconut milk and salt and heat gently for a few minutes. The kanji should pour easily and still show soft rice grains. Serve warm."
+      ]
+    },
+    "photo": "thengai-paal-kanji.webp",
+    "keywords": [],
+    "source": "https://www.poornimacookbook.com/2020/02/vendhaya-kanji-thengai-paal-kanji.html"
+  },
+  {
+    "name": "Himachali Aktori",
+    "region": "Pahadi",
+    "origin": "Himachal Pradesh",
+    "course": "Sweet",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 18,
+    "soak": 10,
+    "serves": 3,
+    "pantry": [
+      "kuttu",
+      "atta",
+      "milk",
+      "water",
+      "sugar",
+      "ghee",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "110 g kuttu flour",
+        "55 g atta",
+        "150 ml milk",
+        "80 ml water",
+        "2 tsp sugar",
+        "1 tbsp ghee",
+        "1 pinch salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix the flours, sugar and salt. Whisk in milk and water in stages to make a smooth thick batter. Let it rest for 10 minutes.",
+        "Grease a medium-hot tawa with ghee, spread a ladleful into a thick small round and cook until the surface sets. Flip and cook until brown on both sides and springy in the centre."
+      ]
+    },
+    "photo": "himachali-aktori.webp",
+    "keywords": [],
+    "source": "https://www.madhusavara.com/recipe/aktori-recipe-himachali-buckwheat-pancake/"
+  },
+  {
+    "name": "Kambu Koozh",
+    "region": "Tamil Nadu",
+    "origin": "Tamil Nadu",
+    "course": "Complete",
+    "extraCategories": [
+      "Curd"
+    ],
+    "prep": 8,
+    "cook": 24,
+    "soak": 30,
+    "serves": 3,
+    "pantry": [
+      "bajra",
+      "water",
+      "buttermilk",
+      "salt",
+      "onion?"
+    ],
+    "amounts": {
+      "en": [
+        "100 g bajra flour",
+        "540 ml water",
+        "300 ml buttermilk",
+        "½ tsp salt",
+        "1 onion (optional)"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Whisk pearl millet flour into cold water until smooth. Cook over low-medium heat, stirring the bottom often, until the porridge thickens, loses its raw taste and looks glossy, about 20 minutes.",
+        "Cool the cooked millet, then whisk in cold buttermilk and salt until pourable. Chill before serving and add finely chopped onion if desired. This quick home version uses sour buttermilk for tang."
+      ]
+    },
+    "photo": "kambu-koozh.webp",
+    "keywords": [],
+    "source": "https://www.discovertamil.com/resources/recipes/kambu-koozh"
+  },
+  {
+    "name": "Kerala Kappa Puzhukku",
+    "region": "Kerala",
+    "origin": "Kerala",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 24,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "cassava",
+      "water",
+      "coconut",
+      "turmeric",
+      "cumin",
+      "gchilli",
+      "currylv",
+      "coconutoil",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "500 g sweet cassava (kappa)",
+        "1200 ml water",
+        "60 g coconut",
+        "¼ tsp turmeric",
+        "½ tsp cumin",
+        "1 green chilli",
+        "8 curry leaves",
+        "1 tbsp coconut oil",
+        "¾ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Use sweet cassava sold for cooking. Peel off the full skin and tough layer, cut into chunks and boil uncovered in plenty of fresh water until easily pierced, about 20 minutes. Discard the cooking water.",
+        "Coarsely crush grated coconut with cumin, chilli and turmeric. Mix into the drained cassava with salt and mash lightly, leaving some pieces. Warm through in coconut oil with curry leaves."
+      ]
+    },
+    "photo": "kerala-kappa-puzhukku.webp",
+    "keywords": [],
+    "source": "https://dinetable.com/recipe/kappa-puzhukku-mashed-tapioca-recipe/"
+  },
+  {
+    "name": "Khasi Pumaloi",
+    "region": "Meghalayan",
+    "origin": "Meghalaya",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 20,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "riceflour",
+      "water",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "160 g rice flour",
+        "75 ml water",
+        "1 pinch salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rub a little water and salt into rice flour until it looks like loose damp sand and holds momentarily when squeezed. Break up any wet clumps.",
+        "Spoon the mixture loosely into a lined small steamer mould. Steam for 15 to 18 minutes until it holds together, then rest briefly and turn out. Serve warm with tea."
+      ]
+    },
+    "photo": "khasi-pumaloi.webp",
+    "keywords": [],
+    "source": "https://www.meghalayatourism.in/explore/about-meghalaya/culinary-heritage/"
+  },
+  {
+    "name": "Rajasthani Roti Kaleva",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 7,
+    "cook": 6,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "preparedrotis",
+      "water",
+      "curd",
+      "cumin",
+      "gchilli",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "3 cooked rotis",
+        "120 ml water",
+        "100 g curd",
+        "½ tsp cumin",
+        "1 green chilli",
+        "¼ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Tear leftover rotis into small pieces. Warm water with roasted crushed cumin, finely chopped chilli and salt. Add the roti and stir briefly until its edges soften.",
+        "Turn off the heat, cover for a minute and toss the softened pieces gently. Whisk the curd and serve alongside or spoon it on just before eating."
+      ]
+    },
+    "photo": "rajasthani-roti-kaleva.webp",
+    "keywords": [],
+    "source": "https://www.youtube.com/watch?v=p-4dcNEGs2M"
+  },
+  {
+    "name": "Rajasthani Jau ki Ghaat",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Complete",
+    "extraCategories": [
+      "Curd"
+    ],
+    "prep": 8,
+    "cook": 30,
+    "soak": 60,
+    "serves": 3,
+    "pantry": [
+      "pearlbarley",
+      "water",
+      "buttermilk",
+      "cumin",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "110 g pearled barley",
+        "580 ml water",
+        "250 ml buttermilk",
+        "½ tsp cumin",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse the barley and simmer in fresh water until completely tender and the liquid has thickened. If the whole grains still feel firm, add a little more hot water and continue cooking.",
+        "Cool the cooked barley promptly and refrigerate until chilled. For the quick breakfast version, stir in fresh tangy buttermilk, roasted ground cumin and salt just before serving."
+      ]
+    },
+    "photo": "rajasthani-jau-ki-ghaat.webp",
+    "keywords": [
+      "Jau ki Ghat"
+    ],
+    "source": "https://indianexpress.com/article/lifestyle/food-wine/express-recipes-jau-ki-ghat-indian-cereal-breakfast-2763945-foodie/"
+  },
+  {
+    "name": "Rajasthani Bajre ka Upma",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 8,
+    "cook": 40,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "wholebajra",
+      "onion",
+      "gchilli",
+      "cumin",
+      "ghee",
+      "water",
+      "salt",
+      "lemon"
+    ],
+    "amounts": {
+      "en": [
+        "130 g whole pearl millet (sabut bajra)",
+        "1 onion",
+        "1 green chilli",
+        "½ tsp cumin",
+        "1 tbsp ghee",
+        "520 ml water",
+        "½ tsp salt",
+        "1 lemon"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse the pearl millet. Simmer in 490 ml water until the grains are tender, adding water if needed, then drain. Use already cooked millet to skip this step. Heat ghee and sizzle cumin and chilli, then soften chopped onion.",
+        "Add the cooked bajra, remaining water and salt. Cover briefly and cook until hot throughout and soft but not wet. Finish with lemon juice."
+      ]
+    },
+    "photo": "rajasthani-bajre-ka-upma.webp",
+    "keywords": [],
+    "source": "https://pratibhajain.wordpress.com/2018/04/15/makki-ka-dhokla-vijaya-mehta/"
+  },
+  {
+    "name": "Punjabi Choori",
+    "region": "Punjabi",
+    "origin": "Punjab",
+    "course": "Sweet",
+    "extraCategories": [],
+    "prep": 5,
+    "cook": 4,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "preparedrotis",
+      "ghee",
+      "jaggery"
+    ],
+    "amounts": {
+      "en": [
+        "2 cooked rotis",
+        "1½ tbsp ghee",
+        "30 g jaggery"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Warm the cooked rotis on a dry tawa until pliable, then tear them into bite-size flakes. Toast briefly in ghee until the edges are fragrant.",
+        "Remove from the heat and rub in finely crumbled jaggery. Mix while warm so the pieces are evenly coated and serve immediately."
+      ]
+    },
+    "photo": "punjabi-choori.webp",
+    "keywords": [],
+    "source": "https://www.renudalal.com/recipe/punjabi-choori"
+  },
+  {
+    "name": "Bajre Gur di Roti",
+    "region": "Punjabi",
+    "origin": "Punjab",
+    "course": "Bread",
+    "extraCategories": [],
+    "prep": 14,
+    "cook": 15,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "bajra",
+      "jaggery",
+      "water",
+      "ghee"
+    ],
+    "amounts": {
+      "en": [
+        "165 g bajra flour",
+        "45 g jaggery",
+        "105 ml water",
+        "1 tbsp ghee"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Dissolve jaggery in warm water, strain and rub into the bajra flour to form a firm dough. Divide and pat small rounds with wet fingers.",
+        "Cook gently on a greased tawa. Turn when the underside is set and continue until both sides have toast marks and the centre is cooked. Brush with remaining ghee."
+      ]
+    },
+    "photo": "bajre-gur-di-roti.webp",
+    "keywords": [],
+    "source": "https://indoamerican-news.com/mamas-punjabi-recipes-bajre-gur-di-roti-pearl-millet-jaggery-flatbread/"
+  },
+  {
+    "name": "Haryanvi Gur Gulgule",
+    "region": "Haryanvi",
+    "origin": "Haryana",
+    "course": "Sweet",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 18,
+    "soak": 15,
+    "serves": 4,
+    "pantry": [
+      "atta",
+      "jaggery",
+      "water",
+      "fennel",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "150 g atta",
+        "75 g jaggery",
+        "150 ml water",
+        "1 tsp fennel",
+        "280 ml cooking oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Dissolve jaggery in warm water and strain. Whisk into atta with crushed fennel to make a thick dropping batter. Rest for 15 minutes.",
+        "Drop small spoonfuls into medium-hot oil. Fry in small batches, turning gently, until deep golden and a torn test piece has no wet centre. Drain before serving."
+      ]
+    },
+    "photo": "haryanvi-gur-gulgule.webp",
+    "keywords": [],
+    "source": "https://www.youtube.com/watch?v=KRm-ldtcwUI"
+  },
+  {
+    "name": "Haryanvi Meethi Gajar with Phulka",
+    "region": "Haryanvi",
+    "origin": "Haryana",
+    "course": "Complete",
+    "extraCategories": [],
+    "prep": 8,
+    "cook": 18,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "carrot",
+      "ghee",
+      "jaggery",
+      "cumin",
+      "salt",
+      "water",
+      "preparedrotis"
+    ],
+    "amounts": {
+      "en": [
+        "300 g carrot",
+        "1 tbsp ghee",
+        "25 g jaggery",
+        "½ tsp cumin",
+        "1 pinch salt",
+        "45 ml water",
+        "4 cooked rotis"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Peel and cut the carrots into short batons. Sizzle cumin in ghee, then add the carrots, water and a pinch of salt. Cover over low heat until tender but intact.",
+        "Uncover and stir in the crumbled jaggery until it melts and lightly coats the carrots. Warm the phulkas on the tawa and serve alongside."
+      ]
+    },
+    "photo": "haryanvi-meethi-gajar-with-phulka.webp",
+    "keywords": [],
+    "source": "https://rasoitime.com/meethi-gajar-sabzi/"
+  },
+  {
+    "name": "UP Chunki Matar",
+    "region": "Uttar Pradesh",
+    "origin": "Uttar Pradesh",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 6,
+    "cook": 10,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "peas",
+      "ghee",
+      "cumin",
+      "ginger",
+      "gchilli",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "300 g green peas",
+        "2 tsp ghee",
+        "¾ tsp cumin",
+        "1 tsp ginger",
+        "1 green chilli",
+        "½ tsp salt",
+        "45 ml water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Melt the ghee and sizzle cumin. Briefly cook chopped ginger and chilli, then toss the peas in the tempering with salt and water.",
+        "Cover for a few minutes until the peas are just tender, then uncover and cook off excess moisture. Serve while the peas are still plump."
+      ]
+    },
+    "photo": "up-chunki-matar.webp",
+    "keywords": [
+      "Chunki Matar",
+      "Chhuki Matar",
+      "Matar ki Ghugni"
+    ],
+    "source": "https://www.goya.in/blog/the-glorious-winter-breakfasts-of-uttar-pradeshi-homes"
+  },
+  {
+    "name": "Namak Ajwain Poori with Achaar",
+    "region": "Uttar Pradesh",
+    "origin": "Uttar Pradesh",
+    "course": "Bread",
+    "extraCategories": [],
+    "prep": 14,
+    "cook": 15,
+    "soak": 10,
+    "serves": 3,
+    "pantry": [
+      "atta",
+      "ajwain",
+      "salt",
+      "water",
+      "oil",
+      "rawmango",
+      "picklemasala"
+    ],
+    "amounts": {
+      "en": [
+        "200 g atta",
+        "¾ tsp ajwain",
+        "½ tsp salt",
+        "105 ml water",
+        "280 ml cooking oil",
+        "90 g raw mango (kairi)",
+        "1 tsp pickle masala"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rub ajwain between your palms and mix it into flour with salt. Add water to form a firm smooth dough and rest, covered, for 10 minutes.",
+        "Dice raw mango and toss with the pickle masala and a spoonful of oil for a quick fresh accompaniment. Roll the dough into small rounds and fry over medium heat until puffed and golden on both sides. Drain and serve with the mango."
+      ]
+    },
+    "photo": "namak-ajwain-poori-with-achaar.webp",
+    "keywords": [],
+    "source": "https://www.rachnakar.com/kayastha-community-cuisine-curated-culinary-art/"
+  },
+  {
+    "name": "Bundelkhandi Maheri",
+    "region": "Uttar Pradesh",
+    "origin": "Uttar Pradesh",
+    "course": "Complete",
+    "extraCategories": [
+      "Curd"
+    ],
+    "prep": 8,
+    "cook": 24,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "rice",
+      "buttermilk",
+      "water",
+      "ghee",
+      "cumin",
+      "asafoetida",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "95 g rice",
+        "400 ml buttermilk",
+        "310 ml water",
+        "2 tsp ghee",
+        "½ tsp cumin",
+        "1 pinch asafoetida",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash the rice and simmer it in water until the grains are very soft. Whisk the buttermilk until smooth.",
+        "Reduce the heat, stir buttermilk and salt into the rice, and simmer gently to a flowing porridge while stirring. Sizzle cumin and hing in ghee and pour over the maheri."
+      ]
+    },
+    "photo": "bundelkhandi-maheri.webp",
+    "keywords": [
+      "Mahera"
+    ],
+    "source": "https://loksense.in/know-india/recipes/bundelkhandi-mahera",
+    "extraRegions": [
+      "Madhya Pradesh"
+    ]
+  },
+  {
+    "name": "Indori Farsan Sandwich",
+    "region": "Madhya Pradesh",
+    "origin": "Madhya Pradesh",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 8,
+    "cook": 0,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "bread",
+      "greenchutney",
+      "butter",
+      "farsan",
+      "jeeravanmasala"
+    ],
+    "amounts": {
+      "en": [
+        "4 slices sliced sandwich bread",
+        "2 tbsp green chutney",
+        "2 tsp butter",
+        "50 g farsan mixture",
+        "½ tsp jeeravan masala"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Spread butter on the bread, then spread a thin layer of green chutney on the inside of each sandwich.",
+        "Crush any large pieces of farsan. Heap it on the chutney, sprinkle with jeeravan, close and gently press. Cut diagonally and serve before the farsan softens."
+      ]
+    },
+    "photo": "indori-farsan-sandwich.webp",
+    "keywords": [],
+    "source": "https://www.youtube.com/watch?v=1grNtwPtu08"
+  },
+  {
+    "name": "Indori Doodh Jalebi",
+    "region": "Madhya Pradesh",
+    "origin": "Madhya Pradesh",
+    "course": "Sweet",
+    "extraCategories": [],
+    "prep": 3,
+    "cook": 10,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "milk",
+      "plainjalebi"
+    ],
+    "amounts": {
+      "en": [
+        "450 ml milk",
+        "100 g plain ready-made jalebi"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Bring the milk to a gentle simmer and cook for 8 to 10 minutes, stirring the base often, until just slightly reduced.",
+        "Divide the warm milk between bowls and dip the plain jalebis at the table. Serve at once while some of the spirals are still crisp."
+      ]
+    },
+    "photo": "indori-doodh-jalebi.webp",
+    "keywords": [],
+    "source": "https://www.incredibleindia.gov.in/en/madhya-pradesh/indore/must-try-street-food-in-indore-by"
+  },
+  {
+    "name": "Lahauli Sattu with Butter Tea",
+    "region": "Pahadi",
+    "origin": "Himachal Pradesh",
+    "course": "Complete",
+    "extraCategories": [],
+    "prep": 6,
+    "cook": 12,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "barleyflour",
+      "tealeaves",
+      "water",
+      "milk",
+      "butter",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "85 g barley flour",
+        "1 tsp tea leaves (chai patti)",
+        "320 ml water",
+        "80 ml milk",
+        "1 tbsp butter",
+        "1 pinch salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Dry-roast the barley flour on low, stirring constantly until it smells nutty. Transfer it to a bowl. Simmer tea leaves in water, add milk and salt, then strain.",
+        "Whisk butter into the hot tea. Pour enough of the tea into the roasted flour to make a soft meal, pressing out lumps with a spoon. Serve the remaining tea alongside."
+      ]
+    },
+    "photo": "lahauli-sattu-with-butter-tea.webp",
+    "keywords": [
+      "Barley Yud"
+    ],
+    "source": "https://naamhaisiddu.com/recipes/lahauli-sattu/"
+  },
+  {
+    "name": "Lahauli Shunali",
+    "region": "Pahadi",
+    "origin": "Himachal Pradesh",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 22,
+    "soak": 5,
+    "serves": 3,
+    "pantry": [
+      "atta",
+      "water",
+      "salt",
+      "cumin",
+      "ghee",
+      "barleyflour",
+      "sugar"
+    ],
+    "amounts": {
+      "en": [
+        "170 g atta",
+        "110 ml water",
+        "¼ tsp salt",
+        "½ tsp cumin",
+        "1 tbsp ghee",
+        "25 g barley flour",
+        "2 tsp sugar"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix atta, crushed cumin and salt and knead a firm dough with water. Rest briefly, make small balls and press a thumb dent into each. Boil in additional water until the dumplings rise and are firm to the touch.",
+        "Dry-roast the barley flour until fragrant. Drain the dumplings thoroughly and toss them in hot ghee until lightly toasted. Scatter the roasted flour and sugar on top and serve warm."
+      ]
+    },
+    "photo": "lahauli-shunali.webp",
+    "keywords": [],
+    "source": "https://www.goya.in/blog/lahuali-shunali"
+  },
+  {
+    "name": "Gujarati Khichu",
+    "region": "Gujarati",
+    "origin": "Gujarat",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 8,
+    "cook": 14,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "riceflour",
+      "water",
+      "cumin",
+      "gchilli",
+      "ajwain",
+      "bakingsoda",
+      "salt",
+      "oil",
+      "picklemasala"
+    ],
+    "amounts": {
+      "en": [
+        "130 g rice flour",
+        "430 ml water",
+        "¾ tsp cumin",
+        "1 green chilli",
+        "¼ tsp ajwain",
+        "1 pinch baking soda",
+        "½ tsp salt",
+        "2 tsp cooking oil",
+        "1 tsp pickle masala"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Bring water to a boil with cumin, minced chilli, ajwain, salt and a pinch of baking soda. Reduce the heat and gradually add rice flour while stirring firmly.",
+        "Cover briefly and stir again until the khichu becomes soft, smooth and scoopable without a raw flour taste. Spoon into bowls and add a little oil and pickle masala."
+      ]
+    },
+    "photo": "gujarati-khichu.webp",
+    "keywords": [
+      "Papdi no Lot"
+    ],
+    "source": "https://food.ndtv.com/food-drinks/watch-how-to-make-khichu-a-spicy-gujarati-snack-made-with-a-papad-dough-2302142"
+  },
+  {
+    "name": "Gujarati Vaghareli Rotli",
+    "region": "Gujarati",
+    "origin": "Gujarat",
+    "course": "Snack",
+    "extraCategories": [
+      "Curd"
+    ],
+    "prep": 8,
+    "cook": 10,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "preparedrotis",
+      "buttermilk",
+      "water",
+      "mustardseeds",
+      "currylv",
+      "gchilli",
+      "oil",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "4 cooked rotis",
+        "240 ml buttermilk",
+        "100 ml water",
+        "½ tsp mustard seeds",
+        "6 curry leaves",
+        "1 green chilli",
+        "2 tsp cooking oil",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Tear the rotlis into bite-size pieces. Crackle mustard seeds in oil, then add curry leaves and chopped chilli. Whisk buttermilk with water and salt.",
+        "Pour the buttermilk into the pan over low heat, stirring. Add the rotli pieces and heat gently until soft but still distinct. Take off the heat before the sauce boils hard."
+      ]
+    },
+    "photo": "gujarati-vaghareli-rotli.webp",
+    "keywords": [],
+    "source": "https://www.youtube.com/watch?v=wioiXXdPa10"
+  },
+  {
+    "name": "Gujarati Rice Panki",
+    "region": "Gujarati",
+    "origin": "Gujarat",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 16,
+    "soak": 10,
+    "serves": 3,
+    "pantry": [
+      "riceflour",
+      "curd",
+      "water",
+      "cumin",
+      "gchilli",
+      "oil",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "125 g rice flour",
+        "75 g curd",
+        "140 ml water",
+        "½ tsp cumin",
+        "1 green chilli",
+        "2 tsp cooking oil",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Whisk the rice flour, curd, water, cumin, minced chilli and salt into a smooth thin batter. Rest for 10 minutes. Rinse and dry food-grade banana-leaf squares and oil the sides that touch the batter.",
+        "Spread a little batter on one leaf and cover with another. Cook on a medium-hot tawa for about 2 minutes per side until the panki lifts cleanly from the leaf. Open the packet at the table."
+      ]
+    },
+    "photo": "gujarati-rice-panki.webp",
+    "keywords": [],
+    "source": "https://www.zaykakatadka.com/recipe/panki-rice-panki/"
+  },
+  {
+    "name": "Lilva Tuver na Dhekra",
+    "region": "Gujarati",
+    "origin": "Gujarat",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 14,
+    "cook": 18,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "pigeonpeas",
+      "peas",
+      "besan",
+      "riceflour",
+      "ginger",
+      "gchilli",
+      "sesame",
+      "water",
+      "salt",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "110 g shelled fresh pigeon peas",
+        "65 g green peas",
+        "65 g besan",
+        "20 g rice flour",
+        "1 tsp ginger",
+        "1 green chilli",
+        "1 tsp sesame (til)",
+        "35 ml water",
+        "½ tsp salt",
+        "280 ml cooking oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Pulse green pigeon peas and peas with ginger and chilli to a coarse paste. Mix in besan, rice flour, sesame and salt. Add only enough water to shape soft patties.",
+        "Pat small shallow rounds. Fry in small batches in medium-hot oil, turning when the edges firm, until crisp and cooked in the centre. Drain and serve warm."
+      ]
+    },
+    "photo": "lilva-tuver-na-dhekra.webp",
+    "keywords": [],
+    "source": "https://www.youtube.com/watch?v=BNDFn3esitM"
+  },
+  {
+    "name": "Gujarati Doodh Pauva",
+    "region": "Gujarati",
+    "origin": "Gujarat",
+    "course": "Sweet",
+    "extraCategories": [],
+    "prep": 5,
+    "cook": 10,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "poha",
+      "milk",
+      "sugar",
+      "cardamom",
+      "pistachios?"
+    ],
+    "amounts": {
+      "en": [
+        "75 g poha",
+        "450 ml milk",
+        "25 g sugar",
+        "2 cardamom",
+        "1 tbsp pistachios (optional)"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Quickly rinse thin poha and let it drain. Simmer milk with crushed cardamom for a few minutes, then dissolve the sugar.",
+        "Take the milk off the heat and fold in the softened poha. Rest a few minutes until the flakes soften but are still visible. Serve warm or chilled with optional pistachios."
+      ]
+    },
+    "photo": "gujarati-doodh-pauva.webp",
+    "keywords": [
+      "Doodh Poha",
+      "Milk Poha"
+    ],
+    "source": "https://gujarati.indianexpress.com/lifestyle/doodh-pauva-recipe-an-easy-and-instant-breakfast-recipe-in-gujarati-ap/345089/"
+  },
+  {
+    "name": "Gujarati Bajri na Vada",
+    "region": "Gujarati",
+    "origin": "Gujarat",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 14,
+    "cook": 19,
+    "soak": 10,
+    "serves": 4,
+    "pantry": [
+      "bajra",
+      "besan",
+      "curd",
+      "sesame",
+      "ajwain",
+      "redchillipowder",
+      "salt",
+      "water",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "150 g bajra flour",
+        "35 g besan",
+        "70 g curd",
+        "2 tsp sesame (til)",
+        "½ tsp ajwain",
+        "½ tsp red chilli powder",
+        "½ tsp salt",
+        "45 ml water",
+        "280 ml cooking oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix the flours with sesame, ajwain, chilli and salt. Rub in curd and enough water to make a firm dough. Rest for 10 minutes and pat into small flat rounds.",
+        "Fry on medium-low in batches until dark golden and firm on both sides. Break one to check that the centre is evenly cooked, then drain and serve."
+      ]
+    },
+    "photo": "gujarati-bajri-na-vada.webp",
+    "keywords": [],
+    "source": "https://gujarati.indianexpress.com/web-stories/health/bajri-vada-recipe-in-gujarati-at-home-ag/"
+  },
+  {
+    "name": "Maharashtrian Dadpe Pohe",
+    "region": "Maharashtrian",
+    "origin": "Maharashtra",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 4,
+    "soak": 10,
+    "serves": 3,
+    "pantry": [
+      "poha",
+      "coconut",
+      "onion",
+      "gchilli",
+      "coriander",
+      "lemon",
+      "sugar",
+      "salt",
+      "oil",
+      "mustardseeds",
+      "currylv",
+      "peanut"
+    ],
+    "amounts": {
+      "en": [
+        "125 g poha",
+        "70 g coconut",
+        "1 onion",
+        "1 green chilli",
+        "2 tbsp fresh coriander leaves (hara dhaniya)",
+        "1 lemon",
+        "1 tsp sugar",
+        "½ tsp salt",
+        "1 tbsp cooking oil",
+        "½ tsp mustard seeds",
+        "7 curry leaves",
+        "20 g peanuts"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Toss thin poha with grated coconut, very finely chopped onion, chilli, coriander, lemon juice, sugar and salt. Cover and let it soften in the moisture for about 10 minutes.",
+        "Heat oil and fry peanuts until crisp. Sizzle mustard seeds and curry leaves in the oil and pour the whole tempering over the pohe. Mix gently and serve."
+      ]
+    },
+    "photo": "maharashtrian-dadpe-pohe.webp",
+    "keywords": [],
+    "source": "https://www.ovalshelf.com/post/maharashtrian-dadpe-pohe"
+  },
+  {
+    "name": "Tandalachi Ukad",
+    "region": "Maharashtrian",
+    "origin": "Maharashtra",
+    "course": "Complete",
+    "extraCategories": [
+      "Curd"
+    ],
+    "prep": 8,
+    "cook": 14,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "riceflour",
+      "buttermilk",
+      "water",
+      "gchilli",
+      "cumin",
+      "mustardseeds",
+      "asafoetida",
+      "salt",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "120 g rice flour",
+        "320 ml buttermilk",
+        "150 ml water",
+        "1 green chilli",
+        "½ tsp cumin",
+        "½ tsp mustard seeds",
+        "1 pinch asafoetida",
+        "½ tsp salt",
+        "2 tsp cooking oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Whisk rice flour, buttermilk, water and salt until lump-free. Heat oil and sizzle mustard, cumin, hing and minced chilli.",
+        "Lower the heat and pour in the flour mixture while stirring. Cook steadily until glossy, thick and soft, with no raw flour taste. Serve in bowls while warm."
+      ]
+    },
+    "photo": "tandalachi-ukad.webp",
+    "keywords": [
+      "Takatli Ukad",
+      "Tandulachi Ukad"
+    ],
+    "source": "https://www.archanaskitchen.com/recipe/maharastrian-tandulachi-ukad-recipe-rice-flour-and-buttermilk-porridge-recipe"
+  },
+  {
+    "name": "Phodnichi Poli",
+    "region": "Maharashtrian",
+    "origin": "Maharashtra",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 8,
+    "cook": 10,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "preparedrotis",
+      "onion",
+      "gchilli",
+      "mustardseeds",
+      "currylv",
+      "peanut",
+      "turmeric",
+      "oil",
+      "salt",
+      "lemon"
+    ],
+    "amounts": {
+      "en": [
+        "4 cooked rotis",
+        "1 onion",
+        "1 green chilli",
+        "½ tsp mustard seeds",
+        "8 curry leaves",
+        "25 g peanuts",
+        "¼ tsp turmeric",
+        "1 tbsp cooking oil",
+        "½ tsp salt",
+        "1 lemon"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Tear chapatis into bite-size pieces. Heat oil and fry peanuts until golden, then sizzle mustard seeds, curry leaves and chilli. Add finely chopped onion and cook until soft.",
+        "Add turmeric, salt and pieces of roti. Toss over medium heat until hot and lightly crisp at the edges. Squeeze lemon over just before serving."
+      ]
+    },
+    "photo": "phodnichi-poli.webp",
+    "keywords": [
+      "Policha Chivda",
+      "Tadka Roti"
+    ],
+    "source": "https://madhurasrecipe.com/snacks/phodnichi-poli"
+  },
+  {
+    "name": "Phodnicha Bhaat",
+    "region": "Maharashtrian",
+    "origin": "Maharashtra",
+    "course": "Rice",
+    "extraCategories": [],
+    "prep": 8,
+    "cook": 25,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "rice",
+      "water",
+      "onion",
+      "gchilli",
+      "mustardseeds",
+      "peanut",
+      "turmeric",
+      "currylv",
+      "oil",
+      "salt",
+      "lemon"
+    ],
+    "amounts": {
+      "en": [
+        "140 g rice",
+        "280 ml water",
+        "1 onion",
+        "1 green chilli",
+        "½ tsp mustard seeds",
+        "25 g peanuts",
+        "¼ tsp turmeric",
+        "8 curry leaves",
+        "1 tbsp cooking oil",
+        "½ tsp salt",
+        "1 lemon"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Cook rice in the measured water until tender and the water is absorbed, or use about 400 g chilled cooked rice. Separate the grains. Fry peanuts in oil, then temper mustard, chopped chilli and curry leaves. Soften the chopped onion in the pan.",
+        "Add turmeric and salt, then fold in the rice. Toss until steaming hot throughout. Squeeze in lemon just before serving."
+      ]
+    },
+    "photo": "phodnicha-bhaat.webp",
+    "keywords": [],
+    "source": "https://madhurasrecipe.com/veg-rice/phodnicha-bhat/"
+  },
+  {
+    "name": "Kolache Pohe",
+    "region": "Goan & Konkan",
+    "origin": "Maharashtra",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 4,
+    "soak": 10,
+    "serves": 3,
+    "pantry": [
+      "poha",
+      "coconutmilk",
+      "tamarind",
+      "jaggery",
+      "gchilli",
+      "mustardseeds",
+      "currylv",
+      "oil",
+      "water",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "125 g poha",
+        "230 ml coconut milk",
+        "12 g imli (tamarind)",
+        "20 g jaggery",
+        "1 green chilli",
+        "½ tsp mustard seeds",
+        "6 curry leaves",
+        "1 tsp cooking oil",
+        "60 ml water",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Quickly rinse the thin poha and drain. Soften tamarind and jaggery in warm water and strain. Stir the liquid into coconut milk with salt and minced chilli.",
+        "Toss the poha gently in the dressing and rest for 10 minutes. Crackle mustard and curry leaves in oil, pour over and serve while the flakes are soft and still separate."
+      ]
+    },
+    "photo": "kolache-pohe.webp",
+    "keywords": [],
+    "source": "https://food.ndtv.com/food-drinks/how-to-make-kolache-pohe-the-quintessential-breakfast-recipe-from-konkan-region-3054670"
+  },
+  {
+    "name": "Rajasthani Hida Kawa",
+    "region": "Rajasthani",
+    "origin": "Rajasthan",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 8,
+    "cook": 15,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "preparedrotis",
+      "tomato",
+      "curd",
+      "water",
+      "cumin",
+      "redchillipowder",
+      "turmeric",
+      "oil",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "3 cooked rotis",
+        "2 tomato",
+        "3 tbsp curd",
+        "130 ml water",
+        "½ tsp cumin",
+        "¼ tsp red chilli powder",
+        "¼ tsp turmeric",
+        "2 tsp cooking oil",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Tear rotis into small pieces. Sizzle cumin in oil and cook chopped tomatoes with turmeric, chilli powder and salt until soft. Add water and bring to a light simmer.",
+        "Reduce the heat and stir in beaten curd. Add roti pieces, cover and simmer just until they soften without dissolving. Serve while warm and saucy."
+      ]
+    },
+    "photo": "rajasthani-hida-kawa.webp",
+    "keywords": [],
+    "source": "https://amitakitchen.com/recipe/bachi-hui-roti-ka-nashta-hida-kawa-recipe"
+  },
+  {
+    "name": "Kelyache Shikran",
+    "region": "Maharashtrian",
+    "origin": "Maharashtra",
+    "course": "Sweet",
+    "extraCategories": [],
+    "prep": 8,
+    "cook": 0,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "banana",
+      "milk",
+      "sugar",
+      "cardamom",
+      "preparedrotis?"
+    ],
+    "amounts": {
+      "en": [
+        "2 banana",
+        "240 ml milk",
+        "2 tsp sugar",
+        "1 cardamom",
+        "2 cooked rotis (optional)"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Slice ripe bananas and mash a few pieces against the bowl. Mix chilled milk with crushed cardamom and sugar until dissolved.",
+        "Pour the milk over the fruit and fold gently so some banana rounds stay whole. Serve right away, with an optional cooked roti alongside."
+      ]
+    },
+    "photo": "kelyache-shikran.webp",
+    "keywords": [],
+    "source": "https://www.blendwithspices.com/kelyache-shikran-banana-shikran-recipe/"
+  },
+  {
+    "name": "Himachali Nudu",
+    "region": "Pahadi",
+    "origin": "Himachal Pradesh",
+    "course": "Complete",
+    "extraCategories": [],
+    "prep": 6,
+    "cook": 15,
+    "soak": 0,
+    "serves": 2,
+    "pantry": [
+      "atta",
+      "milk",
+      "salt",
+      "ghee"
+    ],
+    "amounts": {
+      "en": [
+        "65 g atta",
+        "450 ml milk",
+        "1 pinch salt",
+        "2 tsp ghee"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Whisk whole-wheat flour with a little cold milk until smooth. Pour in the remaining milk and a pinch of salt and whisk again.",
+        "Cook over low heat, stirring the bottom, until thick and glossy with no raw flour taste. Spoon into bowls and top with melted ghee."
+      ]
+    },
+    "photo": "himachali-nudu.webp",
+    "keywords": [],
+    "source": "https://link.springer.com/article/10.1186/s42779-024-00236-4"
+  },
+  {
+    "name": "Goan Sannas",
+    "region": "Goan & Konkan",
+    "origin": "Goa",
+    "course": "Bread",
+    "extraCategories": [],
+    "prep": 18,
+    "cook": 20,
+    "soak": 300,
+    "serves": 4,
+    "pantry": [
+      "rice",
+      "coconut",
+      "water",
+      "yeast",
+      "sugar",
+      "salt",
+      "coconutoil"
+    ],
+    "amounts": {
+      "en": [
+        "210 g rice",
+        "75 g coconut",
+        "200 ml water",
+        "½ tsp yeast",
+        "2 tsp sugar",
+        "½ tsp salt",
+        "1 tsp coconut oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak the rice for 3 to 4 hours. Drain and grind with coconut and enough fresh water for a thick smooth batter. Whisk in yeast mixed with a little lukewarm water and sugar, then let the batter rise until visibly airy.",
+        "Fold in salt gently and pour into small oiled heatproof bowls, leaving room to rise. Steam about 16 to 18 minutes or until a skewer comes out clean. Cool briefly and unmould."
+      ]
+    },
+    "photo": "goan-sannas.webp",
+    "keywords": [],
+    "source": "https://gyansanchay.csjmu.ac.in/wp-content/uploads/2021/11/goan-cuisine-final.pdf"
+  },
+  {
+    "name": "Bengali Chirer Pulao",
+    "region": "Bengali",
+    "origin": "West Bengal",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 12,
+    "cook": 16,
+    "soak": 0,
+    "serves": 3,
+    "pantry": [
+      "poha",
+      "peas",
+      "carrot",
+      "cashews",
+      "raisins",
+      "ghee",
+      "cumin",
+      "turmeric",
+      "sugar",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "160 g poha",
+        "70 g green peas",
+        "1 carrot",
+        "25 g cashews (kaju)",
+        "20 g raisins",
+        "1 tbsp ghee",
+        "½ tsp cumin",
+        "¼ tsp turmeric",
+        "1 tsp sugar",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse the poha quickly and drain. Brown cashews lightly in ghee and remove, then fry raisins briefly. Sizzle cumin and sauté diced carrot and peas with turmeric until tender.",
+        "Fold in the poha, sugar, salt, raisins and cashews. Cover briefly until steaming hot, then fluff gently so the flakes remain separate."
+      ]
+    },
+    "photo": "bengali-chirer-pulao.webp",
+    "keywords": [
+      "Chirer Polao"
+    ],
+    "source": "https://www.bongeats.com/recipe/chirer-polao/"
   }
 ];
 const NORTH_INDIA_INGREDIENT_ROWS = new Map();
