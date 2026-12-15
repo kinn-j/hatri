@@ -261,6 +261,7 @@ jobs:
         env:
           WORKER_URL: ${{ steps.deploy.outputs.url }}
           ADMIN_ACTION: ${{ github.event_name == 'workflow_dispatch' && inputs.action || 'auto' }}
+          ADMIN_ENABLED: ${{ steps.prepare.outputs.enabled }}
         run: |
           set -euo pipefail
           test -n "$WORKER_URL"
