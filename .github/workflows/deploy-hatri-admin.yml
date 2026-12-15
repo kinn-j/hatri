@@ -281,17 +281,52 @@ jobs:
           WORKER_URL: ${{ steps.deploy.outputs.url }}
           ADMIN_ACTION: ${{ github.event_name == 'workflow_dispatch' && inputs.action || 'auto' }}
           ADMIN_ENABLED: ${{ steps.prepare.outputs.enabled }}
+        shell: bash
         run: |
           set -euo pipefail
           test -n "$WORKER_URL"
-          root_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$WORKER_URL/")"
-          test "$root_status" = "200"
-          api_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$WORKER_URL/api/status")"
+
+          # Cloudflare can return a transient edge response immediately after a
+          # successful deploy. Poll both routes and require the exact expected
+          # application response before declaring the deployment healthy.
+          expected_api_status=503
+          expected_api_error=admin_disabled
           if [[ "$ADMIN_ENABLED" == "1" ]]; then
-            test "$api_status" = "401"
-          else
-            test "$api_status" = "503"
+            expected_api_status=401
+            expected_api_error=sign_in_required
           fi
+
+          root_status=000
+          api_status=000
+          api_body="$RUNNER_TEMP/hatri-admin-api-health.json"
+          root_body="$RUNNER_TEMP/hatri-admin-root-health.html"
+          for attempt in $(seq 1 12); do
+            if root_status="$(curl --silent --show-error --max-time 15 --output "$root_body" --write-out '%{http_code}' "$WORKER_URL/")"; then
+              :
+            else
+              root_status=000
+            fi
+            if api_status="$(curl --silent --show-error --max-time 15 --output "$api_body" --write-out '%{http_code}' "$WORKER_URL/api/status")"; then
+              :
+            else
+              api_status=000
+            fi
+
+            if [[ "$root_status" == "200" && "$api_status" == "$expected_api_status" ]] &&
+              grep -Fq "\"error\":\"$expected_api_error\"" "$api_body"; then
+              echo "Verified Worker root (200) and expected unauthenticated API response ($api_status/$expected_api_error) on attempt $attempt."
+              break
+            fi
+
+            echo "Health check attempt $attempt/12: root=$root_status, api=$api_status; waiting for Cloudflare edge propagation."
+            if [[ "$attempt" == "12" ]]; then
+              echo "::error::Admin Worker health check did not converge. Expected root=200 and API=$expected_api_status with error=$expected_api_error; got root=$root_status and api=$api_status."
+              echo "API response body:"
+              head -c 1000 "$api_body" || true
+              exit 1
+            fi
+            sleep 5
+          done
           {
             echo "### Hatri Admin Studio deployment"
             echo "- Worker: $WORKER_URL"
