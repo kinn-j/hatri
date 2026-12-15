@@ -194,6 +194,12 @@ jobs:
           } else if (bucket.storage_class && bucket.storage_class !== 'Standard') {
             throw Error('The existing hatri-admin-drafts bucket is not Standard storage; refusing to change its storage class automatically.');
           }
+          const managedDomain = await cloudflare('/accounts/' + account + '/r2/buckets/hatri-admin-drafts/domains/managed');
+          if (managedDomain.enabled === true) throw Error('The admin draft bucket has public r2.dev access enabled; disable public access before deployment.');
+          const customDomains = await cloudflare('/accounts/' + account + '/r2/buckets/hatri-admin-drafts/domains/custom');
+          if ((customDomains.domains || []).some(item => item.enabled === true)) {
+            throw Error('The admin draft bucket has an enabled public custom domain; remove public access before deployment.');
+          }
 
           const schema = fs.readFileSync('cloudflare/admin/schema.sql', 'utf8');
           await queryD1(database.uuid, schema);
