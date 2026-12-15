@@ -4,7 +4,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {
   initializeAuth, browserLocalPersistence, setPersistence, onAuthStateChanged, browserPopupRedirectResolver,
-  GoogleAuthProvider, signInWithPopup, signOut, connectAuthEmulator
+  GoogleAuthProvider, OAuthProvider, signInWithPopup, signOut, connectAuthEmulator
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, getDocFromServer, setDoc, runTransaction, serverTimestamp, connectFirestoreEmulator
@@ -97,7 +97,7 @@ function notifyPrivateBackup(state){
 function renderProfileDrawer() {
   const trigger = document.querySelector('[data-rr-profile-open]');
   const content = document.getElementById('rr-profile-content');
-  const signin = document.getElementById('rr-drawer-signin');
+  const signin = document.getElementById('rr-drawer-signin');\n  const apple = document.getElementById('rr-drawer-apple');
   const logout = document.getElementById('rr-drawer-logout');
   const saved = document.getElementById('rr-drawer-saved');
   document.getElementById('rr-drawer-auth-diagnostic')?.remove();
@@ -105,7 +105,7 @@ function renderProfileDrawer() {
   content.replaceChildren();
   content.hidden = !currentUser;
   signin.hidden = !!currentUser;
-  signin.disabled = !auth;
+  signin.disabled = !auth;\n  if (apple) apple.disabled = !auth;
   logout.hidden = !currentUser;
   if (saved) saved.hidden = !currentUser;
 
@@ -372,7 +372,7 @@ function renderAccount() {
     '<h3>🔐 ' + (currentUser ? 'Your account' : 'Sign in to save your kitchen') + '</h3>' +
     '<p id="rr-user-identity" class="sub"></p>' +
     '<p class="note" id="rr-auth-status" aria-live="polite"></p>' +
-    (!currentUser ? '<button type="button" class="btn primary" data-rr-auth="google">Continue with Google</button>' : '') +
+    (!currentUser ? '<button type="button" class="btn primary" data-rr-auth="google">Continue with Google</button><button type="button" class="btn" data-rr-auth="apple">Continue with Apple</button>' : '') +
     (currentUser ? '<button type="button" class="btn sm" data-rr-auth="logout">Sign out</button>' : '') +
     '<p class="note">Your saved pantry, shopping list, recipe bookmarks, filters and ratings are private to your Google account.</p>';
   const identity = panel.querySelector('#rr-user-identity');
@@ -1001,7 +1001,7 @@ document.addEventListener('click', async event => {
   const action = button.dataset.rrAuth;
   try {
     if (action === 'google') {
-      await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
+      await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);\n    } else if (action === 'apple') {\n      const provider = new OAuthProvider('apple.com');\n      provider.addScope('email');\n      provider.addScope('name');\n      await signInWithPopup(auth, provider, browserPopupRedirectResolver);
     } else if (action === 'logout') {
       // Stop scheduling before sign-out, even if Firebase is slow.
       syncState?.privateQueue?.stop();

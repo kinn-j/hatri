@@ -10,15 +10,25 @@
     "build:worker": "esbuild cloudflare/worker.mjs --bundle --platform=browser --format=esm --target=es2022 --outfile=dist-worker/worker.mjs",
     "test:firebase": "node scripts/test-firebase.cjs && node scripts/test-comment-rules.cjs",
     "test:preflight": "node --test tests/source-syntax.test.cjs tests/cart-shopping.test.cjs tests/hindi-catalog.test.cjs tests/hindi-translation.test.cjs tests/table-state.test.cjs tests/additional-sweets.test.cjs tests/recipe-photo-dimensions.test.cjs tests/recipe-comments.test.cjs tests/cloudflare-foundation.test.cjs tests/cloudflare-auth.test.cjs tests/private-preferences-pilot.test.cjs tests/r2-browse-build.test.cjs tests/automatic-release.test.cjs tests/hatri-admin.test.cjs",
-    "pretest": "npm run test:preflight"
+    "pretest": "npm run test:preflight",
+    "mobile:copy": "npm run build -- .native-dist && npx cap copy",
+    "mobile:sync": "npm run build -- .native-dist && npx cap sync",
+    "mobile:add": "npx cap add ios && npx cap add android",
+    "mobile:doctor": "npx cap doctor"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
     "firebase": "13.4.0",
     "mediabunny": "1.66.5",
-    "playwright": "1.62.0"
+    "playwright": "1.62.0",
+    "@capacitor/cli": "7.4.3"
   },
   "overrides": {
     "@grpc/grpc-js": "1.14.7"
+  },
+  "dependencies": {
+    "@capacitor/android": "7.4.3",
+    "@capacitor/core": "7.4.3",
+    "@capacitor/ios": "7.4.3"
   }
 }

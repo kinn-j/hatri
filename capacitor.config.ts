@@ -1,0 +1,1 @@
+import type {CapacitorConfig} from '@capacitor/cli';\nconst config: CapacitorConfig = {appId:'app.hatri.mobile',appName:'Hatri',webDir:'dist',server:{androidScheme:'https'},ios:{contentInset:'automatic'},android:{allowMixedContent:false}};\nexport default config;
