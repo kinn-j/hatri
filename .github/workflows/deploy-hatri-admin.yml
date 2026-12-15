@@ -170,8 +170,12 @@ jobs:
           }
 
           const schema = fs.readFileSync('cloudflare/admin/schema.sql', 'utf8');
-          const schemaResults = await queryD1(database.uuid, schema);
-          if (schemaResults.length < 2) throw Error('The additive Admin schema did not report both expected table statements.');
+          await queryD1(database.uuid, schema);
+          const adminTables = (await queryD1(database.uuid,
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('hatri_admin_drafts','hatri_admin_release_packages') ORDER BY name"))[0].results || [];
+          if (adminTables.map(item => item.name).join(',') !== 'hatri_admin_drafts,hatri_admin_release_packages') {
+            throw Error('The two additive Admin tables were not both verified after schema application.');
+          }
 
           const appSource = fs.readFileSync('auth.js', 'utf8');
           const adminSource = fs.readFileSync('cloudflare/admin/ui.mjs', 'utf8');
