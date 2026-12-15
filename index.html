@@ -5379,7 +5379,8 @@ function catsRaw(m){var n=m[0],l=n.toLowerCase(),a=[course(n)],c=a[0];
   if(c==="Drink"&&/falooda|mastani|float|affogato|frappe|thandai|kesar doodh|badam milk|rose milk|sweet lassi|mango lassi/.test(l))add("Sweet");
   if(c==="Bread"&&/paratha|thepla|thalipeeth|puri|poori|luchi/.test(l))add("Snack");
   if(c==="Complete"){
-    if(/biryani|pulao|pulav|khichdi|khichuri|curd rice|fried rice|bisi bele|pakhala|tawa pulao|risotto|lemon rice|tamarind rice|chawal/.test(l))add("Rice");
+    var usesWholeWheatInsteadOfRice=m[5].includes("wholewheatberries")&&!m[5].some(id=>["rice","basmatirice","shortgrainrice","arboriorice","samak"].includes(id));
+    if(!usesWholeWheatInsteadOfRice&&/biryani|pulao|pulav|khichdi|khichuri|curd rice|fried rice|bisi bele|pakhala|tawa pulao|risotto|lemon rice|tamarind rice|chawal/.test(l))add("Rice");
     if(/khichdi|khichuri|bisi bele|baati|zunka/.test(l))add("Main");
     if(/pav bhaji|misal|bhature|bedmi|daliya|chowmein|macaroni|mac and cheese|pasta/.test(l))add("Snack");
   }
@@ -5435,12 +5436,13 @@ function ingredientDisplayPhotoUrl(id){
   var display=typeof HATRI_STATIC_ATLAS!=='undefined'&&Object.prototype.hasOwnProperty.call(HATRI_STATIC_ATLAS,original)?HATRI_STATIC_ATLAS[original]:original;
   return displayIngredientAtlasPhoto(display);
 }
+var pantrySelectionBadge="<span class='pantry-check' aria-hidden='true'>✓</span>";
 function ingredientTileHTML(id,label,on,position){
   var url=ingredientDisplayPhotoUrl(id);
   return "<button type='button' class='sl pantry-photo"+(on?" on":"")+"' data-i='"+escapeHTML(id)+"' aria-label='"+escapeHTML(label)+"' aria-pressed='"+!!on+"'>"+
     "<span class='pantry-fallback' aria-hidden='true'>"+(ICO[id]||"🥣")+"</span>"+
     (url?"<img class='pantry-photo-image' src='"+escapeHTML(url)+"' alt='' loading='"+(position<12?"eager":"lazy")+"' fetchpriority='"+(position<6?"high":position<12?"auto":"low")+"' decoding='async'>":"")+
-    "<b>"+escapeHTML(label)+"</b><span class='pantry-check' aria-hidden='true'>✓</span></button>";
+    "<b>"+escapeHTML(label)+"</b>"+(on?pantrySelectionBadge:"")+"</button>";
 }
 function retryVisibleRecipePhotos(){
   document.querySelectorAll("img.recipe-photo[hidden],.cart-thumbnail img[hidden]").forEach(function(img){
@@ -5646,6 +5648,8 @@ function renderPantrySlides(){
       if(tile.getAttribute("aria-pressed")===pressed)continue;
       tile.setAttribute("aria-pressed",pressed);
       tile.classList.toggle("on",on);
+      if(on)tile.insertAdjacentHTML("beforeend",pantrySelectionBadge);
+      else tile.querySelector(".pantry-check")?.remove();
     }
     var count=el.querySelector(".pantry-count");
     if(count.textContent!==selectedCount)count.textContent=selectedCount;
