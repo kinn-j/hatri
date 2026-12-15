@@ -135,9 +135,13 @@ jobs:
             throw Error('The hatri-api DB binding does not match the hatri-db database returned by Cloudflare. Refusing to attach Admin to a different database.');
           }
 
-          const productionPin = productionBindings.find(item =>
+          const explorePin = productionBindings.find(item =>
+            item.type === 'plain_text' && item.name === 'EXPLORE_CATALOGUE_SNAPSHOT'
+          )?.text || '';
+          const previewPin = productionBindings.find(item =>
             item.type === 'plain_text' && item.name === 'CATALOGUE_PREVIEW_SNAPSHOT'
           )?.text || '';
+          const productionPin = explorePin || previewPin;
           let enabled = action === 'enable' ? '1' : '0';
           if (action === 'auto') {
             try {
