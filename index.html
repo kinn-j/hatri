@@ -1485,6 +1485,7 @@ function shuffleDishes(items,random){
   return result;
 }
 var shuffleActive=false,lastShuffleFirst="",shuffleOrder=[];
+var dishSortMode="recommended";
 function shuffledSuggestions(items){
   var byName=new Map(items.map(function(item){return [item.n,item]}));
   if(shuffleOrder.length===items.length&&shuffleOrder.every(function(name){return byName.has(name)})){
@@ -1529,6 +1530,7 @@ function shuffleBrowsePhotoURL(id){
   return id?photoSrc(id)+(HATRI_PROGRESSIVE_BROWSE&&id.startsWith("images/")?"&thumb=1":""):"";
 }
 function rollSuggestions(){
+  dishSortMode="recommended";
   var skipTop=false;
   if(HATRI_PROGRESSIVE_BROWSE){
     var snapshot=browseSuggestions();
@@ -1563,6 +1565,14 @@ function shuffledMeals(items){
 }
 function isLong(m){return m.s&&m.s[0]>=240}
 function dishElapsed(prep,cook,soak){return prep+cook+(soak&&soak[0]>30?soak[0]:0)}
+function sortSuggestedDishes(dishes,mode){
+  if(mode==="quickest"||mode==="longest"){
+    var direction=mode==="quickest"?1:-1;
+    return dishes.slice().sort(function(a,b){return direction*(dishElapsed(a.p,a.c,a.s)-dishElapsed(b.p,b.c,b.s))});
+  }
+  if(mode==="availability")return dishes.slice().sort(function(a,b){return (b.tot?b.h.length/b.tot:1)-(a.tot?a.h.length/a.tot:1)||a.x.length-b.x.length});
+  return dishes;
+}
 function soakTxt(m){var s=m.s,t=s[0];return "Soak "+s[1]+" for "+(t>=360?Math.round(t/60)+" h (overnight) — start the night before":t>=120?Math.round(t/60)+" h — start early in the day":t<=30?t+" min — start it first, then chop while it soaks":t+" min before cooking")}
 function shoppingIngredient(i){
   var added=!!cart[i],hint=added?("On shopping list"):("Add to shopping list");
@@ -1717,6 +1727,7 @@ function renderResults(){
   if(mealPageKey!==snapshot.key){mealPageKey=snapshot.key;mealPageLimit=MEAL_BATCH}
   if(!shuffleActive&&!sel.all)dishes=tablePersonalize(dishes);
   if(shuffleActive){dishes=shuffledSuggestions(dishes);if(sel.meal)meals=shuffledMeals(meals)}
+  else dishes=sortSuggestedDishes(dishes,dishSortMode);
   var title=vrat?("Vrat dishes"):("Browse recipes");
   if(sel.meal&&!(vrat&&crs==="meal")&&!vrat&&crs==="meal")title="Meal dishes";
   var html="",openTiles=new Set(Array.from(r.querySelectorAll("details.tile[open]"),function(tile){return tile.dataset.recipe}));
@@ -1739,7 +1750,7 @@ function renderResults(){
       }).join("")):"<p class='sub'>"+("No complete meals match these filters.")+"</p>");
     html+=mealPageFooter(listed.length,meals.length)+"</section>";
   }
-  var totalDishes=dishes.length,pageSize=dishPage("browse:"+JSON.stringify([sel,TS,OS,RS,nonveg,hostel,app]));
+  var totalDishes=dishes.length,pageSize=dishPage("browse:"+JSON.stringify([sel,TS,OS,RS,nonveg,hostel,app,dishSortMode]));
   var visibleDishes=dishes.slice(0,pageSize);
   if(visibleDishes.length)html+="<div class='sec'><h2>"+title+"</h2><small>"+totalDishes+" "+("dishes")+" · "+visibleDishes.length+" shown</small></div>"+
     (sel.all?"<p class='sub'>All catalog dishes in your current Veg/Hostel Mode. Time, region and occasion filters are paused.</p>":"")+(shuffleActive?"<div class='suggestion-block shuffled-dishes'><div class='sec'><h2>Shuffled recipes</h2><small>Random picks from all "+totalDishes+" eligible dishes · pantry availability shown on each card</small></div><div class='tgrid'>"+visibleDishes.map(function(dish,i){return tileHTML(dish,!openTiles.has(encodeURIComponent(dish.n)),HATRI_PROGRESSIVE_BROWSE&&!meals.length&&i<6)}).join("")+"</div></div>":suggestionGroups(visibleDishes,false,openTiles))+dishPageFooter(visibleDishes.length,totalDishes);
@@ -5294,13 +5305,17 @@ var mfDraft=null,mfReturnFocus=null;
 function mfList(k){return k==="t"?tIds():k==="r"?rIds():oIds()}
 function mfChoice(k,id,label){return "<button type='button' class='mf-choice' data-mf-option='"+escapeHTML(k+"|"+id)+"' aria-pressed='false'>"+escapeHTML(label)+"<span class='mf-check' aria-hidden='true'>✓</span></button>"}
 function mfGroup(k,title,caption,items){return "<section class='mf-group' aria-label='"+escapeHTML(title)+"'><div class='mf-group-head'><div><h3>"+title+"</h3><p>"+caption+"</p></div><button type='button' class='mf-any' data-mf-any='"+k+"' aria-pressed='false'>Any</button></div>"+items+"</section>"}
+function mfSortGroup(){
+  var options=[["recommended","Recommended"],["quickest","Time: Quickest first"],["longest","Time: Longest first"],["availability","Most ingredients available"]];
+  return "<section class='mf-group' aria-label='Sort by'><div class='mf-group-head'><div><h3>Sort by</h3><p>Choose how suggested dishes are ordered</p></div></div><div class='mf-choices' role='group' aria-label='Sort by'>"+options.map(function(x){return "<button type='button' class='mf-choice' data-mf-sort='"+x[0]+"' aria-pressed='false'>"+x[1]+"<span class='mf-check' aria-hidden='true'>✓</span></button>"}).join("")+"</div></section>";
+}
 function renderMoreFilterSheet(){
   if(!mfDraft)return;
   var times=TB.map(function(x){return mfChoice("t",x[0],x[1])}).join("");
   var regions=REG.map(function(x){return mfChoice("r",x,(EMO_R[x]||"🗺️")+" "+x)}).join("");
   var other=WLD.concat([INTL]).map(function(x){return mfChoice("r",x,(EMO_R[x]||"🌍")+" "+x)}).join("");
   var occasions=OB.map(function(x){return mfChoice("o",x[0],(EMO_O[x[0]]||"🎉")+" "+x[1])}).join("");
-  $("mf-content").innerHTML=mfGroup("t","Time I have (prep + cook)","Pick one or more time ranges","<div class='mf-choices'>"+times+"</div>")+
+  $("mf-content").innerHTML=mfSortGroup()+mfGroup("t","Time I have (prep + cook)","Pick one or more time ranges","<div class='mf-choices'>"+times+"</div>")+
     mfGroup("r","Region","Pick one or more cuisines","<div class='mf-search'><span aria-hidden='true'>⌕</span><input type='search' id='mf-region-search' placeholder='Search regions' aria-label='Search regions' autocomplete='off'><button class='search-clear' type='button' data-clear-for='mf-region-search' aria-label='Clear region search'>×</button></div><p class='mf-subhead'>Indian regions</p><div class='mf-choices mf-region-choices'>"+regions+"</div><p class='mf-subhead'>Other cuisines</p><div class='mf-choices mf-region-choices'>"+other+"</div><p class='mf-no-match' hidden>No matching regions</p>")+
     mfGroup("o","Occasion","Select any that fit","<div class='mf-choices'>"+occasions+"</div>");
   syncMoreFilterSheet();
@@ -5309,19 +5324,22 @@ function syncMoreFilterSheet(){
   var dialog=$("moreFiltersDialog");if(!dialog||!mfDraft)return;
   Array.prototype.forEach.call(dialog.querySelectorAll("[data-mf-option]"),function(b){var p=b.dataset.mfOption.split("|"),st=mfDraft[p[0]],on=restr(st,mfList(p[0]))&&!!st[p[1]];b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))});
   Array.prototype.forEach.call(dialog.querySelectorAll("[data-mf-any]"),function(b){var k=b.dataset.mfAny,on=!restr(mfDraft[k],mfList(k));b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))});
+  Array.prototype.forEach.call(dialog.querySelectorAll("[data-mf-sort]"),function(b){var on=b.dataset.mfSort===mfDraft.sort;b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on))});
 }
 function mfSelectAll(k){var st=mfDraft[k];Object.keys(st).forEach(function(id){delete st[id]});mfList(k).forEach(function(id){st[id]=1})}
 function mfToggle(k,id){var st=mfDraft[k],list=mfList(k);if(!restr(st,list)){Object.keys(st).forEach(function(x){delete st[x]});st[id]=1}else{if(st[id])delete st[id];else st[id]=1;if(!anyOn(st))mfSelectAll(k)}}
-function mfOpen(trigger){var dialog=$("moreFiltersDialog");if(!dialog||dialog.open)return;mfReturnFocus=trigger;mfDraft={t:Object.assign({},TS),r:Object.assign({},RS),o:Object.assign({},OS)};renderMoreFilterSheet();dialog.showModal();dialog.querySelector(".mf-close").focus()}
+function mfOpen(trigger){var dialog=$("moreFiltersDialog");if(!dialog||dialog.open)return;mfReturnFocus=trigger;mfDraft={t:Object.assign({},TS),r:Object.assign({},RS),o:Object.assign({},OS),sort:dishSortMode};renderMoreFilterSheet();dialog.showModal();dialog.querySelector(".mf-close").focus()}
 function mfCopy(target,source){Object.keys(target).forEach(function(k){delete target[k]});Object.keys(source).forEach(function(k){target[k]=source[k]})}
 document.addEventListener("click",function(e){
   var trigger=e.target.closest&&e.target.closest("[data-mf-open]");if(trigger){mfOpen(trigger);return}
   var dialog=$("moreFiltersDialog");if(!dialog||!dialog.open||!mfDraft)return;
+  var sort=e.target.closest&&e.target.closest("[data-mf-sort]");if(sort){mfDraft.sort=sort.dataset.mfSort;syncMoreFilterSheet();return}
   var opt=e.target.closest&&e.target.closest("[data-mf-option]");if(opt){var pair=opt.dataset.mfOption.split("|");mfToggle(pair[0],pair[1]);syncMoreFilterSheet();return}
   var any=e.target.closest&&e.target.closest("[data-mf-any]");if(any){mfSelectAll(any.dataset.mfAny);syncMoreFilterSheet();return}
-  if(e.target.closest&&e.target.closest("[data-mf-reset]")){["t","r","o"].forEach(mfSelectAll);syncMoreFilterSheet();return}
+  if(e.target.closest&&e.target.closest("[data-mf-reset]")){["t","r","o"].forEach(mfSelectAll);mfDraft.sort="recommended";syncMoreFilterSheet();return}
   if(e.target.closest&&e.target.closest("[data-mf-apply]")){
     mfCopy(TS,mfDraft.t);mfCopy(RS,mfDraft.r);mfCopy(OS,mfDraft.o);syncT();
+    if(mfDraft.sort!==dishSortMode||mfDraft.sort!=="recommended"){shuffleActive=false;dishSortMode=mfDraft.sort;}
     saveF();dialog.close();renderCuis();renderResults();return;
   }
   if(e.target.closest&&e.target.closest("[data-mf-close]")){dialog.close();return}
