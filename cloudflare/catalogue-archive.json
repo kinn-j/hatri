@@ -5364,9 +5364,9 @@
     },
     {
       "path": "images/meal-previews-north-india.webp",
-      "bytes": 128640,
-      "sha256": "d3ce377828cef76ff34e9d817ef601aae970e700bede1f2a01f2632956a455c9",
-      "key": "catalogue/sha256/d3ce377828cef76ff34e9d817ef601aae970e700bede1f2a01f2632956a455c9.webp"
+      "bytes": 165898,
+      "sha256": "5ed6a54d48cbb93c07b656ad98f012462c01f15f441f70bc199ae38b960a65e6",
+      "key": "catalogue/sha256/5ed6a54d48cbb93c07b656ad98f012462c01f15f441f70bc199ae38b960a65e6.webp"
     },
     {
       "path": "images/meal-previews.webp",
@@ -9747,11 +9747,341 @@
       "bytes": 116892,
       "sha256": "dc22967fa04c1e6295fb40f2cc48efb8861346823041aed245d49e02ce12017e",
       "key": "catalogue/sha256/dc22967fa04c1e6295fb40f2cc48efb8861346823041aed245d49e02ce12017e.webp"
+    },
+    {
+      "path": "images/andhra-dibba-rotti.webp",
+      "bytes": 134282,
+      "sha256": "2152c54212ca150652d12c1974f7d800b184e75fc1cf4e2598a270f5cffe4a79",
+      "key": "catalogue/sha256/2152c54212ca150652d12c1974f7d800b184e75fc1cf4e2598a270f5cffe4a79.webp"
+    },
+    {
+      "path": "images/andhra-uppudu-pindi.webp",
+      "bytes": 140924,
+      "sha256": "5189ae60bd3254d41dd9de1549def0933f72e8664db21a790b3e0c068f45cb18",
+      "key": "catalogue/sha256/5189ae60bd3254d41dd9de1549def0933f72e8664db21a790b3e0c068f45cb18.webp"
+    },
+    {
+      "path": "images/assamese-tekeli-pitha.webp",
+      "bytes": 92630,
+      "sha256": "b977621992a5f76f9b812d61f53d8d19d457c97aed68bc0ba09637368405695f",
+      "key": "catalogue/sha256/b977621992a5f76f9b812d61f53d8d19d457c97aed68bc0ba09637368405695f.webp"
+    },
+    {
+      "path": "images/bajre-gur-di-roti.webp",
+      "bytes": 122540,
+      "sha256": "2b61c1d203d739f0ab1f5cb9f7a62c0b3c13195fee3a20577e8fd6e56e89109a",
+      "key": "catalogue/sha256/2b61c1d203d739f0ab1f5cb9f7a62c0b3c13195fee3a20577e8fd6e56e89109a.webp"
+    },
+    {
+      "path": "images/bengali-chirer-pulao.webp",
+      "bytes": 136430,
+      "sha256": "f2ac7e36114684f55928dba8132d4485698301a273abc51c402ed5955a3a3195",
+      "key": "catalogue/sha256/f2ac7e36114684f55928dba8132d4485698301a273abc51c402ed5955a3a3195.webp"
+    },
+    {
+      "path": "images/bundelkhandi-maheri.webp",
+      "bytes": 115334,
+      "sha256": "a491ecadf6c6bf56c7c1c8c8c3e0ac1c6231d5d2778237a60147a13b6885bd64",
+      "key": "catalogue/sha256/a491ecadf6c6bf56c7c1c8c8c3e0ac1c6231d5d2778237a60147a13b6885bd64.webp"
+    },
+    {
+      "path": "images/goan-chonya-ros-with-pao.webp",
+      "bytes": 126510,
+      "sha256": "ca1cb7399407f2cd76ebb830f01242e173b22343b359480959018d1a0dfee839",
+      "key": "catalogue/sha256/ca1cb7399407f2cd76ebb830f01242e173b22343b359480959018d1a0dfee839.webp"
+    },
+    {
+      "path": "images/goan-sannas.webp",
+      "bytes": 111422,
+      "sha256": "14bb74e91b999bf24b035915d658f2575c62f48f847b810010ec0e461c08c46f",
+      "key": "catalogue/sha256/14bb74e91b999bf24b035915d658f2575c62f48f847b810010ec0e461c08c46f.webp"
+    },
+    {
+      "path": "images/gujarati-bajri-na-vada.webp",
+      "bytes": 151924,
+      "sha256": "e7b5f5a5be6f6fd4ee042bfb8981bac974a5ce11188ce5fa494655bac7e5aae9",
+      "key": "catalogue/sha256/e7b5f5a5be6f6fd4ee042bfb8981bac974a5ce11188ce5fa494655bac7e5aae9.webp"
+    },
+    {
+      "path": "images/gujarati-doodh-pauva.webp",
+      "bytes": 112544,
+      "sha256": "77c405b992df6b23617fb51ee39ada2841241502993cb8e474bcce13baca5d66",
+      "key": "catalogue/sha256/77c405b992df6b23617fb51ee39ada2841241502993cb8e474bcce13baca5d66.webp"
+    },
+    {
+      "path": "images/gujarati-khichu.webp",
+      "bytes": 145612,
+      "sha256": "9e7c6a704d0b7d0807b44fb34d565a3537f37bc00763892d361306a8f710077a",
+      "key": "catalogue/sha256/9e7c6a704d0b7d0807b44fb34d565a3537f37bc00763892d361306a8f710077a.webp"
+    },
+    {
+      "path": "images/gujarati-rice-panki.webp",
+      "bytes": 129762,
+      "sha256": "e3f3635dd2c62c3e893171b657965058fead5f3d04f34e7655a15df70f25b58a",
+      "key": "catalogue/sha256/e3f3635dd2c62c3e893171b657965058fead5f3d04f34e7655a15df70f25b58a.webp"
+    },
+    {
+      "path": "images/gujarati-vaghareli-rotli.webp",
+      "bytes": 119648,
+      "sha256": "bb9c9a4bf0152d79317a222b501e8e444b1467164c3ff4cb7b9e32c9939be2f4",
+      "key": "catalogue/sha256/bb9c9a4bf0152d79317a222b501e8e444b1467164c3ff4cb7b9e32c9939be2f4.webp"
+    },
+    {
+      "path": "images/haryanvi-gur-gulgule.webp",
+      "bytes": 136288,
+      "sha256": "89dfe7f371c686d7c48a265909415319c1ef50d5ef9e6739d722660b231131ba",
+      "key": "catalogue/sha256/89dfe7f371c686d7c48a265909415319c1ef50d5ef9e6739d722660b231131ba.webp"
+    },
+    {
+      "path": "images/haryanvi-meethi-gajar-with-phulka.webp",
+      "bytes": 110722,
+      "sha256": "fefed1ce6c5cb88c1f9fe35599042713bbfe7aeff6b4e74150c5bdf63655677b",
+      "key": "catalogue/sha256/fefed1ce6c5cb88c1f9fe35599042713bbfe7aeff6b4e74150c5bdf63655677b.webp"
+    },
+    {
+      "path": "images/himachali-aktori.webp",
+      "bytes": 147942,
+      "sha256": "01e3c5f56e334987f9e0d02f7f470010a4e4ed579ef33629a2a295ae9ed31157",
+      "key": "catalogue/sha256/01e3c5f56e334987f9e0d02f7f470010a4e4ed579ef33629a2a295ae9ed31157.webp"
+    },
+    {
+      "path": "images/himachali-babru.webp",
+      "bytes": 108796,
+      "sha256": "d65258466a2dd6c3ed6cd1fa9eafec0635174e28b5eeb17af825b31b5ca921ef",
+      "key": "catalogue/sha256/d65258466a2dd6c3ed6cd1fa9eafec0635174e28b5eeb17af825b31b5ca921ef.webp"
+    },
+    {
+      "path": "images/himachali-nudu.webp",
+      "bytes": 101718,
+      "sha256": "4e30f441cbbc6113d54df52c87c335622eea5b21fab385778ec8bd213896a4a1",
+      "key": "catalogue/sha256/4e30f441cbbc6113d54df52c87c335622eea5b21fab385778ec8bd213896a4a1.webp"
+    },
+    {
+      "path": "images/indori-doodh-jalebi.webp",
+      "bytes": 112400,
+      "sha256": "2e41782f52bd195cc16ec272196371ab481b219c7c82d34ad0637cb3d3320616",
+      "key": "catalogue/sha256/2e41782f52bd195cc16ec272196371ab481b219c7c82d34ad0637cb3d3320616.webp"
+    },
+    {
+      "path": "images/indori-farsan-sandwich.webp",
+      "bytes": 114182,
+      "sha256": "11508113d1e7354706fc351ba2303025f84af7eeedfcb7bfc4fa6a4f0622cc1e",
+      "key": "catalogue/sha256/11508113d1e7354706fc351ba2303025f84af7eeedfcb7bfc4fa6a4f0622cc1e.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-cassava.webp",
+      "bytes": 45506,
+      "sha256": "487bbb08140b379c3792ea0f9c60217ade4b3eaa74be7fad20357656be0c559f",
+      "key": "catalogue/sha256/487bbb08140b379c3792ea0f9c60217ade4b3eaa74be7fad20357656be0c559f.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-driedyellowpeas.webp",
+      "bytes": 50638,
+      "sha256": "190929acd2accdb2014d713b938c95b7cd4cb7f8f76e4afb2b745bb129ac0dec",
+      "key": "catalogue/sha256/190929acd2accdb2014d713b938c95b7cd4cb7f8f76e4afb2b745bb129ac0dec.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-plainjalebi.webp",
+      "bytes": 44898,
+      "sha256": "cd957e82f0029409f920e66fc8e15e5e72ee0653ef107933d3561b2fb2b5fd37",
+      "key": "catalogue/sha256/cd957e82f0029409f920e66fc8e15e5e72ee0653ef107933d3561b2fb2b5fd37.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-ricerava.webp",
+      "bytes": 39598,
+      "sha256": "2222ccd0a33d965c95ada198e4539ae8be59b14c6343c554b2d1762bb55a46e7",
+      "key": "catalogue/sha256/2222ccd0a33d965c95ada198e4539ae8be59b14c6343c554b2d1762bb55a46e7.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-wholebajra.webp",
+      "bytes": 64992,
+      "sha256": "fc3fdfeeb9783f07b557ca205956e64d1946e9997634d225cc8cd0cbf4049d99",
+      "key": "catalogue/sha256/fc3fdfeeb9783f07b557ca205956e64d1946e9997634d225cc8cd0cbf4049d99.webp"
+    },
+    {
+      "path": "images/kambu-koozh.webp",
+      "bytes": 127376,
+      "sha256": "134bd9c0db88790c335b61001d7abc26103879b1ca96f71b47ee2c4dceb00c15",
+      "key": "catalogue/sha256/134bd9c0db88790c335b61001d7abc26103879b1ca96f71b47ee2c4dceb00c15.webp"
+    },
+    {
+      "path": "images/kanchipuram-idli.webp",
+      "bytes": 82702,
+      "sha256": "9b6047d0c770026f5c5b76ab38a39eb5f50c6a2e3d722f5a66fcceb49d0d30f8",
+      "key": "catalogue/sha256/9b6047d0c770026f5c5b76ab38a39eb5f50c6a2e3d722f5a66fcceb49d0d30f8.webp"
+    },
+    {
+      "path": "images/kelyache-shikran.webp",
+      "bytes": 105112,
+      "sha256": "21aa3e26827f1ce45fb48aa2e0771444975b417ca4c55d35bbc036e01bc73be9",
+      "key": "catalogue/sha256/21aa3e26827f1ce45fb48aa2e0771444975b417ca4c55d35bbc036e01bc73be9.webp"
+    },
+    {
+      "path": "images/kerala-kappa-puzhukku.webp",
+      "bytes": 108078,
+      "sha256": "9a6a1aa165d6a0296aa8a23f2712e28ff7f17d32d6a4d39e016690ef881329a3",
+      "key": "catalogue/sha256/9a6a1aa165d6a0296aa8a23f2712e28ff7f17d32d6a4d39e016690ef881329a3.webp"
+    },
+    {
+      "path": "images/khasi-pumaloi.webp",
+      "bytes": 86750,
+      "sha256": "617a74b6c6f659e07ad60a86a2b4008781880256e06d296eb537b9fe08ab738d",
+      "key": "catalogue/sha256/617a74b6c6f659e07ad60a86a2b4008781880256e06d296eb537b9fe08ab738d.webp"
+    },
+    {
+      "path": "images/kodagu-paputtu.webp",
+      "bytes": 100408,
+      "sha256": "e60d6a14d0c4f23164a9fdaf1470ac55e58f2cad866136e47494e901aebebc8b",
+      "key": "catalogue/sha256/e60d6a14d0c4f23164a9fdaf1470ac55e58f2cad866136e47494e901aebebc8b.webp"
+    },
+    {
+      "path": "images/kolache-pohe.webp",
+      "bytes": 128138,
+      "sha256": "2a8cb9b10d489810cce58e2704b3f7865d68df4a136023d73bb6c4b82f324479",
+      "key": "catalogue/sha256/2a8cb9b10d489810cce58e2704b3f7865d68df4a136023d73bb6c4b82f324479.webp"
+    },
+    {
+      "path": "images/kolkata-hinger-kochuri.webp",
+      "bytes": 95682,
+      "sha256": "760faf9dbb9bb3cad1d6f4a8683aeb1826a1405cee87801f08db790cfc68028e",
+      "key": "catalogue/sha256/760faf9dbb9bb3cad1d6f4a8683aeb1826a1405cee87801f08db790cfc68028e.webp"
+    },
+    {
+      "path": "images/lahauli-sattu-with-butter-tea.webp",
+      "bytes": 104802,
+      "sha256": "66b3a237ba8cfb75b06807824397157160964a8752f5a081986dc6aacdf6fa3b",
+      "key": "catalogue/sha256/66b3a237ba8cfb75b06807824397157160964a8752f5a081986dc6aacdf6fa3b.webp"
+    },
+    {
+      "path": "images/lahauli-shunali.webp",
+      "bytes": 120604,
+      "sha256": "aaa672bd7cb4c83a67da0cdb8ba8b3ff67663813401bf3f8b8e1f741a701676a",
+      "key": "catalogue/sha256/aaa672bd7cb4c83a67da0cdb8ba8b3ff67663813401bf3f8b8e1f741a701676a.webp"
+    },
+    {
+      "path": "images/lilva-tuver-na-dhekra.webp",
+      "bytes": 121540,
+      "sha256": "b75477561168e9423be8ec07ed6f444c9cbe1c754d1f54008a34b62ab9486dd3",
+      "key": "catalogue/sha256/b75477561168e9423be8ec07ed6f444c9cbe1c754d1f54008a34b62ab9486dd3.webp"
+    },
+    {
+      "path": "images/maharashtrian-dadpe-pohe.webp",
+      "bytes": 117774,
+      "sha256": "9bc9f6dca99c981ea11cc75973de61e7a7c295492f94a7db43d770cadb6834ff",
+      "key": "catalogue/sha256/9bc9f6dca99c981ea11cc75973de61e7a7c295492f94a7db43d770cadb6834ff.webp"
+    },
+    {
+      "path": "images/maharashtrian-dhapate.webp",
+      "bytes": 125858,
+      "sha256": "0397677f9a34191ca443d6e1975d734e951443a8060e03385b7617c5d8dcc759",
+      "key": "catalogue/sha256/0397677f9a34191ca443d6e1975d734e951443a8060e03385b7617c5d8dcc759.webp"
+    },
+    {
+      "path": "images/namak-ajwain-poori-with-achaar.webp",
+      "bytes": 122260,
+      "sha256": "2a0e1190fd80ea2a455a7deab9d8a06a658beed9dbf0a3fe5164cfcec813e81c",
+      "key": "catalogue/sha256/2a0e1190fd80ea2a455a7deab9d8a06a658beed9dbf0a3fe5164cfcec813e81c.webp"
+    },
+    {
+      "path": "images/odia-bara-ghuguni.webp",
+      "bytes": 112498,
+      "sha256": "914b934a5ae0ebadad23f8bc777b064874374f6642b94e8eba17c99743bac58a",
+      "key": "catalogue/sha256/914b934a5ae0ebadad23f8bc777b064874374f6642b94e8eba17c99743bac58a.webp"
+    },
+    {
+      "path": "images/phodnicha-bhaat.webp",
+      "bytes": 114178,
+      "sha256": "24ca89da46c2f54304084dce78b28edfd266c0383a7386394f0167474474acf6",
+      "key": "catalogue/sha256/24ca89da46c2f54304084dce78b28edfd266c0383a7386394f0167474474acf6.webp"
+    },
+    {
+      "path": "images/phodnichi-poli.webp",
+      "bytes": 161714,
+      "sha256": "95a05a6441ba99396f1f909f7e64ea3d39b42e187f7b08b1887240297d6d0345",
+      "key": "catalogue/sha256/95a05a6441ba99396f1f909f7e64ea3d39b42e187f7b08b1887240297d6d0345.webp"
+    },
+    {
+      "path": "images/punjabi-choori.webp",
+      "bytes": 140984,
+      "sha256": "4d67c14f55b024f0baa4b9f36caba2b37dd24af234d8706b211cc2c344a87259",
+      "key": "catalogue/sha256/4d67c14f55b024f0baa4b9f36caba2b37dd24af234d8706b211cc2c344a87259.webp"
+    },
+    {
+      "path": "images/punjabi-gur-pooda.webp",
+      "bytes": 124154,
+      "sha256": "8d21644f839abe15095a35774a26860cbf3c730611c4d5493a6d8e0d9d073480",
+      "key": "catalogue/sha256/8d21644f839abe15095a35774a26860cbf3c730611c4d5493a6d8e0d9d073480.webp"
+    },
+    {
+      "path": "images/rajasthani-bajre-ka-upma.webp",
+      "bytes": 127886,
+      "sha256": "59f157b745148fc5e1107c6932b847c127b65e5d84fe312323f168fee62d9deb",
+      "key": "catalogue/sha256/59f157b745148fc5e1107c6932b847c127b65e5d84fe312323f168fee62d9deb.webp"
+    },
+    {
+      "path": "images/rajasthani-hida-kawa.webp",
+      "bytes": 152454,
+      "sha256": "0f89d6ff7e9ed3e72e8a1e2282d02464d20d2032c6639bd9d2b2322a90150456",
+      "key": "catalogue/sha256/0f89d6ff7e9ed3e72e8a1e2282d02464d20d2032c6639bd9d2b2322a90150456.webp"
+    },
+    {
+      "path": "images/rajasthani-jau-ki-ghaat.webp",
+      "bytes": 138084,
+      "sha256": "c4a5d287d7c6961869ebc44c4ab1cac06908f231ea77e6480b68c5370793c755",
+      "key": "catalogue/sha256/c4a5d287d7c6961869ebc44c4ab1cac06908f231ea77e6480b68c5370793c755.webp"
+    },
+    {
+      "path": "images/rajasthani-roti-kaleva.webp",
+      "bytes": 114198,
+      "sha256": "6c3121e942a25ca1d6588d4f0f74b45bca0340a6e740e11938e094b3b4027dd4",
+      "key": "catalogue/sha256/6c3121e942a25ca1d6588d4f0f74b45bca0340a6e740e11938e094b3b4027dd4.webp"
+    },
+    {
+      "path": "images/rayalaseema-uggani.webp",
+      "bytes": 116924,
+      "sha256": "561bea82e4b94fd9d229b3d2cd066ba1ded1e3cf65971f46f270137a7df103c3",
+      "key": "catalogue/sha256/561bea82e4b94fd9d229b3d2cd066ba1ded1e3cf65971f46f270137a7df103c3.webp"
+    },
+    {
+      "path": "images/surti-sev-khamani.webp",
+      "bytes": 102772,
+      "sha256": "9b7873f456e90faa5f93bf1c31c07c8dcf900de9ed24a6d0079b1cc6741dda19",
+      "key": "catalogue/sha256/9b7873f456e90faa5f93bf1c31c07c8dcf900de9ed24a6d0079b1cc6741dda19.webp"
+    },
+    {
+      "path": "images/tandalachi-ukad.webp",
+      "bytes": 101310,
+      "sha256": "5f19737f3bc6aabff09b5f14afd97c81686ae27484d1f2d75081c80c57e8a166",
+      "key": "catalogue/sha256/5f19737f3bc6aabff09b5f14afd97c81686ae27484d1f2d75081c80c57e8a166.webp"
+    },
+    {
+      "path": "images/thengai-paal-kanji.webp",
+      "bytes": 109208,
+      "sha256": "01ba66b59f83fbf0dda9d0d5cda0d72858910fed3e56e9c6fcb0bf885b872240",
+      "key": "catalogue/sha256/01ba66b59f83fbf0dda9d0d5cda0d72858910fed3e56e9c6fcb0bf885b872240.webp"
+    },
+    {
+      "path": "images/udupi-undi.webp",
+      "bytes": 77082,
+      "sha256": "5f7ac42085b9c05c6c332a630c882c4af9b942977773d63b6d7146613c202611",
+      "key": "catalogue/sha256/5f7ac42085b9c05c6c332a630c882c4af9b942977773d63b6d7146613c202611.webp"
+    },
+    {
+      "path": "images/up-chunki-matar.webp",
+      "bytes": 111540,
+      "sha256": "05bb0efcd27919b5eac2b5db0a11a0a75076c625848a70ec507a27d0d1ae3c10",
+      "key": "catalogue/sha256/05bb0efcd27919b5eac2b5db0a11a0a75076c625848a70ec507a27d0d1ae3c10.webp"
+    },
+    {
+      "path": "images/vidarbha-ukadpendi.webp",
+      "bytes": 104616,
+      "sha256": "ebb3601964a2d14500b55f6aaa17ecf6587f9b2315759e6c9182d9e8c40641c4",
+      "key": "catalogue/sha256/ebb3601964a2d14500b55f6aaa17ecf6587f9b2315759e6c9182d9e8c40641c4.webp"
     }
   ],
   "fixture_artifact": {
-    "id": 16806019725,
-    "sha256": "cafe46148b209dec17bf40631ed8742818356122c3fc1b063e72c875ab2e4b0f",
-    "expires_at": "2026-12-28T20:48:16Z"
+    "id": 16847427342,
+    "sha256": "8056bc968832f2a8afb50d5d303b36f864de259a91cd757c6c088ce7890ab0bc",
+    "expires_at": "2026-12-29T05:32:23Z"
   }
 }
