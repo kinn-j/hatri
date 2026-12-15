@@ -2377,7 +2377,7 @@ async function selectReelFixture(page,name,buffer,expected) {
 
 async function openReelComposer(page){
     await page.locator('.tabbar [data-view="reels"]').click();
-    await page.getByText('No community videos yet.').waitFor();
+    await page.locator('#reels-upload-open:not([disabled])').waitFor(); // Wait for the lazy-loaded composer, not a feed-specific empty-state message.
     await page.locator('#reels-upload-open').click();
 }
 async function reelScenarioError(page,phase,error){
@@ -2396,7 +2396,7 @@ test('Reel camera timed stop and gallery validation preserve creation controls',
   let phase='open creation';
   try{
     await page.locator('.tabbar [data-view="reels"]').click();
-    await page.getByText('No community videos yet.').waitFor();
+    await page.locator('#reels-upload-open:not([disabled])').waitFor(); // Wait for the lazy-loaded composer, not a feed-specific empty-state message.
     assert.equal(await page.locator('#reels-back').innerText(),'','Reels uses an arrow-only back control');
     assert.equal(await page.locator('#reels-back').getAttribute('aria-label'),'Back to suggestions');
     assert.equal(await page.locator('.tabbar').evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(26, 33, 29)');
