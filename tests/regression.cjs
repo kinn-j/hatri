@@ -2540,7 +2540,7 @@ test('mobile pantry taps keep other ingredient photos and scroll position stable
   }
 });
 
-test('category expansion is presentation-only, responsive, and filters live with categories', async () => {
+test('category expansion is presentation-only, responsive, and filters live with suggested dishes', async () => {
   const {page,context}=await open({width:390,height:844},{serviceWorkers:'block'});
   try {
     const slides=page.locator('#slides'),rail=slides.locator('.sls'),toggle=slides.locator('[data-category-expand]');
@@ -2550,7 +2550,8 @@ test('category expansion is presentation-only, responsive, and filters live with
     const node=await main.elementHandle();
     const strip=await rail.elementHandle();
     assert.equal(await rail.evaluate(el=>getComputedStyle(el).display),'flex');
-    assert.equal(await slides.locator('[data-mf-open]').count(),1);
+    assert.equal(await slides.locator('[data-mf-open]').count(),0);
+    assert.equal(await page.locator('#results [data-mf-open]').count(),1);
     assert.equal(await page.locator('.suggestions-heading [data-mf-open]').count(),0);
     await toggle.click();
     assert.equal(await toggle.getAttribute('aria-expanded'),'true');
@@ -2561,7 +2562,7 @@ test('category expansion is presentation-only, responsive, and filters live with
     assert.equal(await node.evaluate(el=>el.isConnected),true);
     await page.setViewportSize({width:1366,height:900});
     assert.equal(await rail.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),5);
-    await slides.locator('[data-mf-open]').click();
+    await page.locator('#results [data-mf-open]').click();
     await page.locator('[data-mf-option="r|Punjabi"]').click();
     await page.locator('[data-mf-apply]').click();
     const consistent=await page.evaluate(()=>{
@@ -2579,7 +2580,7 @@ test('category expansion is presentation-only, responsive, and filters live with
     assert.equal(await rail.evaluate(el=>getComputedStyle(el).display),'flex');
     assert.equal(await strip.evaluate(el=>el.isConnected),true);
     assert.equal(await page.evaluate(()=>JSON.stringify(sel)),selection);
-    await slides.locator('[data-mf-open]').click();
+    await page.locator('#results [data-mf-open]').click();
     await page.locator('[data-mf-reset]').click();
     await page.locator('[data-mf-apply]').click();
     assert.equal(await slides.locator('.sl[hidden]').count(),0);
@@ -2616,7 +2617,6 @@ test('mobile dish cards and More filters time, region and occasion preserve sele
     await page.locator('#suggestionChips [data-remove-category="Main"]').tap();
     assert.equal(await main.getAttribute('aria-pressed'), 'false');
 
-    const trigger = await more.elementHandle();
     await more.tap();
     const dialog = page.locator('#moreFiltersDialog');
     const time = dialog.locator('[data-mf-option="t|t2"]');
@@ -2643,7 +2643,8 @@ test('mobile dish cards and More filters time, region and occasion preserve sele
     assert.equal(await dialog.isVisible(), false);
     assert.equal(await more.locator('.mf-count').innerText(), '3');
     assert.deepEqual(await page.evaluate(() => Object.keys(TS)), ['t2']);
-    assert.equal(await trigger.evaluate(button => button.isConnected), true);
+    assert.equal(await page.locator('#results [data-mf-open]').count(),1);
+    assert.equal(await page.evaluate(()=>document.activeElement===document.querySelector('#results [data-mf-open]')),true,'focus returns to the current filter action even if the first readiness group changed');
     assert.equal(await breadTile.evaluate(tile => tile.isConnected && getComputedStyle(tile).backgroundImage), background);
     await page.locator('#nvBtn').tap();
     assert.equal(await page.locator('#nvBtn').getAttribute('aria-checked'), 'false');
@@ -2673,6 +2674,15 @@ test('More filters sorts suggested dishes on Apply only and restores Recommended
     const trigger=page.locator('[data-mf-open]');
     const dialog=page.locator('#moreFiltersDialog');
     const choice=mode=>dialog.locator('[data-mf-sort="'+mode+'"]');
+    await page.evaluate(()=>{MEALS.forEach(m=>recipeRequiredIds(m).forEach(id=>have[id]=1));renderResults()});
+    const ready=page.locator('#group-dish-ready-to-cook .dish-filter-row');
+    assert.equal(await ready.locator('[data-mf-open]').count(),1);
+    const geometry=await ready.evaluate(row=>{
+      const heading=row.querySelector('h2').getBoundingClientRect(),button=row.querySelector('[data-mf-open]').getBoundingClientRect(),r=row.getBoundingClientRect();
+      return {right:Math.abs(r.right-button.right),sameRow:heading.top<button.bottom&&heading.bottom>button.top};
+    });
+    assert.ok(geometry.right<=2&&geometry.sameRow,'filter is at the far right of the Ready to cook heading');
+    assert.equal(await page.locator('#slides [data-mf-open]').count(),0);
     await trigger.tap();
     assert.equal(await choice('recommended').getAttribute('aria-pressed'),'true');
     assert.equal(await dialog.locator('[data-mf-option^="t|"]').count(),6);

@@ -220,7 +220,8 @@ test('time options live in More filters and share its draft, apply and reset flo
   const slides = src.slice(src.indexOf('function renderSlides(counts){'), src.indexOf('/* Advanced filters keep the existing'));
   const more = src.slice(src.indexOf('function mfList(k){'), src.indexOf('/* ===== No-cook category'));
   assert.doesNotMatch(slides, /Time I have|data-sf|slRow\("sm"/);
-  assert.match(slides, /summary\.push\("Time"\)/);
+  const action=src.slice(src.indexOf("function dishFilterAction(){"),src.indexOf("function renderResults(){"));
+  assert.match(action, /summary\.push\("Time"\)/);
   assert.match(more, /mfGroup\("t","Time I have \(prep \+ cook\)"/);
   assert.match(more, /mfDraft=\{t:Object\.assign\(\{\},TS\)/);
   assert.match(more, /mfCopy\(TS,mfDraft\.t\).*syncT\(\)/);
@@ -245,7 +246,7 @@ test('suggested dish sorting is stable, non-mutating and uses the existing elaps
   assert.ok(render.indexOf('sortSuggestedDishes(dishes,dishSortMode)')<render.indexOf('dishes.slice(0,pageSize)'));
 });
 
-test('compact category filter and carousel-adjacent pantry reuse existing controls', () => {
+test('compact suggestion filter and carousel-adjacent pantry reuse existing controls', () => {
   const hero=src.indexOf('<section class="hero"'),pantry=src.indexOf('<details class="home-pantry-explorer" id="homePantryExplorer">');
   const categories=src.indexOf('<div id="slides"></div>');
   assert.ok(hero>=0&&pantry>hero&&categories>pantry,'pantry summary follows the hero and precedes recipe categories');
@@ -260,7 +261,12 @@ test('compact category filter and carousel-adjacent pantry reuse existing contro
   assert.match(src,/body\[data-v="recipes"\][^\n]*\.shuffle-fab\{display:flex\}/);
   const slides=src.slice(src.indexOf('function renderSlides(counts){'),src.indexOf('/* Advanced filters keep the existing'));
   assert.match(slides,/category-actions/);
-  assert.match(slides,/data-mf-open/);
+  assert.doesNotMatch(slides,/data-mf-open/);
+  const action=src.slice(src.indexOf("function dishFilterAction(){"),src.indexOf("function renderResults(){"));
+  assert.match(action,/data-mf-open/);
+  const groups=src.slice(src.indexOf("function suggestionGroups("),src.indexOf("function all(){"));
+  assert.match(groups,/filterRow=!meals&&i===0/);
+  assert.match(groups,/filterRow\?dishFilterAction\(\)/);
   assert.match(slides,/data-category-expand/);
   assert.doesNotMatch(slides,/data-crs='all'>See all/);
   assert.match(src,/#slides \.slr\.cr\.expanded \.sls\{display:grid/);
@@ -705,7 +711,10 @@ test('adding all recipe ingredients preserves existing and legacy cart quantitie
 });
 
 test('PWA registers offline worker and caches the required shell files', () => {
-  assert.match(src, /navigator\.serviceWorker\.register\("\.\/sw\.js"\)/);
+  assert.match(src, /sw\.register\("\.\/sw\.js",\{updateViaCache:"none"\}\)/);
+  assert.match(src, /sw\.addEventListener\("controllerchange"/);
+  assert.match(src, /if\(!interacted&&!document\.querySelector\("dialog\[open\]"\)\)location\.reload\(\)/);
+  assert.match(src, /registration\.update\(\)/);
   assert.match(sw, /const CACHE = 'hatri-v\d+[^']*'/);
   assert.match(sw, /'\.\/hindi-catalog\.js'/);
   assert.ok(sw.includes("'./translation.js'"));
