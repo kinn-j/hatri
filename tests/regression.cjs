@@ -2644,7 +2644,7 @@ test('mobile dish cards and More filters time, region and occasion preserve sele
     assert.equal(await more.locator('.mf-count').innerText(), '3');
     assert.deepEqual(await page.evaluate(() => Object.keys(TS)), ['t2']);
     assert.equal(await page.locator('#results [data-mf-open]').count(),1);
-    assert.equal(await page.evaluate(()=>document.activeElement===document.querySelector('#results [data-mf-open]')),true,'focus returns to the current filter action even if the first readiness group changed');
+    await page.waitForFunction(()=>document.activeElement===document.querySelector('#results [data-mf-open]')); // Focus returns to the action even when the first readiness group changes.
     assert.equal(await breadTile.evaluate(tile => tile.isConnected && getComputedStyle(tile).backgroundImage), background);
     await page.locator('#nvBtn').tap();
     assert.equal(await page.locator('#nvBtn').getAttribute('aria-checked'), 'false');
