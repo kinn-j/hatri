@@ -577,6 +577,10 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
     assert.ok(audit.catalog.length >= 1096);
     assert.deepEqual(audit.invalid,[], 'each recipe is assigned to a real category');
     assert.equal(audit.count,audit.enabled,'All dishes category shows every dish allowed by Veg/Hostel Mode');
+    assert.deepEqual(audit.catalog.find(recipe=>recipe.name==='Gehun ki Bikaneri Khichdi')?.categories,
+      ['Complete','Main'],'whole-wheat khichdi belongs in One-pot and Curry/dal');
+    assert.deepEqual(audit.catalog.find(recipe=>recipe.name==='Chana Dal aur Gur Chawal')?.categories,
+      ['Complete','Rice'],'the dal and jaggery rice combination appears in Rice as well as One-pot');
 
     const python=process.platform==='win32'?'python':'python3';
     const checker=spawnSync(python,[path.join(root,'scripts/check-catalog-workbook.py')],{
@@ -2480,6 +2484,7 @@ test('ingredient photo failures preserve the fallback and selection badge', asyn
   const check = first.locator('.pantry-check');
   assert.ok((await first.locator('.pantry-fallback').innerText()).length > 0);
   assert.equal(await first.getAttribute('aria-pressed'), 'false');
+  assert.equal(await check.count(), 0);
   assert.equal(await check.isVisible(), false);
   await first.click();
   assert.equal(await first.getAttribute('aria-pressed'), 'true');
