@@ -97,7 +97,8 @@ function notifyPrivateBackup(state){
 function renderProfileDrawer() {
   const trigger = document.querySelector('[data-rr-profile-open]');
   const content = document.getElementById('rr-profile-content');
-  const signin = document.getElementById('rr-drawer-signin');\n  const apple = document.getElementById('rr-drawer-apple');
+  const signin = document.getElementById('rr-drawer-signin');
+  const apple = document.getElementById('rr-drawer-apple');
   const logout = document.getElementById('rr-drawer-logout');
   const saved = document.getElementById('rr-drawer-saved');
   document.getElementById('rr-drawer-auth-diagnostic')?.remove();
@@ -105,7 +106,8 @@ function renderProfileDrawer() {
   content.replaceChildren();
   content.hidden = !currentUser;
   signin.hidden = !!currentUser;
-  signin.disabled = !auth;\n  if (apple) apple.disabled = !auth;
+  signin.disabled = !auth;
+  if (apple) apple.disabled = !auth;
   logout.hidden = !currentUser;
   if (saved) saved.hidden = !currentUser;
 
@@ -1001,7 +1003,12 @@ document.addEventListener('click', async event => {
   const action = button.dataset.rrAuth;
   try {
     if (action === 'google') {
-      await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);\n    } else if (action === 'apple') {\n      const provider = new OAuthProvider('apple.com');\n      provider.addScope('email');\n      provider.addScope('name');\n      await signInWithPopup(auth, provider, browserPopupRedirectResolver);
+      await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
+    } else if (action === 'apple') {
+      const provider = new OAuthProvider('apple.com');
+      provider.addScope('email');
+      provider.addScope('name');
+      await signInWithPopup(auth, provider, browserPopupRedirectResolver);
     } else if (action === 'logout') {
       // Stop scheduling before sign-out, even if Firebase is slow.
       syncState?.privateQueue?.stop();
