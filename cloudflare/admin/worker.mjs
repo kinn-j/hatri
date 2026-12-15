@@ -109,7 +109,9 @@ function page(url){
 export function createAdmin({verify=verifyFirebaseToken,check=checkRehearsalAccount}={}){
  return {async fetch(request,env){
   const url=new URL(request.url),path=url.pathname;
-  if(request.method==='GET'&&!url.search){
+  // Tracking parameters must not break the Admin Studio's static entry points.
+  // Keep strict query validation for API routes below.
+  if(request.method==='GET'&&['/','/admin.css','/admin.js'].includes(path)){
    if(path==='/')return asset(HTML,'text/html; charset=utf-8');
    if(path==='/admin.css')return asset(CSS,'text/css; charset=utf-8');
    if(path==='/admin.js')return asset(JS,'text/javascript; charset=utf-8');
