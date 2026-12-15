@@ -220,7 +220,8 @@ test('time options live in More filters and share its draft, apply and reset flo
   const slides = src.slice(src.indexOf('function renderSlides(counts){'), src.indexOf('/* Advanced filters keep the existing'));
   const more = src.slice(src.indexOf('function mfList(k){'), src.indexOf('/* ===== No-cook category'));
   assert.doesNotMatch(slides, /Time I have|data-sf|slRow\("sm"/);
-  assert.match(slides, /summary\.push\("Time"\)/);
+  const action=src.slice(src.indexOf("function dishFilterAction(){"),src.indexOf("function renderResults(){"));
+  assert.match(action, /summary\.push\("Time"\)/);
   assert.match(more, /mfGroup\("t","Time I have \(prep \+ cook\)"/);
   assert.match(more, /mfDraft=\{t:Object\.assign\(\{\},TS\)/);
   assert.match(more, /mfCopy\(TS,mfDraft\.t\).*syncT\(\)/);
@@ -243,9 +244,11 @@ test('suggested dish sorting is stable, non-mutating and uses the existing elaps
   assert.deepEqual(dishes.map(d=>d.n),['A','B','C','D']);
   const render=src.slice(src.indexOf('function renderResults(){'),src.indexOf('function suggestionGroups('));
   assert.ok(render.indexOf('sortSuggestedDishes(dishes,dishSortMode)')<render.indexOf('dishes.slice(0,pageSize)'));
+  assert.doesNotMatch(render,/Browse recipes/,'ordinary Suggestions omit the redundant browse heading');
+  assert.match(render,/dishPageFooter\(visibleDishes.length,totalDishes\)/,'pagination and counts remain available');
 });
 
-test('compact category filter and carousel-adjacent pantry reuse existing controls', () => {
+test('compact suggestion filter and carousel-adjacent pantry reuse existing controls', () => {
   const hero=src.indexOf('<section class="hero"'),pantry=src.indexOf('<details class="home-pantry-explorer" id="homePantryExplorer">');
   const categories=src.indexOf('<div id="slides"></div>');
   assert.ok(hero>=0&&pantry>hero&&categories>pantry,'pantry summary follows the hero and precedes recipe categories');
@@ -255,12 +258,18 @@ test('compact category filter and carousel-adjacent pantry reuse existing contro
   assert.doesNotMatch(src,/class="home-pantry-add"[^>]*data-view="pantry"/);
   const toolbar=src.slice(categories,src.indexOf('id="suggestions-up"'));
   assert.doesNotMatch(toolbar,/data-mf-open/);
+  assert.doesNotMatch(toolbar,/suggestions-title|suggestions-heading/,'omit the redundant Suggestions heading');
   assert.doesNotMatch(toolbar.slice(0,toolbar.indexOf('id="suggestionChips"')),/data-shuffle="1"/);
   assert.match(src,/<button class="fab shuffle-fab"[^>]*data-shuffle="1"/);
   assert.match(src,/body\[data-v="recipes"\][^\n]*\.shuffle-fab\{display:flex\}/);
   const slides=src.slice(src.indexOf('function renderSlides(counts){'),src.indexOf('/* Advanced filters keep the existing'));
   assert.match(slides,/category-actions/);
-  assert.match(slides,/data-mf-open/);
+  assert.doesNotMatch(slides,/data-mf-open/);
+  const action=src.slice(src.indexOf("function dishFilterAction(){"),src.indexOf("function renderResults(){"));
+  assert.match(action,/data-mf-open/);
+  const groups=src.slice(src.indexOf("function suggestionGroups("),src.indexOf("function all(){"));
+  assert.match(groups,/filterRow=!meals&&i===0/);
+  assert.match(groups,/filterRow\?dishFilterAction\(\)/);
   assert.match(slides,/data-category-expand/);
   assert.doesNotMatch(slides,/data-crs='all'>See all/);
   assert.match(src,/#slides \.slr\.cr\.expanded \.sls\{display:grid/);
@@ -705,7 +714,15 @@ test('adding all recipe ingredients preserves existing and legacy cart quantitie
 });
 
 test('PWA registers offline worker and caches the required shell files', () => {
-  assert.match(src, /navigator\.serviceWorker\.register\("\.\/sw\.js"\)/);
+  assert.match(src, /sw\.register\("\.\/sw\.js",\{updateViaCache:"none"\}\)/);
+  assert.match(src, /sw\.addEventListener\("controllerchange"/);
+  assert.match(src, /if\(!interacted&&!document\.querySelector\("dialog\[open\]"\)\)location\.reload\(\)/);
+  assert.match(src, /registration\.update\(\)/);
+  const update=src.slice(src.indexOf("async function checkUpdate(){"),src.indexOf('window.addEventListener("load",checkUpdate)'));
+  assert.match(update,/method:"HEAD",cache:"no-store"/);
+  assert.ok(update.indexOf("if(!probe.ok)return")<update.indexOf("sw.register("),'origin reachability must be checked before registration');
+  assert.ok(update.indexOf("if(!probe.ok)return")<update.indexOf("registration.update("),'origin reachability must be checked before updates');
+  assert.match(sw,/if\(req.method!=='GET'\) return/,'HEAD must bypass the installed shell cache');
   assert.match(sw, /const CACHE = 'hatri-v\d+[^']*'/);
   assert.match(sw, /'\.\/hindi-catalog\.js'/);
   assert.ok(sw.includes("'./translation.js'"));

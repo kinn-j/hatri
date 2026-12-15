@@ -751,7 +751,6 @@ body[data-v="table"] [data-vs="table"]{display:block}
     </div>
     <div class="ttabs" id="ttabs"></div><div class="trow"><button class="pkb" data-view="pantry">🧺 <span class="en">Pantry</span> <b id="pkCount"></b></button><button data-view="plan">⚙️ <span class="en">Filters</span><b id="fcount"></b></button></div><div class="achips" id="achips"></div></div>
     <div id="slides"></div>
-    <div class="suggestions-heading"><h2 class="sh" id="suggestions-title">Suggestions</h2></div>
     <div id="suggestionChips" aria-live="polite"></div>
     <button class="fab shuffle-fab" type="button" data-shuffle="1" aria-label="Shuffle suggestions" title="Shuffle suggestions">
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><g fill="currentColor" stroke="none"><circle cx="7.5" cy="7.5" r="1.5"/><circle cx="16.5" cy="7.5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="7.5" cy="16.5" r="1.5"/><circle cx="16.5" cy="16.5" r="1.5"/></g></svg>
@@ -1714,7 +1713,18 @@ function renderSearch(r,q){var tk=smartQueryTokens(q);
   L.sort(function(a,b){return (b.nm-a.nm)||(a.x.length-b.x.length)});var tot=L.length;
   var visible=Math.min(tot,dishPage("search:"+q+":"+JSON.stringify([sel,TS,OS,RS,nonveg,hostel,app])));
   var resultCount=visible<tot?tot+" dishes · "+visible+" shown":tot+" found";
-  renderHTML(r,scopeHTML+ingredientHTML+"<div class='sec'><h2>Search results</h2><small role='status'>"+resultCount+" · "+(sel.all?"Full catalog search; Veg/Hostel Mode still applies":"Your active filters apply")+"</small></div>"+(L.length?("<div class='tgrid'>"+L.slice(0,visible).map(function(dish){return tileHTML(dish)}).join("")+"</div>"+dishPageFooter(visible,tot)):"<div class='card empty'>No recipes match your search and filters. Try another name or reset filters.</div>"));observeMoreDishes()}
+  renderHTML(r,scopeHTML+ingredientHTML+"<div class='sec dish-filter-row'><h2>Search results</h2><small role='status'>"+resultCount+" · "+(sel.all?"Full catalog search; Veg/Hostel Mode still applies":"Your active filters apply")+"</small>"+dishFilterAction()+"</div>"+(L.length?("<div class='tgrid'>"+L.slice(0,visible).map(function(dish){return tileHTML(dish)}).join("")+"</div>"+dishPageFooter(visible,tot)):"<div class='card empty'>No recipes match your search and filters. Try another name or reset filters.</div>"));observeMoreDishes()}
+function dishFilterAction(){
+  if(!MFREADY)return "";
+  var summary=[];
+  if(restr(TS,tIds()))summary.push("Time");
+  if(restr(RS,rIds()))summary.push("Region");
+  if(restr(OS,oIds()))summary.push("Occasion");
+  var action="<div class=\"suggestions-actions\"><button type=\"button\" class=\"mf-trigger\" data-mf-open aria-haspopup=\"dialog\" aria-controls=\"moreFiltersDialog\" aria-label=\"Filters\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M4 7h16M7 12h10M10 17h4\"/><circle cx=\"8\" cy=\"7\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15\" cy=\"12\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/></svg><span>Filters</span><span class=\"mf-count\" id=\"moreFilterCount\" hidden></span></button></div>";
+  if(summary.length)action=action.replace('id="moreFilterCount" hidden></span>','id="moreFilterCount" aria-label="'+summary.length+' active filter groups">'+summary.length+'</span>')
+    .replace('aria-label="Filters"','aria-label="Filters, '+summary.length+' active groups"');
+  return action;
+}
 function renderResults(){
   // A roll changes order only; the category rail and pantry counts are unchanged.
   if(arguments[0]!==true)renderTop();
@@ -1728,7 +1738,7 @@ function renderResults(){
   if(!shuffleActive&&!sel.all)dishes=tablePersonalize(dishes);
   if(shuffleActive){dishes=shuffledSuggestions(dishes);if(sel.meal)meals=shuffledMeals(meals)}
   else dishes=sortSuggestedDishes(dishes,dishSortMode);
-  var title=vrat?("Vrat dishes"):("Browse recipes");
+  var title=vrat?"Vrat dishes":"";
   if(sel.meal&&!(vrat&&crs==="meal")&&!vrat&&crs==="meal")title="Meal dishes";
   var html="",openTiles=new Set(Array.from(r.querySelectorAll("details.tile[open]"),function(tile){return tile.dataset.recipe}));
   if(!Object.keys(have).length)html="<div class='card' style='display:flex;gap:10px;align-items:center;justify-content:space-between'><span class='sub'>Pick ingredients to see what you can cook right now</span><button class='btn sm primary' data-view='pantry'>Pick ingredients</button></div>";
@@ -1752,9 +1762,9 @@ function renderResults(){
   }
   var totalDishes=dishes.length,pageSize=dishPage("browse:"+JSON.stringify([sel,TS,OS,RS,nonveg,hostel,app,dishSortMode]));
   var visibleDishes=dishes.slice(0,pageSize);
-  if(visibleDishes.length)html+="<div class='sec'><h2>"+title+"</h2><small>"+totalDishes+" "+("dishes")+" · "+visibleDishes.length+" shown</small></div>"+
-    (sel.all?"<p class='sub'>All catalog dishes in your current Veg/Hostel Mode. Time, region and occasion filters are paused.</p>":"")+(shuffleActive?"<div class='suggestion-block shuffled-dishes'><div class='sec'><h2>Shuffled recipes</h2><small>Random picks from all "+totalDishes+" eligible dishes · pantry availability shown on each card</small></div><div class='tgrid'>"+visibleDishes.map(function(dish,i){return tileHTML(dish,!openTiles.has(encodeURIComponent(dish.n)),HATRI_PROGRESSIVE_BROWSE&&!meals.length&&i<6)}).join("")+"</div></div>":suggestionGroups(visibleDishes,false,openTiles))+dishPageFooter(visibleDishes.length,totalDishes);
-  else if(!meals.length)html+="<p class='card empty'>"+(vrat?("No vrat dishes match these filters."):("No dishes match these filters."))+"</p>";
+  if(visibleDishes.length)html+=(title?"<div class='sec'><h2>"+title+"</h2><small>"+totalDishes+" "+("dishes")+" · "+visibleDishes.length+" shown</small></div>":"")+
+    (sel.all?"<p class='sub'>All catalog dishes in your current Veg/Hostel Mode. Time, region and occasion filters are paused.</p>":"")+(shuffleActive?"<div class='suggestion-block shuffled-dishes'><div class='sec dish-filter-row'><h2>Shuffled recipes</h2><small>Random picks from all "+totalDishes+" eligible dishes · pantry availability shown on each card</small>"+dishFilterAction()+"</div><div class='tgrid'>"+visibleDishes.map(function(dish,i){return tileHTML(dish,!openTiles.has(encodeURIComponent(dish.n)),HATRI_PROGRESSIVE_BROWSE&&!meals.length&&i<6)}).join("")+"</div></div>":suggestionGroups(visibleDishes,false,openTiles))+dishPageFooter(visibleDishes.length,totalDishes);
+  else html+="<div class='sec dish-filter-row'>"+(title?"<h2>"+title+"</h2>":"")+dishFilterAction()+"</div>"+(!meals.length?"<p class='card empty'>"+(vrat?("No vrat dishes match these filters."):("No dishes match these filters."))+"</p>":"");
   renderHTML(r,html);observeMoreDishes();observeMoreMeals();
 }
 function suggestionGroups(items,meals,openTiles){
@@ -1775,7 +1785,8 @@ function suggestionGroups(items,meals,openTiles){
   var grid=meals?"tgrid mealgrid":"tgrid";
   return groups.filter(function(group){return group[2].length}).map(function(group,i){
     var key=(meals?"meal-":"dish-")+group[0].toLowerCase().replace(/[^a-z0-9]+/g,"-");
-    return "<div class='suggestion-block' id='group-"+key+"'><div class='sec'><h2>"+(group[0])+"</h2><small>"+group[1]+" · "+group[2].length+"</small></div><div class='"+grid+"'>"+group[2].map(function(item){return meals?mealTileHTML(item):tileHTML(item,!openTiles.has(encodeURIComponent(item.n)))}).join("")+"</div></div>";
+    var filterRow=!meals&&i===0;
+    return "<div class='suggestion-block' id='group-"+key+"'><div class='sec"+(filterRow?" dish-filter-row":"")+"'><h2>"+(group[0])+"</h2><small>"+group[1]+" · "+group[2].length+"</small>"+(filterRow?dishFilterAction():"")+"</div><div class='"+grid+"'>"+group[2].map(function(item){return meals?mealTileHTML(item):tileHTML(item,!openTiles.has(encodeURIComponent(item.n)))}).join("")+"</div></div>";
   }).join("");
 }
 function all(){ensureDefaultStaples();renderModes();renderCuis();renderIngs();renderResults();renderCart();renderKitchen();renderTable();renderSavedRecipes();save()}
@@ -5284,12 +5295,8 @@ function renderSlides(counts){
     var hidden=available&&id!=="all"&&!sel[id]&&!available.has(id);
     return slTile("data-crs='"+id+"'"+(hidden?" hidden":""),icon,categoryLabel(o),(counts[id]||0)+" "+("dishes"),!!sel[id],PAL.cat,hasPhotos?photoFor(id):null);
   }).join("");
-  var actions="<div class=\"suggestions-actions category-actions\"><button type=\"button\" class=\"mf-trigger\" data-mf-open aria-haspopup=\"dialog\" aria-controls=\"moreFiltersDialog\" aria-label=\"Filters\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M4 7h16M7 12h10M10 17h4\"/><circle cx=\"8\" cy=\"7\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"15\" cy=\"12\" r=\"2\" fill=\"currentColor\" stroke=\"none\"/></svg><span>Filters</span><span class=\"mf-count\" id=\"moreFilterCount\" hidden></span></button><button type=\"button\" data-category-expand aria-controls=\"dishCategoryRail\" aria-expanded=\"false\">See all</button></div>";
+  var actions="<div class=\"suggestions-actions category-actions\"><button type=\"button\" data-category-expand aria-controls=\"dishCategoryRail\" aria-expanded=\"false\">See all</button></div>";
   if(categoriesExpanded)actions=actions.replace('aria-expanded="false">See all','aria-expanded="true">Show less');
-  // Render the badge declaratively so translation, focus and node identity
-  // survive changes to the category grid or the active filters.
-  if(summary.length)actions=actions.replace('id="moreFilterCount" hidden></span>','id="moreFilterCount" aria-label="'+summary.length+' active filter groups">'+summary.length+'</span>')
-    .replace('aria-label="Filters"','aria-label="Filters, '+summary.length+' active groups"');
   renderHTML($("suggestionChips"),CRS.some(function(option){return option[0]!=="all"&&!!sel[option[0]]})?categorySelection():"");
   renderHTML(el,slRow("cr"+(categoriesExpanded?" expanded":""),"What you can cook",cat,actions));
 }
@@ -6082,9 +6089,7 @@ main#planner{box-shadow:none!important}
 #pantrySlides .pantry-tabs .ft.on::after{content:"";position:absolute;left:10px;right:10px;bottom:0;height:4px;border-radius:8px 8px 0 0;background:var(--pantry-underline)}
 #pantrySlides .pantry-tabs .ft:focus-visible{outline:2px solid var(--pantry-underline);outline-offset:-2px}
 #pantrySlides .pantry-panel{padding-top:16px;padding-bottom:16px}
-/* Compact filter action stays in the Suggestions toolbar. */
-.suggestions-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:12px}
-.suggestions-heading .sh{margin:0}
+/* Compact filter action stays beside the first suggested dish group. */
 .suggestions-actions{display:flex;align-items:center;gap:7px;margin-left:auto}
 .suggestions-actions .mf-trigger{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:39px;padding:8px 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font:700 13px var(--font-body);cursor:pointer;box-shadow:none;white-space:nowrap}
 .suggestions-actions svg{flex:none}
@@ -6662,13 +6667,14 @@ body:is(.searching,.keyboard-open,.collection-open,[class*="sh-"]) .shuffle-fab{
   if(reelRoute(new URL(location.href)))setView("reels");
 })();
 (function(){
-  var button=$("suggestions-up"),title=$("suggestions-title"),results=$("results");
+  var button=$("suggestions-up"),results=$("results");
   var frame;
   function updateVisibility(){
     frame=undefined;
-    // Enter the second viewport of Suggestions, not the third.
+    // Enter the second viewport of recipe results, not the third.
     var secondPage=document.documentElement.clientHeight;
-    button.toggleAttribute("hidden",title.getBoundingClientRect().top>-secondPage||results.getBoundingClientRect().bottom<=0);
+    var bounds=results.getBoundingClientRect();
+    button.toggleAttribute("hidden",bounds.top>-secondPage||bounds.bottom<=0);
   }
   function scheduleUpdate(){
     if(frame===undefined)frame=requestAnimationFrame(updateVisibility);
@@ -6766,7 +6772,38 @@ var tableClock=tableClockKey();
 function refreshTableClock(){var key=tableClockKey();if(key!==tableClock){tableClock=key;renderTable();renderResults()}}
 document.addEventListener("visibilitychange",function(){if(!document.hidden)refreshTableClock()});window.addEventListener("pageshow",refreshTableClock);setInterval(refreshTableClock,60000);
 // Register the already-bundled offline shell on HTTPS and localhost.
-if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){/* Online use still works if offline support is blocked. */})})}
+if("serviceWorker" in navigator){
+  (function(){
+    var sw=navigator.serviceWorker,previousController=sw.controller,interacted=false,registration=null,lastCheck=0;
+    function markInteraction(){interacted=true}
+    document.addEventListener("pointerdown",markInteraction,{capture:true,once:true});
+    document.addEventListener("keydown",markInteraction,{capture:true,once:true});
+    sw.addEventListener("controllerchange",function(){
+      var next=sw.controller;
+      if(!previousController||!next||next===previousController){previousController=next;return}
+      previousController=next;
+      if(!interacted&&!document.querySelector("dialog[open]"))location.reload();
+      else toast("New Hatri update available. Refresh to update.");
+    });
+    async function checkUpdate(){
+      if(document.hidden||!navigator.onLine||Date.now()-lastCheck<60000)return;
+      lastCheck=Date.now();
+      // navigator.onLine does not guarantee the origin is reachable. HEAD
+      // bypasses the installed worker's GET-only cache and downloads no HTML.
+      var controller=new AbortController(),timer=setTimeout(function(){controller.abort()},5000);
+      try{
+        var probe=await fetch(new URL("./",location.href),{method:"HEAD",cache:"no-store",signal:controller.signal});
+        if(!probe.ok)return;
+        if(!registration)registration=await sw.register("./sw.js",{updateViaCache:"none"});
+        else await registration.update();
+      }catch(e){/* Keep the existing offline shell and try again on return. */}
+      finally{clearTimeout(timer)}
+    }
+    window.addEventListener("load",checkUpdate);
+    window.addEventListener("pageshow",checkUpdate);
+    document.addEventListener("visibilitychange",checkUpdate);
+  })();
+}
 // Foreground images always win. Warm only nearby, real-size browse thumbnails,
  // using the actual elements so the browser and service worker share one request.
 var photoWarmFrame=0,photoWarmPending=new Set(),shuffleWarmInFlight=new Set();
@@ -6888,7 +6925,12 @@ body:has(#homePantryExplorer[open]):not(.searching) .shuffle-fab{display:none}
 }
 /* The category rail becomes an in-place responsive grid, without replacing cards. */
 #slides .category-actions{margin-left:auto;gap:10px}
-#slides .category-actions .mf-trigger{min-height:34px;padding:5px 9px;font-size:12px}
+#results .dish-filter-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:4px}
+#results .dish-filter-row .suggestions-actions{grid-column:3;grid-row:1;justify-self:end;margin-left:0}
+#results .dish-filter-row .mf-trigger{min-height:34px;padding:5px 9px;font-size:12px}
+#results .dish-filter-row small{justify-self:start;min-width:0}
+@media(max-width:700px){#results .dish-filter-row{grid-template-columns:minmax(0,1fr) auto}#results .dish-filter-row .suggestions-actions{grid-column:2}#results .dish-filter-row small{grid-column:1/-1;grid-row:2;margin-left:0}}
+
 #slides [data-category-expand]{white-space:nowrap;min-height:36px}
 #slides [data-category-expand]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #slides .slr.cr .sl[hidden]{display:none!important}
@@ -6898,8 +6940,8 @@ body:has(#homePantryExplorer[open]):not(.searching) .shuffle-fab{display:none}
  #slides .slr.cr.expanded .sls{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
  #slides .slr.cr.expanded .sl{min-height:100px;aspect-ratio:1.05}
  #slides .category-actions{gap:5px}
- #slides .category-actions .mf-trigger{gap:4px;padding:5px 7px}
- #slides .category-actions .mf-trigger svg{width:15px;height:15px}
+ #results .dish-filter-row .mf-trigger{gap:4px;padding:5px 7px}
+ #results .dish-filter-row .mf-trigger svg{width:15px;height:15px}
 }
 @media(max-width:360px){
  #slides .slh{flex-wrap:wrap}
