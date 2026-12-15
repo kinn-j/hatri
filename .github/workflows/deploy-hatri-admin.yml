@@ -42,8 +42,7 @@ jobs:
       ADMIN_CATALOGUE_SNAPSHOT: ${{ inputs.catalogue_snapshot }}
       FIREBASE_DOMAIN_AUTHORIZED: ${{ inputs.firebase_domain_authorized }}
       CLOUDFLARE_ACCOUNT_ID: a6f5643d2eb8927aef9e25596b8b587d
-      CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_ADMIN_CLOUDFLARE_TOKEN || secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
-      HATRI_ADMIN_UID: ${{ secrets.HATRI_ADMIN_UID }}
+      HATRI_ADMIN_UID_PRESENT: ${{ secrets.HATRI_ADMIN_UID != '' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -54,6 +53,9 @@ jobs:
           node-version: 22
 
       - name: Validate deployment approval and credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_ADMIN_CLOUDFLARE_TOKEN || secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
+          HATRI_ADMIN_UID: ${{ secrets.HATRI_ADMIN_UID }}
         shell: bash
         run: |
           set -euo pipefail
@@ -77,6 +79,7 @@ jobs:
         env:
           ADMIN_ACTION: ${{ github.event_name == 'workflow_dispatch' && inputs.action || 'auto' }}
           ADMIN_CATALOGUE_SNAPSHOT: ${{ inputs.catalogue_snapshot }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_ADMIN_CLOUDFLARE_TOKEN || secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
         run: |
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
@@ -248,6 +251,8 @@ jobs:
 
       - name: Deploy the isolated Admin Worker
         id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_ADMIN_CLOUDFLARE_TOKEN || secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
@@ -260,8 +265,9 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: Store the owner UID as a Worker secret
-        if: env.HATRI_ADMIN_UID != ''
+        if: env.HATRI_ADMIN_UID_PRESENT == 'true'
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_ADMIN_CLOUDFLARE_TOKEN || secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
           HATRI_ADMIN_UID: ${{ secrets.HATRI_ADMIN_UID }}
         run: |
           set -euo pipefail
