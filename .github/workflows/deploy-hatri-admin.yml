@@ -1,6 +1,11 @@
 name: Deploy Hatri Admin Studio
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/deploy-hatri-admin.yml
+      - cloudflare/admin/**
   workflow_dispatch:
     inputs:
       action:
@@ -33,7 +38,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     env:
-      ADMIN_ACTION: ${{ inputs.action }}
+      ADMIN_ACTION: ${{ github.event_name == 'workflow_dispatch' && inputs.action || 'auto' }}
       ADMIN_CATALOGUE_SNAPSHOT: ${{ inputs.catalogue_snapshot }}
       FIREBASE_DOMAIN_AUTHORIZED: ${{ inputs.firebase_domain_authorized }}
       CLOUDFLARE_ACCOUNT_ID: a6f5643d2eb8927aef9e25596b8b587d
@@ -79,6 +84,7 @@ jobs:
           const account = process.env.CLOUDFLARE_ACCOUNT_ID;
           const token = process.env.CLOUDFLARE_API_TOKEN;
           const action = process.env.ADMIN_ACTION;
+          if (!['provision', 'enable', 'disable', 'auto'].includes(action)) throw Error('Unknown Admin deployment action.');
           if (!/^[a-f0-9]{32}$/i.test(account || '') || !token) throw Error('Cloudflare account credentials are not configured.');
 
           async function cloudflare(path, options = {}) {
@@ -93,7 +99,9 @@ jobs:
             const payload = await response.json();
             if (!response.ok || payload.success !== true) {
               const detail = (payload.errors || []).map(item => item.message).filter(Boolean).join('; ');
-              throw Error('Cloudflare API request failed (' + response.status + ')' + (detail ? ': ' + detail : '.'));
+              const failure = new Error('Cloudflare API request failed (' + response.status + ')' + (detail ? ': ' + detail : '.'));
+              failure.status = response.status;
+              throw failure;
             }
             return payload.result;
           }
@@ -130,6 +138,20 @@ jobs:
           const productionPin = productionBindings.find(item =>
             item.type === 'plain_text' && item.name === 'CATALOGUE_PREVIEW_SNAPSHOT'
           )?.text || '';
+          let enabled = action === 'enable' ? '1' : '0';
+          if (action === 'auto') {
+            try {
+              const currentAdmin = await cloudflare('/accounts/' + account + '/workers/scripts/hatri-admin/settings');
+              const currentFlag = currentAdmin.bindings?.find(item =>
+                item.type === 'plain_text' && item.name === 'HATRI_ADMIN_ENABLED'
+              )?.text;
+              if (!['0', '1'].includes(currentFlag)) throw Error('The existing Admin Worker has no readable HATRI_ADMIN_ENABLED flag; refusing to change its state.');
+              enabled = currentFlag;
+            } catch (error) {
+              if (error.status !== 404) throw Error('Could not safely preserve the current Admin enabled state; refusing to deploy.');
+              enabled = '0';
+            }
+          }
           const suppliedPin = (process.env.ADMIN_CATALOGUE_SNAPSHOT || '').trim();
           if (productionPin && suppliedPin && productionPin !== suppliedPin) {
             throw Error('The supplied snapshot differs from the CATALOGUE_PREVIEW_SNAPSHOT pinned on hatri-api.');
@@ -190,7 +212,7 @@ jobs:
             workers_dev: true,
             preview_urls: false,
             vars: {
-              HATRI_ADMIN_ENABLED: action === 'enable' ? '1' : '0',
+              HATRI_ADMIN_ENABLED: enabled,
               ADMIN_CATALOGUE_SNAPSHOT: snapshot,
               FIREBASE_WEB_API_KEY: firebaseKey
             },
@@ -208,6 +230,7 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'snapshot=' + snapshot + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'recipes=' + Number(countRows[0].recipes) + '\n');
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'ingredients=' + Number(countRows[0].ingredients) + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'enabled=' + enabled + '\n');
           console.log('Verified existing hatri-db and pinned catalogue snapshot ' + snapshot.slice(0, 12) + '…');
           console.log('Verified ' + countRows[0].recipes + ' recipes and ' + countRows[0].ingredients + ' ingredients.');
           console.log('Confirmed isolated admin schema and private R2 bucket hatri-admin-drafts.');
@@ -237,14 +260,14 @@ jobs:
       - name: Verify deployed Worker is isolated and in the requested state
         env:
           WORKER_URL: ${{ steps.deploy.outputs.url }}
-          ADMIN_ACTION: ${{ inputs.action }}
+          ADMIN_ACTION: ${{ github.event_name == 'workflow_dispatch' && inputs.action || 'auto' }}
         run: |
           set -euo pipefail
           test -n "$WORKER_URL"
           root_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$WORKER_URL/")"
           test "$root_status" = "200"
           api_status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "$WORKER_URL/api/status")"
-          if [[ "$ADMIN_ACTION" == "enable" ]]; then
+          if [[ "$ADMIN_ENABLED" == "1" ]]; then
             test "$api_status" = "401"
           else
             test "$api_status" = "503"
@@ -253,11 +276,12 @@ jobs:
             echo "### Hatri Admin Studio deployment"
             echo "- Worker: $WORKER_URL"
             echo "- Action: $ADMIN_ACTION"
+            echo "- Admin enabled: $ADMIN_ENABLED"
             echo "- Catalogue snapshot: ${{ steps.prepare.outputs.snapshot }}"
             echo "- Verified catalogue: ${{ steps.prepare.outputs.recipes }} recipes, ${{ steps.prepare.outputs.ingredients }} ingredients"
-            if [[ "$ADMIN_ACTION" == "provision" ]]; then
+            if [[ "$ADMIN_ACTION" == "provision" || ( "$ADMIN_ACTION" == "auto" && "$ADMIN_ENABLED" == "0" ) ]]; then
               echo "- Next: add this Worker hostname to Firebase Authorized domains, add HATRI_ADMIN_UID as a repository Actions secret, then run this workflow with action enable."
-            elif [[ "$ADMIN_ACTION" == "enable" ]]; then
+            elif [[ "$ADMIN_ENABLED" == "1" ]]; then
               echo "- Verification: landing page returned 200; unauthenticated API returned 401 as expected."
             else
               echo "- The portal is disabled. Existing draft data and the private bucket were retained."
