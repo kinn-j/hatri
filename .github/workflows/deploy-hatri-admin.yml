@@ -52,6 +52,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install Worker bundle dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
       - name: Validate deployment approval and credentials
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_ADMIN_CLOUDFLARE_TOKEN || secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
