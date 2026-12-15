@@ -2675,6 +2675,7 @@ test('More filters sorts suggested dishes on Apply only and restores Recommended
     const dialog=page.locator('#moreFiltersDialog');
     const choice=mode=>dialog.locator('[data-mf-sort="'+mode+'"]');
     await page.evaluate(()=>{MEALS.forEach(m=>recipeRequiredIds(m).forEach(id=>have[id]=1));renderResults()});
+    assert.equal(await page.locator('#results h2').filter({hasText:/^Browse recipes$/}).count(),0,'ordinary suggestions omit the redundant Browse recipes row');
     const ready=page.locator('#group-dish-ready-to-cook .dish-filter-row');
     assert.equal(await ready.locator('[data-mf-open]').count(),1);
     const geometry=await ready.evaluate(row=>{

@@ -1739,7 +1739,7 @@ function renderResults(){
   if(!shuffleActive&&!sel.all)dishes=tablePersonalize(dishes);
   if(shuffleActive){dishes=shuffledSuggestions(dishes);if(sel.meal)meals=shuffledMeals(meals)}
   else dishes=sortSuggestedDishes(dishes,dishSortMode);
-  var title=vrat?("Vrat dishes"):("Browse recipes");
+  var title=vrat?"Vrat dishes":"";
   if(sel.meal&&!(vrat&&crs==="meal")&&!vrat&&crs==="meal")title="Meal dishes";
   var html="",openTiles=new Set(Array.from(r.querySelectorAll("details.tile[open]"),function(tile){return tile.dataset.recipe}));
   if(!Object.keys(have).length)html="<div class='card' style='display:flex;gap:10px;align-items:center;justify-content:space-between'><span class='sub'>Pick ingredients to see what you can cook right now</span><button class='btn sm primary' data-view='pantry'>Pick ingredients</button></div>";
@@ -1763,9 +1763,9 @@ function renderResults(){
   }
   var totalDishes=dishes.length,pageSize=dishPage("browse:"+JSON.stringify([sel,TS,OS,RS,nonveg,hostel,app,dishSortMode]));
   var visibleDishes=dishes.slice(0,pageSize);
-  if(visibleDishes.length)html+="<div class='sec'><h2>"+title+"</h2><small>"+totalDishes+" "+("dishes")+" · "+visibleDishes.length+" shown</small></div>"+
+  if(visibleDishes.length)html+=(title?"<div class='sec'><h2>"+title+"</h2><small>"+totalDishes+" "+("dishes")+" · "+visibleDishes.length+" shown</small></div>":"")+
     (sel.all?"<p class='sub'>All catalog dishes in your current Veg/Hostel Mode. Time, region and occasion filters are paused.</p>":"")+(shuffleActive?"<div class='suggestion-block shuffled-dishes'><div class='sec dish-filter-row'><h2>Shuffled recipes</h2><small>Random picks from all "+totalDishes+" eligible dishes · pantry availability shown on each card</small>"+dishFilterAction()+"</div><div class='tgrid'>"+visibleDishes.map(function(dish,i){return tileHTML(dish,!openTiles.has(encodeURIComponent(dish.n)),HATRI_PROGRESSIVE_BROWSE&&!meals.length&&i<6)}).join("")+"</div></div>":suggestionGroups(visibleDishes,false,openTiles))+dishPageFooter(visibleDishes.length,totalDishes);
-  else html+="<div class='sec dish-filter-row'><h2>"+title+"</h2>"+dishFilterAction()+"</div>"+(!meals.length?"<p class='card empty'>"+(vrat?("No vrat dishes match these filters."):("No dishes match these filters."))+"</p>":"");
+  else html+="<div class='sec dish-filter-row'>"+(title?"<h2>"+title+"</h2>":"")+dishFilterAction()+"</div>"+(!meals.length?"<p class='card empty'>"+(vrat?("No vrat dishes match these filters."):("No dishes match these filters."))+"</p>":"");
   renderHTML(r,html);observeMoreDishes();observeMoreMeals();
 }
 function suggestionGroups(items,meals,openTiles){

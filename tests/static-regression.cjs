@@ -244,6 +244,8 @@ test('suggested dish sorting is stable, non-mutating and uses the existing elaps
   assert.deepEqual(dishes.map(d=>d.n),['A','B','C','D']);
   const render=src.slice(src.indexOf('function renderResults(){'),src.indexOf('function suggestionGroups('));
   assert.ok(render.indexOf('sortSuggestedDishes(dishes,dishSortMode)')<render.indexOf('dishes.slice(0,pageSize)'));
+  assert.doesNotMatch(render,/Browse recipes/,'ordinary Suggestions omit the redundant browse heading');
+  assert.match(render,/dishPageFooter\(visibleDishes.length,totalDishes\)/,'pagination and counts remain available');
 });
 
 test('compact suggestion filter and carousel-adjacent pantry reuse existing controls', () => {
