@@ -1040,15 +1040,15 @@ test('changed recipe batches must be promoted before release', () => {
 test('North Indian batch records are bilingual, unique and fully mapped',()=>{
   const context=vm.createContext({});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../north-india-recipes.js'),'utf8')+'\n;globalThis.batch=NORTH_INDIA_RECIPES;globalThis.pantry=NORTH_INDIA_PANTRY;globalThis.measured=NORTH_INDIA_INGREDIENT_ROWS;',context);
-  const rows=context.batch;assert.equal(rows.length,127);assert.equal(new Set(rows.map(r=>r.name)).size,rows.length);
-  assert.equal(rows.filter(r=>r.course==='Main').length,59);
-  assert.equal(rows.filter(r=>r.course==='Bread').length,18);
-  assert.equal(rows.filter(r=>r.course==='Rice').length,7);
+  const rows=context.batch;assert.equal(rows.length,177);assert.equal(new Set(rows.map(r=>r.name)).size,rows.length);
+  assert.equal(rows.filter(r=>r.course==='Main').length,60);
+  assert.equal(rows.filter(r=>r.course==='Bread').length,22);
+  assert.equal(rows.filter(r=>r.course==='Rice').length,8);
   assert.equal(rows.filter(r=>r.course==='Side').length,14);
-  assert.equal(rows.filter(r=>r.course==='Snack').length,11);
-  assert.equal(rows.filter(r=>r.course==='Complete').length,5);
+  assert.equal(rows.filter(r=>r.course==='Snack').length,37);
+  assert.equal(rows.filter(r=>r.course==='Complete').length,15);
   assert.equal(rows.filter(r=>r.course==='Curd').length,2);
-  assert.equal(rows.filter(r=>r.course==='Sweet').length,9);
+  assert.equal(rows.filter(r=>r.course==='Sweet').length,17);
   assert.equal(rows.filter(r=>r.course==='Pickle').length,2);
   assert.equal(rows.filter(r=>r.season==='Winter').length,14);
   const map=JSON.parse(fs.readFileSync(path.join(__dirname,'../images/photos.json')));

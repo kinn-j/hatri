@@ -577,6 +577,8 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
     assert.ok(audit.catalog.length >= 1096);
     assert.deepEqual(audit.invalid,[], 'each recipe is assigned to a real category');
     assert.equal(audit.count,audit.enabled,'All dishes category shows every dish allowed by Veg/Hostel Mode');
+    const maheri = audit.catalog.find(recipe=>recipe.name==='Bundelkhandi Maheri');
+    assert.deepEqual(maheri?.regions,['Uttar Pradesh','Madhya Pradesh','North Indian','Central Indian']);
     assert.deepEqual(audit.catalog.find(recipe=>recipe.name==='Gehun ki Bikaneri Khichdi')?.categories,
       ['Complete','Main'],'whole-wheat khichdi belongs in One-pot and Curry/dal');
     assert.deepEqual(audit.catalog.find(recipe=>recipe.name==='Chana Dal aur Gur Chawal')?.categories,
