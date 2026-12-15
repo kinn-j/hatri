@@ -6671,7 +6671,7 @@ body:is(.searching,.keyboard-open,.collection-open,[class*="sh-"]) .shuffle-fab{
   var frame;
   function updateVisibility(){
     frame=undefined;
-    // Enter the second viewport of Suggestions, not the third.
+    // Enter the second viewport of recipe results, not the third.
     var secondPage=document.documentElement.clientHeight;
     var bounds=results.getBoundingClientRect();
     button.toggleAttribute("hidden",bounds.top>-secondPage||bounds.bottom<=0);

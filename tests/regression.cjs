@@ -509,7 +509,7 @@ test('every live pantry ingredient has a photo source and generated specialty ph
   } finally { await context.close(); }
 });
 
-test('Back to top appears from the second screen of suggestions on mobile and desktop', async () => {
+test('Back to top appears from the second screen of recipe results on mobile and desktop', async () => {
   for (const width of [390, 1366]) {
     const {page, context} = await open({width, height: 844}, {
       serviceWorkers:'block',
@@ -554,8 +554,8 @@ test('Back to top appears from the second screen of suggestions on mobile and de
         await page.keyboard.press('Escape');
         await context.route(translationPattern, route => route.abort());
         await page.evaluate(() => setLang('hi'));
-        await page.getByRole('heading', {name:'सुझाव', exact:true}).waitFor();
-        // Translating the page can shift the heading while the browser anchors the scroll position.
+        await page.waitForFunction(() => document.documentElement.lang === 'hi');
+        // Language changes can shift the results while the browser anchors the scroll position.
         await scrollToSuggestionPage(300);
         await page.getByRole('button', {name:'पेज के ऊपर जाएँ'}).waitFor();
       }
