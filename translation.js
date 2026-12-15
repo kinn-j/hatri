@@ -143,7 +143,7 @@ globalThis.HatriTranslation = (() => {
     "Quick start: common veg + dal":"आसान शुरुआत: आम सब्ज़ियाँ और दाल", "Clear all":"सब हटाएँ",
     "Basics at home (oil, salt, haldi, masalas)":"घर में तेल, नमक, हल्दी और मसाले हैं",
     "Show recipes":"व्यंजन दिखाएँ", "Close":"बंद करें", "Close filters":"फ़िल्टर बंद करें", "Close meal details":"भोजन विवरण बंद करें",
-    "More filters":"और फ़िल्टर", "Fine-tune your recipe suggestions":"व्यंजनों के सुझाव अपनी पसंद के अनुसार चुनें",
+    "More filters":"और फ़िल्टर", "Sort by":"क्रम चुनें", "Choose how suggested dishes are ordered":"सुझाए गए व्यंजनों का क्रम चुनें", "Recommended":"सुझाए गए", "Time: Quickest first":"समय: सबसे जल्दी बनने वाले पहले", "Time: Longest first":"समय: सबसे अधिक समय वाले पहले", "Most ingredients available":"सबसे अधिक सामग्री उपलब्ध", "Fine-tune your recipe suggestions":"व्यंजनों के सुझाव अपनी पसंद के अनुसार चुनें",
     "Reset filters":"फ़िल्टर रीसेट करें", "Apply filters":"फ़िल्टर लागू करें",
     "Region":"क्षेत्र", "Occasion":"अवसर", "Time":"समय", "Ready in":"तैयार होने में",
     "Daily":"रोज़मर्रा", "Festive":"त्योहार", "Vrat":"व्रत", "Vrat / Upvas":"व्रत / उपवास",

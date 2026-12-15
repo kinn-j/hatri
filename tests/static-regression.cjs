@@ -227,6 +227,24 @@ test('time options live in More filters and share its draft, apply and reset flo
   assert.match(more, /\["t","r","o"\]\.forEach\(mfSelectAll\)/);
 });
 
+test('suggested dish sorting is stable, non-mutating and uses the existing elapsed-time estimate', () => {
+  const c=fn('function dishElapsed(', 'function soakTxt(', {});
+  const dishes=[
+    {n:'A',p:5,c:10,s:[120],h:['a','b'],x:['c'],tot:3},
+    {n:'B',p:10,c:10,s:null,h:['a'],x:[],tot:1},
+    {n:'C',p:5,c:5,s:null,h:['a'],x:['b'],tot:2},
+    {n:'D',p:10,c:10,s:null,h:['a'],x:[],tot:1}
+  ];
+  const names=mode=>Array.from(c.sortSuggestedDishes(dishes,mode),d=>d.n);
+  assert.deepEqual(names('recommended'),['A','B','C','D']);
+  assert.deepEqual(names('quickest'),['C','B','D','A']);
+  assert.deepEqual(names('longest'),['A','B','D','C']);
+  assert.deepEqual(names('availability'),['B','D','A','C']);
+  assert.deepEqual(dishes.map(d=>d.n),['A','B','C','D']);
+  const render=src.slice(src.indexOf('function renderResults(){'),src.indexOf('function suggestionGroups('));
+  assert.ok(render.indexOf('sortSuggestedDishes(dishes,dishSortMode)')<render.indexOf('dishes.slice(0,pageSize)'));
+});
+
 test('compact category filter and carousel-adjacent pantry reuse existing controls', () => {
   const hero=src.indexOf('<section class="hero"'),pantry=src.indexOf('<details class="home-pantry-explorer" id="homePantryExplorer">');
   const categories=src.indexOf('<div id="slides"></div>');

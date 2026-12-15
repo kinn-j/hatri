@@ -1158,7 +1158,7 @@ test('saved heaviness selections do not restrict recipes or appear in filters or
     assert.equal(await more.locator('.mf-count').innerText(), '3');
     await more.click();
     const dialog = page.locator('#moreFiltersDialog');
-    assert.deepEqual(await dialog.locator('h3').allTextContents(), ['Time I have (prep + cook)', 'Region', 'Occasion']);
+    assert.deepEqual(await dialog.locator('h3').allTextContents(), ['Sort by', 'Time I have (prep + cook)', 'Region', 'Occasion']);
     assert.equal(await dialog.locator('[data-mf-option="t|t3"]').getAttribute('aria-pressed'), 'true');
     await dialog.locator('[data-mf-apply]').click();
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('rr-filters-v2'))), filters);
@@ -2661,6 +2661,36 @@ test('mobile dish cards and More filters time, region and occasion preserve sele
     await dialog.locator('[data-mf-apply]').tap();
     assert.equal(await more.locator('.mf-count').isVisible(), false);
     assert.equal(await page.evaluate(() => restr(TS,tIds())), false, 'reset removes the time restriction');
+  } finally {
+    await context.close();
+  }
+});
+
+test('More filters sorts suggested dishes on Apply only and restores Recommended on reset', async () => {
+  const {page, context} = await open({width: 390, height: 844}, {isMobile: true, hasTouch: true});
+  try {
+    await page.waitForFunction(() => window.MFREADY === true);
+    const trigger=page.locator('[data-mf-open]');
+    const dialog=page.locator('#moreFiltersDialog');
+    const choice=mode=>dialog.locator('[data-mf-sort="'+mode+'"]');
+    await trigger.tap();
+    assert.equal(await choice('recommended').getAttribute('aria-pressed'),'true');
+    assert.equal(await dialog.locator('[data-mf-option^="t|"]').count(),6);
+    await choice('quickest').tap();
+    assert.equal(await choice('quickest').getAttribute('aria-pressed'),'true');
+    assert.equal(await page.evaluate(()=>dishSortMode),'recommended');
+    await dialog.locator('[data-mf-close]').tap();
+    await trigger.tap();
+    assert.equal(await choice('recommended').getAttribute('aria-pressed'),'true');
+    await choice('quickest').tap();
+    await dialog.locator('[data-mf-apply]').tap();
+    assert.equal(await page.evaluate(()=>dishSortMode),'quickest');
+    await trigger.tap();
+    assert.equal(await choice('quickest').getAttribute('aria-pressed'),'true');
+    await dialog.locator('[data-mf-reset]').tap();
+    assert.equal(await choice('recommended').getAttribute('aria-pressed'),'true');
+    await dialog.locator('[data-mf-apply]').tap();
+    assert.equal(await page.evaluate(()=>dishSortMode),'recommended');
   } finally {
     await context.close();
   }
