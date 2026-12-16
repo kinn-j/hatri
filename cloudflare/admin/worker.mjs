@@ -9,7 +9,7 @@ const MAX_JSON=65536,MAX_IMAGE=524288;
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...headers,'Content-Type':'application/json; charset=utf-8'}});
 const error=(code,status)=>json({error:code},status);
-const shellHeaders={...headers,'Content-Security-Policy':"default-src 'none'; script-src 'self' https://www.gstatic.com https://hatri-5b44d.firebaseapp.com; style-src 'self'; img-src 'self' blob: https://hatri-catalogue-images.kinjangid09.workers.dev; connect-src 'self' https://*.googleapis.com https://hatri-5b44d.firebaseapp.com https://www.gstatic.com; frame-src https://hatri-5b44d.firebaseapp.com https://accounts.google.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'Cross-Origin-Opener-Policy':'same-origin-allow-popups'};
+const shellHeaders={...headers,'Content-Security-Policy':"default-src 'none'; script-src 'self' https://apis.google.com https://www.gstatic.com https://hatri-5b44d.firebaseapp.com; style-src 'self'; img-src 'self' blob: https://hatri-catalogue-images.kinjangid09.workers.dev; connect-src 'self' https://*.googleapis.com https://hatri-5b44d.firebaseapp.com https://www.gstatic.com; frame-src https://hatri-5b44d.firebaseapp.com https://accounts.google.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'Cross-Origin-Opener-Policy':'same-origin-allow-popups'};
 const asset=(body,type)=>new Response(body,{headers:{...shellHeaders,'Content-Type':type}});
 function isObject(v){return v!==null&&typeof v==='object'&&!Array.isArray(v);}
 function safeJson(v,depth=0){
