@@ -18,7 +18,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api -H 'Accept: application/octet-stream' repos/kinn-j/hatri/actions/artifacts/17006871254/zip > "$RUNNER_TEMP/catalogue.zip"
+          gh api repos/kinn-j/hatri/actions/artifacts/17006871254/zip > "$RUNNER_TEMP/catalogue.zip"
           PYTHONPATH=scripts python3 - <<'PY'
           import os,pathlib,runpy
           api=runpy.run_path('scripts/catalogue-cleanup.py')
