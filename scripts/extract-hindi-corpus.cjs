@@ -72,6 +72,8 @@ const sources = [
   ['winter-recipes.js', 'WINTER_RECIPES'],
   ['desi-recipes.js', 'DESI_RECIPES'],
   ['additional-recipes.js', 'ADDITIONAL_RECIPES'],
+  ['bristi-recipes.js', 'BRISTI_RECIPES'],
+  ['foodlab-recipes.js', 'FOODLAB_RECIPES'],
 ];
 for (const item of context(fs.readFileSync(path.join(root, 'no-cook-recipes.js'), 'utf8'), 'NO_COOK_PANTRY')) {
   add(ingredients, item[1]);

@@ -867,8 +867,10 @@ body[data-v="table"] [data-vs="table"]{display:block}
     <div id="rr-profile-content" hidden></div>
     <p id="rr-drawer-status" class="note" aria-live="polite"></p>
     <button class="btn" id="rr-drawer-signin" type="button" data-rr-auth="google" disabled><span class="en">Sign in with Google</span></button>
+    <button class="btn" id="rr-drawer-apple" type="button" data-rr-auth="apple" disabled><span class="en">Sign in with Apple</span></button>
     <button class="btn" id="rr-drawer-saved" type="button" data-view="saved" hidden>♡ Saved recipes <span id="rr-saved-count"></span></button>
     <button class="btn" type="button" data-view="kitchen"><span class="en">My Kitchen</span></button>
+    <p class="note"><a href="./privacy.html">Privacy policy</a> · <a href="mailto:privacy@hatri.app">Privacy contact</a></p>
   </section>
   <section class="rr-drawer-section" aria-labelledby="rr-settings-heading">
     <h3 id="rr-settings-heading"><span class="en">Settings</span></h3>
@@ -911,6 +913,8 @@ body[data-v="table"] [data-vs="table"]{display:block}
 <script src="./quick-north-recipes.js"></script>
 <script src="./desi-recipes.js"></script>
 <script src="./additional-recipes.js"></script>
+<script src="./bristi-recipes.js"></script>
+<script src="./foodlab-recipes.js"></script>
 <script src="./street-food-recipes.js"></script>
 <script src="./north-chaat-recipes.js"></script>
 <script src="./no-cook-recipes.js"></script>
@@ -944,7 +948,7 @@ var CATS=[
 ["Fruits & coconut",[["lemon","Lemon"],["coconut","Coconut"],["rawmango","Raw mango (kairi)"],["mango","Mango (ripe)"],["banana","Banana"],["apple","Apple"],["amla","Amla"],["papaya","Papaya"]]],
 ["Dairy",[["paneer","Paneer"],["curd","Curd"],["butter","Butter"],["ghee","Ghee"],["milk","Milk"]]],
 ["Non-veg — eggs, meat & fish",[["eggs","Eggs"],["chicken","Chicken"],["fish","Fish (rohu / pomfret)"],["mutton","Mutton"],["prawn","Prawns"]],null,1],
-["Grains & flours",[["rice","Rice"],["atta","Atta"],["besan","Besan"],["suji","Suji"],["poha","Poha"],["bread","Bread"],["bajra","Bajra flour"],["makki","Makki atta"],["batter","Idli/dosa batter"],["sev","Sev / bhujia"],["kuttu","Kuttu flour"],["singhara","Singhara flour"],["samak","Samak rice (vrat chawal)"],["makhana","Makhana"],["vermicelli","Seviyan"],["dryfruit","Dry fruits (kaju/badam/kishmish)"]]],
+ ["Grains & flours",[["rice","Rice"],["atta","Atta"],["besan","Besan"],["suji","Suji"],["poha","Poha"],["bread","Bread"],["puri","Pani puri shells"],["bajra","Bajra flour"],["makki","Makki atta"],["batter","Idli/dosa batter"],["sev","Sev / bhujia"],["kuttu","Kuttu flour"],["singhara","Singhara flour"],["samak","Samak rice (vrat chawal)"],["makhana","Makhana"],["vermicelli","Seviyan"],["dryfruit","Dry fruits (kaju/badam/kishmish)"]]],
 ["Dals, pulses & more",[["toor","Toor dal"],["moong","Moong dal"],["chickpea","Chickpeas"],["rajma","Rajma"],["peanut","Peanuts"],["urad","Urad dal"],["jowar","Jowar flour"],["pav","Pav"],["sabudana","Sabudana"],["chanadal","Chana dal"],["matki","Matki (moth beans)"],["jaggery","Jaggery"],["sesame","Sesame (til)"],["poppy","Poppy seeds (posto)"],["mustardoil","Mustard oil"],["lobia","Lobia (black-eyed peas)"],["tamarind","Imli (tamarind)"],["sangri","Ker sangri (dried)"],["oats","Oats"],["maida","Maida (refined flour)"],["soya","Soya chunks"],["pasta","Pasta / macaroni"],["mawa","Mawa (khoya)"],["sprouts","Sprouts (moong)"],["murmura","Murmura (puffed rice)"],["daliya","Daliya (broken wheat)"],["cheese","Cheese"],["masoor","Masoor dal"],["sattu","Sattu"],["ragi","Ragi flour"],["noodles","Noodles (Maggi)"]]]
 ];
 var NAME={};CATS.forEach(function(c){c[1].forEach(function(i){NAME[i[0]]=i[1]})});
@@ -2910,7 +2914,64 @@ var photoAliases={
   "punjabi-chhach": "masala-chaas.webp",
   "ragi-malt": "karnataka-ragi-malt-sweet.webp",
   "south-indian-filter-coffee": "filter-coffee.webp",
-  "tandoori-mushroom-tikka": "mushroom-tikka.webp"
+  "tandoori-mushroom-tikka": "mushroom-tikka.webp",
+  // Bristi Home Kitchen reference set; local PNGs are intentional catalogue assets.
+  "sarso-chutney": "sarso-chutney.png",
+  "gobhi-cutlet": "gobhi-cutlet.png",
+  "tomato-soup": "tomato-soup.png",
+  "dindigul-biryani": "dindigul-biryani.png",
+  "methi-matar-malai": "methi-matar-malai.png",
+  "gond-ladoo": "gond-ladoo.png",
+  "matar-paratha": "matar-paratha.png",
+  "sarson-saag-makka-roti": "sarson-saag-makka-roti.png",
+  "gajar-mirch-achar": "gajar-mirch-achar.png",
+  "gajar-halwa": "gajar-halwa.png",
+  "dum-aloo": "dum-aloo.png",
+  "koraishutir-kochuri-aloo-dum": "koraishutir-kochuri-aloo-dum.png",
+  "fried-rice": "fried-rice.png",
+  "veg-fried-rice": "fried-rice.png",
+  "pav-bhaji": "pav-bhaji.png",
+  "aloo-matar-kachori": "aloo-matar-kachori.png",
+  "maddur-vada": "maddur-vada.png",
+  "karnataka-maddur-vada": "maddur-vada.png",
+  "mirch-achar": "mirch-achar.png",
+  "chana-jor": "chana-jor.png",
+  "traditional-thekua": "traditional-thekua.png",
+  "banana-waffles-gulgule": "banana-waffles-gulgule.png",
+  "amla-launji": "amla-launji.png",
+  "nimbu-achar": "nimbu-achar.png",
+  "aloo-papad": "aloo-papad.png",
+  "fruit-custard-without-custard": "fruit-custard-without-custard.png",
+  "milk-cake": "milk-cake.png",
+  "kala-jamun": "kala-jamun.png",
+  "kathal-sabji": "kathal-sabji.png",
+  "lahsun-methi-curry": "lahsun-methi-curry.png",
+  "black-chana-kohda-sabji": "black-chana-kohda-sabji.png",
+  "milona-roti-with-aloo-sabji": "milona-roti-with-aloo-sabji.png",
+  "dry-mix-veg": "dry-mix-veg.png",
+  "cooker-mix-veg": "cooker-mix-veg.png",
+  "hot-garlic-paneer": "hot-garlic-paneer.png",
+  "bhindi-onion-tomato-gravy": "bhindi-onion-tomato-gravy.png",
+  "potato-twisters": "potato-twisters.png",
+  "momo-chutney": "momo-chutney.png",
+  "tandoori-chicken": "tandoori-chicken.png",
+  "veg-burger": "veg-burger.png",
+  "pani-puri": "pani-puri.png",
+  "instant-dosa-batter": "instant-dosa-batter.png",
+  "dal-dhokli": "dal-dhokli.png",
+  "veg-dum-biryani": "veg-dum-biryani.png",
+  "veg-kolhapuri": "veg-kolhapuri.png",
+  "rumali-roti": "rumali-roti.png",
+  "jowar-dosa": "jowar-dosa.png",
+  "vegan-ramen": "vegan-ramen.png",
+  "tandoori-corn": "tandoori-corn.png",
+  "butter-garlic-corn": "butter-garlic-corn.png",
+  "masala-corn": "masala-corn.png",
+  "mexican-corn": "mexican-corn.png",
+  "crispy-chicken-popcorn": "crispy-chicken-popcorn.png",
+  "schezwan-chutney": "schezwan-chutney.png",
+  "matar-kulcha": "matar-kulcha.png",
+  "chilli-chicken": "chilli-chicken.png"
 };
 if(typeof NORTH_CHAAT_RECIPES!=="undefined")NORTH_CHAAT_RECIPES.forEach(function(row){var key=row[0].toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");photoAliases[key]="north-chaat-"+key+".webp"});
 function bundledPhotoPath(slug){return "images/"+((typeof SWEET_PHOTOS!=="undefined"&&SWEET_PHOTOS[slug])||photoAliases[slug]||slug+".webp")}
@@ -3339,12 +3400,13 @@ function recipePanel(m,expanded){
   var name=m.n,sl=slug(name),details=typeof HATRI_RECIPE_DETAILS==="undefined"?null:HATRI_RECIPE_DETAILS[name];
   var method=details?.steps||STEPS[name],measured=details||MEASURED_RECIPES[name];
   var reviewed=typeof HATRI_REVIEWED_METHODS==='undefined'?null:HATRI_REVIEWED_METHODS[name];
-  var st=reviewed?reviewed.map(function(pair){return pair[0]}):(method?.en||[]);
+  var st=reviewed?reviewed.map(function(pair){return pair[0]}):(method?.[LANG]||method?.en||[]);
   if(st.length===1)st=st[0].split(/(?<=[.!?])\s+(?=[A-Z])/);
   var reel=RECIPE_REELS[name];
   var watch=reel?'<div class="row"><a class="btn sm" href="'+reel.reel+'" target="_blank" rel="noopener">Watch on Instagram</a></div>':"";
+  var ingredientLines=measured?.amounts?.[LANG]||measured?.amounts?.en||[];
   var ingredients=measured?"<p>Serves "+measured.serves+"</p>"+
-    "<div data-localized lang='en'>"+recipeIngredientList(measured.amounts.en,name,m.ing)+"</div>":
+    "<div data-localized lang='"+LANG+"'>"+recipeIngredientList(ingredientLines,name,m.ing)+"</div>":
     recipeIngredientList(m.ing.map(function(id){return nmx(id.replace(/\?$/,""))||id.replace(/\?$/,'')}),name,m.ing);
   var ingredientTitle="Ingredients",methodTitle="Method";
   var fasting=isV(m)?"<p class='note'>"+("Use sendha namak and ingredients permitted by your household’s fasting practice.")+"</p>":"";
@@ -4957,6 +5019,8 @@ if(typeof INSTAGRAM_RECIPES!=="undefined"){
   var winter=typeof WINTER_RECIPES==="undefined"?[]:WINTER_RECIPES;
   var desi=typeof DESI_RECIPES==="undefined"?[]:DESI_RECIPES;
   var additional=typeof ADDITIONAL_RECIPES==="undefined"?[]:ADDITIONAL_RECIPES;
+  var bristi=typeof BRISTI_RECIPES==="undefined"?[]:BRISTI_RECIPES;
+  var foodlab=typeof FOODLAB_RECIPES==="undefined"?[]:FOODLAB_RECIPES;
   if(typeof NORTH_CHAAT_PANTRY!=="undefined"){
     var specialty=CATS.find(function(group){return group[0]==="Specialty & other"});
     if(!specialty){specialty=["Specialty & other",[]];CATS.push(specialty)}
@@ -4992,7 +5056,7 @@ if(typeof INSTAGRAM_RECIPES!=="undefined"){
   var regionalFlatbreads=typeof INDIAN_FLATBREAD_RECIPES==="undefined"?[]:INDIAN_FLATBREAD_RECIPES;
   var cafeRecipes=typeof CAFE_RECIPES==="undefined"?[]:CAFE_RECIPES;
   var northIndia=typeof NORTH_INDIA_RECIPES==="undefined"?[]:NORTH_INDIA_RECIPES;
-  quick.concat(street,rajasthani,seasonal,international,winter,desi,additional,northChaat,regionalNoCook,regionalFlatbreads,cafeRecipes,northIndia).forEach(function(recipe){
+  quick.concat(street,rajasthani,seasonal,international,winter,desi,additional,bristi,foodlab,northChaat,regionalNoCook,regionalFlatbreads,cafeRecipes,northIndia).forEach(function(recipe){
     var name=recipe.name,c=recipe.course;
     var occasions=recipe.occasion?["Festive",recipe.occasion]:["Daily"];
     if(winter.includes(recipe))occasions.push("Winter");
