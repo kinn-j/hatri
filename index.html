@@ -4657,7 +4657,7 @@ $("rq").addEventListener("input",function(){
 document.addEventListener("click",function(e){
  var s=e.target.closest("[data-smart-scope]");
  if(s){smartSearchScope=s.dataset.smartScope;renderResults();return}
- if(e.target.closest(".pantry-search-shortcut")){$("rq").focus();$("rq").scrollIntoView({block:"center",behavior:"instant"})}
+
 });
 var regOpen=false;
 function afl(){var a=[];if(!sel.meal)Object.keys(sel).forEach(function(k){var o=CRS.filter(function(c){return c[0]===k})[0];if(o)a.push(["crs",o[1]])});if(tmax)a.push(["tm",tmax>=60?tmax/60+" hr":tmax+" min"]);if(occ!=="All")a.push(["occ",occ]);if(regOn()<REG.length+WLD.length)a.push(["reg",regOn()+" regions"]);return a}
@@ -6887,7 +6887,7 @@ document.dispatchEvent(new Event("hatri:ready"));
 .home-pantry-card{padding:8px 10px;gap:8px}
 .home-pantry-copy small{margin-top:2px}
 .home-pantry-explorer[open] #pantrySlides{padding:4px 0 0;margin-bottom:0}
-.pantry-search-shortcut{display:flex;align-items:center;min-height:44px;padding:4px 10px;margin:0;border:0;background:transparent;color:var(--accent);font:600 13px var(--font-body);cursor:pointer}
+
 #pantrySlides .pantry-tabs{padding:3px 6px 0}
 #pantrySlides .pantry-tabs .ft{min-height:60px;padding:5px 4px;gap:3px}
 #pantrySlides .pantry-tabs .ft .fi{font-size:20px}
