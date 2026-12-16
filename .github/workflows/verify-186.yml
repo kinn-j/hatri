@@ -1,0 +1,52 @@
+name: Verify PR 186 catalogue originals
+on:
+  push:
+    branches: [codex/verify-hatri-186-originals]
+permissions:
+  contents: read
+jobs:
+  intake:
+    if: github.repository == 'kinn-j/hatri'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 0859727ba65e7bbb779450456f2c9671148d35f6
+          persist-credentials: false
+      - name: Verify temporary photo transfers without tracking them in Git
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -m pip install Pillow==11.3.0
+          PYTHONPATH=scripts python3 - <<'PY'
+          import subprocess,json,os,pathlib
+          from catalogue_photo_intake import validate_row,verify_download,check_webp
+          from PIL import Image
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])
+          rows=[{"path":"images/aloo-papad.webp","sha256":"0951b7d468b433f7d3e7fdb202f6f587ed633da1b46ab75bc73bf45bd6d422ff","bytes":68706,"key":"catalogue/sha256/0951b7d468b433f7d3e7fdb202f6f587ed633da1b46ab75bc73bf45bd6d422ff.webp","blob":"de03c4c00975d61f0ab83e5f369d7c7bdbe5a5ee"},{"path":"images/amla-launji.webp","sha256":"3fd339920732cbd717d0dac2fc3b370bfcda9ec0c9ba8c15cd0d513ab4abba44","bytes":63040,"key":"catalogue/sha256/3fd339920732cbd717d0dac2fc3b370bfcda9ec0c9ba8c15cd0d513ab4abba44.webp","blob":"5466f03912cc76739af749211dd42f89d416a0dc"},{"path":"images/bhindi-onion-tomato-gravy.webp","sha256":"ec04029738cdb9a7048c7f4eb693e01ddd202e541e3a1af76a3ab3853d0fcc62","bytes":77930,"key":"catalogue/sha256/ec04029738cdb9a7048c7f4eb693e01ddd202e541e3a1af76a3ab3853d0fcc62.webp","blob":"e9049cc557608feea59c21887e2370f4f42aa5ee"},{"path":"images/black-chana-kohda-sabji.webp","sha256":"d6f5174a75207ce9fd54aef1a855e3d0881c733b849d32b6f9a2ffda95395fc8","bytes":69612,"key":"catalogue/sha256/d6f5174a75207ce9fd54aef1a855e3d0881c733b849d32b6f9a2ffda95395fc8.webp","blob":"3dec728df87894c6d6b2ab8e84aacea24aeb7f40"},{"path":"images/butter-garlic-corn.webp","sha256":"e98b27d9e320c190f269b4fba66536363e4d5e6fef451ff563ea136599d22fa2","bytes":68126,"key":"catalogue/sha256/e98b27d9e320c190f269b4fba66536363e4d5e6fef451ff563ea136599d22fa2.webp","blob":"4888686b528ccd278bad615a7e3f38d827fb9c2a"},{"path":"images/chilli-chicken.webp","sha256":"0611d100a3327a48ac123f8e9b79b91f022ed53ece780c54f7703f1c82158cd6","bytes":75422,"key":"catalogue/sha256/0611d100a3327a48ac123f8e9b79b91f022ed53ece780c54f7703f1c82158cd6.webp","blob":"f59b5497c4e12114d3f2816319f1cbb02536e0a2"},{"path":"images/cooker-mix-veg.webp","sha256":"2d8794c90e7dc5f1fe6a41502da2c0bc74923893206c4d4050a07bcaff97d882","bytes":72152,"key":"catalogue/sha256/2d8794c90e7dc5f1fe6a41502da2c0bc74923893206c4d4050a07bcaff97d882.webp","blob":"2230bdd0f3249bde9012ddd2ffa8d5fac2d14c36"},{"path":"images/crispy-chicken-popcorn.webp","sha256":"9f949936aec200017163f33fdef5abe65161d164ce1725f7879e85ba76e6de68","bytes":79450,"key":"catalogue/sha256/9f949936aec200017163f33fdef5abe65161d164ce1725f7879e85ba76e6de68.webp","blob":"7a5028aeef0ee9c4d99be9d6c3bf9fadf0e4a25f"},{"path":"images/dal-dhokli.webp","sha256":"106b93aad4682b0500540aebc6969f3c52deec8778055c36eb6ae695d37c0f22","bytes":66892,"key":"catalogue/sha256/106b93aad4682b0500540aebc6969f3c52deec8778055c36eb6ae695d37c0f22.webp","blob":"af4b579f102cc918b8341fc411cae5d01d0f2ea2"},{"path":"images/fruit-custard-without-custard.webp","sha256":"614aa52c6366dba54996513cd74ce346b417ddd982f225a9d74d30fe43abe873","bytes":45408,"key":"catalogue/sha256/614aa52c6366dba54996513cd74ce346b417ddd982f225a9d74d30fe43abe873.webp","blob":"8fd4d8bf86e01348e4a48c39e204017f2e60b698"},{"path":"images/hot-garlic-paneer.webp","sha256":"14c52a08b13832c102bed2691592948283f46b3e6627537d4b4a296efddc2a1a","bytes":73640,"key":"catalogue/sha256/14c52a08b13832c102bed2691592948283f46b3e6627537d4b4a296efddc2a1a.webp","blob":"6822f6efbedb539cbe590ba3cb742969bcb9676c"},{"path":"images/instant-dosa-batter.webp","sha256":"60a338bf84d77e76e708ae9d3783786972cdbd841efe174213ed031d31250d62","bytes":52310,"key":"catalogue/sha256/60a338bf84d77e76e708ae9d3783786972cdbd841efe174213ed031d31250d62.webp","blob":"5b220ecb1ca00c44c466c030855a86ab57c7f8ed"},{"path":"images/jowar-dosa.webp","sha256":"6c69f3fcb91ff8696fb12ae1722116868313b9869720d382ebf5211ea6029537","bytes":81294,"key":"catalogue/sha256/6c69f3fcb91ff8696fb12ae1722116868313b9869720d382ebf5211ea6029537.webp","blob":"d695b80dff58078026689504b85acc80f4cd593a"},{"path":"images/kala-jamun.webp","sha256":"bb47028e644b6261dc5d60c9531af4dfedf7ad25793c5347471d2c5afd30514c","bytes":61362,"key":"catalogue/sha256/bb47028e644b6261dc5d60c9531af4dfedf7ad25793c5347471d2c5afd30514c.webp","blob":"25aab5de1d64949fd260aa897c0d995a3c2a6b15"},{"path":"images/kathal-sabji.webp","sha256":"32b7d71cfa6f01d31106d4df4aee4dce368ae195b7974064693913102c3f11a3","bytes":70668,"key":"catalogue/sha256/32b7d71cfa6f01d31106d4df4aee4dce368ae195b7974064693913102c3f11a3.webp","blob":"f2d0a08fd6273c03b4f6d6144dee320fa2574511"},{"path":"images/lahsun-methi-curry.webp","sha256":"abd01ac4aa4bb07770e5b10ac4a1a9c6e993ad0d66268b51e98c5092a45d2afb","bytes":68770,"key":"catalogue/sha256/abd01ac4aa4bb07770e5b10ac4a1a9c6e993ad0d66268b51e98c5092a45d2afb.webp","blob":"ae2da5ee8283c27a922965888f7af530d4f977ca"},{"path":"images/meal-previews-north-india.webp","sha256":"9427e57f913dcbe6c8aaf87854719123654f6fa0e202eb76d0d2d8c47f14431c","bytes":298702,"key":"catalogue/sha256/9427e57f913dcbe6c8aaf87854719123654f6fa0e202eb76d0d2d8c47f14431c.webp","blob":"82e4f31fb2d7f1005a8480aa73ee1d5cc35484ee"},{"path":"images/milona-roti-with-aloo-sabji.webp","sha256":"273459ca5e3f2f2443a5e2cb1fdd5b39620153fbfc5e262d31165e3d9aa3b274","bytes":64790,"key":"catalogue/sha256/273459ca5e3f2f2443a5e2cb1fdd5b39620153fbfc5e262d31165e3d9aa3b274.webp","blob":"7d2162f56889300880fd071f034d2a1f9afbdd36"},{"path":"images/momo-chutney.webp","sha256":"46a8f98c50090440744a7037ca666f9683dbe9b1c4e9f432d7d3511c011048bf","bytes":68500,"key":"catalogue/sha256/46a8f98c50090440744a7037ca666f9683dbe9b1c4e9f432d7d3511c011048bf.webp","blob":"8c15ef1dfa60896d147b12192a17bcd180e3f584"},{"path":"images/pani-puri.webp","sha256":"3f234e9d81c300a25e1fb4720a72d4e80ce2ce443375f65173fce3797a43e7c4","bytes":76330,"key":"catalogue/sha256/3f234e9d81c300a25e1fb4720a72d4e80ce2ce443375f65173fce3797a43e7c4.webp","blob":"b6bbaa75dd07ae15a57d40680783fce0020f8fb1"},{"path":"images/potato-twisters.webp","sha256":"85139a1e1f03cd73649f719ee191100aa288dd8d3a66fcb17a39b1c0348a05de","bytes":74526,"key":"catalogue/sha256/85139a1e1f03cd73649f719ee191100aa288dd8d3a66fcb17a39b1c0348a05de.webp","blob":"5cfbe292877f4ac6726ab326f1ce5f282b17ebc4"},{"path":"images/schezwan-chutney.webp","sha256":"19f020fc8966db78597cd54e1e10b20505cd79dd26dbdb2c912fcc9c0d7af6b0","bytes":73174,"key":"catalogue/sha256/19f020fc8966db78597cd54e1e10b20505cd79dd26dbdb2c912fcc9c0d7af6b0.webp","blob":"13596b7d462d7357fcd52f5b5633955a78bc3d44"},{"path":"images/tandoori-chicken.webp","sha256":"7781f9cec1efc609e3034eaaea84f2b13f4ffff402ee779a3d6fa7b2ba92a7dc","bytes":75412,"key":"catalogue/sha256/7781f9cec1efc609e3034eaaea84f2b13f4ffff402ee779a3d6fa7b2ba92a7dc.webp","blob":"6a96db03b5ad2068ce5b2dc442f6afa627bab7fd"},{"path":"images/tandoori-corn.webp","sha256":"4198dc5d7a47fbd96545a640e38c22d2c53bb705374587b4e7f30e7470dce425","bytes":75714,"key":"catalogue/sha256/4198dc5d7a47fbd96545a640e38c22d2c53bb705374587b4e7f30e7470dce425.webp","blob":"7b2bea232dec01091628dc4f27dda9d9c6b14d33"},{"path":"images/veg-kolhapuri.webp","sha256":"b7d3e59d844ac7a552f33809c0486de9268896fe9e2642fb8f9cf04c124949fb","bytes":80054,"key":"catalogue/sha256/b7d3e59d844ac7a552f33809c0486de9268896fe9e2642fb8f9cf04c124949fb.webp","blob":"7a5f390cc14ffcadd72c0d15f29fdc5905945bb4"},{"path":"images/vegan-ramen.webp","sha256":"3c59d47fa5d1232b29d29a8a24fd9708949deb8daaaca7fc5b1c73f8158dd244","bytes":74852,"key":"catalogue/sha256/3c59d47fa5d1232b29d29a8a24fd9708949deb8daaaca7fc5b1c73f8158dd244.webp","blob":"49a8320c6868410fbe00a3b3627611ce00479098"}]
+          for row in rows:
+              validate_row(row)
+              target=root/row['path']
+              target.parent.mkdir(exist_ok=True)
+              target.write_bytes(subprocess.check_output(['gh','api','-H','Accept: application/vnd.github.raw+json','repos/kinn-j/hatri/git/blobs/'+row.pop('blob')]))
+              verify_download(target,row)
+              check_webp(target,row['path'])
+              assert Image.open(target).size==((576,1944) if 'meal-previews' in row['path'] else (404,404))
+          (root/'photos.json').write_text(json.dumps(rows))
+          PY
+      - name: Copy only absent content-addressed originals and verify R2 readback
+        env:
+          HATRI_R2_ENDPOINT: ${{ secrets.HATRI_R2_ENDPOINT }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.HATRI_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.HATRI_R2_SECRET_ACCESS_KEY }}
+          AWS_EC2_METADATA_DISABLED: 'true'
+        run: |
+          PYTHONPATH=scripts python3 - <<'PY'
+          import json,os,pathlib
+          from catalogue_photo_intake import upload_original
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          for row in json.loads((root/'photos.json').read_text()):
+              upload_original(os.environ['HATRI_R2_ENDPOINT'],row,root/row['path'],root/('verified-'+row['sha256']))
+              print(row['path'],row['sha256'])
+          PY
