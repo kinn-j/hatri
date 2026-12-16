@@ -8283,7 +8283,74 @@ const NORTH_INDIA_RECIPES = [
       "Chirer Polao"
     ],
     "source": "https://www.bongeats.com/recipe/chirer-polao/"
-  }
+  },
+{
+  "name": "Gobhi Cutlet",
+  "region": "North Indian",
+  "origin": "North India",
+  "course": "Snack",
+  "extraCategories": [],
+  "prep": 25,
+  "cook": 30,
+  "soak": 0,
+  "serves": 4,
+  "pantry": [
+    "cauliflower",
+    "potato",
+    "onion",
+    "gchilli",
+    "ginger",
+    "coriander",
+    "turmeric",
+    "salt",
+    "fennel",
+    "corianderpowder",
+    "cumin",
+    "redchillipowder",
+    "maida",
+    "cornflour",
+    "blackpepper",
+    "breadcrumbs",
+    "oil",
+    "water"
+  ],
+  "amounts": {
+    "en": [
+      "500 g cauliflower",
+      "3 medium potatoes",
+      "1 onion, finely chopped",
+      "1 tsp chopped green chilli",
+      "1 inch ginger, finely chopped",
+      "Chopped fresh coriander leaves, to taste",
+      "½ tsp turmeric powder",
+      "½ tsp salt for the coating, plus salt to taste for the filling",
+      "1 tsp fennel seeds",
+      "1 tbsp coriander powder",
+      "1 tsp ground cumin",
+      "1 tsp Kashmiri red chilli powder",
+      "⅓ cup maida",
+      "⅓ cup cornflour",
+      "¼ tsp crushed black pepper",
+      "Breadcrumbs, enough to coat the cutlets",
+      "Cooking oil, enough to shallow-fry",
+      "Water, as needed for the coating"
+    ]
+  },
+  "steps": {
+    "en": [
+      "Boil the potatoes until a knife slides through easily. Drain, peel and mash them while warm. Grate the cauliflower on the coarse side of a box grater, including the tender stalks.",
+      "Cook the grated cauliflower in a wide pan over medium heat, stirring, until it softens and the moisture evaporates. Spread it on a plate and let it cool. Mix it with the potato, onion, green chilli, ginger, coriander leaves, turmeric, fennel, coriander powder, cumin, chilli powder and salt to taste.",
+      "Press the mixture into flat rounds about 1 cm thick. If a round cracks at the edge, pinch the edge together before coating. Whisk the maida, cornflour, coating salt and black pepper with just enough water to make a smooth batter that thinly coats the back of a spoon.",
+      "Dip each cutlet in the batter, let the excess drip away, then press both sides and the edges into the breadcrumbs. Heat a shallow layer of oil over medium heat. Fry in batches, turning once the underside has set, until both faces are crisp and golden and the centre is hot. Drain briefly and serve with chutney."
+    ]
+  },
+  "photo": "gobhi-cutlet.webp",
+  "keywords": [
+    "Gobi Cutlet",
+    "Cauliflower Cutlet"
+  ],
+  "source": "https://www.youtube.com/watch?v=4LYnstzPjek"
+}
 ];
 const NORTH_INDIA_INGREDIENT_ROWS = new Map();
 for (const recipe of NORTH_INDIA_RECIPES) {

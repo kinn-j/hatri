@@ -5364,9 +5364,9 @@
     },
     {
       "path": "images/meal-previews-north-india.webp",
-      "bytes": 165898,
-      "sha256": "5ed6a54d48cbb93c07b656ad98f012462c01f15f441f70bc199ae38b960a65e6",
-      "key": "catalogue/sha256/5ed6a54d48cbb93c07b656ad98f012462c01f15f441f70bc199ae38b960a65e6.webp"
+      "bytes": 166342,
+      "sha256": "812663454746251ed4b49c7ae9d6f89699c138b10dbe4183f7cbc5baee43b642",
+      "key": "catalogue/sha256/812663454746251ed4b49c7ae9d6f89699c138b10dbe4183f7cbc5baee43b642.webp"
     },
     {
       "path": "images/meal-previews.webp",
@@ -10077,11 +10077,17 @@
       "bytes": 104616,
       "sha256": "ebb3601964a2d14500b55f6aaa17ecf6587f9b2315759e6c9182d9e8c40641c4",
       "key": "catalogue/sha256/ebb3601964a2d14500b55f6aaa17ecf6587f9b2315759e6c9182d9e8c40641c4.webp"
+    },
+    {
+      "path": "images/gobhi-cutlet.webp",
+      "bytes": 242398,
+      "sha256": "6c08042421e82540766fa800b514b3375b9f5e0982858fa048b9151d3424d356",
+      "key": "catalogue/sha256/6c08042421e82540766fa800b514b3375b9f5e0982858fa048b9151d3424d356.webp"
     }
   ],
   "fixture_artifact": {
-    "id": 16847427342,
-    "sha256": "8056bc968832f2a8afb50d5d303b36f864de259a91cd757c6c088ce7890ab0bc",
-    "expires_at": "2026-12-29T05:32:23Z"
+    "id": 16997823172,
+    "sha256": "6787d0758daa8876e6d1d8f84a3d913ee00f04be3cd444f7cee5fee7526fef2a",
+    "expires_at": "2026-12-30T12:29:34Z"
   }
 }
