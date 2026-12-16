@@ -159,6 +159,31 @@ const NORTH_INDIA_PANTRY = [
     "plainjalebi",
     "Plain ready-made jalebi",
     "Bakery & Snacks"
+  ],
+  [
+    "stoneflower",
+    "Food-grade black stone flower (kalpasi)",
+    "Kitchen basics & spices"
+  ],
+  [
+    "mace",
+    "Mace (javitri)",
+    "Kitchen basics & spices"
+  ],
+  [
+    "staranise",
+    "Star anise (chakri phool)",
+    "Kitchen basics & spices"
+  ],
+  [
+    "blackcardamom",
+    "Black cardamom (badi elaichi)",
+    "Kitchen basics & spices"
+  ],
+  [
+    "shahijeera",
+    "Shahi jeera (black caraway)",
+    "Kitchen basics & spices"
   ]
 ];
 const NORTH_INDIA_RECIPES = [
@@ -8283,6 +8308,1705 @@ const NORTH_INDIA_RECIPES = [
       "Chirer Polao"
     ],
     "source": "https://www.bongeats.com/recipe/chirer-polao/"
+  },
+{
+  "name": "Gobhi Cutlet",
+  "region": "North Indian",
+  "origin": "North India",
+  "course": "Snack",
+  "extraCategories": [],
+  "prep": 25,
+  "cook": 30,
+  "soak": 0,
+  "serves": 4,
+  "pantry": [
+    "cauliflower",
+    "potato",
+    "onion",
+    "gchilli",
+    "ginger",
+    "coriander",
+    "turmeric",
+    "salt",
+    "fennel",
+    "corianderpowder",
+    "cumin",
+    "redchillipowder",
+    "maida",
+    "cornflour",
+    "blackpepper",
+    "breadcrumbs",
+    "oil",
+    "water"
+  ],
+  "amounts": {
+    "en": [
+      "500 g cauliflower",
+      "3 medium potatoes",
+      "1 onion, finely chopped",
+      "1 tsp chopped green chilli",
+      "1 inch ginger, finely chopped",
+      "Chopped fresh coriander leaves, to taste",
+      "½ tsp turmeric powder",
+      "½ tsp salt for the coating, plus salt to taste for the filling",
+      "1 tsp fennel seeds",
+      "1 tbsp coriander powder",
+      "1 tsp ground cumin",
+      "1 tsp Kashmiri red chilli powder",
+      "⅓ cup maida",
+      "⅓ cup cornflour",
+      "¼ tsp crushed black pepper",
+      "Breadcrumbs, enough to coat the cutlets",
+      "Cooking oil, enough to shallow-fry",
+      "Water, as needed for the coating"
+    ]
+  },
+  "steps": {
+    "en": [
+      "Boil the potatoes until a knife slides through easily. Drain, peel and mash them while warm. Grate the cauliflower on the coarse side of a box grater, including the tender stalks.",
+      "Cook the grated cauliflower in a wide pan over medium heat, stirring, until it softens and the moisture evaporates. Spread it on a plate and let it cool. Mix it with the potato, onion, green chilli, ginger, coriander leaves, turmeric, fennel, coriander powder, cumin, chilli powder and salt to taste.",
+      "Press the mixture into flat rounds about 1 cm thick. If a round cracks at the edge, pinch the edge together before coating. Whisk the maida, cornflour, coating salt and black pepper with just enough water to make a smooth batter that thinly coats the back of a spoon.",
+      "Dip each cutlet in the batter, let the excess drip away, then press both sides and the edges into the breadcrumbs. Heat a shallow layer of oil over medium heat. Fry in batches, turning once the underside has set, until both faces are crisp and golden and the centre is hot. Drain briefly and serve with chutney."
+    ]
+  },
+  "photo": "gobhi-cutlet.webp",
+  "keywords": [
+    "Gobi Cutlet",
+    "Cauliflower Cutlet"
+  ],
+  "source": "https://www.youtube.com/watch?v=4LYnstzPjek"
+},
+  {
+    "name": "Bihari Sarson Chutney",
+    "region": "Bihari",
+    "origin": "Bihar",
+    "course": "Side",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 0,
+    "soak": 15,
+    "serves": 6,
+    "pantry": [
+      "mustardseeds",
+      "gchilli",
+      "garlic",
+      "mustardoil",
+      "salt",
+      "lemon",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "3 tbsp black mustard seeds",
+        "3 green chillies",
+        "15 garlic cloves",
+        "1 tsp food-grade mustard oil",
+        "1 tsp salt",
+        "Lemon juice to taste",
+        "Water, just enough to grind"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak the mustard seeds in water for 15 minutes to soften them, then drain. Roughly cut the chillies and peel the garlic.",
+        "Grind the mustard with the chillies, garlic and salt, adding fresh water a spoonful at a time. Stop when the paste is thick enough to scoop and still has a little texture.",
+        "Stir in the mustard oil and enough lemon to brighten the taste. Serve a small spoonful with cutlets. Refrigerate leftovers promptly in a clean covered container and use within three days."
+      ]
+    },
+    "photo": "sarso-chutney.webp",
+    "keywords": [
+      "Mustard Seed Chutney",
+      "Sarso Ki Chutney"
+    ],
+    "source": "https://www.youtube.com/watch?v=4LYnstzPjek"
+  },
+  {
+    "name": "Gajar Mirch Achar",
+    "region": "North Indian",
+    "origin": "North India",
+    "course": "Pickle",
+    "extraCategories": [],
+    "prep": 20,
+    "cook": 8,
+    "soak": 0,
+    "serves": 10,
+    "pantry": [
+      "carrot",
+      "gchilli",
+      "vinegar",
+      "salt",
+      "fennel",
+      "cuminseeds",
+      "mustardseeds",
+      "asafoetida",
+      "turmeric",
+      "redchillipowder",
+      "mustardoil",
+      "nigella"
+    ],
+    "amounts": {
+      "en": [
+        "200 g red carrots",
+        "200 g green chillies",
+        "2 tbsp plain vinegar, 5% acidity",
+        "1 tsp salt",
+        "1 tbsp fennel seeds",
+        "½ tsp cumin seeds",
+        "1½ tsp black mustard seeds",
+        "¼ tsp asafoetida",
+        "½ tsp turmeric",
+        "½ tsp Kashmiri chilli powder",
+        "4 tbsp food-grade mustard oil",
+        "1 tsp nigella seeds"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash and dry the vegetables completely. Peel the carrots and cut them into thick matchsticks. Remove the chilli stems and slit the chillies lengthwise. Toss with the salt and vinegar.",
+        "Lightly toast the fennel, cumin and mustard in a dry pan just until aromatic. Cool and crush coarsely. Warm the mustard oil, take it off the heat and stir in the nigella and asafoetida. When the oil is warm, stir in the ground spices, turmeric and chilli powder.",
+        "Toss the vegetables with the spiced oil until evenly coated and transfer to a clean dry jar. Refrigerate promptly. Serve cold with dal and roti, using a clean spoon, and finish within four days."
+      ]
+    },
+    "photo": "gajar-mirch-achar.webp",
+    "keywords": [
+      "Carrot and Green Chilli Pickle"
+    ],
+    "source": "https://www.youtube.com/watch?v=ohS98N9ufh0"
+  },
+  {
+    "name": "Punjabi Sarson da Saag with Makki di Roti",
+    "region": "Punjabi",
+    "origin": "Punjab",
+    "course": "Complete",
+    "extraCategories": [],
+    "prep": 35,
+    "cook": 50,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "sarson",
+      "spinach",
+      "bathua",
+      "methi",
+      "salt",
+      "garlic",
+      "ginger",
+      "makki",
+      "water",
+      "oil",
+      "butter",
+      "dryredchilli",
+      "gchilli",
+      "onion"
+    ],
+    "amounts": {
+      "en": [
+        "1 bunch mustard greens",
+        "½ bunch spinach",
+        "½ bunch bathua greens",
+        "¼ bunch fenugreek leaves",
+        "1½ tsp salt, divided",
+        "15 garlic cloves plus 1 tsp chopped garlic",
+        "2 inches ginger plus 1 tsp chopped ginger",
+        "2 cups plus 2 tsp maize flour",
+        "About 1½ cups water, divided",
+        "1 tsp cooking oil",
+        "2 tsp butter",
+        "1 dried red chilli",
+        "1 tsp chopped green chilli",
+        "2 onions, finely chopped"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash the four greens in several changes of water and chop. Cook them with the garlic cloves, ginger, 1 tsp salt and ½ cup water until the stems yield easily. Mash or pulse leaving a coarse texture, stir in 2 tsp maize flour and simmer until thick enough to mound on a spoon.",
+        "Heat the oil and butter. Add the dried chilli, then fry the onion, chopped garlic, ginger and green chilli until the onion is golden. Fold most of this into the saag. Spoon the rest over the serving bowl.",
+        "Mix the remaining 2 cups maize flour and ½ tsp salt. Add about 1 cup warm water gradually and knead until a pressed edge holds together. Pat rounds between lightly damp sheets or palms and transfer to a hot tawa. Flip once the surface sets, then cook both faces until brown spots appear and the centre feels cooked. Serve immediately with the saag."
+      ]
+    },
+    "photo": "sarson-saag-makka-roti.webp",
+    "keywords": [
+      "Sarson Saag and Makki Roti"
+    ],
+    "source": "https://www.youtube.com/watch?v=ll6y7ylBtVg"
+  },
+  {
+    "name": "Aloo Matar Kachori",
+    "region": "North Indian",
+    "origin": "North India",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 30,
+    "cook": 30,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "atta",
+      "semolina",
+      "ajwain",
+      "shahijeera",
+      "salt",
+      "bakingsoda",
+      "ghee",
+      "water",
+      "potato",
+      "peas",
+      "oil",
+      "asafoetida",
+      "cuminseeds",
+      "turmeric",
+      "redchillipowder",
+      "garammasala",
+      "coriander",
+      "lemon"
+    ],
+    "amounts": {
+      "en": [
+        "2 cups whole-wheat atta",
+        "2 tsp fine semolina",
+        "½ tsp ajwain",
+        "½ tsp shahi jeera",
+        "½ tsp salt for the dough, plus salt to taste for the filling",
+        "1 pinch baking soda",
+        "3 tsp melted ghee",
+        "Water as needed for a firm dough",
+        "2 medium potatoes",
+        "150 g green peas",
+        "½ tsp cooking oil for the filling, plus enough to fry",
+        "2 pinches asafoetida",
+        "¼ tsp cumin seeds",
+        "½ tsp turmeric",
+        "½ tsp Kashmiri chilli powder",
+        "½ tsp garam masala",
+        "Chopped fresh coriander leaves, to taste",
+        "½ tsp lemon juice"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rub the ghee into the atta, semolina, ajwain, shahi jeera, baking soda and dough salt. Add water gradually to make a firm dough. Cover it while preparing the filling.",
+        "Boil and mash the potatoes. Sizzle cumin and asafoetida in the filling oil, then cook the peas with turmeric, chilli powder and salt until tender. Crush the peas coarsely, add the potato and stir over the heat until the mixture is dry enough to shape. Finish with garam masala, coriander and lemon and let it cool.",
+        "Flatten small dough pieces, enclose a spoonful of filling in each and pinch the seams shut. Press into thick discs. Fry in batches over medium-low heat, turning gently, until both sides are deep golden and crisp. Drain and serve hot."
+      ]
+    },
+    "photo": "aloo-matar-kachori.webp",
+    "keywords": [
+      "Whole Wheat Potato Pea Kachori"
+    ],
+    "source": "https://gridvids.com/bristi-home-kitchen/25-minata-se-mai-bana-rahi-thi-aura-5-minata-me-saphacata-ho-gaya"
+  },
+  {
+    "name": "Banana Waffles and Gulgule",
+    "region": "North Indian",
+    "origin": "North India",
+    "course": "Sweet",
+    "extraCategories": [
+      "Snack"
+    ],
+    "prep": 15,
+    "cook": 25,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "banana",
+      "jaggery",
+      "ghee",
+      "cashews",
+      "almonds",
+      "cardamom",
+      "atta",
+      "milk",
+      "bakingpowder",
+      "fennel",
+      "oil?"
+    ],
+    "amounts": {
+      "en": [
+        "3 ripe bananas",
+        "¼ cup jaggery",
+        "1 tsp ghee",
+        "Cashews to taste, soaked and drained",
+        "Almonds to taste, soaked and drained",
+        "¼ tsp ground green cardamom",
+        "1 cup whole-wheat atta",
+        "½ cup milk, added gradually",
+        "½ tsp baking powder",
+        "½ tsp fennel seeds",
+        "Cooking oil for the gulgule variation (optional)"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mash the bananas with the grated jaggery and ghee until the jaggery disperses. Drain and finely chop the soaked nuts. Stir them in with the cardamom and fennel.",
+        "Stir in the atta and baking powder. Add the milk gradually until the batter drops thickly from a spoon. Keep the portion for frying thicker by reserving a little milk before thinning the waffle portion.",
+        "For waffles, heat and lightly grease the iron, ladle in the batter and cook until the steam subsides and the grid is golden. For gulgule, drop small spoonfuls into moderately hot oil and turn until evenly brown and cooked through. Split the first to check the centre before frying the rest."
+      ]
+    },
+    "photo": "banana-waffles-gulgule.webp",
+    "keywords": [
+      "Banana Atta Waffles",
+      "Banana Gulgule"
+    ],
+    "source": "https://gridvids.com/bristi-home-kitchen/bete-pharma-isa-aba-hara-week-lunchbox-me-yahi-cahi-e"
+  },
+  {
+    "name": "Garlic Hari Mirch Achar",
+    "region": "North Indian",
+    "origin": "North India",
+    "course": "Pickle",
+    "extraCategories": [],
+    "prep": 20,
+    "cook": 8,
+    "soak": 0,
+    "serves": 12,
+    "pantry": [
+      "gchilli",
+      "garlic",
+      "fennel",
+      "cuminseeds",
+      "fenugreekseeds",
+      "mustardseeds",
+      "salt",
+      "turmeric",
+      "asafoetida",
+      "vinegar",
+      "mustardoil",
+      "redchillipowder"
+    ],
+    "amounts": {
+      "en": [
+        "250 g green chillies, mostly mild",
+        "½ cup peeled garlic cloves",
+        "1 tsp fennel seeds",
+        "1 tsp cumin seeds",
+        "½ tsp fenugreek seeds",
+        "½ cup yellow mustard seeds",
+        "2 tsp salt",
+        "½ tsp turmeric",
+        "¼ tsp asafoetida",
+        "4 tsp plain vinegar, 5% acidity",
+        "½ cup food-grade mustard oil",
+        "1 tbsp Kashmiri chilli powder"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash and dry the chillies completely, trim the stems and slit them. Thinly slice the garlic. Toast the fennel, cumin and fenugreek just until aromatic, cool and coarsely crush with the mustard seeds.",
+        "Heat the mustard oil, then lower the heat and briefly toss the garlic and chillies in it until glossy. Remove from the heat. Mix in the ground spices, salt, turmeric, asafoetida and chilli powder. Stir in the vinegar after it cools.",
+        "Pack into a clean dry jar and refrigerate promptly. Use a clean spoon to serve with roti or dal and finish within four days."
+      ]
+    },
+    "photo": "mirch-achar.webp",
+    "keywords": [
+      "Garlic Green Chilli Pickle"
+    ],
+    "source": "https://gridvids.com/bristi-home-kitchen/hasbenda-ko-ye-mila-ja-e-to-2-roti-extra-hi-kha-lete-hai"
+  },
+  {
+    "name": "Bengali Koraishutir Kochuri with Aloo Dum",
+    "region": "Bengali",
+    "origin": "West Bengal",
+    "course": "Complete",
+    "extraCategories": [
+      "Snack"
+    ],
+    "prep": 35,
+    "cook": 45,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "maida",
+      "salt",
+      "sugar",
+      "ghee",
+      "water",
+      "peas",
+      "ginger",
+      "sesame",
+      "nigella",
+      "asafoetida",
+      "potato",
+      "oil",
+      "cuminseeds",
+      "bayleaf",
+      "onion",
+      "garlic",
+      "turmeric",
+      "corianderpowder",
+      "cashews",
+      "dryredchilli",
+      "tomato",
+      "coriander",
+      "kasurimethi",
+      "cream",
+      "garammasala"
+    ],
+    "amounts": {
+      "en": [
+        "1 cup maida",
+        "1½ tsp salt, divided",
+        "½ tsp fine sugar",
+        "1 tsp ghee",
+        "About 1½ cups water, plus water for soaking",
+        "250 g green peas",
+        "1½ tsp grated ginger, divided",
+        "1 tsp sesame seeds",
+        "1 tsp nigella seeds",
+        "4 pinches asafoetida, divided",
+        "500 g potatoes",
+        "2 tbsp cooking oil, plus more for the pea filling and frying",
+        "1 tsp cumin seeds",
+        "1 tej patta",
+        "2 onions, finely chopped",
+        "1 tsp finely grated garlic",
+        "½ tsp turmeric",
+        "1 tsp coriander powder",
+        "10 cashews",
+        "4 mild dried red chillies such as Byadgi",
+        "3 tomatoes, chopped",
+        "Chopped fresh coriander leaves, to taste",
+        "Kasuri methi to taste",
+        "2 tsp fresh cream",
+        "¼ tsp garam masala"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead the maida with ½ tsp salt, the sugar and ghee, adding water slowly until the dough is smooth and pliable. Cover while making the filling. Grind the peas and ½ tsp ginger coarsely. Sizzle the sesame, nigella and half the asafoetida in a little oil, then cook the pea paste, stirring until it pulls away from the pan. Cool completely.",
+        "For the dum, boil the potatoes until a knife just goes through, peel and cut into large pieces. Soak the cashews and dried chillies in hot water until soft, then blend with the tomatoes. In 2 tbsp oil sizzle the cumin, bay leaf and remaining asafoetida. Cook the onions until golden and stir in the garlic, remaining ginger, turmeric and coriander powder.",
+        "Fry the tomato paste until it thickens and loses its raw smell. Add the potatoes, remaining salt and about 1 cup hot water. Simmer covered until the potatoes absorb the seasoning and the gravy clings to them. Finish with kasuri methi, cream, garam masala and coriander.",
+        "Enclose a spoonful of cooled pea filling in each small dough ball. Pinch the seal and roll gently into thin rounds. Fry one at a time in hot oil, pressing lightly so the kochuri puffs, then flip and remove when lightly golden. Serve immediately with the potato dum."
+      ]
+    },
+    "photo": "koraishutir-kochuri-aloo-dum.webp",
+    "keywords": [
+      "Koraishutir Kochuri with Aloor Dom",
+      "Pea Kochuri and Potato Curry"
+    ],
+    "source": "https://www.youtube.com/watch?v=hJd0zR9SS9I"
+  },
+  {
+    "name": "Dindigul Vegetable Biryani",
+    "region": "Tamil Nadu",
+    "origin": "Tamil Nadu",
+    "course": "Rice",
+    "extraCategories": [],
+    "prep": 30,
+    "cook": 35,
+    "soak": 20,
+    "serves": 4,
+    "pantry": [
+      "cinnamon",
+      "cardamom",
+      "cloves",
+      "stoneflower",
+      "staranise",
+      "blackpepper",
+      "cuminseeds",
+      "fennel",
+      "corianderseeds",
+      "poppy",
+      "mace",
+      "bayleaf",
+      "nutmeg",
+      "cashews",
+      "onion",
+      "garlic",
+      "ginger",
+      "gchilli",
+      "oil",
+      "ghee",
+      "redchillipowder",
+      "turmeric",
+      "salt",
+      "curd",
+      "potato",
+      "beans",
+      "carrot",
+      "cauliflower",
+      "coriander",
+      "mint",
+      "rice",
+      "water",
+      "peas",
+      "lemon",
+      "sugar",
+      "tomato"
+    ],
+    "amounts": {
+      "en": [
+        "1 inch cinnamon",
+        "4 green cardamom pods",
+        "4 cloves",
+        "1 small piece black stone flower",
+        "1 star anise",
+        "1 tsp black peppercorns",
+        "1 tsp cumin seeds",
+        "½ tbsp fennel seeds",
+        "1 tbsp coriander seeds",
+        "1½ tsp poppy seeds",
+        "¼ blade mace",
+        "1 tej patta",
+        "⅛ whole nutmeg, grated",
+        "12 cashews",
+        "½ cup sliced onion plus ¼ cup chopped onion for raita",
+        "12 garlic cloves",
+        "2 inches ginger",
+        "4 green chillies plus 1 tsp chopped chilli for raita",
+        "3 tsp cooking oil",
+        "2 tsp ghee",
+        "1 tsp Kashmiri chilli powder",
+        "1 tsp turmeric",
+        "Salt to taste, divided between biryani and raita",
+        "1½ cups plain curd, divided",
+        "½ cup chopped potato",
+        "½ cup chopped French beans",
+        "1 small carrot, chopped",
+        "½ cup small cauliflower florets",
+        "Chopped coriander leaves to taste",
+        "Chopped mint leaves to taste",
+        "1½ cups Kolam rice",
+        "3 cups water for cooking, plus water for soaking",
+        "½ cup green peas",
+        "Lemon juice, to taste",
+        "¼ tsp sugar",
+        "¼ cup chopped tomato"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse the Kolam rice and soak for 20 minutes, then drain. In a dry pan warm the cinnamon, cardamom, cloves, stone flower, star anise, pepper, cumin, fennel, coriander seeds, poppy seeds, mace and tej patta just until fragrant. Cool and grind with the nutmeg and cashews. Crush the garlic, ginger and four green chillies to a paste.",
+        "Heat the oil and ghee in a heavy pot. Cook the sliced onion until golden, then stir in the garlic paste until its raw aroma goes. Add the ground biryani masala, chilli powder, turmeric and a little salt. Turn the heat low and stir in ½ cup whisked curd. Add the potato, beans, carrot and cauliflower, and cook until evenly coated.",
+        "Add the drained rice, peas, most of the herbs and 3 cups water. Bring to a simmer and adjust the salt. Cover and cook on low until the rice is tender and the liquid is absorbed. Rest covered for 10 minutes, then fluff with a fork and finish with lemon.",
+        "Whisk the remaining curd with the sugar and a little salt. Fold in the chopped onion, tomato, chopped chilli and remaining coriander. Serve the raita separately with the hot biryani."
+      ]
+    },
+    "photo": "dindigul-biryani.webp",
+    "keywords": [
+      "Dindigul Veg Biryani",
+      "Tamil Vegetable Biryani"
+    ],
+    "source": "https://gridvids.com/bristi-home-kitchen/ye-alaga-problem-hai-banate-banate-bhukha-laga-ga-i"
+  },
+  {
+    "name": "Aloo Matar Pulao",
+    "region": "North Indian",
+    "origin": "North India",
+    "course": "Rice",
+    "extraCategories": [],
+    "prep": 25,
+    "cook": 40,
+    "soak": 20,
+    "serves": 4,
+    "pantry": [
+      "rice",
+      "potato",
+      "peas",
+      "water",
+      "garlic",
+      "ginger",
+      "coriander",
+      "corianderseeds",
+      "fennel",
+      "cuminseeds",
+      "blackpepper",
+      "cinnamon",
+      "staranise",
+      "blackcardamom",
+      "dryredchilli",
+      "bayleaf",
+      "salt",
+      "ghee",
+      "oil",
+      "gchilli",
+      "onion",
+      "curd",
+      "lemon"
+    ],
+    "amounts": {
+      "en": [
+        "2 cups rice",
+        "400 g small new potatoes",
+        "¾ cup green peas",
+        "About 4½ cups water, divided, plus water for soaking",
+        "20 garlic cloves, divided",
+        "1 inch ginger",
+        "A handful of coriander stems",
+        "1 tbsp coriander seeds",
+        "1 tsp fennel seeds",
+        "1½ tsp cumin seeds, divided",
+        "½ tsp black peppercorns",
+        "1 inch cinnamon",
+        "1 star anise",
+        "1 black cardamom",
+        "2 dried red chillies",
+        "2 tej patta, divided",
+        "1½ tsp salt, plus salt to taste for the stock",
+        "2 tsp ghee, divided",
+        "1 tsp cooking oil",
+        "3 green chillies",
+        "1 onion, sliced, plus fried onion to garnish",
+        "2 tsp plain curd",
+        "Lemon juice to taste"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse the rice and soak for 20 minutes, then drain. Simmer 3 cups water with 5 garlic cloves, the ginger, coriander stems and seeds, fennel, ½ tsp cumin, peppercorns, cinnamon, star anise, black cardamom, dried chillies, one bay leaf, a little salt and 1 tsp ghee. Strain once the broth is fragrant and measure out 2½ cups, topping up with water if needed.",
+        "Scrub the potatoes and halve any large ones. Heat the remaining ghee and the oil. Sizzle the remaining cumin and bay leaf, then brown the onion lightly. Add the remaining garlic, slit green chillies and potatoes and stir until the cut sides start to colour.",
+        "Stir in the curd over low heat. Add the rice, peas, 1½ tsp salt, measured broth and remaining 1½ cups water. Bring to a boil, cover, then lower the heat. Cook until the rice and potatoes are tender and the liquid is absorbed. Rest covered for 10 minutes, then fluff and add a squeeze of lemon and fried onion."
+      ]
+    },
+    "photo": "aloo-matar-pulao.webp",
+    "keywords": [
+      "Aloo Pulao",
+      "Potato and Pea Pulao"
+    ],
+    "source": "https://gridvids.com/bristi-home-kitchen/sirpha-alu-se-bana-i-phira-bhi-itani-lajija-bani"
+  },
+  {
+    "name": "Amla Launji",
+    "region": "North Indian",
+    "course": "Side",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 22,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "amla",
+      "oil",
+      "fennel",
+      "ajwain",
+      "mustardseeds",
+      "jaggery",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "500 g amla",
+        "1 tbsp cooking oil",
+        "1 tsp fennel",
+        "½ tsp ajwain",
+        "1 tsp mustard seeds",
+        "90 g jaggery",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Steam the amla for 12 minutes or until the segments separate easily. Cool and discard the stones.",
+        "Crackle mustard, fennel and ajwain in hot oil. Stir in amla, jaggery, salt and 3 tbsp water. Simmer 8 minutes until glossy."
+      ]
+    },
+    "photo": "amla-launji.webp",
+    "keywords": [
+      "Awla Launji"
+    ],
+    "nonveg": false
+  },
+  {
+    "name": "Aloo Papad",
+    "region": "North Indian",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 30,
+    "cook": 35,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "potato",
+      "riceflour",
+      "cuminseeds",
+      "redchillipowder",
+      "salt",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "500 g potatoes",
+        "2 tbsp rice flour",
+        "1 tsp cumin seeds (jeera)",
+        "½ tsp red chilli powder",
+        "¾ tsp salt",
+        "2 tsp cooking oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Boil the potatoes until fork tender. Peel and mash while warm with rice flour, cumin, chilli and salt until smooth.",
+        "Press small balls paper-thin between oiled parchment sheets. Peel off the top sheet and bake on the lower sheet at 170°C for 12–18 minutes, turning once until crisp. Cool on a rack."
+      ]
+    },
+    "photo": "aloo-papad.webp",
+    "keywords": [],
+    "nonveg": false
+  },
+  {
+    "name": "Fruit Custard Without Custard",
+    "region": "North Indian",
+    "course": "Sweet",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 10,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "milk",
+      "cornflour",
+      "sugar",
+      "banana",
+      "apple",
+      "mango"
+    ],
+    "amounts": {
+      "en": [
+        "500 ml milk",
+        "2 tbsp cornflour (cornstarch)",
+        "3 tbsp sugar",
+        "1 banana",
+        "1 apple",
+        "1 mango (ripe)"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Whisk cornflour into ½ cup cold milk. Heat the remaining milk with sugar, whisk in the slurry and simmer for 3 minutes until it coats a spoon.",
+        "Cool in a shallow bowl, then chill for an hour. Fold in diced banana, apple and mango just before serving."
+      ]
+    },
+    "photo": "fruit-custard-without-custard.webp",
+    "keywords": [],
+    "nonveg": false
+  },
+  {
+    "name": "Kala Jamun",
+    "region": "North Indian",
+    "course": "Sweet",
+    "extraCategories": [],
+    "prep": 25,
+    "cook": 30,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "mawa",
+      "paneer",
+      "maida",
+      "sugar",
+      "cardamom",
+      "ghee"
+    ],
+    "amounts": {
+      "en": [
+        "200 g mawa (khoya)",
+        "100 g paneer",
+        "2 tbsp maida (refined flour)",
+        "300 g sugar",
+        "4 cardamom pods",
+        "350 ml ghee"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Simmer sugar, 350 ml water and crushed cardamom for 6 minutes. Keep the thin syrup warm.",
+        "Knead grated mawa, mashed paneer and flour smooth. Shape 16 crack-free balls. Fry in batches in moderately warm ghee over low heat, turning until deep brown throughout. Drain and soak in warm syrup for 2 hours."
+      ]
+    },
+    "photo": "kala-jamun.webp",
+    "keywords": [],
+    "nonveg": false
+  },
+  {
+    "name": "Kathal Sabji",
+    "region": "North Indian",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 20,
+    "cook": 40,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "rawjackfruit",
+      "onion",
+      "tomato",
+      "ginger",
+      "garlic",
+      "mustardoil",
+      "garammasala",
+      "turmeric",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "600 g raw jackfruit (kathal)",
+        "2 onions",
+        "2 tomatoes",
+        "15 g ginger",
+        "6 peeled garlic cloves",
+        "3 tbsp mustard oil",
+        "1 tsp garam masala",
+        "½ tsp turmeric",
+        "1 tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Remove the tough rind and core of the tender jackfruit. Cube and boil in water with turmeric until just tender, about 15 minutes. Drain well.",
+        "Brown the pieces in half the oil and set aside. In the remaining oil brown sliced onion, add minced ginger and garlic, then chopped tomatoes and salt. Cook until pulpy. Add jackfruit, garam masala and ½ cup water. Cover and simmer 12 minutes."
+      ]
+    },
+    "photo": "kathal-sabji.webp",
+    "keywords": [
+      "Kathal Sabzi",
+      "Jackfruit Curry"
+    ],
+    "nonveg": false
+  },
+  {
+    "name": "Lahsun Methi Curry",
+    "region": "North Indian",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 25,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "methi",
+      "garlic",
+      "peanut",
+      "besan",
+      "sesame",
+      "onion",
+      "tomato",
+      "oil",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "200 g fresh methi leaves",
+        "10 peeled garlic cloves",
+        "3 tbsp peanuts",
+        "1 tbsp besan",
+        "1 tbsp sesame (til)",
+        "1 onion",
+        "2 tomatoes",
+        "2 tbsp cooking oil",
+        "¾ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Dry roast peanuts and sesame until fragrant. Cool and blend with besan and 1 cup water.",
+        "Sauté sliced garlic and onion in oil until golden. Add chopped tomatoes and salt, then washed chopped methi. Cook down for 6 minutes. Stir in the paste and simmer 10 minutes, stirring often."
+      ]
+    },
+    "photo": "lahsun-methi-curry.webp",
+    "keywords": [
+      "Lehsuni Methi"
+    ],
+    "nonveg": false
+  },
+  {
+    "name": "Black Chana Kohda Sabji",
+    "region": "Bihari",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 55,
+    "soak": 480,
+    "serves": 4,
+    "pantry": [
+      "driedblackchickpeas",
+      "pumpkin",
+      "mustardoil",
+      "panchphoron",
+      "ginger",
+      "jaggery",
+      "amchur",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "150 g dried black chickpeas",
+        "450 g pumpkin",
+        "2 tbsp mustard oil",
+        "1 tsp panch phoron",
+        "10 g ginger",
+        "2 tsp jaggery",
+        "1 tsp amchur (dried mango powder)",
+        "¾ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak black chickpeas overnight. Drain and pressure cook with 3 cups fresh water for 25–30 minutes at high pressure. Let pressure fall naturally and check the chickpeas mash easily.",
+        "Crackle panch phoron in oil. Add grated ginger, peeled pumpkin cubes, salt, chickpeas and ½ cup cooking liquid. Cover 15 minutes until soft, then stir in jaggery and amchur and reduce until thick."
+      ]
+    },
+    "photo": "black-chana-kohda-sabji.webp",
+    "keywords": [
+      "Kala Chana Kaddu"
+    ],
+    "nonveg": false
+  },
+  {
+    "name": "Milona Roti with Aloo Sabji",
+    "region": "Bihari",
+    "course": "Complete",
+    "extraCategories": [
+      "Bread"
+    ],
+    "prep": 25,
+    "cook": 35,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "atta",
+      "potato",
+      "tomato",
+      "cuminseeds",
+      "gchilli",
+      "mustardoil",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "250 g whole wheat atta",
+        "4 potatoes",
+        "2 tomatoes",
+        "1 tsp cumin seeds (jeera)",
+        "2 green chillies",
+        "2 tbsp mustard oil",
+        "1 tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead atta with half the salt and about 160 ml water to a soft dough. Cover for 20 minutes. Meanwhile boil the potatoes until tender, peel and break into chunks.",
+        "Heat cumin and chopped chillies in mustard oil. Cook down diced tomatoes and remaining salt. Add potatoes and 1 cup water. Simmer 10 minutes, mashing a few pieces. Roll 8 rotis and cook both sides on a hot tawa until brown spots form. Serve with the potatoes."
+      ]
+    },
+    "photo": "milona-roti-with-aloo-sabji.webp",
+    "keywords": [
+      "Milona Roti"
+    ],
+    "nonveg": false
+  },
+  {
+    "name": "Cooker Mix Veg",
+    "region": "North Indian",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 20,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "cauliflower",
+      "potato",
+      "carrot",
+      "peas",
+      "beans",
+      "paneer",
+      "tomato",
+      "oil",
+      "cuminseeds",
+      "turmeric",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "200 g cauliflower",
+        "1 potato",
+        "1 carrot",
+        "100 g green peas",
+        "100 g french beans",
+        "150 g paneer",
+        "2 tomatoes",
+        "2 tbsp cooking oil",
+        "1 tsp cumin seeds (jeera)",
+        "½ tsp turmeric",
+        "1 tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Heat oil and cumin in an open pressure cooker. Add grated tomatoes, turmeric and salt. Cook until thick. Cut vegetables into large even pieces.",
+        "Add potato, carrot, peas, beans and cauliflower with 1 cup water or the minimum for your cooker. Cook at high pressure for 1 minute. Release pressure following the cooker instructions. Stir in cubed paneer and simmer uncovered for 4 minutes."
+      ]
+    },
+    "photo": "cooker-mix-veg.webp",
+    "keywords": [
+      "Pressure Cooker Mixed Vegetables"
+    ],
+    "nonveg": false
+  },
+  {
+    "name": "Hot Garlic Paneer",
+    "region": "Indo-Chinese",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 18,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "paneer",
+      "garlic",
+      "gchilli",
+      "capsicum",
+      "soysauce",
+      "cornflour",
+      "oil",
+      "vinegar",
+      "redchillipowder"
+    ],
+    "amounts": {
+      "en": [
+        "250 g paneer",
+        "12 peeled garlic cloves",
+        "2 green chillies",
+        "1 capsicum",
+        "2 tbsp light soy sauce",
+        "2 tbsp cornflour (cornstarch)",
+        "2 tbsp cooking oil",
+        "1 tsp vinegar",
+        "1 tsp red chilli powder"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Toss paneer cubes with half the cornflour. Pan-fry in half the oil until lightly golden, then reserve. Mix remaining cornflour with soy sauce, vinegar, chilli powder and ¾ cup cold water.",
+        "Stir-fry chopped garlic and green chillies in remaining oil for 30 seconds. Add diced capsicum and toss for 2 minutes. Stir in the slurry and boil until glossy. Fold in paneer for 2 minutes."
+      ]
+    },
+    "photo": "hot-garlic-paneer.webp",
+    "keywords": [],
+    "nonveg": false
+  },
+  {
+    "name": "Bhindi Onion Tomato Gravy",
+    "region": "North Indian",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 28,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "okra",
+      "onion",
+      "tomato",
+      "ginger",
+      "garlic",
+      "curd",
+      "oil",
+      "turmeric",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "500 g bhindi",
+        "2 onions",
+        "2 tomatoes",
+        "10 g ginger",
+        "4 peeled garlic cloves",
+        "100 g curd",
+        "3 tbsp cooking oil",
+        "½ tsp turmeric",
+        "¾ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash and completely dry the okra. Cut into 3 cm pieces and sauté uncovered in half the oil for 8 minutes. Remove from the pan.",
+        "Brown sliced onions in remaining oil. Add crushed ginger, garlic, diced tomatoes, turmeric and salt. Cook until soft. Lower heat and gradually stir in whisked curd and ½ cup water. Simmer with okra for 6 minutes."
+      ]
+    },
+    "photo": "bhindi-onion-tomato-gravy.webp",
+    "keywords": [
+      "Bhindi Gravy"
+    ],
+    "nonveg": false
+  },
+  {
+    "name": "Potato Twisters",
+    "region": "International / National",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 30,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "potato",
+      "cornflour",
+      "redchillipowder",
+      "salt",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "4 potatoes",
+        "2 tbsp cornflour (cornstarch)",
+        "1 tsp red chilli powder",
+        "½ tsp salt",
+        "2 tbsp cooking oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Scrub four small potatoes. Use a spiral cutter to make a continuous spiral from each. Spread each spiral along a metal skewer and pat dry.",
+        "Brush oil between the slices. Dust with cornflour, chilli and salt. Bake at 210°C for 25–30 minutes, turning halfway, until the centres are tender and edges crisp."
+      ]
+    },
+    "photo": "potato-twisters.webp",
+    "keywords": [
+      "Spiral Potato"
+    ],
+    "nonveg": false
+  },
+  {
+    "name": "Momo Chutney",
+    "region": "Indo-Chinese",
+    "course": "Side",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 15,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "tomato",
+      "onion",
+      "garlic",
+      "dryredchilli",
+      "vinegar",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "2 tomatoes",
+        "1 onion",
+        "6 peeled garlic cloves",
+        "4 dried red chillies",
+        "1 tsp vinegar",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Simmer halved tomatoes, peeled garlic, quartered onion and dried chillies in a cup of water for 12 minutes. Reserve the liquid and cool the vegetables.",
+        "Blend with salt, vinegar and 2 tbsp cooking liquid until smooth. Simmer the purée for 3 minutes and cool before serving."
+      ]
+    },
+    "photo": "momo-chutney.webp",
+    "keywords": [
+      "Momos Chutney"
+    ],
+    "nonveg": false
+  },
+  {
+    "name": "Tandoori Chicken",
+    "region": "Punjabi",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 20,
+    "cook": 40,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "chicken",
+      "curd",
+      "lemon",
+      "ginger",
+      "garlic",
+      "tandoorimasala",
+      "oil",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "800 g chicken legs",
+        "180 g curd",
+        "1 lemon",
+        "15 g ginger",
+        "6 peeled garlic cloves",
+        "2 tbsp tandoori masala",
+        "1 tbsp cooking oil",
+        "¾ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Slash skinless chicken legs. Rub with whisked curd, lemon juice, grated ginger, crushed garlic, tandoori masala, oil and salt. Cover and refrigerate for 2 hours.",
+        "Heat the oven to 220°C. Arrange on a rack over a tray and discard leftover marinade. Roast for 30–40 minutes, turning halfway, until the thickest part away from the bone reaches 74°C."
+      ]
+    },
+    "photo": "tandoori-chicken.webp",
+    "keywords": [],
+    "nonveg": true
+  },
+  {
+    "name": "Pani Puri (Golgappa)",
+    "region": "North Indian",
+    "course": "Snack",
+    "extraCategories": [
+      "Chaat"
+    ],
+    "prep": 25,
+    "cook": 25,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "golgappashells",
+      "potato",
+      "tamarind",
+      "mint",
+      "coriander",
+      "gchilli",
+      "chaatmasala",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "24 golgappa shells",
+        "3 potatoes",
+        "30 g imli (tamarind)",
+        "30 g mint (pudina)",
+        "30 g fresh coriander leaves (hara dhaniya)",
+        "2 green chillies",
+        "2 tsp chaat masala",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Soak tamarind in ½ cup warm water for 15 minutes. Strain and blend the pulp with mint, coriander, chillies, salt and half the chaat masala. Dilute with 3 cups chilled drinking water.",
+        "Boil potatoes until soft, peel and mash with remaining chaat masala. Tap a small hole in each puri, add potato and fill with spiced water just before eating."
+      ]
+    },
+    "photo": "pani-puri-mint.webp",
+    "keywords": [
+      "Golgappa",
+      "Puchka",
+      "Pani Poori"
+    ],
+    "nonveg": false
+  },
+  {
+    "name": "Instant Dosa Batter",
+    "region": "South Indian",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 15,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "riceflour",
+      "curd",
+      "salt",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "180 g rice flour",
+        "120 g curd",
+        "½ tsp salt",
+        "2 tbsp cooking oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Whisk curd with 300 ml water. Gradually whisk in rice flour and salt. Rest for 10 minutes. Thin with more water until it pours freely.",
+        "Stir before each dosa. Drizzle batter onto a hot lightly oiled tawa from the edge inward. Cook until crisp and lifting at the edges, then fold. Repeat with the remaining batter."
+      ]
+    },
+    "photo": "instant-dosa-batter.webp",
+    "keywords": [
+      "Instant Rice Dosa"
+    ],
+    "nonveg": false
+  },
+  {
+    "name": "Dal Dhokli",
+    "region": "Gujarati",
+    "course": "Complete",
+    "extraCategories": [
+      "Main"
+    ],
+    "prep": 20,
+    "cook": 45,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "toor",
+      "atta",
+      "redchillipowder",
+      "cuminseeds",
+      "ghee",
+      "turmeric",
+      "salt",
+      "jaggery",
+      "lemon"
+    ],
+    "amounts": {
+      "en": [
+        "180 g toor dal",
+        "150 g whole wheat atta",
+        "1 tsp red chilli powder",
+        "1 tsp cumin seeds (jeera)",
+        "2 tbsp ghee",
+        "½ tsp turmeric",
+        "1 tsp salt",
+        "2 tsp jaggery",
+        "1 lemon"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Pressure cook rinsed toor dal with turmeric and 3 cups water for 12 minutes at high pressure. Allow natural release. Knead flour with half the chilli, a pinch of salt and enough water for a firm dough. Roll thin and cut into diamonds.",
+        "Whisk dal with 2 cups water, jaggery and remaining salt. Bring to a boil and drop in diamonds one at a time. Simmer 15 minutes, stirring until cooked through. Heat cumin and remaining chilli briefly in ghee, pour over and finish with lemon juice."
+      ]
+    },
+    "photo": "dal-dhokli.webp",
+    "keywords": [],
+    "nonveg": false
+  },
+  {
+    "name": "Veg Kolhapuri",
+    "region": "Maharashtrian",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 20,
+    "cook": 30,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "cauliflower",
+      "carrot",
+      "beans",
+      "onion",
+      "tomato",
+      "coconut",
+      "sesame",
+      "dryredchilli",
+      "garlic",
+      "oil",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "200 g cauliflower",
+        "1 carrot",
+        "100 g french beans",
+        "1 onion",
+        "2 tomatoes",
+        "40 g coconut",
+        "1 tbsp sesame (til)",
+        "5 dried red chillies",
+        "5 peeled garlic cloves",
+        "2 tbsp cooking oil",
+        "1 tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Toast coconut, sesame and dried chillies over low heat until fragrant. Cool and grind with garlic and ½ cup water. Steam chopped vegetables for 6 minutes.",
+        "Brown chopped onion in oil, add diced tomatoes and salt and cook to a paste. Fry the ground masala for 4 minutes. Add vegetables and 1 cup water and simmer until tender and thick."
+      ]
+    },
+    "photo": "veg-kolhapuri.webp",
+    "keywords": [],
+    "nonveg": false
+  },
+  {
+    "name": "Jowar Dosa",
+    "region": "South Indian",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 20,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "jowar",
+      "riceflour",
+      "curd",
+      "gchilli",
+      "onion",
+      "cuminseeds",
+      "salt",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "120 g jowar flour",
+        "60 g rice flour",
+        "100 g curd",
+        "1 green chilli",
+        "1 onion",
+        "½ tsp cumin seeds (jeera)",
+        "¾ tsp salt",
+        "2 tbsp cooking oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Whisk both flours with curd and 450 ml water. Add finely chopped onion and chilli, cumin and salt. Rest 10 minutes and thin to a runny consistency.",
+        "Stir and splash a ladle of batter over a hot greased tawa to make a lacy layer. Drizzle oil around the edges and cook until golden. Flip briefly and repeat."
+      ]
+    },
+    "photo": "jowar-dosa.webp",
+    "keywords": [
+      "Sorghum Dosa"
+    ],
+    "nonveg": false
+  },
+  {
+    "name": "Vegan Ramen",
+    "region": "International / National",
+    "course": "Soup",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 20,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "wheatnoodles",
+      "mushroom",
+      "cabbage",
+      "carrot",
+      "soysauce",
+      "sesame",
+      "ginger",
+      "garlic",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "240 g egg-free wheat noodles",
+        "200 g mushroom",
+        "150 g cabbage",
+        "1 carrot",
+        "3 tbsp light soy sauce",
+        "1 tbsp sesame (til)",
+        "15 g ginger",
+        "4 peeled garlic cloves",
+        "1 tbsp cooking oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Choose egg-free wheat noodles. Cook according to the packet, drain and divide between four bowls. Toast sesame in a dry pan and reserve.",
+        "Brown sliced mushrooms in oil. Add grated ginger and garlic, then 1.2 litres water and soy sauce. Simmer 10 minutes. Add shredded cabbage and thin carrot strips for 3 minutes. Ladle over noodles and sprinkle toasted sesame."
+      ]
+    },
+    "photo": "vegan-ramen.webp",
+    "keywords": [],
+    "nonveg": false
+  },
+  {
+    "name": "Tandoori Corn",
+    "region": "North Indian",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 10,
+    "cook": 20,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "corn",
+      "curd",
+      "redchillipowder",
+      "lemon",
+      "chaatmasala",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "4 sweet corn cobs",
+        "100 g curd",
+        "1 tsp red chilli powder",
+        "1 lemon",
+        "1 tsp chaat masala",
+        "1 tbsp cooking oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Remove husks from four sweet corn cobs. Simmer in water for 7 minutes and drain. Mix thick curd, chilli powder, oil and half the lemon juice.",
+        "Brush the cobs with the spiced curd. Grill under a hot broiler for 8–12 minutes, rotating frequently until lightly charred. Finish with chaat masala and remaining lemon."
+      ]
+    },
+    "photo": "tandoori-corn.webp",
+    "keywords": [
+      "Tandoori Bhutta"
+    ],
+    "nonveg": false
+  },
+  {
+    "name": "Butter Garlic Corn",
+    "region": "North Indian",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 5,
+    "cook": 10,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "corn",
+      "butter",
+      "garlic",
+      "lemon",
+      "redchillipowder",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "350 g sweet corn kernels",
+        "2 tbsp butter",
+        "5 peeled garlic cloves",
+        "1 lemon",
+        "¼ tsp red chilli powder",
+        "¼ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Steam sweet corn kernels for 5–7 minutes until tender. Drain any excess moisture and finely mince the garlic.",
+        "Melt butter over low heat and soften garlic for a minute without browning. Toss in corn, salt and chilli for 2 minutes. Remove from heat and squeeze in lemon to taste."
+      ]
+    },
+    "photo": "butter-garlic-corn.webp",
+    "keywords": [],
+    "nonveg": false
+  },
+  {
+    "name": "Crispy Chicken Popcorn",
+    "region": "International / National",
+    "course": "Snack",
+    "extraCategories": [],
+    "prep": 20,
+    "cook": 20,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "chicken",
+      "maida",
+      "cornflour",
+      "eggs",
+      "redchillipowder",
+      "oil",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "500 g boneless chicken",
+        "90 g maida (refined flour)",
+        "60 g cornflour",
+        "1 egg",
+        "1 tsp red chilli powder",
+        "400 ml cooking oil",
+        "1 tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Cut boneless chicken into even 2 cm pieces. Mix with beaten egg, chilli and salt. Combine flour and cornflour and press the chicken into the coating until craggy.",
+        "Fry small batches at 175°C until golden and the centre of the largest pieces reaches 74°C. Drain on a rack. Discard any coating left in contact with raw chicken."
+      ]
+    },
+    "photo": "crispy-chicken-popcorn.webp",
+    "keywords": [
+      "Chicken Popcorn"
+    ],
+    "nonveg": true
+  },
+  {
+    "name": "Schezwan Chutney",
+    "region": "Indo-Chinese",
+    "course": "Side",
+    "extraCategories": [],
+    "prep": 15,
+    "cook": 20,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "dryredchilli",
+      "garlic",
+      "ginger",
+      "vinegar",
+      "tomato",
+      "oil",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "12 dried red chillies",
+        "12 peeled garlic cloves",
+        "15 g ginger",
+        "2 tbsp vinegar",
+        "1 tomato",
+        "3 tbsp cooking oil",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Cover stemmed dry chillies with hot water for 20 minutes. Drain and grind coarsely with the tomato and 2 tbsp soaking water.",
+        "Soften finely chopped garlic and ginger in oil on low heat. Add chilli paste and salt. Cook 12 minutes, stirring until oil separates. Stir in vinegar, simmer 2 minutes and cool. Refrigerate promptly."
+      ]
+    },
+    "photo": "schezwan-chutney.webp",
+    "keywords": [
+      "Szechuan Chutney"
+    ],
+    "nonveg": false
+  },
+  {
+    "name": "Chilli Chicken",
+    "region": "Indo-Chinese",
+    "course": "Main",
+    "extraCategories": [],
+    "prep": 20,
+    "cook": 20,
+    "soak": 0,
+    "serves": 4,
+    "pantry": [
+      "chicken",
+      "cornflour",
+      "garlic",
+      "gchilli",
+      "capsicum",
+      "soysauce",
+      "vinegar",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "500 g boneless chicken",
+        "60 g cornflour",
+        "6 peeled garlic cloves",
+        "3 green chillies",
+        "1 capsicum",
+        "2 tbsp light soy sauce",
+        "1 tbsp vinegar",
+        "4 tbsp cooking oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Dice boneless chicken into 2 cm pieces. Coat with half the soy sauce and all but 1 tsp cornflour. Pan-fry in batches in 3 tbsp oil until crisp and the centre reaches 74°C. Transfer to a clean plate.",
+        "Stir-fry minced garlic, slit chillies and diced capsicum in remaining oil for 2 minutes. Whisk reserved cornflour with ½ cup water, remaining soy sauce and vinegar. Boil in the pan until glossy, then toss with cooked chicken."
+      ]
+    },
+    "photo": "chilli-chicken.webp",
+    "keywords": [
+      "Chili Chicken"
+    ],
+    "nonveg": true
   }
 ];
 const NORTH_INDIA_INGREDIENT_ROWS = new Map();

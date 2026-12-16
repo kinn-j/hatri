@@ -647,6 +647,8 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    assert.equal((await worker.fetch(request('GET',null,undefined,'?recipe=Dal&recipe=Rice'),env)).status,400);
    assert.equal((await worker.fetch(request('GET',null,undefined,'?recipe=Dal','https://evil.test'),env)).status,403);
    assert.deepEqual(await read(),{items:[],next:null});
+   sql('schema','',[path.join(migrations,'0015_discussion_public_profiles.sql')]);
+   assert.deepEqual(await read(),{items:[],next:null,profileSharing:true});
    const ready=await worker.fetch(new Request('https://example.test/launch/status'),{...env,MEDIA:{head(){},put(){},get(){},delete(){}}});
    assert.equal(ready.status,200);
    assert.deepEqual(await ready.json(),{schema:{kitchen:true,discussions:true,activity:true,media:true},enabled:{kitchen:false,discussions:true,erasure:false,activity:false,media:false},bindings:{media:true},legacy:{pilotDisabled:true,retired:false}});
@@ -662,7 +664,8 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    await post({},create); // idempotent retry
    await post(second,create,409);
    await post(second,{action:'create',id:reply,parent:root,text:'Agreed'});
-   await post(second,{action:'create',id:other,parent:null,text:'Another comment'});
+   const publicAuthor={...second,name:'Home Cook',picture:'https://lh3.googleusercontent.com/a/test-photo',email:'private@example.com'};
+   await post(publicAuthor,{action:'create',id:other,parent:null,text:'Another comment',shareProfile:true});
    await post(second,{action:'create',id:extra,parent:reply,text:'Nested'},404);
    await post(second,{action:'create',id:extra,parent:root,recipe:'Rice',text:'Wrong recipe'},404);
    await post(second,{action:'edit',id:root,text:'Not mine'},403);
@@ -679,11 +682,15 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    assert.equal(publicRoot.likes,1);assert.equal(publicRoot.replies,1);
    assert.equal(publicRoot.mine,false);assert.equal(publicRoot.liked,false);assert.equal(publicRoot.reported,false);
    assert.equal(Object.hasOwn(publicRoot,'uid'),false);
+   assert.equal(publicRoot.publicName,null);assert.equal(publicRoot.publicPhoto,null);
+   const shared=publicRows.items.find(x=>x.id===other);
+   assert.equal(shared.publicName,'Home Cook');assert.equal(shared.publicPhoto,'https://lh3.googleusercontent.com/a/test-photo');
+   assert.equal(Object.hasOwn(shared,'uid'),false);assert.equal(Object.hasOwn(shared,'email'),false);
    assert.equal((await read(guest)).items.find(x=>x.id===root).liked,true);
    const direct=await read(guest,'?recipe=Dal&id='+root);
    assert.equal(direct.items.length,1);assert.equal(direct.items[0].id,root);
    assert.equal(direct.items[0].liked,true);assert.equal(direct.next,null);
-   assert.deepEqual(await read(null,'?recipe=Rice&id='+root),{items:[],next:null});
+   assert.deepEqual(await read(null,'?recipe=Rice&id='+root),{items:[],next:null,profileSharing:true});
    assert.equal((await worker.fetch(request('GET',null,undefined,'?recipe=Dal&id='+root+'&limit=1'),env)).status,400);
    assert.equal((await read(second)).items.find(x=>x.id===root).reported,true);
    assert.equal((await read({})).items.find(x=>x.id===root).mine,true);

@@ -646,6 +646,15 @@ const DISCUSSION_ID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{1
 const discussionRecipe=v=>typeof v==="string"&&v.length>=1&&v.length<=200&&v.trim()===v&&!/[\u0000-\u001f\u007f]/.test(v);
 const discussionId=v=>typeof v==="string"&&DISCUSSION_ID.test(v);
 const discussionText=v=>typeof v==="string"&&v.length>=1&&v.length<=1000&&v.trim()===v&&v.trim().length>0;
+function discussionPublicIdentity(claims){
+  const raw=typeof claims?.name==='string'?claims.name.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,60):'';
+  const name=raw&&!/\S+@\S+/.test(raw)?raw:'Hatri cook';
+  let photo=null;
+  if(typeof claims?.picture==='string'&&claims.picture.length<=512){
+    try{const u=new URL(claims.picture);if(u.protocol==='https:'&&/^lh\d+\.googleusercontent\.com$/.test(u.hostname)&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash)photo=u.href;}catch{}
+  }
+  return {name,photo};
+}
 async function discussionResponse(request,env,url,headers,lookup,accountCheck){
   const origin=request.headers.get("Origin");
   headers["Vary"]="Origin";
@@ -680,16 +689,21 @@ async function discussionResponse(request,env,url,headers,lookup,accountCheck){
       if(!discussionRecipe(recipe)||(parent!==null&&!discussionId(parent))||!["newest","oldest"].includes(sort)||!/^\d{1,3}$/.test(size)||Number(size)<1||Number(size)>100||!/^\d{1,4}$/.test(offset)||Number(offset)>1000)return reply({error:"invalid_query"},400);
       if(identity&&await erased())return reply({error:"kitchen_erased"},410);
       const direction=sort==="oldest"?"ASC":"DESC";
-      const result=await stmt("SELECT m.id,m.parent_id AS parentId,m.body AS text,m.created_at AS createdAt,m.edited_at AS editedAt,(m.uid=?) AS mine, (SELECT count(*) FROM hatri_discussion_likes l WHERE l.message_id=m.id) AS likes, EXISTS(SELECT 1 FROM hatri_discussion_likes l WHERE l.message_id=m.id AND l.uid=?) AS liked, EXISTS(SELECT 1 FROM hatri_discussion_reports r WHERE r.message_id=m.id AND r.uid=?) AS reported, (SELECT count(*) FROM hatri_discussion_messages r WHERE r.recipe=m.recipe AND r.parent_id=m.id) AS replies FROM hatri_discussion_messages m WHERE m.recipe=? AND "+(id!==null?"m.id=?":"m.parent_id IS ?")+" ORDER BY m.created_at "+direction+",m.id "+direction+" LIMIT ? OFFSET ?",uid,uid,uid,recipe,id!==null?id:parent,id!==null?1:Number(size)+1,Number(offset)).all();
+      const readMessages=withProfile=>stmt("SELECT "+(withProfile?"m.public_name AS publicName,m.public_photo AS publicPhoto,":"")+"m.id,m.parent_id AS parentId,m.body AS text,m.created_at AS createdAt,m.edited_at AS editedAt,(m.uid=?) AS mine, (SELECT count(*) FROM hatri_discussion_likes l WHERE l.message_id=m.id) AS likes, EXISTS(SELECT 1 FROM hatri_discussion_likes l WHERE l.message_id=m.id AND l.uid=?) AS liked, EXISTS(SELECT 1 FROM hatri_discussion_reports r WHERE r.message_id=m.id AND r.uid=?) AS reported, (SELECT count(*) FROM hatri_discussion_messages r WHERE r.recipe=m.recipe AND r.parent_id=m.id) AS replies FROM hatri_discussion_messages m WHERE m.recipe=? AND "+(id!==null?"m.id=?":"m.parent_id IS ?")+" ORDER BY m.created_at "+direction+",m.id "+direction+" LIMIT ? OFFSET ?",uid,uid,uid,recipe,id!==null?id:parent,id!==null?1:Number(size)+1,Number(offset)).all();
+      let result,profileSharing=true;
+      try{result=await readMessages(true);}catch(error){
+        if(!/no such column: m\.public_(?:name|photo)/i.test(String(error?.message||error)))throw error;
+        profileSharing=false;result=await readMessages(false);
+      }
       const rows=result.results||[];
       const next=id===null&&rows.length>Number(size)&&Number(offset)+Number(size)<=1000?Number(offset)+Number(size):null;
-      return reply({items:rows.slice(0,Number(size)).map(r=>({...r,mine:!!r.mine,liked:!!r.liked,reported:!!r.reported})),next});
+      return reply({items:rows.slice(0,Number(size)).map(r=>({...r,mine:!!r.mine,liked:!!r.liked,reported:!!r.reported})),next,...(profileSharing?{profileSharing:true}:{})});
     }
     if(url.search)return reply({error:"invalid_query"},400);
     let body;
     try{body=await boundedJson(request);}catch(e){return reply({error:"invalid_body"},e.message==="too_large"?413:400);}
     const actions={create:"action,id,parent,recipe,text",edit:"action,id,recipe,text",delete:"action,id,recipe",like:"action,id,liked,recipe",report:"action,id,reason,recipe"};
-    if(!preferenceMap(body)||typeof body.action!=="string"||!Object.hasOwn(actions,body.action)||Object.keys(body).sort().join(",")!==actions[body.action]||!discussionRecipe(body.recipe)||!discussionId(body.id))return reply({error:"invalid_body"},400);
+    if(!preferenceMap(body)||typeof body.action!=="string"||!Object.hasOwn(actions,body.action)||(Object.keys(body).sort().join(",")!==actions[body.action]&&!(body.action==="create"&&body.shareProfile===true&&Object.keys(body).sort().join(",")==="action,id,parent,recipe,shareProfile,text"))||!discussionRecipe(body.recipe)||!discussionId(body.id))return reply({error:"invalid_body"},400);
     const {action,id,recipe}=body;
     if(identity.provider==="anonymous"&&action!=="like")return reply({error:"registered_account_required"},403);
     if((action==="create"||action==="edit")&&!discussionText(body.text))return reply({error:"invalid_body"},400);
@@ -707,10 +721,15 @@ async function discussionResponse(request,env,url,headers,lookup,accountCheck){
     if(await erased())return reply({error:"kitchen_erased"},410);
     const get=()=>stmt("SELECT id,recipe,parent_id,uid,body FROM hatri_discussion_messages WHERE id=? AND recipe=?",id,recipe).first();
     if(action==="create"){
-      const result=await stmt("INSERT INTO hatri_discussion_messages(id,recipe,parent_id,uid,body,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING",id,recipe,body.parent,uid,body.text,Date.now()).run();
+      const profile=body.shareProfile===true?discussionPublicIdentity(json(token.split(".")[1])):null;
+      const result=profile
+        ?await stmt("INSERT INTO hatri_discussion_messages(id,recipe,parent_id,uid,body,created_at,public_name,public_photo) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING",id,recipe,body.parent,uid,body.text,Date.now(),profile.name,profile.photo).run()
+        :await stmt("INSERT INTO hatri_discussion_messages(id,recipe,parent_id,uid,body,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING",id,recipe,body.parent,uid,body.text,Date.now()).run();
       if(result.meta?.changes===1)return reply({id});
       const existing=await get();
-      return existing?.uid===uid&&existing.parent_id===body.parent&&existing.body===body.text?reply({id}):reply({error:"discussion_conflict"},409);
+      if(existing?.uid!==uid||existing.parent_id!==body.parent||existing.body!==body.text)return reply({error:"discussion_conflict"},409);
+      if(profile&&!(await stmt("SELECT public_name FROM hatri_discussion_messages WHERE id=? AND uid=?",id,uid).first())?.public_name)return reply({error:"discussion_conflict"},409);
+      return reply({id});
     }
     const row=await get();
     if(!row)return action==="delete"?reply({deleted:true}):reply({error:"not_found"},404);

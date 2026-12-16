@@ -586,7 +586,7 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
 
     const python=process.platform==='win32'?'python':'python3';
     const checker=spawnSync(python,[path.join(root,'scripts/check-catalog-workbook.py')],{
-      input:JSON.stringify(audit.catalog),encoding:'utf8',maxBuffer:8*1024*1024,
+      input:JSON.stringify(await page.evaluate(rows=>rows.map(r=>({...r,groups:r.categories.map(id=>dishGroups[id](r.name,r.categories))})),audit.catalog)),encoding:'utf8',maxBuffer:8*1024*1024,
     });
     assert.ifError(checker.error);
     assert.equal(checker.status,0,(checker.stderr||'')+'\n'+(checker.stdout||''));
@@ -678,6 +678,29 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
   } finally { await context.close(); }
 });
 
+test('dish subcategories narrow results, restore choices and preserve exclusive dish types', async () => {
+  const {page,context}=await open({width:390,height:844},{serviceWorkers:'block'});
+  try {
+    const choose=id=>page.locator('#slides [data-crs="'+id+'"]').evaluate(el=>el.click());
+    await choose('Main');
+    const chips=page.locator('#suggestionChips [data-subgroup="Main"]');
+    assert.deepEqual(await chips.locator('span:first-child').allTextContents(),['Curry','Dal','Dry','With Gravy']);
+    const original=await page.evaluate(()=>score(true).length);
+    for(const i of [0,2,3])await chips.nth(i).click();
+    const dishes=await page.evaluate(()=>browseSuggestions().dishes.map(d=>dishGroups.Main(d.n)));
+    assert.ok(dishes.length&&dishes.length<original&&dishes.every(g=>g==='Dal'));
+    await chips.nth(0).click();
+    assert.ok(await page.evaluate(()=>score(true).some(d=>dishGroups.Main(d.n)==='Curry')));
+    await choose('Main');
+    await choose('Main');
+    assert.equal(await page.evaluate(()=>score(true).length),original);
+    const categories=await page.evaluate(()=>['Kairi ki Launji','Coconut Chutney','Tomato Soup','Moroccan Harira','Peri Peri Potato Wedges'].map(catsN));
+    assert.deepEqual(categories.slice(0,4),[['Chutney'],['Chutney'],['Soup'],['Soup']]);
+    assert.ok(categories[4].includes('Snack'));
+    assert.equal(await page.evaluate(()=>MEALS.some(m=>cats(m).includes('Side'))),false);
+  } finally {await context.close()}
+});
+
 test('regional filter matches parent states and curd/coffee categories overlap', async () => {
   const {page,context}=await open({width:390,height:844});
   try {
@@ -720,7 +743,9 @@ test('the top Veg Mode switch categorizes every veg and non-veg dish without die
     assert.deepEqual(catalog.hostelNames,[],'every Hostel recipe belongs to the full catalog');
     assert.ok(catalog.hostelVeg>0 && catalog.hostelNonVeg>0,'both diets have Hostel recipes');
     assert.ok(catalog.veg>=1036,'new additions must never remove the existing 1,036 vegetarian recipes');
-    assert.equal(catalog.nonveg,63);
+    assert.equal(catalog.nonveg,66);
+    assert.deepEqual(await page.evaluate(()=>MEALS.filter(m=>['Tandoori Chicken','Chilli Chicken','Crispy Chicken Popcorn'].includes(m[0])&&!isVegetarianDish(m)).map(m=>m[0]).sort()),
+      ['Chilli Chicken','Crispy Chicken Popcorn','Tandoori Chicken']);
     assert.equal(catalog.before.all,catalog.veg);
     assert.equal(catalog.allCategorized,true,'no recipe is orphaned from the carousel types');
     assert.equal(await page.locator('#slides [data-crs="Veg"],#slides [data-crs="NonVeg"]').count(),0);
@@ -2017,6 +2042,10 @@ test('mobile recipe shows a compact comment section without profile details or r
     assert.ok(await tray.locator('.steps ol li').count()>0);
     assert.equal(await comments.getByText('Your message will be public.',{exact:true}).count(),0,'signed-in composer must omit the redundant public warning');
     const composer=comments.getByRole('textbox',{name:'Join the conversation…'});
+    assert.equal(await comments.locator('.dish-comment-compose textarea').count(),1);
+    assert.ok(await composer.evaluate(el=>el.getBoundingClientRect().height<=40),'compact one-line composer');
+    assert.equal(await comments.locator('.dish-comment-heading h3').evaluate(el=>getComputedStyle(el).textTransform),'none');
+    assert.ok(await comments.locator('.dish-comment-compose .dish-comment-avatar').isVisible());
     await composer.fill('This turned out well.');
     await comments.getByRole('button',{name:'Post',exact:true}).click();
     assert.deepEqual(await page.evaluate(()=>window.commentWrite),
@@ -2024,7 +2053,11 @@ test('mobile recipe shows a compact comment section without profile details or r
     await page.evaluate(()=>window.showLegacyComment());
     const legacy=comments.locator('article').filter({hasText:'My cooking note'});
     await legacy.waitFor();
-    assert.equal(await legacy.locator('img').count(),0);
+    assert.equal(await legacy.locator('img').count(),0,'legacy identity stays anonymous');
+    const geometry=await legacy.evaluate(el=>{const a=el.querySelector('.dish-comment-avatar').getBoundingClientRect(),b=el.querySelector('.dish-comment-body').getBoundingClientRect(),m=el.querySelector('.dish-comment-meta').getBoundingClientRect(),p=el.querySelector('.dish-comment-text').getBoundingClientRect();return {avatar:a.width,gap:b.left-a.right,textGap:p.top-m.bottom,height:el.getBoundingClientRect().height};});
+    assert.ok(geometry.avatar>=30&&geometry.avatar<=34&&geometry.gap>=6&&geometry.gap<=10&&geometry.textGap>=0&&geometry.textGap<=5&&geometry.height<=84,JSON.stringify(geometry));
+    assert.equal(await legacy.locator('.dish-comment-options').count(),1);
+    assert.ok(await legacy.locator('.dish-comment-like svg').isVisible());
     assert.doesNotMatch(await legacy.ariaSnapshot(),/Legacy Test Cook/);
     assert.doesNotMatch(await legacy.textContent(),/Legacy Test Cook/);
 

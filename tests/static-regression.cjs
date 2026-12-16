@@ -796,7 +796,10 @@ test('community video feed keeps media out of Firestore and enforces its upload 
 
 test('the first-render recipe photo paths match the published photo index', () => {
   const catalog = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../images/photos.json')));
-  const ctx = fn('var photoAliases=', 'function slug(n)');
+  const source = file => fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
+  const NORTH_INDIA_RECIPES = vm.runInNewContext(source('north-india-recipes.js') + '\nNORTH_INDIA_RECIPES');
+  const NORTH_CHAAT_RECIPES = vm.runInNewContext(source('north-chaat-recipes.js') + '\nNORTH_CHAAT_RECIPES');
+  const ctx = fn('var photoAliases=', 'function pslug(n)', {NORTH_INDIA_RECIPES, NORTH_CHAAT_RECIPES});
   for (const [slug, filename] of Object.entries(catalog)) {
     assert.equal(ctx.bundledPhotoPath(slug), 'images/' + filename);
   }
@@ -1077,16 +1080,17 @@ test('changed recipe batches must be promoted before release', () => {
 test('North Indian batch records are bilingual, unique and fully mapped',()=>{
   const context=vm.createContext({});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../north-india-recipes.js'),'utf8')+'\n;globalThis.batch=NORTH_INDIA_RECIPES;globalThis.pantry=NORTH_INDIA_PANTRY;globalThis.measured=NORTH_INDIA_INGREDIENT_ROWS;',context);
-  const rows=context.batch;assert.equal(rows.length,177);assert.equal(new Set(rows.map(r=>r.name)).size,rows.length);
-  assert.equal(rows.filter(r=>r.course==='Main').length,60);
+  const rows=context.batch;assert.equal(rows.length,212);assert.equal(new Set(rows.map(r=>r.name)).size,rows.length);
+  assert.equal(rows.filter(r=>r.course==='Main').length,69);
   assert.equal(rows.filter(r=>r.course==='Bread').length,22);
-  assert.equal(rows.filter(r=>r.course==='Rice').length,8);
-  assert.equal(rows.filter(r=>r.course==='Side').length,14);
-  assert.equal(rows.filter(r=>r.course==='Snack').length,37);
-  assert.equal(rows.filter(r=>r.course==='Complete').length,15);
+  assert.equal(rows.filter(r=>r.course==='Rice').length,10);
+  assert.equal(rows.filter(r=>r.course==='Side').length,18);
+  assert.equal(rows.filter(r=>r.course==='Snack').length,47);
+  assert.equal(rows.filter(r=>r.course==='Complete').length,19);
   assert.equal(rows.filter(r=>r.course==='Curd').length,2);
-  assert.equal(rows.filter(r=>r.course==='Sweet').length,17);
-  assert.equal(rows.filter(r=>r.course==='Pickle').length,2);
+  assert.equal(rows.filter(r=>r.course==='Sweet').length,20);
+  assert.equal(rows.filter(r=>r.course==='Pickle').length,4);
+  assert.equal(rows.filter(r=>r.course==='Soup').length,1);
   assert.equal(rows.filter(r=>r.season==='Winter').length,14);
   const map=JSON.parse(fs.readFileSync(path.join(__dirname,'../images/photos.json')));
   for(const r of rows){
@@ -1197,4 +1201,27 @@ test('offline bundled photo misses resolve to an uncached response and never rej
   denied=false;offline=false;
   assert.equal(await (await request(missing)).text(),'recovered image');assert.equal(writes,1);
   assert.equal(await (await request(missing)).text(),'recovered image');assert.equal(downloads,5);
+});
+
+test('the Food Lab and Bristi additions have dedicated photos, diet flags and real Hindi methods',()=>{
+  const context=vm.createContext({HATRI_HINDI_CATALOG:{titles:{},amounts:{},steps:{},ingredients:{},interfaceText:{}}});
+  for (const file of ['north-india-recipes.js','north-india-hindi.js'])
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context);
+  const rows=vm.runInContext('NORTH_INDIA_RECIPES',context);
+  const additions=["Amla Launji","Aloo Papad","Fruit Custard Without Custard","Kala Jamun","Kathal Sabji","Lahsun Methi Curry","Black Chana Kohda Sabji","Milona Roti with Aloo Sabji","Cooker Mix Veg","Hot Garlic Paneer","Bhindi Onion Tomato Gravy","Potato Twisters","Momo Chutney","Tandoori Chicken","Pani Puri (Golgappa)","Instant Dosa Batter","Dal Dhokli","Veg Kolhapuri","Jowar Dosa","Vegan Ramen","Tandoori Corn","Butter Garlic Corn","Crispy Chicken Popcorn","Schezwan Chutney","Chilli Chicken"];
+  const photos=new Set();
+  for(const name of additions){
+    const row=rows.find(r=>r.name===name);
+    assert.ok(row,name);
+    assert.equal(row.nonveg,['Tandoori Chicken','Crispy Chicken Popcorn','Chilli Chicken'].includes(name),name);
+    assert.ok(!photos.has(row.photo),name);
+    photos.add(row.photo);
+    const hi=context.HATRI_HINDI_CATALOG;
+    assert.match(hi.titles[name],/\p{Script=Devanagari}/u);
+    for(const line of row.steps.en){
+      assert.match(hi.steps[line],/\p{Script=Devanagari}/u);
+      assert.doesNotMatch(hi.steps[line],/सामग्री मिलाकर बताए अनुसार पकाएं/);
+    }
+    for(const line of row.amounts.en)assert.match(hi.amounts[line],/\p{Script=Devanagari}/u);
+  }
 });
