@@ -64,7 +64,8 @@ function main(args) {
       'with zipfile.ZipFile(Path("docs/Hatri_Recipe_Catalog.xlsx")) as book:',
       '    print(json.dumps([[r.get("A") for r in rows(book, sheet)] for sheet in ("sheet1.xml", "sheet2.xml")]))'
     ].join('\n');
-    const [dishes,recipes] = JSON.parse(execFileSync('python3',['-c',python],{cwd:root,encoding:'utf8',maxBuffer:8*1024*1024}));
+    const pythonCommand = process.platform === 'win32' ? 'python' : 'python3';
+    const [dishes,recipes] = JSON.parse(execFileSync(pythonCommand,['-c',python],{cwd:root,encoding:'utf8',maxBuffer:8*1024*1024}));
     const imageRoot = path.join(root,'images');
     const release = {
       titles:new Set(corpus.titles), dishes:new Set(dishes), recipes:new Set(recipes),
