@@ -127,3 +127,18 @@ test('Admin Studio Google sign-in uses the same Firebase web app key as Hatri',(
  assert.ok(appKey,'Hatri Firebase web API key must exist');
  assert.equal(adminKey,appKey,'Admin Studio must use the same Firebase project web key');
 });
+
+// Firebase's popup resolver dynamically loads gapi from apis.google.com.
+test('Admin shell allows Firebase Google popup bootstrap without loosening the private studio policy',async()=>{
+ const worker=await admin();
+ const shell=await worker.fetch(new Request(origin+'/'),{});
+ assert.equal(shell.status,200);
+ const directives=new Map(shell.headers.get('content-security-policy').split(';').map(part=>{const [name,...sources]=part.trim().split(/\s+/);return [name,sources];}));
+ assert.ok(directives.get('script-src').includes('https://apis.google.com'));
+ assert.ok(directives.get('script-src').includes('https://www.gstatic.com'));
+ assert.ok(directives.get('frame-src').includes('https://hatri-5b44d.firebaseapp.com'));
+ assert.deepEqual(directives.get('default-src'),["'none'"]);
+ assert.deepEqual(directives.get('frame-ancestors'),["'none'"]);
+ for(const forbidden of ['*',"'unsafe-inline'","'unsafe-eval'"])assert.ok(!directives.get('script-src').includes(forbidden));
+ assert.equal(shell.headers.get('cross-origin-opener-policy'),'same-origin-allow-popups');
+});
