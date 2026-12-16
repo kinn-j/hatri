@@ -49,11 +49,20 @@ def main():
             for r in catalog}
     actual = {r["name"]: set(r["categories"]) for r in expected}
     actual_regions = {r["name"]: set(r["regions"]) for r in expected if "regions" in r}
-    book_regions = {r.get("A", ""): {x.strip() for x in (r.get("J") or "").split(",") if x.strip()}
+    book_regions = {r.get("A", ""): {x.strip() for x in (r.get("K") or "").split(",") if x.strip()}
                     for r in catalog}
     recipe_names = [r.get("A") for r in methods]
     catalog_names = [r.get("A") for r in catalog]
     issues = []
+    by_name = {r["name"]: r for r in expected}
+    for row in catalog:
+        name = row.get("A")
+        item = by_name.get(name, {})
+        groups = (row.get("C") or "").split(" • ")
+        ids = [HUMAN_TO_ID.get(x, x) for x in row.get("B", "").split(", ")]
+        if (not all(groups) or len(groups) != len(ids) or
+                ("groups" in item and (groups != item["groups"] or ids != item["categories"]))):
+            issues.append(f"Subcategory mismatch for {name}")
     if len(actual) != len(expected):
         issues.append("Repeated names in the live catalog")
     if len(book) != len(catalog_names):

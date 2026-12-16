@@ -586,7 +586,7 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
 
     const python=process.platform==='win32'?'python':'python3';
     const checker=spawnSync(python,[path.join(root,'scripts/check-catalog-workbook.py')],{
-      input:JSON.stringify(audit.catalog),encoding:'utf8',maxBuffer:8*1024*1024,
+      input:JSON.stringify(await page.evaluate(rows=>rows.map(r=>({...r,groups:r.categories.map(id=>dishGroups[id](r.name,r.categories))})),audit.catalog)),encoding:'utf8',maxBuffer:8*1024*1024,
     });
     assert.ifError(checker.error);
     assert.equal(checker.status,0,(checker.stderr||'')+'\n'+(checker.stdout||''));
@@ -676,6 +676,29 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
       assert.equal(await page.locator('#results details.tile').count(),searched.matching,'search has no result cap');
     }
   } finally { await context.close(); }
+});
+
+test('dish subcategories narrow results, restore choices and preserve exclusive dish types', async () => {
+  const {page,context}=await open({width:390,height:844},{serviceWorkers:'block'});
+  try {
+    const choose=id=>page.locator('#slides [data-crs="'+id+'"]').evaluate(el=>el.click());
+    await choose('Main');
+    const chips=page.locator('#suggestionChips [data-subgroup="Main"]');
+    assert.deepEqual(await chips.locator('span:first-child').allTextContents(),['Curry','Dal','Dry','With Gravy']);
+    const original=await page.evaluate(()=>score(true).length);
+    for(const i of [0,2,3])await chips.nth(i).click();
+    const dishes=await page.evaluate(()=>browseSuggestions().dishes.map(d=>dishGroups.Main(d.n)));
+    assert.ok(dishes.length&&dishes.length<original&&dishes.every(g=>g==='Dal'));
+    await chips.nth(0).click();
+    assert.ok(await page.evaluate(()=>score(true).some(d=>dishGroups.Main(d.n)==='Curry')));
+    await choose('Main');
+    await choose('Main');
+    assert.equal(await page.evaluate(()=>score(true).length),original);
+    const categories=await page.evaluate(()=>['Kairi ki Launji','Coconut Chutney','Tomato Soup','Moroccan Harira','Peri Peri Potato Wedges'].map(catsN));
+    assert.deepEqual(categories.slice(0,4),[['Chutney'],['Chutney'],['Soup'],['Soup']]);
+    assert.ok(categories[4].includes('Snack'));
+    assert.equal(await page.evaluate(()=>MEALS.some(m=>cats(m).includes('Side'))),false);
+  } finally {await context.close()}
 });
 
 test('regional filter matches parent states and curd/coffee categories overlap', async () => {
