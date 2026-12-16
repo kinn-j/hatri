@@ -1,4 +1,4 @@
-name: Verify breakfast catalogue originals
+name: Verify Bristi catalogue originals
 on:
   push:
     branches: [codex/bristi-r2-intake]
@@ -71,9 +71,9 @@ jobs:
               if row["path"] in new_paths:
                   source = root / "bristi-stage" / row["path"]
                   size = (576, 1656) if source.name == "meal-previews-north-india.webp" else (
-                      (640, 640) if row["path"].startswith("images/ingredients/") else (960, 960))
+                      (640, 640) if row["path"].startswith("images/ingredients/") else (1050, 1050))
                   with Image.open(source) as photo:
-                      assert photo.format == "WEBP" and photo.size == size
+                      assert photo.format == "WEBP" and photo.size == size, (row["path"], photo.format, photo.size, size)
                       photo.load()
                   assert digest(source) == row["sha256"]
                   upload_original(endpoint, row, source, target)
