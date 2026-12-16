@@ -796,7 +796,10 @@ test('community video feed keeps media out of Firestore and enforces its upload 
 
 test('the first-render recipe photo paths match the published photo index', () => {
   const catalog = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../images/photos.json')));
-  const ctx = fn('var photoAliases=', 'function slug(n)');
+  const source = file => fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
+  const NORTH_INDIA_RECIPES = vm.runInNewContext(source('north-india-recipes.js') + '\nNORTH_INDIA_RECIPES');
+  const NORTH_CHAAT_RECIPES = vm.runInNewContext(source('north-chaat-recipes.js') + '\nNORTH_CHAAT_RECIPES');
+  const ctx = fn('var photoAliases=', 'function pslug(n)', {NORTH_INDIA_RECIPES, NORTH_CHAAT_RECIPES});
   for (const [slug, filename] of Object.entries(catalog)) {
     assert.equal(ctx.bundledPhotoPath(slug), 'images/' + filename);
   }
@@ -1077,16 +1080,16 @@ test('changed recipe batches must be promoted before release', () => {
 test('North Indian batch records are bilingual, unique and fully mapped',()=>{
   const context=vm.createContext({});
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../north-india-recipes.js'),'utf8')+'\n;globalThis.batch=NORTH_INDIA_RECIPES;globalThis.pantry=NORTH_INDIA_PANTRY;globalThis.measured=NORTH_INDIA_INGREDIENT_ROWS;',context);
-  const rows=context.batch;assert.equal(rows.length,178);assert.equal(new Set(rows.map(r=>r.name)).size,rows.length);
+  const rows=context.batch;assert.equal(rows.length,187);assert.equal(new Set(rows.map(r=>r.name)).size,rows.length);
   assert.equal(rows.filter(r=>r.course==='Main').length,60);
   assert.equal(rows.filter(r=>r.course==='Bread').length,22);
-  assert.equal(rows.filter(r=>r.course==='Rice').length,8);
-  assert.equal(rows.filter(r=>r.course==='Side').length,14);
-  assert.equal(rows.filter(r=>r.course==='Snack').length,38);
-  assert.equal(rows.filter(r=>r.course==='Complete').length,15);
+  assert.equal(rows.filter(r=>r.course==='Rice').length,10);
+  assert.equal(rows.filter(r=>r.course==='Side').length,15);
+  assert.equal(rows.filter(r=>r.course==='Snack').length,39);
+  assert.equal(rows.filter(r=>r.course==='Complete').length,17);
   assert.equal(rows.filter(r=>r.course==='Curd').length,2);
-  assert.equal(rows.filter(r=>r.course==='Sweet').length,17);
-  assert.equal(rows.filter(r=>r.course==='Pickle').length,2);
+  assert.equal(rows.filter(r=>r.course==='Sweet').length,18);
+  assert.equal(rows.filter(r=>r.course==='Pickle').length,4);
   assert.equal(rows.filter(r=>r.season==='Winter').length,14);
   const map=JSON.parse(fs.readFileSync(path.join(__dirname,'../images/photos.json')));
   for(const r of rows){

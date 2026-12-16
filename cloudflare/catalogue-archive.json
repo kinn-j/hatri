@@ -5364,9 +5364,9 @@
     },
     {
       "path": "images/meal-previews-north-india.webp",
-      "bytes": 166342,
-      "sha256": "812663454746251ed4b49c7ae9d6f89699c138b10dbe4183f7cbc5baee43b642",
-      "key": "catalogue/sha256/812663454746251ed4b49c7ae9d6f89699c138b10dbe4183f7cbc5baee43b642.webp"
+      "bytes": 178058,
+      "sha256": "d3cda701f83e6289a96a9583185a3b5384957eb65620c7b39ffe89d2aa7cbb81",
+      "key": "catalogue/sha256/d3cda701f83e6289a96a9583185a3b5384957eb65620c7b39ffe89d2aa7cbb81.webp"
     },
     {
       "path": "images/meal-previews.webp",
@@ -10083,11 +10083,95 @@
       "bytes": 242398,
       "sha256": "6c08042421e82540766fa800b514b3375b9f5e0982858fa048b9151d3424d356",
       "key": "catalogue/sha256/6c08042421e82540766fa800b514b3375b9f5e0982858fa048b9151d3424d356.webp"
+    },
+    {
+      "path": "images/aloo-matar-kachori.webp",
+      "bytes": 254332,
+      "sha256": "afbab936a958d01601f7984c8e9968061a6c1a6073344b31cf8e6788334fccbf",
+      "key": "catalogue/sha256/afbab936a958d01601f7984c8e9968061a6c1a6073344b31cf8e6788334fccbf.webp"
+    },
+    {
+      "path": "images/aloo-matar-pulao.webp",
+      "bytes": 205952,
+      "sha256": "d07d14b30fcc353d00a566b985e08cea9844f59cbe1f352c2426b36b54c50576",
+      "key": "catalogue/sha256/d07d14b30fcc353d00a566b985e08cea9844f59cbe1f352c2426b36b54c50576.webp"
+    },
+    {
+      "path": "images/banana-waffles-gulgule.webp",
+      "bytes": 235730,
+      "sha256": "6d268c35c71bfd7143f139187e51c1af0142af3b9684690f5d2a72c0aead17af",
+      "key": "catalogue/sha256/6d268c35c71bfd7143f139187e51c1af0142af3b9684690f5d2a72c0aead17af.webp"
+    },
+    {
+      "path": "images/dindigul-biryani.webp",
+      "bytes": 250416,
+      "sha256": "fbd6b33ed0abd62b882b9a69f2b23ce0357c44cf2ecbd04e87dfbcbfe220e3a8",
+      "key": "catalogue/sha256/fbd6b33ed0abd62b882b9a69f2b23ce0357c44cf2ecbd04e87dfbcbfe220e3a8.webp"
+    },
+    {
+      "path": "images/gajar-mirch-achar.webp",
+      "bytes": 208036,
+      "sha256": "f383845414afcfc5b9ab0699c2b2bf3ca78ff4a4517b40068475086ea4ff9262",
+      "key": "catalogue/sha256/f383845414afcfc5b9ab0699c2b2bf3ca78ff4a4517b40068475086ea4ff9262.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-blackcardamom.webp",
+      "bytes": 65460,
+      "sha256": "64571f4d56f6f26edb35a33efc045c0f5568d8df5358844f3cbb9c5b7aa28756",
+      "key": "catalogue/sha256/64571f4d56f6f26edb35a33efc045c0f5568d8df5358844f3cbb9c5b7aa28756.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-mace.webp",
+      "bytes": 52188,
+      "sha256": "28f991906632fa51c4d010b04c0a57384cbe53e0394cd3e7f5292074faf0a6bd",
+      "key": "catalogue/sha256/28f991906632fa51c4d010b04c0a57384cbe53e0394cd3e7f5292074faf0a6bd.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-shahijeera.webp",
+      "bytes": 51654,
+      "sha256": "2171bd053990be8d899870b1ecd26735fcc3576d0bf337574d817a7c33952067",
+      "key": "catalogue/sha256/2171bd053990be8d899870b1ecd26735fcc3576d0bf337574d817a7c33952067.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-staranise.webp",
+      "bytes": 62850,
+      "sha256": "9ce4dd1f886145321dba485cfe46f214baafa24e0472892e1af36032f34703d2",
+      "key": "catalogue/sha256/9ce4dd1f886145321dba485cfe46f214baafa24e0472892e1af36032f34703d2.webp"
+    },
+    {
+      "path": "images/ingredients/hatri-stoneflower.webp",
+      "bytes": 55022,
+      "sha256": "7594f9e6616383f41c3deb6ea33e83cd9bc6bed4f28b98c175122976a17e5bc5",
+      "key": "catalogue/sha256/7594f9e6616383f41c3deb6ea33e83cd9bc6bed4f28b98c175122976a17e5bc5.webp"
+    },
+    {
+      "path": "images/koraishutir-kochuri-aloo-dum.webp",
+      "bytes": 217182,
+      "sha256": "0d38e68cf5e71fb889a00c9d41ec11496229b844e7052ae4b91e1164bc9b8be8",
+      "key": "catalogue/sha256/0d38e68cf5e71fb889a00c9d41ec11496229b844e7052ae4b91e1164bc9b8be8.webp"
+    },
+    {
+      "path": "images/mirch-achar.webp",
+      "bytes": 219762,
+      "sha256": "403e6c542cd39407f7c8390ec7f7b2e3c370f906c61051f341ce427a6b0d1e5c",
+      "key": "catalogue/sha256/403e6c542cd39407f7c8390ec7f7b2e3c370f906c61051f341ce427a6b0d1e5c.webp"
+    },
+    {
+      "path": "images/sarso-chutney.webp",
+      "bytes": 198380,
+      "sha256": "928b890a1a62da30be11a87bbcadcbb0f14891cd364ab3d726ca319a5629e2fd",
+      "key": "catalogue/sha256/928b890a1a62da30be11a87bbcadcbb0f14891cd364ab3d726ca319a5629e2fd.webp"
+    },
+    {
+      "path": "images/sarson-saag-makka-roti.webp",
+      "bytes": 243206,
+      "sha256": "1dbff375929a64cdfcb3ca5cef6670f5b3917990aeed06bcd0c994bf06974ff4",
+      "key": "catalogue/sha256/1dbff375929a64cdfcb3ca5cef6670f5b3917990aeed06bcd0c994bf06974ff4.webp"
     }
   ],
   "fixture_artifact": {
-    "id": 16997823172,
-    "sha256": "6787d0758daa8876e6d1d8f84a3d913ee00f04be3cd444f7cee5fee7526fef2a",
-    "expires_at": "2026-12-30T12:29:34Z"
+    "id": 17006871254,
+    "sha256": "19eee7fba31fbf1395fa08d51f8e26043f3a00186959f96fda4c2f5dbca02892",
+    "expires_at": "2026-12-30T13:34:04Z"
   }
 }

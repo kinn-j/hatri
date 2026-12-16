@@ -1,0 +1,155 @@
+[
+  {
+    "name": "Bihari Sarson Chutney",
+    "source": "https://www.youtube.com/watch?v=4LYnstzPjek",
+    "stagedPhoto": "sarso-chutney.png",
+    "approvedPhoto": "sarso-chutney-verified.png",
+    "photo": "images/sarso-chutney.webp"
+  },
+  {
+    "name": "Gajar Mirch Achar",
+    "source": "https://www.youtube.com/watch?v=ohS98N9ufh0",
+    "stagedPhoto": "gajar-mirch-achar.png",
+    "approvedPhoto": "gajar-mirch-achar.png",
+    "photo": "images/gajar-mirch-achar.webp"
+  },
+  {
+    "name": "Punjabi Sarson da Saag with Makki di Roti",
+    "source": "https://www.youtube.com/watch?v=ll6y7ylBtVg",
+    "stagedPhoto": "sarson-saag-makka-roti.png",
+    "approvedPhoto": "sarson-saag-makka-roti.png",
+    "photo": "images/sarson-saag-makka-roti.webp"
+  },
+  {
+    "name": "Aloo Matar Kachori",
+    "source": "https://gridvids.com/bristi-home-kitchen/25-minata-se-mai-bana-rahi-thi-aura-5-minata-me-saphacata-ho-gaya",
+    "stagedPhoto": "aloo-matar-kachori.png",
+    "approvedPhoto": "aloo-matar-kachori.png",
+    "photo": "images/aloo-matar-kachori.webp"
+  },
+  {
+    "name": "Banana Waffles and Gulgule",
+    "source": "https://gridvids.com/bristi-home-kitchen/bete-pharma-isa-aba-hara-week-lunchbox-me-yahi-cahi-e",
+    "stagedPhoto": "banana-waffles-gulgule.png",
+    "approvedPhoto": "banana-waffles-gulgule.png",
+    "photo": "images/banana-waffles-gulgule.webp"
+  },
+  {
+    "name": "Garlic Hari Mirch Achar",
+    "source": "https://gridvids.com/bristi-home-kitchen/hasbenda-ko-ye-mila-ja-e-to-2-roti-extra-hi-kha-lete-hai",
+    "stagedPhoto": "mirch-achar.png",
+    "approvedPhoto": "mirch-achar.png",
+    "photo": "images/mirch-achar.webp"
+  },
+  {
+    "name": "Bengali Koraishutir Kochuri with Aloo Dum",
+    "source": "https://www.youtube.com/watch?v=hJd0zR9SS9I",
+    "stagedPhoto": "koraishutir-kochuri-aloo-dum.png",
+    "approvedPhoto": "koraishutir-kochuri-aloo-dum.png",
+    "photo": "images/koraishutir-kochuri-aloo-dum.webp"
+  },
+  {
+    "name": "Dindigul Vegetable Biryani",
+    "source": "https://gridvids.com/bristi-home-kitchen/ye-alaga-problem-hai-banate-banate-bhukha-laga-ga-i",
+    "stagedPhoto": "dindigul-biryani.png",
+    "approvedPhoto": "dindigul-biryani-verified.png",
+    "photo": "images/dindigul-biryani.webp"
+  },
+  {
+    "name": "Aloo Matar Pulao",
+    "source": "https://gridvids.com/bristi-home-kitchen/sirpha-alu-se-bana-i-phira-bhi-itani-lajija-bani",
+    "stagedPhoto": null,
+    "approvedPhoto": "aloo-matar-pulao-verified.png",
+    "photo": "images/aloo-matar-pulao.webp"
+  },
+  {
+    "name": "Gobhi Cutlet",
+    "source": "https://www.youtube.com/watch?v=4LYnstzPjek",
+    "stagedPhoto": "gobhi-cutlet.png",
+    "photo": "images/gobhi-cutlet.webp",
+    "existingEntry": true
+  },
+  {
+    "name": "Tomato Soup",
+    "stagedPhoto": "tomato-soup.png",
+    "photo": "images/tomato-soup.webp",
+    "existingEntry": true
+  },
+  {
+    "name": "Methi Matar Malai",
+    "source": "https://www.youtube.com/watch?v=gZAs_d4RuYg",
+    "stagedPhoto": "methi-matar-malai.png",
+    "photo": "images/methi-matar-malai.webp",
+    "existingEntry": true
+  },
+  {
+    "name": "Carrot Cake",
+    "source": "https://www.youtube.com/watch?v=xeXsjgDII6w",
+    "stagedPhoto": null,
+    "photo": "images/carrot-cake.webp",
+    "existingEntry": true
+  },
+  {
+    "name": "Matar Paratha",
+    "source": "https://www.youtube.com/watch?v=p7-rq1wfa8A",
+    "stagedPhoto": "matar-paratha.png",
+    "photo": "images/matar-paratha.webp",
+    "existingEntry": true
+  },
+  {
+    "name": "Gajar Halwa",
+    "source": "https://www.youtube.com/watch?v=UDRjrgQ-d2s",
+    "stagedPhoto": "gajar-halwa.png",
+    "photo": "images/gajar-halwa.webp",
+    "existingEntry": true
+  },
+  {
+    "name": "Dum Aloo",
+    "stagedPhoto": "dum-aloo.png",
+    "photo": "images/dum-aloo.webp",
+    "existingEntry": true
+  },
+  {
+    "name": "Veg Fried Rice",
+    "source": "https://www.youtube.com/watch?v=nmM66Sdx93A",
+    "stagedPhoto": "fried-rice.png",
+    "photo": "images/veg-fried-rice.webp",
+    "existingEntry": true
+  },
+  {
+    "name": "Pav Bhaji",
+    "stagedPhoto": "pav-bhaji.png",
+    "photo": "images/pav-bhaji.webp",
+    "existingEntry": true
+  },
+  {
+    "name": "Karnataka Maddur Vada",
+    "stagedPhoto": "maddur-vada.png",
+    "photo": "images/karnataka-maddur-vada.webp",
+    "existingEntry": true
+  },
+  {
+    "name": "Mirchi Bhajiya",
+    "stagedPhoto": null,
+    "photo": "images/mirchi-bhajiya.webp",
+    "existingEntry": true
+  },
+  {
+    "name": "Old Delhi Chana Jor Garam",
+    "stagedPhoto": "chana-jor.png",
+    "photo": "images/north-chaat-old-delhi-chana-jor-garam.webp",
+    "existingEntry": true
+  },
+  {
+    "name": "Thekua",
+    "stagedPhoto": "traditional-thekua.png",
+    "photo": "images/thekua.webp",
+    "existingEntry": true
+  },
+  {
+    "name": "Gond Ladoo",
+    "stagedPhoto": "gond-ladoo.png",
+    "photo": "images/gond-ladoo.webp",
+    "existingEntry": true
+  }
+]
