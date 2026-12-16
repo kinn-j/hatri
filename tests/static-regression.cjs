@@ -1031,7 +1031,9 @@ test('homepage pantry search matches every visible category and preserves ingred
   assert.doesNotMatch(src,/id="home-pantry-search"/);
   assert.match(src,/data-clear-for="rq"/);
   assert.match(src,/smartIngredientHTML\(q\)/);
-  assert.match(src,/pantry-search-shortcut/);
+  assert.doesNotMatch(src,/pantry-search-shortcut/);
+  assert.match(src,/id='ingredient-preview-title'|title\.id='ingredient-preview-title'/);
+  assert.match(src,/target\.getAttribute\('aria-label'\)/);
 });
 
 test('dish shuffle keeps its order when pantry changes rerank the same eligible dishes', () => {

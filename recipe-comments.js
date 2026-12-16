@@ -204,7 +204,7 @@ const STRINGS={
     replies:'Replies',hideReplies:'Hide replies',more:'Show more comments',moreReplies:'Show more replies',retryReplies:'Retry replies',
     empty:'No comments yet. Start the conversation!',emptyReplies:'No replies yet.',
     signIn:'Sign in with Google',signInHint:'Sign in with Google to comment or reply. Anyone can read and like.',
-    publicHint:'Your message will be public.',write:'Join the conversation…',
+    write:'Join the conversation…',
     writeReply:'Write a reply…',edit:'Edit',save:'Save',cancel:'Cancel',remove:'Delete',
     confirmDelete:'Delete this comment and all its replies? This cannot be undone.',
     confirmDeleteReply:'Delete your reply? This cannot be undone.',deleted:'This message was deleted.',
@@ -226,7 +226,7 @@ const STRINGS={
     replies:'जवाब',hideReplies:'जवाब छिपाएँ',more:'और टिप्पणियाँ दिखाएँ',moreReplies:'और जवाब दिखाएँ',retryReplies:'जवाब फिर से खोलें',
     empty:'अभी कोई टिप्पणी नहीं है। पहली टिप्पणी लिखें!',emptyReplies:'अभी कोई जवाब नहीं है।',
     signIn:'Google से साइन इन करें',signInHint:'टिप्पणी या जवाब देने के लिए Google से साइन इन करें। कोई भी पढ़ और लाइक कर सकता है।',
-    publicHint:'आपका संदेश सभी को दिखाई देगा।',write:'अपनी टिप्पणी लिखें…',
+    write:'अपनी टिप्पणी लिखें…',
     writeReply:'अपना जवाब लिखें…',edit:'संपादित करें',save:'सहेजें',cancel:'रद्द करें',remove:'हटाएँ',
     confirmDelete:'यह टिप्पणी और इसके सभी जवाब हटाएँ? इन्हें वापस नहीं लाया जा सकेगा।',
     confirmDeleteReply:'अपना जवाब हटाएँ? इसे वापस नहीं लाया जा सकेगा।',deleted:'यह संदेश हटा दिया गया है।',
@@ -269,19 +269,20 @@ style.textContent=[
   '.dish-comment-heading{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;align-items:center}',
   '.dish-comments h3{margin:0;font-size:20px}.dish-comment-sort{font:inherit;font-size:13px;padding:7px;border-radius:10px;color:inherit;background:transparent}',
   '.dish-comment-list{max-height:440px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px}',
-  '.dish-comment{margin:0 0 16px}',
-  '.dish-comment-body{font-size:14px;overflow-wrap:anywhere}',
+  '.dish-comment{margin:0 0 18px;position:relative}',
+  '.dish-comment-body{font-size:14px;overflow-wrap:anywhere;position:relative;padding-right:42px}',
   '.dish-comment-time{opacity:.65;font-size:12px}',
-  '.dish-comment-text{white-space:pre-wrap;margin:4px 0 0;line-height:1.5}',
-  '.dish-comment-actions{display:flex;align-items:center;flex-wrap:wrap;gap:3px;margin-top:5px}',
-  '.dish-comment-actions button{border:0;background:transparent;color:inherit;cursor:pointer;min-height:40px;padding:7px 9px;border-radius:9px;font:inherit;font-size:12px}',
+  '.dish-comment-text{white-space:pre-wrap;margin:3px 0 0;line-height:1.35}',
+  '.dish-comment-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:2px}',
+  '.dish-comment-actions button{border:0;background:transparent;color:inherit;cursor:pointer;min-height:30px;padding:3px 0;border-radius:9px;font:inherit;font-size:12px;font-weight:600;opacity:.8}',
   '.dish-comment-actions button:hover,.dish-comment-actions button:focus-visible{background:#849b8b22}',
-  '.dish-comment-actions .dish-comment-like{display:inline-flex;align-items:center;gap:4px;font-size:12px;line-height:1.2}',
+  '.dish-comment-actions .dish-comment-like{position:absolute;right:0;top:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;line-height:1.2;padding:0 6px}',
   '.dish-comment-actions .dish-comment-like[aria-pressed=true]{color:#d52e60;font-weight:700}',
   '.dish-comment-like span{font-size:inherit;padding:0}',
-  '.dish-comment-replies{margin:8px 0 0 7px;padding-left:12px;border-left:2px solid #81bca488}',
-  '.dish-comment-compose{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:10px 0}',
-  '.dish-comment-compose textarea,.dish-comment-edit textarea{width:100%;box-sizing:border-box;border:1px solid #99a8a0;border-radius:12px;padding:10px;background:transparent;color:inherit;font:inherit;font-size:14px;resize:vertical;min-height:64px}',
+  '.dish-comment-like span:first-child{font-size:24px;line-height:1}',
+  '.dish-comment-replies{margin:5px -30px 0 0;padding-left:28px}',
+  '.dish-comment-compose{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin:8px 0}',
+  '.dish-comment-compose textarea,.dish-comment-edit textarea{width:100%;box-sizing:border-box;border:1px solid #99a8a0;border-radius:22px;padding:10px 14px;background:transparent;color:inherit;font:inherit;font-size:14px;resize:vertical;min-height:44px}',
   '.dish-comment-compose-actions,.dish-comment-edit-actions{display:flex;justify-content:flex-end;gap:8px;align-items:center}',
   '.dish-comment-compose button,.dish-comment-edit button,.dish-comment-more,.dish-comment-report button{border:0;border-radius:22px;padding:9px 14px;cursor:pointer;font:inherit;font-size:13px}',
   '.dish-comment-compose button[type=submit],.dish-comment-edit button[type=submit],.dish-comment-report button[type=submit],.dish-comment-more{background:#208457;color:white}',
@@ -514,7 +515,7 @@ function mount(section){
   section.replaceChildren(heading,list,more,notice,hint,signIn,composer.form);
   active.set(section,state);
   function authStatus(){
-    hint.textContent=t(viewer?'publicHint':'signInHint');
+    hint.textContent=viewer?'':t('signInHint');
     signIn.hidden=!!viewer;signIn.textContent=t('signIn');
     composer.input.disabled=!viewer;composer.refresh();
     for(const thread of state.threads.values()){

@@ -69,6 +69,15 @@ test('Cloudflare Explore opens directly and survives a reload of the exact publi
    assert.equal(await page.locator('.explore-leaf').getAttribute('aria-hidden'),'true');
    assert.equal(await page.locator('.explore-card > h3').count(),0);
    assert.equal(await page.locator('.explore-photo > h3').count(),3);
+   assert.equal(await page.locator('.explore-featured .explore-photo h3').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+   await page.locator('.explore-featured .explore-photo-open').evaluate(el=>el.click());
+   const photoDetail=page.locator('dialog[aria-labelledby="explore-detail-title"][open]');
+   await photoDetail.waitFor({state:'visible'});
+   assert.match(await photoDetail.textContent(),/@refreshcook/);
+   assert.match(await photoDetail.textContent(),/Sunday breakfast/);
+   assert.match(await photoDetail.textContent(),/#homemade/);
+   await photoDetail.getByRole('button',{name:'Close',exact:true}).click();
+   await photoDetail.waitFor({state:'detached'});
    const header=await page.locator('.explore-brand,.explore-nav,#reels-upload-open').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()));
    assert.ok(Math.abs(header[0].left-17)<2,'brand aligned to Cook header gutter');
    assert.ok(Math.abs(header[2].right-373)<2,'add photo is at the right gutter');

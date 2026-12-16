@@ -688,7 +688,7 @@ body[data-v="table"] [data-vs="table"]{display:block}
     <span class="home-pantry-avatars" id="homePantryAvatars" aria-hidden="true"></span>
     <span class="home-pantry-add"><span aria-hidden="true">+ </span><span class="pantry-add-label">Add items</span><span class="pantry-done-label">Done</span></span>
   </summary>
-  <button type="button" class="pantry-search-shortcut" aria-label="Search ingredients">⌕ Search ingredients</button>
+
   <div id="pantrySlides"></div>
 </details>
 <div class="sect"><h2>Plan tonight’s meal</h2><p class="sub">Start with the pantry on the left, then set your occasion and time.</p></div>
@@ -4657,7 +4657,7 @@ $("rq").addEventListener("input",function(){
 document.addEventListener("click",function(e){
  var s=e.target.closest("[data-smart-scope]");
  if(s){smartSearchScope=s.dataset.smartScope;renderResults();return}
- if(e.target.closest(".pantry-search-shortcut")){$("rq").focus();$("rq").scrollIntoView({block:"center",behavior:"instant"})}
+
 });
 var regOpen=false;
 function afl(){var a=[];if(!sel.meal)Object.keys(sel).forEach(function(k){var o=CRS.filter(function(c){return c[0]===k})[0];if(o)a.push(["crs",o[1]])});if(tmax)a.push(["tm",tmax>=60?tmax/60+" hr":tmax+" min"]);if(occ!=="All")a.push(["occ",occ]);if(regOn()<REG.length+WLD.length)a.push(["reg",regOn()+" regions"]);return a}
@@ -5469,7 +5469,7 @@ function ingredientTileHTML(id,label,on,position){
   var url=ingredientDisplayPhotoUrl(id);
   return "<button type='button' class='sl pantry-photo"+(on?" on":"")+"' data-i='"+escapeHTML(id)+"' aria-label='"+escapeHTML(label)+"' aria-pressed='"+!!on+"'>"+
     "<span class='pantry-fallback' aria-hidden='true'>"+(ICO[id]||"🥣")+"</span>"+
-    (url?"<img class='pantry-photo-image' src='"+escapeHTML(url)+"' alt='' loading='"+(position<12?"eager":"lazy")+"' fetchpriority='"+(position<6?"high":position<12?"auto":"low")+"' decoding='async'>":"")+
+    (url?"<img class='pantry-photo-image' src='"+escapeHTML(url)+"' alt='"+escapeHTML(label)+"' draggable='false' loading='"+(position<12?"eager":"lazy")+"' fetchpriority='"+(position<6?"high":position<12?"auto":"low")+"' decoding='async'>":"")+
     "<b>"+escapeHTML(label)+"</b>"+(on?pantrySelectionBadge:"")+"</button>";
 }
 function retryVisibleRecipePhotos(){
@@ -6887,7 +6887,7 @@ document.dispatchEvent(new Event("hatri:ready"));
 .home-pantry-card{padding:8px 10px;gap:8px}
 .home-pantry-copy small{margin-top:2px}
 .home-pantry-explorer[open] #pantrySlides{padding:4px 0 0;margin-bottom:0}
-.pantry-search-shortcut{display:flex;align-items:center;min-height:44px;padding:4px 10px;margin:0;border:0;background:transparent;color:var(--accent);font:600 13px var(--font-body);cursor:pointer}
+
 #pantrySlides .pantry-tabs{padding:3px 6px 0}
 #pantrySlides .pantry-tabs .ft{min-height:60px;padding:5px 4px;gap:3px}
 #pantrySlides .pantry-tabs .ft .fi{font-size:20px}
@@ -6951,5 +6951,30 @@ body:has(#homePantryExplorer[open]):not(.searching) .shuffle-fab{display:none}
  #slides .slr.cr.expanded .sls{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style>
+<style>
+.pantry-photo-image{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+#ingredient-preview{width:min(88vw,440px);max-height:85dvh;padding:12px;border:0;border-radius:22px;background:var(--surface,#fff);color:var(--text,#222);text-align:center}
+#ingredient-preview::backdrop{background:#0007}
+#ingredient-preview img{display:block;width:100%;max-height:60dvh;object-fit:contain;border-radius:15px}
+#ingredient-preview h2{font-size:18px;margin:12px 0 4px}
+#ingredient-preview button{min-height:44px;border:0;background:transparent;color:inherit;font:inherit}
+</style>
+<script>
+(function(){
+ var timer=null, tile=null,x=0,y=0,blocked=null,until=0;
+ function clear(){clearTimeout(timer);timer=null;tile=null}
+ function preview(target){
+  var img=target.querySelector('.pantry-photo-image');if(!img||img.hidden||!img.naturalWidth)return;
+  var d=document.getElementById('ingredient-preview');
+  if(!d){d=document.createElement('dialog');d.id='ingredient-preview';d.setAttribute('aria-labelledby','ingredient-preview-title');var photo=document.createElement('img'),title=document.createElement('h2'),close=document.createElement('button');title.id='ingredient-preview-title';close.type='button';close.textContent='×';close.setAttribute('aria-label','Close');close.onclick=function(){d.close()};d.append(photo,title,close);document.body.append(d);d.addEventListener('click',function(ev){if(ev.target===d)d.close()})}
+  d.querySelector('img').src=img.currentSrc||img.src;d.querySelector('img').alt=target.getAttribute('aria-label')||'';d.querySelector('h2').textContent=target.getAttribute('aria-label')||'';if(!d.open)d.showModal();
+ }
+ document.addEventListener('pointerdown',function(ev){clear();var t=ev.target.closest('.pantry-photo');if(!t||ev.button!==0)return;tile=t;x=ev.clientX;y=ev.clientY;timer=setTimeout(function(){if(tile===t){blocked=t;until=Date.now()+1200;preview(t);clear()}},500)},{passive:true});
+ document.addEventListener('pointermove',function(ev){if(tile&&Math.hypot(ev.clientX-x,ev.clientY-y)>10)clear()},{passive:true});
+ ['pointerup','pointercancel','scroll'].forEach(function(name){document.addEventListener(name,clear,true)});
+ document.addEventListener('contextmenu',function(ev){var t=ev.target.closest('.pantry-photo');if(t){ev.preventDefault();clear();blocked=t;until=Date.now()+1200;preview(t)}});
+ document.addEventListener('click',function(ev){if(blocked&&Date.now()<until&&ev.target.closest('.pantry-photo')===blocked){ev.preventDefault();ev.stopImmediatePropagation();blocked=null}},true);
+})();
+</script>
 </body>
 </html>

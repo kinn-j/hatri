@@ -2015,7 +2015,7 @@ test('mobile recipe shows a compact comment section without profile details or r
     assert.doesNotMatch(await tray.textContent(),/Before you begin|AI.generated dish image/i);
     assert.match(await tray.locator('.recipe-guidance').textContent(),/While cooking/);
     assert.ok(await tray.locator('.steps ol li').count()>0);
-    assert.ok(await comments.getByText('Your message will be public.',{exact:true}).isVisible());
+    assert.equal(await comments.getByText('Your message will be public.',{exact:true}).count(),0,'signed-in composer must omit the redundant public warning');
     const composer=comments.getByRole('textbox',{name:'Join the conversation…'});
     await composer.fill('This turned out well.');
     await comments.getByRole('button',{name:'Post',exact:true}).click();
@@ -3395,7 +3395,7 @@ test('unified Cook search scopes and compact pantry retain selection', async () 
     const grid=pantry.locator('.pantry-grid');
     assert.ok(await grid.evaluate(el=>el.getBoundingClientRect().height<232),'pantry should not reserve 232px');
     assert.equal(await grid.locator('[data-i="khoya"]').count(),0);
-    await pantry.locator('.pantry-search-shortcut').tap();
+    assert.equal(await pantry.locator('.pantry-search-shortcut').count(),0,'no redundant pantry search shortcut');
     const search=page.locator('#rq');
     await search.fill('paneer');
     assert.equal(await page.locator('[data-smart-scope="ingredients"]').getAttribute('aria-pressed'),'true');

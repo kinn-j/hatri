@@ -30,6 +30,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Validate offline cache before dependencies and fixtures
+        env:
+          HATRI_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: |
+          node --test tests/release-cache.test.cjs
+          node scripts/release-cache.cjs --check
       - run: npm ci
       - name: Validate deployment release gate before restoring fixtures
         run: node --test tests/verified-release-gate.test.cjs
