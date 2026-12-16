@@ -79,12 +79,13 @@ test('nested replies have read, write, edit, like and report rules',()=>{
   assert.match(rules,/match \/replies\/\{replyId\} \{[\s\S]*?match \/likes\/\{userId\}/);
   assert.match(rules,/match \/replies\/\{replyId\} \{[\s\S]*?match \/reports\/\{userId\}/);
 });
-test('comments use safe text, localized controls and explicit public-data notices',()=>{
+test('comments use safe text and localized controls without redundant signed-in warnings',()=>{
   const code=read('recipe-comments.js');
   assert.match(code,/node\.textContent=content/);
   assert.match(code,/document\.documentElement\.lang==='hi'/);
-  assert.match(code,/Your message will be public/);
-  assert.match(code,/आपका संदेश सभी को दिखाई देगा/);
+  assert.doesNotMatch(code,/Your message will be public|आपका संदेश सभी को दिखाई देगा/);
+  assert.match(code,/hint\.textContent=viewer\?'':t\('signInHint'\)/);
+  assert.match(code,/Sign in with Google to comment or reply/);
   assert.match(code,/new MutationObserver\(\(\)=>\{for\(const state of active\.values\(\)\)state\.applyLocale\(\);/);
   assert.match(code,/input\.maxLength=1000/);
   assert.match(code,/uid:user\.uid,name:'',photo:''/);
