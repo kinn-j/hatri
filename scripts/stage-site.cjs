@@ -192,6 +192,7 @@ for (const name of bundledModules.filter(name => name !== 'auth.js')) {
 }
 write('sw.js',stagedWorker);
 write('manifest.webmanifest',read('manifest.webmanifest'));
+write('privacy.html',read('privacy.html'));
 write('.nojekyll','');
 for (const directory of ['images','icons']) {
   // Ingredient photographs are nested under images/ingredients and must be

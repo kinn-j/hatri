@@ -1969,6 +1969,7 @@ test('mobile recipe shows a compact comment section without profile details or r
     'firebase-auth.js':`
       const cook={uid:'cook',displayName:'Signed-in Test Cook',photoURL:'https://lh3.googleusercontent.com/viewer'};
       export const getAuth=()=>({currentUser:cook}), signInAnonymously=async()=>{};
+      export const OAuthProvider=class {addScope(){}};
       export const onAuthStateChanged=(_,callback)=>callback(cook);
     `,
     'firebase-firestore.js':`
@@ -2134,7 +2135,7 @@ test('each Reel links to a complete recipe tray and remains navigable after clos
     'firebase-auth.js':`
       const auth={currentUser:{uid:'cook'}};
       export const getAuth=()=>auth,initializeAuth=()=>auth,browserPopupRedirectResolver={},browserLocalPersistence={},setPersistence=async()=>{};
-      export const GoogleAuthProvider=class {},signInWithPopup=async()=>{},signOut=async()=>{},connectAuthEmulator=()=>{};
+      export const GoogleAuthProvider=class {},OAuthProvider=class {addScope(){}},signInWithPopup=async()=>{},signOut=async()=>{},connectAuthEmulator=()=>{};
       export const onAuthStateChanged=(_,callback)=>{queueMicrotask(()=>callback(auth.currentUser));return ()=>{};};
     `,
     'firebase-firestore.js':`
@@ -2225,7 +2226,7 @@ async function openReelUploadFixture({camera=false}={}){
     'firebase-auth.js':`
       const auth={currentUser:{uid:'cook'}};
       export const getAuth=()=>auth,initializeAuth=()=>auth,browserPopupRedirectResolver={},browserLocalPersistence={},setPersistence=async()=>{};
-      export const GoogleAuthProvider=class {},signInWithPopup=async()=>{},signOut=async()=>{},connectAuthEmulator=()=>{};
+      export const GoogleAuthProvider=class {},OAuthProvider=class {addScope(){}},signInWithPopup=async()=>{},signOut=async()=>{},connectAuthEmulator=()=>{};
       export const onAuthStateChanged=(value,callback)=>queueMicrotask(()=>callback(value.currentUser));
     `,
     'firebase-firestore.js':`
@@ -2377,7 +2378,7 @@ async function selectReelFixture(page,name,buffer,expected) {
 
 async function openReelComposer(page){
     await page.locator('.tabbar [data-view="reels"]').click();
-    await page.getByText('No community videos yet.').waitFor();
+    await page.locator('#reels-upload-open:not([disabled])').waitFor(); // Wait for the lazy-loaded composer, not a feed-specific empty-state message.
     await page.locator('#reels-upload-open').click();
 }
 async function reelScenarioError(page,phase,error){
@@ -2396,7 +2397,7 @@ test('Reel camera timed stop and gallery validation preserve creation controls',
   let phase='open creation';
   try{
     await page.locator('.tabbar [data-view="reels"]').click();
-    await page.getByText('No community videos yet.').waitFor();
+    await page.locator('#reels-upload-open:not([disabled])').waitFor(); // Wait for the lazy-loaded composer, not a feed-specific empty-state message.
     assert.equal(await page.locator('#reels-back').innerText(),'','Reels uses an arrow-only back control');
     assert.equal(await page.locator('#reels-back').getAttribute('aria-label'),'Back to suggestions');
     assert.equal(await page.locator('.tabbar').evaluate(node=>getComputedStyle(node).backgroundColor),'rgb(26, 33, 29)');
@@ -3279,7 +3280,7 @@ test('activity writes are opt-in, scoped to the signed-in account and omit searc
       'firebase-auth.js': `
         const auth = { currentUser: { uid: "test-one" } };
         export const getAuth = () => auth, initializeAuth = () => auth, browserPopupRedirectResolver = {}, browserLocalPersistence = {}, setPersistence = async () => {};
-        export const GoogleAuthProvider = class {}, signInWithPopup = async () => {}, connectAuthEmulator = () => {};
+        export const GoogleAuthProvider = class {}, OAuthProvider = class { addScope() {} }, signInWithPopup = async () => {}, connectAuthEmulator = () => {};
         export function onAuthStateChanged(auth, callback) {
           window.testAuth = uid => { auth.currentUser = uid ? { uid } : null; return callback(auth.currentUser); };
           window.testAuth(auth.currentUser.uid);

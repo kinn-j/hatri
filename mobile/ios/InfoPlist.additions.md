@@ -1,0 +1,1 @@
+Add NSCameraUsageDescription, NSMicrophoneUsageDescription, and NSPhotoLibraryUsageDescription to the generated target. Enable Sign in with Apple and configure the Firebase Apple provider.
