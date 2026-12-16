@@ -743,7 +743,9 @@ test('the top Veg Mode switch categorizes every veg and non-veg dish without die
     assert.deepEqual(catalog.hostelNames,[],'every Hostel recipe belongs to the full catalog');
     assert.ok(catalog.hostelVeg>0 && catalog.hostelNonVeg>0,'both diets have Hostel recipes');
     assert.ok(catalog.veg>=1036,'new additions must never remove the existing 1,036 vegetarian recipes');
-    assert.equal(catalog.nonveg,63);
+    assert.equal(catalog.nonveg,66);
+    assert.deepEqual(await page.evaluate(()=>MEALS.filter(m=>['Tandoori Chicken','Chilli Chicken','Crispy Chicken Popcorn'].includes(m[0])&&!isVegetarianDish(m)).map(m=>m[0]).sort()),
+      ['Chilli Chicken','Crispy Chicken Popcorn','Tandoori Chicken']);
     assert.equal(catalog.before.all,catalog.veg);
     assert.equal(catalog.allCategorized,true,'no recipe is orphaned from the carousel types');
     assert.equal(await page.locator('#slides [data-crs="Veg"],#slides [data-crs="NonVeg"]').count(),0);
