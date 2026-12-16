@@ -8601,7 +8601,7 @@ const NORTH_INDIA_RECIPES = [
     "origin": "North India",
     "course": "Sweet",
     "extraCategories": [
-      "Breakfast"
+      "Snack"
     ],
     "prep": 15,
     "cook": 25,
