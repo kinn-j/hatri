@@ -1607,7 +1607,7 @@ var DISH_BATCH=60,dishPageKey="",dishPageLimit=DISH_BATCH,dishPageObserver=null;
 var HATRI_PROGRESSIVE_BROWSE=false,MEAL_BATCH=9,mealPageKey="",mealPageLimit=MEAL_BATCH,mealPageObserver=null,mealRenderIndex=0;
 var browseSnapshot=null;
 function browseStateKey(){
-  return JSON.stringify([have,sel,TS,OS,RS,nonveg,hostel,app,wSide,wProt,tmax,crs,seedStr,MEALS.length]);
+  return JSON.stringify([have,sel,Object.entries(excludedGroups).map(([k,v])=>[k,Array.from(v)]),TS,OS,RS,nonveg,hostel,app,wSide,wProt,tmax,crs,seedStr,MEALS.length]);
 }
 function browseSuggestions(){
   var key=browseStateKey(),catalogue=typeof hatriVerifiedCatalogue==="undefined"?null:hatriVerifiedCatalogue;
@@ -1829,6 +1829,13 @@ document.addEventListener("click",function(e){
   else if(t.dataset.cat){curCat=+t.dataset.cat;$("q").value="";renderIngs()}
   else if(t.dataset.view){setView(t.dataset.view)}
   else if(t.dataset.wd){wSide=!wSide;renderCuis();renderResults()}
+  else if(t.dataset.subgroup){
+    const id=t.dataset.subgroup,index=t.dataset.index,group=groupOptions[id][index];
+    const excluded=excludedGroups[id]||=new Set();
+    if(!excluded.delete(group))excluded.add(group);
+    dishPageKey="";renderSlides(categoryCounts());renderResults();
+    $("suggestionChips").querySelector('[data-subgroup="'+id+'"][data-index="'+index+'"]')?.focus({preventScroll:true});
+  }
   else if(t.dataset.crs||t.dataset.removeCategory){
     var removed=t.dataset.removeCategory,category=removed||t.dataset.crs;
     if(removed&&!sel[removed])return;
@@ -3551,11 +3558,12 @@ STEPS["Gajar Halwa"]={"en":["Wash, peel and grate 500 g carrots. Measure 500 ml 
 
 var wSide=true,crs="meal",MEALK={};
 var sel={meal:1};
-function resetCategories(category){sel={};sel[category]=1;crs=category}
+function resetCategories(category){excludedGroups={};sel={};sel[category]=1;crs=category}
 function pickCrs(v){
   if(v==="all"){resetCategories("all");return}
   // Whole meal is a default, not an implicit second category when selecting a dish type.
   if(v!=="meal"&&sel.meal&&Object.keys(sel).length===1){resetCategories(v);return}
+  delete excludedGroups[v];
   delete sel.all;
   if(sel[v])delete sel[v];else sel[v]=1;
   var selected=Object.keys(sel);
@@ -3565,7 +3573,236 @@ function pickCrs(v){
 function inSel(m){return Object.keys(sel).some(function(k){return k==="NoCook"?isNoCook(m):k==="Chaat"?(m[6]==="Street & chaat"||/chaat/i.test(m[0])):course(m[0])===k})}
 function isNoCook(m){return (m[3]===0&&!/chai|kadha|coffee|cappuccino|hot chocolate|doodh|ambli|affogato|espresso|\btea\b/i.test(m[0]))||!!(window.NCSET&&NCSET[m[0]])||/coffee (float|frappe)|dalgona|cold coffee|iced (latte|mocha)|cold brew/i.test(m[0])&&m[3]===0}
 
-var CRS=[["meal","🍽️ Whole meal"],["Main","🥘 Curry / sabzi / dal"],["Bread","🫓 Roti / paratha"],["Rice","🍚 Rice"],["Complete","🍲 One-pot meal"],["Sweet","🍮 Sweet"],["Curd","🥣 Curd recipes"],["Side","🥣 Chutney & sides"],["Snack","🥪 Snack / breakfast"],["Chaat","🥗 Chaat"],["NoCook","🧊 No-cook"],["Pickle","🥫 Pickles & jams"],["Baked","🍰 Baking"],["Coffee","☕ Coffee"],["Drink","🥤 Drinks"],["all","All dishes"]];
+var CRS=[["meal","🍽️ Whole meal"],["Main","🥘 Curry / sabzi / dal"],["Bread","🫓 Roti / paratha"],["Rice","🍚 Rice"],["Complete","🍲 One-pot meal"],["Sweet","🍮 Sweet"],["Curd","🥣 Curd recipes"],["Chutney","🥣 Chutney"],["Soup","🍜 Soup"],["Snack","🥪 Snack / breakfast"],["Chaat","🥗 Chaat"],["NoCook","🧊 No-cook"],["Pickle","🥫 Pickles & jams"],["Baked","🍰 Baking"],["Coffee","☕ Coffee"],["Drink","🥤 Drinks"],["all","All dishes"]];
+// Keep meal assembly roles separate from browse categories. Older D1 snapshots
+// still contain Side, so apply the same conversion to both catalogue sources.
+function browseCategories(name, ids){
+  if(name==="Christmas Wreath Flatbread Pizza")return ["Snack"];
+  if(name==="Christmas Beetroot Cream Pasta"||name==="Red & Green Christmas Pasta")return ["Complete","Snack"];
+  if(/\b(soup|shorba|thukpa|rasam|gazpacho|borscht|caldo verde|ribollita|harira|avgolemono|chowder)\b|^Tom Kha Tofu$/i.test(name)&&!/^One Pot Rasam Rice$/i.test(name))return ["Soup"];
+  if(/\b(launji|chutney|chetin|thogayal|podi)(?: \(.*\))?$|^(Andhra Gongura Pachadi|Godavari Tomato Peanut Pachadi|Himachali Chamba Chukh)$/i.test(name)&&! /\bwith\b/i.test(name))return ["Chutney"];
+  return Array.from(new Set(ids.map(id=>id==="Side"?"Snack":id)));
+}
+const dryMains=new Set(["Aloo Baingan", "Aloo Chokha", "Aloo Gobi", "Aloo Jeera", "Aloo ke Gutke", "Aloo Pitika", "Aloo Posto", "Aloo Shimla Mirch", "Annakut Sabzi", "Arbi Masala", "Baingan Bharta", "Baingan Fry Masala", "Baingan Parmesan", "Batata Bhaji", "Beans Poriyal", "Begun Bhaja", "Besan Karela Fry", "Bharli Vangi", "Bharwa Bhindi", "Bharwa Karela", "Bhindi Masala", "Cabbage Matar", "Cabbage Sabzi", "Chilli Paneer", "Egg Bhurji", "Farali Arbi Fry", "Farali Sukhi Bhaji", "Farali Suran Khichdi", "Farali Suran Sabzi", "French Ratatouille", "Gajar Matar", "Gobi Masala", "Gobi Matar", "Herbed Baby Potatoes", "Italian Stuffed Capsicum", "Junglee Maas", "Kacchi Haldi ki Sabzi", "Kaddu ki Khatti Meethi Sabzi", "Kashmiri Haak Saag", "Kele ki Sabzi", "Ker Sangri", "Kurkuri Bhindi", "Lemon Garlic Fish", "Methi Aloo", "Methi Saag", "Mirchi ke Tipore", "Mix Vegetable", "Mushroom Do Pyaza", "Palak Aloo", "Palak Saag", "Paneer Bhurji", "Paneer Jalfrezi", "Punjabi Pindi Chole", "Rajasthani Bhuna Kukad", "Sabudana Khichdi", "Sabut Aloo Pyaz Sabzi", "Sarson da Saag", "Soya Keema", "Soya Saag", "Spanish Pisto", "Stuffed Capsicum", "Stuffed Ringna Bharelo", "Stuffed Tinda Masala", "Stuffed Tomato", "Turai ki Sabzi", "Undhiyu", "Veg Jalfrezi", "Vrat Kaddu Sabzi", "Vrat Lauki Sabzi", "Vrat Paneer Bhurji", "Vrat Sweet Potato Sabzi", "Zunka Bhakar", "Egg Pepper Roast", "Kozhi Sukka", "Mathanga Vanpayar Erissery", "Raw Banana Erissery", "Himachali Bhey", "Chane ka Saag", "Haryanvi Methi Gajar", "Kachnar ki Sabzi", "Singhare ki Sabzi", "Semal ki Sabzi", "Chaulai ka Saag", "Sindhi Seyal Bhaji", "Sindhi Bhee Basar", "Himachali Auriya Kaddu", "Shalgam ka Bharta", "Panchmel ki Sabzi", "Monji Haakh", "Ker aur Kismis ki Sabzi", "Kerala Kappa Puzhukku"]);
+const dalMains=new Set(["Andhra Pappu Charu", "Bajre ki Khichdi", "Bengali Khichuri", "Bisi Bele Bath", "Chana Dal Tadka", "Cholar Dal", "Dal Baati", "Dal Khichdi", "Dal Makhani", "Dal Palak", "Dal Tadka", "Dalma", "Gujarati Dal", "Kanpuri Sultani Dal", "Lasuni Dal", "Lauki Chana Dal", "Masala Khichdi", "Masoor Dal Tadka", "Moong Dal Khichdi", "Moong Dal Tadka", "Palak Chana Dal Tadka", "Palak Khichdi", "Panchmel Dal", "Pumpkin Dal (Pressure Cooker)", "Sai Bhaji", "Sambar", "Tamil Nadu Kootu", "Urad Dal Tadka", "Whole Green Moong Dal", "Bottle Gourd Moong Kootu", "Dill Moong Khichdi", "Moong Dal Mor Kootu", "Mullangi Sambar", "Tomato Pappu", "Garhwali Chainsoo", "Kumaoni Bhatt ke Dubke", "Garhwali Phaanu", "Dogri Maa da Madra", "Kumaoni Rus", "Urad Dal Khichdi", "Gahat ki Dal", "Bhatt ki Churkani", "Teliya Maah", "Dal Banjari", "Gehun ki Bikaneri Khichdi", "Mooli Moong Dal"]);
+const curryMains=new Set(["Aloor Dom", "Andhra Gutti Vankaya", "Avial", "Bhopali Gosht Korma", "Bihari Chicken Champaran", "Butter Chicken", "Chakki ki Shaak", "Chicken Chettinad", "Dhokar Dalna", "Dum Aloo", "Garhwali Thechwani", "Gatte ki Sabzi", "Hyderabadi Bagara Baingan", "Kashmiri Nadru Yakhni", "Kerala Vegetable Stew", "Kolhapuri Chicken", "Laal Maas", "Macher Jhol", "Masor Tenga", "Mor Kuzhambu", "Nadru Yakhni", "Narangi Maas", "Safed Maas", "Shorshe Maach (Mustard Fish)", "West African Peanut Stew", "Mutton Dalcha", "Potato Coconut Ishtu", "Prawn Moilee", "Kashmiri Chok Wangun", "Kashmiri Al Yakhni", "Kashmiri Monji Rogan Josh", "Kashmiri Hedar Yakhni", "Jholi"]);
+// First matching rule wins within each category. A dish may have several categories.
+const dishGroups={
+  Main(n){
+    if(/Kuttu Khichdi|Samak Rice Khichdi/i.test(n))return "Dry";
+    if(dalMains.has(n))return "Dal";
+    if(dryMains.has(n))return "Dry";
+    if(curryMains.has(n))return "Curry";
+    if(/\b(kadhi|curry|kuzhambu|korma|salan)\b/i.test(n))return "Curry";
+    if(/\bdal\b/i.test(n))return "Dal";
+    return "With Gravy";
+  },
+  Chutney(n){
+    if(/launji/i.test(n))return "Launji";
+    return "Chutney";
+  },
+  Pickle(n){
+    if(/\bjam\b/i.test(n))return "Jams";
+    if(/murabba/i.test(n))return "Murabba";
+    return "Pickles";
+  },
+  Soup(n){
+    if(/rasam/i.test(n))return "Rasam";
+    if(/thukpa/i.test(n))return "Noodle soup";
+    if(/lentil|bean|pea\b|barley|minestrone|ribollita|harira/i.test(n))return "Pulses & grains";
+    if(/chicken/i.test(n))return "Chicken";
+    if(/tofu/i.test(n))return "Tofu";
+    return "Vegetable soup";
+  },
+  Bread(n){
+    if(/parath|paranth/i.test(n))return "Paratha";
+    if(/naan|kulcha/i.test(n))return "Naan & kulcha";
+    if(/poori|puri|luchi|bhatur/i.test(n))return "Puri & bhatura";
+    if(/roti|rotla|rotli|chapati|bhakri/i.test(n))return "Roti";
+    if(/thepla|thalipeeth/i.test(n))return "Thepla & thalipeeth";
+    if(/baati|batti|litti/i.test(n))return "Baati & litti";
+    if(/buns|pav|rolls/i.test(n))return "Buns & rolls";
+    if(/kashmiri/i.test(n))return "Kashmiri breads";
+    if(/parotta/i.test(n))return "Paratha";
+    if(/rotti|pathiri/i.test(n))return "Roti";
+    if(/siddu|tingmo|sannas|mudde/i.test(n))return "Steamed breads";
+    if(/ghavan|amboli|pitha|chilra/i.test(n))return "Griddle pancakes";
+    if(/khambir|tsochwor|sheermal|bakarkhani/i.test(n))return "Bakery breads";
+    return "Regional flatbreads";
+  },
+  Rice(n){
+    if(/biryani/i.test(n))return "Biryani";
+    if(/pulao|pulav/i.test(n))return "Pulao";
+    if(/khich/i.test(n))return "Khichdi";
+    if(/fried rice/i.test(n))return "Fried rice";
+    if(/risotto/i.test(n))return "Risotto";
+    if(/chawal|bhaat|bhath|bhata|bath|jaula/i.test(n))return "Rice meals";
+    if(/steamed/i.test(n))return "Plain rice";
+    return "Seasoned rice";
+  },
+  Complete(n){
+    if(/khich/i.test(n))return "Khichdi";
+    if(/pasta|macaroni|spaghetti|noodle|chow mein|chowmein|penne/i.test(n))return "Pasta & noodles";
+    if(/biryani|pulao|pulav|rice|chawal|risotto|bisi bele/i.test(n))return "Rice meals";
+    if(/lasagna|ravioli|gnocchi|aglio|mac and cheese|japchae/i.test(n))return "Pasta & noodles";
+    if(/bhath|bhaat|bhata|kanji|pongal|mujaddara/i.test(n))return "Rice meals";
+    if(/daliya|millet|samak|kheech|koozh|ghaat|maheri|couscous/i.test(n))return "Grain bowls";
+    if(/puri|pao|pav|kulcha|bhature|baati|bafla|litti|bhakar|pakwan|phulka|roti|kochuri/i.test(n))return "Bread meals";
+    if(/skyu|chhutagi|dhokli|nudu/i.test(n))return "Pasta & noodles";
+    if(/paneer bowl|gado gado/i.test(n))return "Vegetable bowls";
+    if(/polenta|ukad|sattu/i.test(n))return "Grain bowls";
+    return "Regional meals";
+  },
+  Sweet(n){
+    if(/halwa|sheera/i.test(n))return "Halwa & churma";
+    if(/lad[od]|barfi|burfi|peda|katli/i.test(n))return "Ladoo & barfi";
+    if(/kheer|payasam|phirni/i.test(n))return "Kheer & payasam";
+    if(/cake|brownie|cookie|muffin|biscuit|tart/i.test(n))return "Baked sweets";
+    if(/kulfi|ice cream|sorbet/i.test(n))return "Frozen desserts";
+    if(/jamun|rasgulla|rasmalai|jalebi|malpua|imarti|balushahi|ghevar|chashni/i.test(n))return "Syrup sweets";
+    if(/chikki|gajak|revdi|tilkut|brittle/i.test(n))return "Chikki & gajak";
+    if(/shrikhand|doi|yogurt|dahi/i.test(n))return "Curd sweets";
+    if(/rabri|rabdi|basundi|kalakand|sandesh|chhena|milk|palkova/i.test(n))return "Milk sweets";
+    if(/chocolate|truffle|fudge|mousse/i.test(n))return "Chocolate";
+    if(/fruit|mango|apple|banana|pineapple|berry|papaya/i.test(n))return "Fruit sweets";
+    if(/pudding|custard|jelly|panna cotta/i.test(n))return "Pudding & custard";
+    if(/sheer khurma|payesh|payokh|payas|pradhaman|doodhpak|kheech/i.test(n))return "Kheer & payasam";
+    if(/lassi|thandai|coffee|frappe|falooda|doodh$|affogato/i.test(n))return "Sweet drinks";
+    if(/mawa|malai|rabri|golla|rajbhog|kharvas|doodh|shikran/i.test(n))return "Milk sweets";
+    if(/nankhatai|rolls|doughnuts|pear crisp/i.test(n))return "Baked sweets";
+    if(/kesari|lapsi|churma|choori/i.test(n))return "Halwa & churma";
+    if(/pinni|chakki|pak$|papdi|mohan|sukhdi|undalu|laru|balls|louz/i.test(n))return "Ladoo & barfi";
+    if(/gujiya|kachori|thekua|khaja|anarsa|chiroti|kaja|gulgule|ariselu|shakkar para|neureos/i.test(n))return "Fried sweets";
+    if(/modak|pitha|poli|pooda|aktori|kozhukatta|pathiri/i.test(n))return "Stuffed sweets & pancakes";
+    if(/tirami|tukda/i.test(n))return "Pudding & custard";
+    if(/gur|til |jaggery/i.test(n))return "Jaggery sweets";
+    return "Regional mithai";
+  },
+  Curd(n){
+    if(/raita/i.test(n))return "Raita";
+    if(/lassi|chaas|chhach|buttermilk/i.test(n))return "Curd drinks";
+    if(/kadhi|kadi\b|kuzhambu/i.test(n))return "Kadhi";
+    if(/kuzhambu|pachadi|thayir/i.test(n))return "Pachadi & thayir";
+    if(/shrikhand|mishti|dessert|sweet/i.test(n))return "Curd sweets";
+    if(/dahi|yogurt|curd/i.test(n))return "Dahi dishes";
+    if(/koozh|ghaat|maheri|rotli|ukad/i.test(n))return "Grain bowls";
+    return "Yogurt curries";
+  },
+  Snack(n){
+    if(/sandwich|toast|burger|wrap|roll\b|panini/i.test(n))return "Sandwiches & rolls";
+    if(/salad|kachumber|kosambari|koshimbir|coleslaw|toss\b/i.test(n))return "Salads";
+    if(/raita|sauce|mayo|dip\b|pachadi/i.test(n))return "Dips & raita";
+    if(/chaat|bhel|pani puri/i.test(n))return "Chaat";
+    if(/poha|upma|idli|dosa|chilla|cheela|uttapam|oats|parath|thepla|pancake|omelette/i.test(n))return "Breakfast";
+    if(/pakor|pakod|samosa|kachori|vada|tikki|bonda|bhajiya|fries|wedges|cutlet/i.test(n))return "Savoury bites";
+    if(/pizza|pasta|macaroni|mac and cheese|noodle|chowmein|lasagna/i.test(n))return "Pizza & pasta";
+    if(/air fryer/i.test(n))return "Air fryer";
+    if(/tikka|kebab|kabab|tandoori|chaap|skewers/i.test(n))return "Kebabs & tikka";
+    if(/dhokl|momo|dumpling|wonton|siu mai|pitha|muthi|khandvi|puttu|idiyappam/i.test(n))return "Steamed snacks";
+    if(/mathri|namak|chips|sev |chivda|papad|bhujia|khakhra|makhana|puffed rice|muri|churmura/i.test(n))return "Crunchy snacks";
+    if(/puri|poori|pav|bhature|puff|bread|luchi|bun |focaccia|kochuri|kulcha/i.test(n))return "Breads & puffs";
+    if(/bhurji|sabzi|saag|chokha|poriyal|besan|chane|dal$|sundal|ghugni|panchkuta/i.test(n))return "Vegetables & pulses";
+    if(/dahi|curd|cucumber|yogurt|kosumalli|chaach/i.test(n))return "Fresh bowls";
+    if(/daliya|thalipeeth|pesarattu|appam|paniyaram|pohe|waffles/i.test(n))return "Breakfast";
+    if(/nugget|balls|crispy|popcorn|patties|pattice|wings|poppers/i.test(n))return "Savoury bites";
+    if(/manchurian|65|tuk|dhuska|vadi|gota|pazham|beguni|fish fry|monje|potato skins|chilli baby corn|suh[a]+li|bhujiya/i.test(n))return "Savoury bites";
+    if(/bruschetta|slider|melt|club|rolls|pinwheel|dabeli/i.test(n))return "Sandwiches & rolls";
+    if(/cheung fun|kozhukattai|undi|pumaloi/i.test(n))return "Steamed snacks";
+    if(/chooda|thayir|handvo|rotti|pulao|rotli|poha|kaleva|panki|poli|uggani|ukadpendi/i.test(n))return "Breakfast";
+    if(/cucumber|perugu|pachi|cup|esquites|saan|onigiri/i.test(n))return "Fresh bowls";
+    if(/mushroom|caponata|chickpea|sprouts|chana|colcannon|matar|bhutte/i.test(n))return "Vegetables & pulses";
+    if(/sev|suhaali/i.test(n))return "Crunchy snacks";
+    return "Regional snacks";
+  },
+  Chaat(n){
+    if(/tikki|cutlet/i.test(n))return "Tikki";
+    if(/puri|papdi|papri|golgapp/i.test(n))return "Puri & papdi";
+    if(/bhel|jhalmuri/i.test(n))return "Bhel";
+    if(/aloo|potato/i.test(n))return "Root vegetables";
+    if(/chana|matar|ghugni|chickpea|moong|sprout|rajma|chole/i.test(n))return "Pulses & sprouts";
+    if(/dahi|curd/i.test(n))return "Dahi chaat";
+    if(/fruit|apple|mango|kela|guava/i.test(n))return "Fruit chaat";
+    if(/pav|kulcha|samosa|kachori|bread|bun/i.test(n))return "Street snacks";
+    if(/corn|makhana|peanut/i.test(n))return "Corn & nuts";
+    if(/papaya|watermelon/i.test(n))return "Fruit chaat";
+    if(/lobia|moth|sattu/i.test(n))return "Pulses & sprouts";
+    if(/garadu|arbi|shakarkandi|kachalu|nadru/i.test(n))return "Root vegetables";
+    if(/paneer/i.test(n))return "Paneer";
+    if(/sev|papad|khichiya|gathiya|khakhra|bhujia|fafda/i.test(n))return "Crunchy chaat";
+    if(/bhutte/i.test(n))return "Corn & nuts";
+    if(/pakora|bada|ladoo|dhuska/i.test(n))return "Fried chaat";
+    return "Regional chaat";
+  },
+  NoCook(n,ids){
+    if(ids.includes("Drink"))return "Beverages";
+    if(ids.includes("Sweet"))return "Desserts";
+    if(ids.includes("Chaat"))return "Street food";
+    if(ids.includes("Curd"))return "Curd based";
+    if(/salad|kachumber|kosambari/i.test(n))return "Salads";
+    if(/sandwich|roll|wrap|toast/i.test(n))return "Sandwiches & rolls";
+    if(/fruit|banana|apple|mango|oats/i.test(n))return "Fruit & oats";
+    if(/cup|bowl|toss|cucumber/i.test(n))return "Fresh bowls";
+    if(/bhel|muri|makhana/i.test(n))return "Crunchy snacks";
+    if(/pinwheel|bun/i.test(n))return "Sandwiches & rolls";
+    if(/kosumalli/i.test(n))return "Salads";
+    if(/mayo/i.test(n))return "Dips";
+    return "Fresh bowls";
+  },
+  Baked(n){
+    if(/cake|muffin|brownie/i.test(n))return "Cakes & muffins";
+    if(/cookie|biscuit|nankhatai/i.test(n))return "Cookies";
+    if(/bread|bun|pav|focaccia/i.test(n))return "Breads";
+    if(/pizza|focaccia/i.test(n))return "Pizza & focaccia";
+    if(/pie|puff|quiche|danish|tart/i.test(n))return "Pies & pastry";
+    if(/crackers|rusk|biscotti|nippattu|khakhra/i.test(n))return "Crunchy bakes";
+    if(/babka|blondie|macaroon/i.test(n))return "Sweet bakes";
+    if(/calzone|knots|dinner rolls/i.test(n))return "Breads";
+    if(/cinnamon rolls|doughnut/i.test(n))return "Sweet bakes";
+    return "Savoury bakes";
+  },
+  Coffee(n){
+    if(/cold|iced|frappe|float|dalgona|affogato/i.test(n))return "Cold coffee";
+    return "Hot coffee";
+  },
+  Drink(n,ids){
+    if(ids.includes("Coffee"))return "Coffee";
+    if(/lassi|chaas|buttermilk|chhach/i.test(n))return "Lassi & chaas";
+    if(/shake|smoothie/i.test(n))return "Shakes & smoothies";
+    if(/juice/i.test(n))return "Juices";
+    if(/chai|\btea\b|kadha/i.test(n))return "Tea & infusions";
+    if(/milk|doodh/i.test(n))return "Milk drinks";
+    if(/mojito|mocktail|virgin|spritz|fizz|sparkler|shirley temple|punch/i.test(n))return "Mocktails";
+    if(/cooler|sharbat|panna|panakam|lemonade|shikanji|nimbu|jaljeera|slush|soda/i.test(n))return "Coolers";
+    if(/raab|malt|ambli|sattu/i.test(n))return "Grain drinks";
+    if(/chocolate|falooda|mastani|jigarthanda|thandai|panchamrit/i.test(n))return "Milk drinks";
+    if(/kahwa/i.test(n))return "Tea & infusions";
+    return "Traditional drinks";
+  },
+};
+var excludedGroups={},groupOptions;
+function subcategoryChips(){
+  if(!CRS.some(([id])=>sel[id]&&dishGroups[id]))return "";
+  if(!groupOptions){
+    groupOptions={Main:["Curry","Dal","Dry","With Gravy"]};
+    for(const row of MEALS){
+      const ids=cats(row);
+      for(const id of ids){
+        if(!dishGroups[id])continue;
+        const group=dishGroups[id](row[0],ids),list=groupOptions[id]||=[];
+        if(!list.includes(group))list.push(group);
+      }
+    }
+  }
+  return CRS.filter(([id])=>sel[id]&&groupOptions[id]).map(([id,label])=>{
+    const caption=Object.keys(sel).length>1?'<strong>'+escapeHTML(categoryLabel([id,label]))+'</strong>':"";
+    const buttons=groupOptions[id].map((group,i)=>{
+      const active=!excludedGroups[id]?.has(group);
+      return '<button type="button" data-subgroup="'+id+'" data-index="'+i+'" aria-pressed="'+active+'"><span>'+escapeHTML(group)+'</span><span aria-hidden="true">'+(active?'×':'+')+'</span></button>';
+    });
+    return '<div class="dish-groups'+(buttons.length>6?' many':'')+'" role="group" aria-label="'+escapeHTML(label)+'">'+caption+buttons.join("")+'</div>';
+  }).join("");
+}
+
 function categoryLabel(option){
   var label=(option[1]);
   return option[0]==="all"?label:label.slice(label.indexOf(" ")+1);
@@ -5251,7 +5488,7 @@ document.addEventListener("click",function(e){var tg=e.target.closest?e.target:e
 var EMO_O={Daily:"🏠",Festive:"🪔",Christmas:"🎄",Winter:"❄️",Vrat:"🙏",Sweets:"🍮"},
 EMO_R={"Punjabi":"🫓","Rajasthani":"🏜️","Gujarati":"🥣","Maharashtrian":"🌶️","Bengali":"🌾","South Indian":"🥥","North Indian":"🍛","Bihari":"🥟","Odia":"🍚","Pahadi":"⛰️","Kashmiri":"🌸","Goan & Konkan":"🌴","Assam & NE":"🍵","Indo-Chinese":"🥡","Italian":"🍝"},
 PAL={cat:["#ffe9d2","#ffc58f"],oc:["#ffe3ee","#ffb3d1"],rg:["#fff1c9","#ffd37a"]};
-var PREF={meal:["chole-bhature","aloo-paratha"],Main:["aloo-gobi","bhindi-masala","chana-masala"],Bread:["aloo-paratha","ajwain-paratha"],Rice:["chana-biryani","bengali-khichuri"],Complete:["bisi-bele-bath","bajre-ki-khichdi"],Sweet:["besan-ladoo","badam-halwa","basundi"],Side:["adrak-chutney","aloo-raita"],Snack:["aloo-tikki","aloo-bonda"],Chaat:["aloo-tikki-chaat","bhel-chaat"],NoCook:["boiled-peanut-chaat","chana-chaat"],Pickle:["amla-pickle","apple-jam"],Baked:["banana-bread","chocolate-cake-eggless"],Drink:["badam-milk","carrot-juice"],all:["chole-bhature","aloo-paratha"]};
+var PREF={meal:["chole-bhature","aloo-paratha"],Main:["aloo-gobi","bhindi-masala","chana-masala"],Bread:["aloo-paratha","ajwain-paratha"],Rice:["chana-biryani","bengali-khichuri"],Complete:["bisi-bele-bath","bajre-ki-khichdi"],Sweet:["besan-ladoo","badam-halwa","basundi"],Chutney:["adrak-chutney","coconut-chutney"],Soup:["tomato-soup","pumpkin-soup"],Snack:["aloo-tikki","aloo-bonda"],Chaat:["aloo-tikki-chaat","bhel-chaat"],NoCook:["boiled-peanut-chaat","chana-chaat"],Pickle:["amla-pickle","apple-jam"],Baked:["banana-bread","chocolate-cake-eggless"],Drink:["badam-milk","carrot-juice"],all:["chole-bhature","aloo-paratha"]};
 var PREFNV={meal:["butter-chicken","chicken-curry"],Main:["chicken-curry","butter-chicken"],Rice:["chicken-biryani"],all:["butter-chicken"]};
 function photoFor(k){
   var L=((nonveg&&PREFNV[k])||[]).concat(PREF[k]||[]);
@@ -5303,7 +5540,7 @@ function renderSlides(counts){
   }).join("");
   var actions="<div class=\"suggestions-actions category-actions\"><button type=\"button\" data-category-expand aria-controls=\"dishCategoryRail\" aria-expanded=\"false\">See all</button></div>";
   if(categoriesExpanded)actions=actions.replace('aria-expanded="false">See all','aria-expanded="true">Show less');
-  renderHTML($("suggestionChips"),CRS.some(function(option){return option[0]!=="all"&&!!sel[option[0]]})?categorySelection():"");
+  renderHTML($("suggestionChips"),CRS.some(function(option){return option[0]!=="all"&&!!sel[option[0]]})?categorySelection()+subcategoryChips():"");
   renderHTML(el,slRow("cr"+(categoriesExpanded?" expanded":""),"What you can cook",cat,actions));
 }
 document.addEventListener("click",function(e){
@@ -5396,7 +5633,7 @@ function recipeLabels(recipe){return recipe.labels || [recipe[6]]}
 
 /* ===== Multi-category mapping: one dish can sit in several categories ===== */
 var CATX={},CATC=null,MBY=null;
-var CLX={Main:"🥘 Curry/dal",Bread:"🫓 Bread",Rice:"🍚 Rice",Complete:"🍲 One-pot",Sweet:"🍮 Sweet",Curd:"🥣 Curd",Side:"🥣 Side",Snack:"🥪 Snack",Chaat:"🥗 Chaat",NoCook:"🧊 No-cook",Pickle:"🥫 Pickle/jam",Baked:"🍰 Baked",Coffee:"☕ Coffee",Drink:"🥤 Drink"};
+var CLX={Main:"🥘 Curry/dal",Bread:"🫓 Bread",Rice:"🍚 Rice",Complete:"🍲 One-pot",Sweet:"🍮 Sweet",Curd:"🥣 Curd",Chutney:"🥣 Chutney",Soup:"🍜 Soup",Snack:"🥪 Snack",Chaat:"🥗 Chaat",NoCook:"🧊 No-cook",Pickle:"🥫 Pickle/jam",Baked:"🍰 Baked",Coffee:"☕ Coffee",Drink:"🥤 Drink"};
 function catsRaw(m){var n=m[0],l=n.toLowerCase(),a=[course(n)],c=a[0];
   function add(x){if(a.indexOf(x)<0)a.push(x)}
   if(/raita|\bkadhi\b|\bkadi\b|\bdahi\b|\bcurd\b|\byog(?:h)?urt\b|\blassi\b|\bchaas\b|\bchhach\b|buttermilk|\bmishti doi\b|shrikhand|\bthayir\b|mor kuzhambu|\bpachadi\b/i.test(n)&&
@@ -5421,9 +5658,15 @@ function catsRaw(m){var n=m[0],l=n.toLowerCase(),a=[course(n)],c=a[0];
   if(typeof MEASURED_RECIPES!=="undefined")(MEASURED_RECIPES[n]?.extraCategories||[]).forEach(add);
   return a}
 function buildCats(){CATC={};MBY={};MEALS.forEach(function(m){CATC[m[0]]=catsRaw(m);MBY[m[0]]=m})}
-function cats(m){var remote=typeof hatriVerifiedCatalogue==="undefined"?null:hatriVerifiedCatalogue?.recipes.get(m[0]);if(remote)return remote.categories.slice();if(!MFREADY)return catsRaw(m);if(!CATC)buildCats();return CATC[m[0]]||catsRaw(m)}
-function catsN(n){var remote=typeof hatriVerifiedCatalogue==="undefined"?null:hatriVerifiedCatalogue?.recipes.get(n);if(remote)return remote.categories.slice();if(!MFREADY||!CATC)buildCats();return CATC[n]||[]}
-inSel=function(m){return (!!sel.meal&&wholeMealDish(m[0]))||cats(m).some(function(k){return !!sel[k]})};
+function cats(m){return browseCategories(m[0],sourceCategories(m))}
+function sourceCategories(m){var remote=typeof hatriVerifiedCatalogue==="undefined"?null:hatriVerifiedCatalogue?.recipes.get(m[0]);if(remote)return remote.categories.slice();if(!MFREADY)return catsRaw(m);if(!CATC)buildCats();return CATC[m[0]]||catsRaw(m)}
+function catsN(n){return browseCategories(n,sourceCategoriesByName(n))}
+function sourceCategoriesByName(n){var remote=typeof hatriVerifiedCatalogue==="undefined"?null:hatriVerifiedCatalogue?.recipes.get(n);if(remote)return remote.categories.slice();if(!MFREADY||!CATC)buildCats();return CATC[n]||[]}
+function selectedDishGroup(m){
+  const ids=cats(m);
+  return ids.some(k=>sel[k]&&!excludedGroups[k]?.has(dishGroups[k](m[0],ids)));
+}
+inSel=function(m){return (!!sel.meal&&wholeMealDish(m[0]))||selectedDishGroup(m)};
 function categoryCounts(){
   // Category tiles describe the catalog, not the current recommendation slice.
   // Otherwise a saved short time window can make "All dishes" read as 143/1096.
@@ -5770,7 +6013,7 @@ function hatriRuntimeCatalogue(){
 function hatriActivateCatalogue(remote){
   if(hatriVerifiedCatalogue)throw Error("catalogue already active");
   const prepared=HatriCataloguePreview.prepareCatalogue(remote,hatriRuntimeCatalogue());
-  hatriVerifiedCatalogue=prepared;
+  hatriVerifiedCatalogue=prepared;groupOptions=null;
   hatriLiveRecipeDetails=prepared.recipes;
   return prepared.recipes.size;
 }
@@ -6103,6 +6346,12 @@ main#planner{box-shadow:none!important}
 .suggestions-actions .mf-trigger:focus-visible,.mf-dialog button:focus-visible,.mf-dialog input:focus-visible{outline:2px solid var(--pantry-underline);outline-offset:2px}
 .mf-count{display:grid;place-items:center;flex:none;min-width:23px;height:23px;padding:0 6px;border-radius:999px;background:var(--pantry-underline);color:var(--page-paper);font-size:12px;font-weight:800}
 .mf-count[hidden]{display:none}
+.dish-groups strong{font-size:12px;align-self:center}
+.dish-groups{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.dish-groups.many{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding:3px 1px;white-space:nowrap}
+.dish-groups button{flex:none;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;min-height:32px;border-radius:20px;font:inherit;font-size:12px;background:transparent;color:var(--text);border:1px solid #adbbb3}
+.dish-groups button[aria-pressed=true]{background:var(--accent-bg);color:var(--accent);border-color:currentColor}
+.dish-groups button span:last-child{font-size:16px;line-height:1}
 #suggestionChips .category-selection{display:flex;gap:7px;margin:10px 0 0;min-height:0}
 #suggestionChips .category-selection>b{display:none}
 #suggestionChips .category-pill{min-height:28px;padding:3px 9px;border-radius:999px;background:var(--accent-bg);color:var(--accent);font-size:12px}
