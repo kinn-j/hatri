@@ -90,6 +90,9 @@ test('comments use safe text and localized controls without redundant signed-in 
   assert.match(code,/input\.maxLength=1000/);
   assert.match(code,/uid:user\.uid,name:'',photo:''/);
   assert.doesNotMatch(code,/data\.(name|photo)\b|user\.(displayName|photoURL)\b/);
+  assert.match(code,/useD1\?safeName\(data\.publicName\)/);
+  assert.match(code,/shareProfile\?\{shareProfile:true\}/);
+  assert.match(code,/discussion\.canShareProfile/);
 });
 test('new script participates in versioned offline shell',()=>{
   assert.match(read('sw.js'),/'\.\/recipe-comments\.js'/);
@@ -114,7 +117,11 @@ test('new script participates in versioned offline shell',()=>{
 test('comment controls keep likes compact and prevent iOS focus and double-tap zoom',()=>{
   const code=read('recipe-comments.js');
   assert.match(code,/\.dish-comment-actions \.dish-comment-like\{[^}]*font-size:12px/);
-  assert.match(code,/\.dish-comment-like span\{font-size:inherit/);
+  assert.match(code,/\.dish-comment-like span\{font-size:11px/);
+  assert.match(code,/\.dish-comment-avatar\{[^}]*width:32px;height:32px/);
+  assert.match(code,/\.dish-comment-compose-pill textarea\{[^}]*height:36px/);
+  assert.equal((code.match(/createComposer\(state,entries,'write'\)/g)||[]).length,1);
+  assert.doesNotMatch(code,/createComposer\(state,replies/);
   assert.match(code,/\.dish-comments\{touch-action:manipulation\}/);
   assert.match(code,/\.dish-comments textarea,\.dish-comments select\{font-size:16px\}/);
 });
