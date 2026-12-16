@@ -1,0 +1,3 @@
+# Discussion profile rollout
+
+Existing comments remain anonymous. The new UI can be deployed against the previous Worker, with public profile opt-in disabled. For public profile photos, apply migration 0015_discussion_public_profiles.sql once through the recorded D1 migration procedure, then deploy the reviewed Worker with its existing bindings. Verify GET /community/comments?recipe=Dal returns profileSharing:true. Verify a consented new post from a second signed-out browser; never backfill prior comments. Follow the existing exact-main release gate and rollback policy. The frontend only offers public identity when the API reports capability.

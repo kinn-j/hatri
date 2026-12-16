@@ -2017,6 +2017,10 @@ test('mobile recipe shows a compact comment section without profile details or r
     assert.ok(await tray.locator('.steps ol li').count()>0);
     assert.equal(await comments.getByText('Your message will be public.',{exact:true}).count(),0,'signed-in composer must omit the redundant public warning');
     const composer=comments.getByRole('textbox',{name:'Join the conversation…'});
+    assert.equal(await comments.locator('.dish-comment-compose textarea').count(),1);
+    assert.ok(await composer.evaluate(el=>el.getBoundingClientRect().height<=40),'compact one-line composer');
+    assert.equal(await comments.locator('.dish-comment-heading h3').evaluate(el=>getComputedStyle(el).textTransform),'none');
+    assert.ok(await comments.locator('.dish-comment-compose .dish-comment-avatar').isVisible());
     await composer.fill('This turned out well.');
     await comments.getByRole('button',{name:'Post',exact:true}).click();
     assert.deepEqual(await page.evaluate(()=>window.commentWrite),
@@ -2024,7 +2028,11 @@ test('mobile recipe shows a compact comment section without profile details or r
     await page.evaluate(()=>window.showLegacyComment());
     const legacy=comments.locator('article').filter({hasText:'My cooking note'});
     await legacy.waitFor();
-    assert.equal(await legacy.locator('img').count(),0);
+    assert.equal(await legacy.locator('img').count(),0,'legacy identity stays anonymous');
+    const geometry=await legacy.evaluate(el=>{const a=el.querySelector('.dish-comment-avatar').getBoundingClientRect(),b=el.querySelector('.dish-comment-body').getBoundingClientRect(),m=el.querySelector('.dish-comment-meta').getBoundingClientRect(),p=el.querySelector('.dish-comment-text').getBoundingClientRect();return {avatar:a.width,gap:b.left-a.right,textGap:p.top-m.bottom,height:el.getBoundingClientRect().height};});
+    assert.ok(geometry.avatar>=30&&geometry.avatar<=34&&geometry.gap>=6&&geometry.gap<=10&&geometry.textGap>=0&&geometry.textGap<=5&&geometry.height<=84,JSON.stringify(geometry));
+    assert.equal(await legacy.locator('.dish-comment-options').count(),1);
+    assert.ok(await legacy.locator('.dish-comment-like svg').isVisible());
     assert.doesNotMatch(await legacy.ariaSnapshot(),/Legacy Test Cook/);
     assert.doesNotMatch(await legacy.textContent(),/Legacy Test Cook/);
 
