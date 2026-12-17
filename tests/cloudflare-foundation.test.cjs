@@ -202,8 +202,10 @@ test('fresh launch release defaults to legacy and requires all live prerequisite
    assert.throws(()=>verifyLaunch({...ready,[group]:{...ready[group],[key]:false}},'cloudflare'),/prerequisites missing/);
  }
  assert.throws(()=>verifyLaunch(ready,'cloudflare-erasure'),/legacy.retired/);
- const erased={...ready,enabled:{...ready.enabled,erasure:true},legacy:{...ready.legacy,retired:true}};
+ const erased={...ready,schema:{...ready.schema,explore:true},enabled:{...ready.enabled,erasure:true},legacy:{...ready.legacy,retired:true}};
  assert.equal(verifyLaunch(erased,'cloudflare-erasure'),true);
+ assert.throws(()=>verifyLaunch({...erased,schema:ready.schema},'cloudflare-erasure'),/schema.explore/);
+ assert.throws(()=>verifyLaunch({...erased,schema:{...erased.schema,explore:false}},'cloudflare-erasure'),/schema.explore/);
  assert.throws(()=>verifyLaunch(erased,'cloudflare'),/enabled.erasure/);
  assert.equal(await checkLive('cloudflare',async(url,options)=>{assert.equal(url,'https://hatri-api.kinjangid09.workers.dev/launch/status');assert.equal(options.redirect,'error');return {status:200,json:async()=>ready};}),true);
  await assert.rejects(checkLive('cloudflare',async()=>({status:503})),/HTTP 503/);

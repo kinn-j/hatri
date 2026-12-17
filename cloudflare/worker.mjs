@@ -1,6 +1,6 @@
 import {catalogueImageResponse} from './catalogue-images.mjs';
 import {MEDIA_PATH,mediaResponse,cleanupMedia} from './media.mjs';
-import {EXPLORE_PATH,exploreResponse,cleanupExplore} from './explore.mjs';
+import {EXPLORE_PATH,exploreResponse,cleanupExplore,exploreSchemaNames} from './explore.mjs';
 import {ATLAS_PATH,ingredientPhotoResponse} from './ingredient-photo.mjs';
 // Phase 2: read-only health and authenticated identity probe; no user data access.
 const PROJECT = "hatri-5b44d";
@@ -545,16 +545,24 @@ async function launchCapabilities(env){
           activity:["hatri_activity_consent","hatri_activity_events","hatri_activity_budget","hatri_activity_owner_time","hatri_activity_expiry","hatri_activity_consent_fence_insert","hatri_activity_consent_fence_update","hatri_activity_event_guard","hatri_activity_account_erasure"],
           discussions:["hatri_discussion_messages","hatri_discussion_likes","hatri_discussion_reports","hatri_discussion_budget","hatri_discussion_parent_guard","hatri_discussion_message_update_guard","hatri_discussion_message_erased","hatri_discussion_like_erased","hatri_discussion_report_erased","hatri_discussion_account_erasure","hatri_discussion_budget_erased_insert","hatri_discussion_budget_erased_update"]
         };
-  const names=[...required.kitchen,...required.discussions,...required.activity,...required.media];
+  const names=[...required.kitchen,...required.discussions,...required.activity,...required.media,...exploreSchemaNames];
   const result=await env.DB.prepare("SELECT name FROM sqlite_master WHERE name IN ("+names.map(()=>"?").join(",")+")").bind(...names).all();
   const found=new Set((result.results||[]).map(r=>r.name));
-  const schema={kitchen:required.kitchen.every(n=>found.has(n)),discussions:required.discussions.every(n=>found.has(n)),activity:required.activity.every(n=>found.has(n)),media:required.media.every(n=>found.has(n))};
-  const enabled={kitchen:env.PRODUCTION_KITCHEN_MODE==="write",discussions:env.PRODUCTION_DISCUSSIONS==="1",erasure:erasureConfigured(env),activity:env.PRODUCTION_ACTIVITY==="1",media:env.PRODUCTION_MEDIA==="1"};
+  const schema={kitchen:required.kitchen.every(n=>found.has(n)),discussions:required.discussions.every(n=>found.has(n)),activity:required.activity.every(n=>found.has(n)),media:required.media.every(n=>found.has(n)),explore:exploreSchemaNames.every(n=>found.has(n))};
+  const enabled={kitchen:env.PRODUCTION_KITCHEN_MODE==="write",discussions:env.PRODUCTION_DISCUSSIONS==="1",erasure:false,activity:env.PRODUCTION_ACTIVITY==="1",media:env.PRODUCTION_MEDIA==="1"};
   const bindings={media:!!env.MEDIA&&typeof env.MEDIA.head==="function"&&typeof env.MEDIA.put==="function"&&typeof env.MEDIA.get==="function"&&typeof env.MEDIA.delete==="function"};
-  return {schema,enabled,bindings,legacy:{pilotDisabled:env.PRIVATE_PREFERENCES_PILOT!=="1",retired:legacyRetired(env)}};
+  const status={schema,enabled,bindings,legacy:{pilotDisabled:env.PRIVATE_PREFERENCES_PILOT!=="1",retired:legacyRetired(env)}};
+  enabled.erasure=erasureConfigured(env)&&allErasureSchema(status);
+  return status;
 }
 function allLaunchSchema(status){
   return status.schema.kitchen&&status.schema.discussions&&status.schema.activity&&status.schema.media&&status.bindings.media;
+}
+
+// Explore contributes account-owned photos, profiles, reactions and reports.
+// The complete fence must exist before any irreversible account mutation.
+function allErasureSchema(status){
+  return allLaunchSchema(status)&&status.schema.explore;
 }
 
 async function productionKitchen(request,env,url,headers,lookup,accountCheck){
@@ -601,7 +609,7 @@ async function productionKitchen(request,env,url,headers,lookup,accountCheck){
     if(admitted.meta?.changes!==1)return reply({error:"primary_daily_budget"},429);
     try{if(await accountCheck(token,uid,authTime,env.FIREBASE_WEB_API_KEY)!==true)return reply({error:"account_check_failed"},403);}catch{return reply({error:"account_check_failed"},403);}
     if(request.method==="DELETE"){
-      if(!allLaunchSchema(await launchCapabilities(env)))return reply({error:"primary_unavailable"},503);
+      if(!allErasureSchema(await launchCapabilities(env)))return reply({error:"primary_unavailable"},503);
       // The INSERT and its erasure trigger are one atomic SQLite statement.
       // Retry after a lost response is harmless; no request body or target UID.
       await env.DB.prepare("INSERT INTO hatri_kitchen_erasure(uid,erased_at) VALUES(?,?) ON CONFLICT(uid) DO NOTHING").bind(uid,Date.now()).run();
@@ -843,7 +851,7 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
         if(request.method!=="GET"||url.search)return respond({error:"invalid_request"},400);
         try{
           const status=await launchCapabilities(env);
-          return respond(status,allLaunchSchema(status)?200:503);
+          return respond(status,allLaunchSchema(status)&&(!erasureConfigured(env)||status.enabled.erasure)?200:503);
         }catch{return respond({error:"launch_schema_unavailable"},503);}
       }
       if(url.pathname==="/kitchen/status"){

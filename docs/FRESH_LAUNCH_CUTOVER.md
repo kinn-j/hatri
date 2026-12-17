@@ -80,7 +80,7 @@ set `PRODUCTION_LEGACY_RETIRED=1` and `PRODUCTION_KITCHEN_ERASURE=1` on the
 Worker. Run `npm run launch:check -- cloudflare-erasure`. Only then review a
 release PR changing mode to `cloudflare-erasure` and incrementing the shell
 cache. The Worker independently requires all four service flags, the R2
-binding, required schema objects and legacy-retirement attestation. The
+binding, required schema objects and legacy-retirement attestation. For erasure, `/launch/status` must additionally contain `schema.explore=true`, covering the Explore tables, erasure/fence triggers and garbage queue. An incomplete Explore schema must block deletion before the account fence is inserted; an older Worker without this field cannot pass `cloudflare-erasure` publication. Verify the deployed Worker with the exact candidate and a disposable staging account; check both photo and legacy video R2 queues after the grace interval. The
 attestation is an operator assertion, not an external audit. R2 physical
 cleanup remains asynchronous and must be monitored.
 

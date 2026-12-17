@@ -119,6 +119,8 @@ Native wrappers must expose privacy policy and account deletion, use platform pr
 
 The public `privacy.html` resource must identify Hatri, explain data handling and retention, provide the owner-approved support address, and expose an email-based account-deletion request independently of app installation or sign-in. The Profile drawer must link directly to it and provide an offline Hindi label. A support request is not completed deletion: do not claim self-service erasure is available unless the existing production gate and end-to-end tests have passed. Community standards and safety contact are public; policy acceptance, blocking and effective moderation remain separate submission gates.
 
+Permanent account erasure must fail closed before the D1 erasure fence is inserted unless every account-owning service, including the Explore post/profile/like/report triggers and durable media cleanup queue, is present. The live erasure release gate must explicitly attest `schema.explore=true` as well as the original service schemas and operator-confirmed legacy retirement. Ordinary non-erasure releases retain their backward-compatible status gate. Regression must prove missing Explore schema and a missing individual erasure trigger cannot cause partial deletion; a restored schema must erase only the authenticated account, queue its photo cleanup and prevent recreation.
+
 ## Community recipe videos
 
 ## Public recipe comments

@@ -522,10 +522,10 @@ test('primary cohort SQL leaves live pilot untouched and archives terminal rows 
 test('fresh-launch kitchen erasure is gated, authenticated, recent and account-scoped',async()=>{
  const {createWorker}=await import('../cloudflare/worker.mjs');
  const worker=createWorker(lookup,()=>{},async(_token,uid)=>uid!=='revoked');
- let missingSchema=false;
+ let missingSchema=false,missingExplore='';
  const erased=new Set(),rows=new Map([['cook-123',{revision:1,payload:JSON.stringify(primaryPayload),updated_at:10000}],['other',{revision:1,payload:JSON.stringify(primaryPayload),updated_at:10000}]]);
  const db={prepare(sql){return {bind(...args){return {
-   all:async()=>{assert.match(sql,/sqlite_master/);return {results:(missingSchema?args.slice(1):args).map(name=>({name}))};},
+   all:async()=>{assert.match(sql,/sqlite_master/);return {results:(missingSchema?args.slice(1):args).filter(name=>name!==missingExplore).map(name=>({name}))};},
    first:async()=>{if(sql.includes('hatri_kitchen_erasure'))return erased.has(args[0])?{erased:1}:null;if(sql.includes('hatri_kitchens'))return rows.get(args[0])||null;throw Error('unexpected read');},
    run:async()=>{if(sql.includes('hatri_kitchen_daily_budget'))return {meta:{changes:1}};
      if(sql.startsWith('INSERT INTO hatri_kitchen_erasure')){const changed=!erased.has(args[0]);erased.add(args[0]);rows.delete(args[0]);return {meta:{changes:changed?1:0}};}
@@ -542,6 +542,13 @@ test('fresh-launch kitchen erasure is gated, authenticated, recent and account-s
  assert.equal((await worker.fetch(req('DELETE'),{...enabled,PRODUCTION_MEDIA:'0'})).status,405);
  assert.equal((await worker.fetch(req('DELETE'),{...enabled,MEDIA:undefined})).status,503);
  missingSchema=true;assert.equal((await worker.fetch(req('DELETE'),enabled)).status,503);missingSchema=false;
+ for(const name of ['hatri_explore_erasure','hatri_explore_profile_erasure','hatri_explore_enqueue','hatri_explore_garbage','hatri_explore_likes','hatri_explore_reports']){
+   missingExplore=name;
+   const blocked=await worker.fetch(new Request('https://example.test/launch/status'),enabled);
+   assert.equal(blocked.status,503);const status=await blocked.json();assert.equal(status.schema.explore,false);assert.equal(status.enabled.erasure,false);
+   assert.equal((await worker.fetch(req('DELETE'),enabled)).status,503);assert.equal(erased.size,0);
+ }
+ missingExplore='';
  assert.equal((await worker.fetch(new Request('https://example.test/private/kitchen',{method:'DELETE'}),enabled)).status,401);
  assert.equal((await worker.fetch(req('DELETE',{firebase:{sign_in_provider:'anonymous'}}),enabled)).status,403);
  assert.equal((await worker.fetch(req('DELETE',{auth_time:now-600}),enabled)).status,403);
@@ -651,7 +658,7 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    assert.deepEqual(await read(),{items:[],next:null,profileSharing:true});
    const ready=await worker.fetch(new Request('https://example.test/launch/status'),{...env,MEDIA:{head(){},put(){},get(){},delete(){}}});
    assert.equal(ready.status,200);
-   assert.deepEqual(await ready.json(),{schema:{kitchen:true,discussions:true,activity:true,media:true},enabled:{kitchen:false,discussions:true,erasure:false,activity:false,media:false},bindings:{media:true},legacy:{pilotDisabled:true,retired:false}});
+   assert.deepEqual(await ready.json(),{schema:{kitchen:true,discussions:true,activity:true,media:true,explore:false},enabled:{kitchen:false,discussions:true,erasure:false,activity:false,media:false},bindings:{media:true},legacy:{pilotDisabled:true,retired:false}});
    const unavailable=await worker.fetch(new Request('https://example.test/launch/status'),{DB:{prepare(){throw Error('unavailable')}}});
    assert.equal(unavailable.status,503);
    assert.equal((await worker.fetch(new Request('https://example.test/launch/status',{method:'POST'}),env)).status,400);
@@ -813,6 +820,39 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    assert.equal(sql('first','SELECT count(*) AS n FROM hatri_media_garbage').n,0);
    assert.equal(objects.size,0);
 
+   // Real SQLite gate: a missing Explore erasure schema must not erase ANY
+   // account content, even when the operator flags are enabled.
+   const owner='launch-delete-cook', peer='launch-delete-peer';
+   const allEnv={...mediaEnv,PRODUCTION_KITCHEN_MODE:'write',PRODUCTION_ACTIVITY:'1',PRODUCTION_KITCHEN_ERASURE:'1',PRODUCTION_LEGACY_RETIRED:'1'};
+   const deleteRequest=()=>new Request('https://example.test/private/kitchen',{method:'DELETE',headers:{Origin:'https://kinn-j.github.io',Authorization:'Bearer '+token({sub:owner})}});
+   sql('run','INSERT INTO hatri_kitchens(uid,revision,payload,updated_at) VALUES(?,1,?,?)',[owner,JSON.stringify(primaryPayload),Date.now()]);
+   assert.equal((await worker.fetch(deleteRequest(),allEnv)).status,503);
+   assert.equal(sql('first','SELECT count(*) n FROM hatri_kitchens WHERE uid=?',[owner]).n,1);
+   assert.equal(sql('first','SELECT count(*) n FROM hatri_kitchen_erasure WHERE uid=?',[owner]).n,0);
+   sql('schema','',['0012_explore.sql','0013_explore_profiles.sql','0014_explore_post_details.sql'].map(x=>path.join(migrations,x)));
+   const photo='00000000-0000-4000-8000-000000000091',peerPhoto='00000000-0000-4000-8000-000000000092';
+   for(const [uid,pid] of [[owner,photo],[peer,peerPhoto]]){
+     sql('run','INSERT INTO hatri_explore_profiles VALUES(?,?,?)',[uid,'','Cook']);
+     sql('run','INSERT INTO hatri_explore_posts(id,uid,recipe_name,username,width,height,size_bytes,created_at,published_at,etag) VALUES(?,?,?,?,?,?,?,?,?,?)',[pid,uid,'Dal','Cook',30,20,20,1,2,'etag']);
+   }
+   sql('run','INSERT INTO hatri_explore_likes VALUES(?,?)',[peerPhoto,owner]);
+   sql('run','INSERT INTO hatri_explore_reports VALUES(?,?,?)',[peerPhoto,owner,'spam']);
+   sql('run','DROP TRIGGER hatri_explore_profile_erasure');
+   assert.equal((await worker.fetch(deleteRequest(),allEnv)).status,503);
+   assert.equal(sql('first','SELECT count(*) n FROM hatri_explore_posts WHERE uid=?',[owner]).n,1);
+   assert.equal(sql('first','SELECT count(*) n FROM hatri_kitchens WHERE uid=?',[owner]).n,1);
+   sql('schema','',[path.join(migrations,'0013_explore_profiles.sql')]);
+   const status=await worker.fetch(new Request('https://example.test/launch/status'),allEnv);
+   assert.equal(status.status,200);assert.equal((await status.json()).enabled.erasure,true);
+   for(let i=0;i<2;i++){const deleted=await worker.fetch(deleteRequest(),allEnv);assert.equal(deleted.status,200);assert.deepEqual(await deleted.json(),{erased:true});}
+   for(const table of ['hatri_kitchens','hatri_explore_posts','hatri_explore_profiles','hatri_explore_likes','hatri_explore_reports']){
+     assert.equal(sql('first','SELECT count(*) n FROM '+table+' WHERE uid=?',[owner]).n,0,table);
+   }
+   assert.equal(sql('first','SELECT count(*) n FROM hatri_explore_posts WHERE uid=?',[peer]).n,1);
+   assert.equal(sql('first','SELECT count(*) n FROM hatri_explore_profiles WHERE uid=?',[peer]).n,1);
+   assert.equal(sql('first','SELECT count(*) n FROM hatri_explore_garbage WHERE id=?',[photo]).n,1);
+   assert.equal(sql('first','SELECT count(*) n FROM hatri_explore_garbage WHERE id=?',[peerPhoto]).n,0);
+   assert.throws(()=>sql('run','INSERT INTO hatri_explore_profiles VALUES(?,?,?)',[owner,'','Cook']),/explore_profile_denied/);
 
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });

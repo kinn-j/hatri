@@ -30,6 +30,7 @@ function verifyLaunch(status,mode){
   if(status?.bindings?.media!==true)missing.push('bindings.media');
   if(status?.legacy?.pilotDisabled!==true)missing.push('legacy.pilotDisabled');
   if(mode==='cloudflare-erasure'){
+    if(status?.schema?.explore!==true)missing.push('schema.explore');
     if(status?.legacy?.retired!==true)missing.push('legacy.retired');
     if(status?.enabled?.erasure!==true)missing.push('enabled.erasure');
   }else if(status?.enabled?.erasure!==false)missing.push('enabled.erasure must be false');
