@@ -51,7 +51,7 @@ globalThis.HatriTranslation = (() => {
     "Tap the bookmark on any recipe photo to keep it here.":"किसी भी रेसिपी की फ़ोटो पर बुकमार्क दबाकर उसे यहाँ सेव करें।",
     "Sign in to see your saved recipes":"सेव की गई रेसिपियाँ देखने के लिए साइन इन करें",
     "Bookmarks are private to your Google account.":"बुकमार्क आपके Google खाते में निजी रहते हैं।",
-    "Sign in with Google":"गूगल से साइन इन करें", "Sign in with Apple":"ऐपल से साइन इन करें", "Privacy policy":"गोपनीयता नीति", "Privacy contact":"गोपनीयता संपर्क", "Log out":"लॉग आउट", "Profile and settings":"प्रोफ़ाइल और सेटिंग्स",
+    "Sign in with Google":"गूगल से साइन इन करें", "Sign in with Apple":"ऐपल से साइन इन करें", "Privacy policy":"गोपनीयता नीति", "Privacy contact":"गोपनीयता संपर्क", "Request account deletion":"खाता हटाने का अनुरोध करें", "Log out":"लॉग आउट", "Profile and settings":"प्रोफ़ाइल और सेटिंग्स",
     "Cook":"पकाएँ", "Kitchen":"रसोई", "Reels":"रील्स", "Shop":"खरीदारी", "Shopping list":"खरीदारी की सूची",
     "Table":"खाने की योजना", "My Table":"मेरी खाने की योजना", "🍽️ My Table":"🍽️ मेरी खाने की योजना",
     "Some instructions are in English while Hindi translation is unavailable.":"हिंदी अनुवाद उपलब्ध न होने तक कुछ निर्देश अंग्रेज़ी में हैं।",
