@@ -1,0 +1,41 @@
+[
+  {
+    "name": "Baingan Parmesan",
+    "preparedName": "Eggplant Parmigiana",
+    "photo": "images/baingan-parmesan.webp"
+  },
+  {
+    "name": "Colcannon",
+    "preparedName": "Colcannon",
+    "photo": "images/colcannon.webp"
+  },
+  {
+    "name": "Creamy Tomato Soup",
+    "preparedName": "Cream of Tomato Soup",
+    "photo": "images/creamy-tomato-soup.webp"
+  },
+  {
+    "name": "Aglio e Olio",
+    "preparedName": "Aglio e Olio Pasta",
+    "photo": "images/aglio-e-olio.webp"
+  },
+  {
+    "name": "Red Sauce Pasta",
+    "preparedName": "Spaghetti with Tomato Sauce",
+    "photo": "images/red-sauce-pasta.webp"
+  },
+  {
+    "name": "Veg Lasagna",
+    "preparedName": "Vegetable Lasagna",
+    "photo": "images/veg-lasagna.webp"
+  },
+  {
+    "name": "Tomato Pasta Bake (Baked Ziti)",
+    "preparedName": "Baked Penne Pasta",
+    "photo": "images/tomato-pasta-bake-baked-ziti.webp"
+  },
+  {
+    "name": "French Ratatouille",
+    "photo": "images/french-ratatouille.webp"
+  }
+]

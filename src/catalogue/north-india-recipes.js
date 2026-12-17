@@ -10970,6 +10970,2182 @@ const NORTH_INDIA_RECIPES = [
     "origin": "Tamil Nadu",
     "source": "https://www.tamilnadutourism.com/blog/south-indian-food-recipes",
     "extraCategories": []
+  },
+  {
+    "name": "Spinach and Corn Au Gratin",
+    "keywords": [
+      "French",
+      "continental",
+      "vegetarian",
+      "baked",
+      "spinach",
+      "corn",
+      "cafe"
+    ],
+    "course": "Main",
+    "prep": 15,
+    "cook": 30,
+    "serves": 4,
+    "pantry": [
+      "spinach",
+      "corn",
+      "milk",
+      "butter",
+      "maida",
+      "cheese",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "2 cups chopped spinach",
+        "1 cup corn",
+        "1 cup milk",
+        "2 tbsp butter",
+        "2 tbsp maida",
+        "¾ cup grated cheese",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Preheat the oven to 200°C before baking.",
+        "Wilt the spinach and corn in a little butter until tender.",
+        "Make a smooth white sauce with the remaining butter, maida and milk. Season and stir in half the cheese.",
+        "Fold in the vegetables, transfer to a baking dish, top with the remaining cheese and bake until bubbling and lightly golden."
+      ]
+    },
+    "photo": "spinach-and-corn-au-gratin.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "European",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Vegetable Moussaka",
+    "keywords": [
+      "Greek",
+      "Mediterranean",
+      "vegetarian",
+      "eggplant",
+      "aubergine",
+      "baked",
+      "casserole"
+    ],
+    "course": "Main",
+    "prep": 20,
+    "cook": 45,
+    "serves": 4,
+    "pantry": [
+      "brinjal",
+      "potato",
+      "tomato",
+      "onion",
+      "garlic",
+      "oliveoil",
+      "maida",
+      "milk",
+      "cheese",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "2 brinjals",
+        "2 potatoes",
+        "4 tomatoes",
+        "1 onion",
+        "2 garlic cloves",
+        "2 tbsp olive oil",
+        "1 tbsp maida",
+        "1 cup milk",
+        "½ cup cheese",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Preheat the oven to 190°C before baking.",
+        "Slice and roast the brinjal and potato until tender.",
+        "Cook onion, garlic and tomatoes with salt until thick. Make a white sauce with maida and milk.",
+        "Layer vegetables, tomato sauce and white sauce in a dish, top with cheese and bake until set and golden."
+      ]
+    },
+    "photo": "vegetable-moussaka.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "Greece",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Gnocchi in Tomato Sauce",
+    "keywords": [
+      "Italian",
+      "vegetarian",
+      "potato",
+      "pasta",
+      "tomato"
+    ],
+    "course": "Main",
+    "prep": 40,
+    "cook": 25,
+    "serves": 3,
+    "pantry": [
+      "potato",
+      "maida",
+      "water",
+      "tomato",
+      "onion",
+      "garlic",
+      "oliveoil",
+      "cheese",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "350 g potatoes",
+        "90 g maida",
+        "water, as needed",
+        "4 tomatoes",
+        "1 onion",
+        "2 garlic cloves",
+        "1 tbsp olive oil",
+        "½ cup cheese",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Boil and peel the potatoes, then mash while hot. Cool slightly and knead with the measured dough flour only until combined. Roll into ropes, cut into bite-sized pieces, and boil in batches until they float. Lift into a colander.",
+        "Soften onion and garlic in oil, add chopped tomatoes and simmer until thick.",
+        "Toss the gnocchi through the sauce and finish with cheese."
+      ]
+    },
+    "photo": "gnocchi-in-tomato-sauce.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "European",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Gnocchi in Cheese Sauce",
+    "keywords": [
+      "Italian",
+      "vegetarian",
+      "potato",
+      "pasta",
+      "creamy",
+      "cheese"
+    ],
+    "course": "Main",
+    "prep": 35,
+    "cook": 20,
+    "serves": 3,
+    "pantry": [
+      "potato",
+      "maida",
+      "water",
+      "milk",
+      "butter",
+      "cheese",
+      "blackpepper",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "350 g potatoes",
+        "90 g maida for dough, plus 1 tbsp for sauce",
+        "water, as needed",
+        "1 cup milk",
+        "1 tbsp butter",
+        "¾ cup cheese",
+        "black pepper, as needed",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Boil and peel the potatoes, then mash while hot. Cool slightly and knead with the measured dough flour only until combined. Roll into ropes, cut into bite-sized pieces, and boil in batches until they float. Lift into a colander.",
+        "Melt butter, whisk in maida and gradually add milk to make a smooth sauce.",
+        "Stir in cheese and pepper, then fold through the gnocchi and serve hot."
+      ]
+    },
+    "photo": "gnocchi-in-cheese-sauce.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "European",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Gnocchi in Pesto Sauce",
+    "keywords": [
+      "Italian",
+      "vegetarian",
+      "potato",
+      "pasta",
+      "basil",
+      "pesto"
+    ],
+    "course": "Main",
+    "prep": 35,
+    "cook": 15,
+    "serves": 3,
+    "pantry": [
+      "potato",
+      "maida",
+      "water",
+      "basil",
+      "garlic",
+      "oliveoil",
+      "cheese",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "350 g potatoes",
+        "90 g maida",
+        "water, as needed",
+        "1 cup basil leaves",
+        "1 garlic clove",
+        "3 tbsp olive oil",
+        "½ cup cheese",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Boil and peel the potatoes, then mash while hot. Cool slightly and knead with the measured dough flour only until combined. Roll into ropes, cut into bite-sized pieces, and boil in batches until they float. Lift into a colander.",
+        "Blend or pound basil, garlic, oil, cheese and salt into a coarse pesto.",
+        "Toss the gnocchi with pesto, loosening with cooking water as needed."
+      ]
+    },
+    "photo": "gnocchi-in-pesto-sauce.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "European",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Patatas Bravas",
+    "keywords": [
+      "Spanish",
+      "Spain",
+      "vegetarian",
+      "tapas",
+      "potatoes",
+      "tomato",
+      "chilli"
+    ],
+    "course": "Snack",
+    "prep": 10,
+    "cook": 30,
+    "serves": 3,
+    "pantry": [
+      "potato",
+      "tomato",
+      "onion",
+      "garlic",
+      "oliveoil",
+      "redchillipowder",
+      "salt",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "4 potatoes",
+        "3 tomatoes",
+        "1 onion",
+        "2 garlic cloves",
+        "2 tbsp olive oil",
+        "½ tsp red chilli powder",
+        "salt, as needed",
+        "1 tsp cooking oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Roast or pan-cook potato cubes until crisp outside and tender inside.",
+        "Cook onion, garlic and tomatoes with chilli and salt until thick, then blend smooth.",
+        "Spoon the warm bravas sauce over the potatoes and serve immediately."
+      ]
+    },
+    "photo": "patatas-bravas.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "Spain",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Spanish Garlic Mushrooms",
+    "keywords": [
+      "Spanish",
+      "Spain",
+      "tapas",
+      "vegetarian",
+      "mushrooms",
+      "garlic"
+    ],
+    "course": "Snack",
+    "prep": 8,
+    "cook": 12,
+    "serves": 3,
+    "pantry": [
+      "mushroom",
+      "garlic",
+      "butter",
+      "lemon",
+      "coriander",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "300 g mushrooms",
+        "5 garlic cloves",
+        "1 tbsp butter",
+        "1 lemon",
+        "chopped coriander, as needed",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wipe and slice the mushrooms.",
+        "Sauté garlic in butter, add mushrooms and cook over high heat until browned and juicy.",
+        "Finish with lemon juice, coriander and salt."
+      ]
+    },
+    "photo": "spanish-garlic-mushrooms.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "Spain",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Spanakopita",
+    "keywords": [
+      "Greek",
+      "Greece",
+      "vegetarian",
+      "spinach",
+      "cheese",
+      "pastry"
+    ],
+    "course": "Snack",
+    "prep": 25,
+    "cook": 35,
+    "serves": 4,
+    "pantry": [
+      "spinach",
+      "paneer",
+      "onion",
+      "maida",
+      "water",
+      "butter",
+      "lemon",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "4 cups chopped spinach",
+        "200 g crumbled paneer",
+        "1 onion",
+        "1½ cups maida",
+        "water, as needed",
+        "3 tbsp melted butter",
+        "1 lemon",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Preheat the oven to 190°C before baking.",
+        "Wilt spinach, squeeze it dry and mix with paneer, onion, lemon and salt.",
+        "Knead the flour with enough water to form a soft dough. Rest for 20 minutes, then divide into eight portions and roll paper thin. Layer the spinach filling between the buttered sheets and fold in the edges.",
+        "Brush the top with butter and bake until crisp and golden."
+      ]
+    },
+    "photo": "spanakopita.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "Greece",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Greek Lemon Potatoes",
+    "keywords": [
+      "Greek",
+      "Greece",
+      "vegetarian",
+      "lemon",
+      "roasted",
+      "potatoes"
+    ],
+    "course": "Side",
+    "prep": 10,
+    "cook": 40,
+    "serves": 4,
+    "pantry": [
+      "potato",
+      "lemon",
+      "garlic",
+      "oliveoil",
+      "oregano",
+      "water",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "5 potatoes",
+        "2 lemons",
+        "4 garlic cloves",
+        "3 tbsp olive oil",
+        "½ tsp dried oregano",
+        "water, as needed",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Preheat the oven to 200°C before baking.",
+        "Cut potatoes into wedges and toss with lemon juice, garlic, oil, oregano and salt.",
+        "Arrange in a baking dish with a splash of water.",
+        "Bake, turning once, until golden, tender and coated in the lemony pan juices."
+      ]
+    },
+    "photo": "greek-lemon-potatoes.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "Greece",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Stuffed Bell Peppers",
+    "keywords": [
+      "European",
+      "Mediterranean",
+      "vegetarian",
+      "capsicum",
+      "rice",
+      "baked"
+    ],
+    "course": "Main",
+    "prep": 20,
+    "cook": 35,
+    "serves": 4,
+    "pantry": [
+      "capsicum",
+      "rice",
+      "tomato",
+      "onion",
+      "garlic",
+      "cheese",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "4 bell peppers",
+        "½ cup rice",
+        "3 tomatoes",
+        "1 onion",
+        "2 garlic cloves",
+        "½ cup cheese",
+        "salt, as needed",
+        "water, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Preheat the oven to 190°C before baking.",
+        "Cook the measured rice in water until tender, then drain any excess water.",
+        "Halve and deseed the peppers.",
+        "Mix cooked rice with sautéed onion, garlic and chopped tomato. Season well.",
+        "Fill the peppers, top with cheese and bake covered until tender, then uncover briefly to brown."
+      ]
+    },
+    "photo": "stuffed-bell-peppers.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "European",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Swiss Cheese Fondue",
+    "keywords": [
+      "Swiss",
+      "Switzerland",
+      "vegetarian",
+      "cheese",
+      "fondue",
+      "bread"
+    ],
+    "course": "Snack",
+    "prep": 10,
+    "cook": 15,
+    "serves": 3,
+    "pantry": [
+      "cheese",
+      "milk",
+      "maida",
+      "garlic",
+      "lemon",
+      "bread",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "2 cups grated cheese",
+        "½ cup milk",
+        "1 tbsp maida",
+        "1 garlic clove",
+        "1 lemon",
+        "bread cubes, as needed",
+        "salt, as needed",
+        "water, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rub the serving pot with garlic.",
+        "Warm milk, whisk in maida and gradually add cheese until smooth and thick.",
+        "Season with lemon and salt and serve warm with toasted bread cubes."
+      ]
+    },
+    "photo": "swiss-cheese-fondue.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "Switzerland",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Welsh Rarebit",
+    "keywords": [
+      "Welsh",
+      "British",
+      "vegetarian",
+      "cheese",
+      "toast",
+      "cafe"
+    ],
+    "course": "Snack",
+    "prep": 8,
+    "cook": 12,
+    "serves": 3,
+    "pantry": [
+      "bread",
+      "cheese",
+      "butter",
+      "maida",
+      "milk",
+      "mustardpaste",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "4 bread slices",
+        "1 cup grated cheese",
+        "1 tbsp butter",
+        "1 tbsp maida",
+        "½ cup milk",
+        "1 tsp mustard",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Toast the bread lightly.",
+        "Make a thick sauce with butter, maida and milk. Stir in cheese, mustard and salt.",
+        "Spread over the toast and grill until bubbling and browned."
+      ]
+    },
+    "photo": "welsh-rarebit.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "Wales",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Bubble and Squeak",
+    "keywords": [
+      "British",
+      "English",
+      "vegetarian",
+      "potato",
+      "cabbage",
+      "skillet"
+    ],
+    "course": "Snack",
+    "prep": 10,
+    "cook": 20,
+    "serves": 3,
+    "pantry": [
+      "potato",
+      "cabbage",
+      "onion",
+      "butter",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "3 potatoes",
+        "2 cups cabbage",
+        "1 onion",
+        "2 tbsp butter",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Boil the potatoes until tender and mash. Steam the cabbage until softened. Drain both well, then mix the potatoes, cabbage, chopped onion and salt.",
+        "Shape into rough patties.",
+        "Pan-fry in butter until crisp and browned on both sides."
+      ]
+    },
+    "photo": "bubble-and-squeak.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "England",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Vegetarian Cornish Pasty",
+    "keywords": [
+      "British",
+      "Cornwall",
+      "vegetarian",
+      "pastry",
+      "potato",
+      "carrot",
+      "onion"
+    ],
+    "course": "Snack",
+    "prep": 25,
+    "cook": 35,
+    "serves": 4,
+    "pantry": [
+      "maida",
+      "potato",
+      "carrot",
+      "onion",
+      "butter",
+      "blackpepper",
+      "water",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "2 cups maida",
+        "2 potatoes",
+        "1 carrot",
+        "1 onion",
+        "3 tbsp butter",
+        "black pepper, as needed",
+        "water, as needed",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Preheat the oven to 200°C before baking.",
+        "Make a firm dough with maida, butter, salt and water.",
+        "Dice the vegetables and season with pepper and salt.",
+        "Fill rolled dough circles, crimp the edges and bake until golden and tender."
+      ]
+    },
+    "photo": "vegetarian-cornish-pasty.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "England",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Eton Mess",
+    "keywords": [
+      "British",
+      "English",
+      "vegetarian",
+      "dessert",
+      "meringue",
+      "cream",
+      "fruit"
+    ],
+    "course": "Sweet",
+    "prep": 15,
+    "cook": 0,
+    "serves": 4,
+    "pantry": [
+      "cream",
+      "strawberries",
+      "digestivebiscuits",
+      "sugar",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "2 cups cream",
+        "2 cups strawberries",
+        "4 eggless biscuits",
+        "2 tbsp sugar",
+        "1 pinch salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Whip the cream with sugar until softly thickened.",
+        "Slice the strawberries and crush the biscuits into rough pieces.",
+        "Layer cream, fruit and biscuit in glasses, keeping the texture deliberately rustic."
+      ]
+    },
+    "photo": "eton-mess.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "England",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Eggless Chocolate Mousse",
+    "keywords": [
+      "French",
+      "vegetarian",
+      "eggless",
+      "chocolate",
+      "dessert",
+      "cafe"
+    ],
+    "course": "Sweet",
+    "prep": 15,
+    "cook": 5,
+    "serves": 4,
+    "pantry": [
+      "cream",
+      "darkchocolate",
+      "sugar",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "1 cup cream",
+        "150 g dark chocolate",
+        "2 tbsp sugar",
+        "1 pinch salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Melt the chocolate gently with two tablespoons of cream.",
+        "Whip the remaining cream with sugar until softly thickened.",
+        "Fold the cooled chocolate through the cream, spoon into glasses and chill until set."
+      ]
+    },
+    "photo": "eggless-chocolate-mousse.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "European",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "European Rice Pudding",
+    "keywords": [
+      "European",
+      "vegetarian",
+      "dessert",
+      "rice",
+      "milk",
+      "cinnamon"
+    ],
+    "course": "Sweet",
+    "prep": 5,
+    "cook": 35,
+    "serves": 4,
+    "pantry": [
+      "rice",
+      "milk",
+      "sugar",
+      "cinnamon",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "½ cup rice",
+        "4 cups milk",
+        "½ cup sugar",
+        "½ tsp cinnamon",
+        "1 pinch salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse the rice and combine it with milk, sugar and salt.",
+        "Simmer gently, stirring often, until creamy and the rice is tender.",
+        "Cool slightly, dust with cinnamon and serve warm or chilled."
+      ]
+    },
+    "photo": "european-rice-pudding.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "European",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Banoffee Pie",
+    "keywords": [
+      "British",
+      "English",
+      "vegetarian",
+      "banana",
+      "toffee",
+      "biscuit",
+      "dessert"
+    ],
+    "course": "Sweet",
+    "prep": 25,
+    "cook": 10,
+    "serves": 6,
+    "pantry": [
+      "digestivebiscuits",
+      "butter",
+      "banana",
+      "cream",
+      "condensedmilk",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "200 g crushed biscuits",
+        "80 g butter",
+        "3 bananas",
+        "1 cup cream",
+        "½ cup condensed milk",
+        "1 pinch salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix biscuit crumbs with melted butter and press into a pie dish. Chill until firm.",
+        "Warm condensed milk with salt until thick and caramel-like, then cool slightly.",
+        "Layer caramel and banana over the base, top with softly whipped cream and chill before slicing."
+      ]
+    },
+    "photo": "banoffee-pie.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "England",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Cream of Mushroom Soup",
+    "keywords": [
+      "continental",
+      "vegetarian",
+      "soup",
+      "mushroom",
+      "cream"
+    ],
+    "course": "Main",
+    "prep": 10,
+    "cook": 20,
+    "serves": 4,
+    "pantry": [
+      "mushroom",
+      "onion",
+      "garlic",
+      "butter",
+      "maida",
+      "milk",
+      "water",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "300 g mushrooms",
+        "1 onion",
+        "2 garlic cloves",
+        "1 tbsp butter",
+        "1 tbsp maida",
+        "2 cups milk",
+        "water, as needed",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Sauté onion, garlic and sliced mushrooms in butter until softened.",
+        "Stir in maida, then gradually add milk and water.",
+        "Simmer until creamy; blend partly or fully and season."
+      ]
+    },
+    "photo": "cream-of-mushroom-soup.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "European",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Vegetarian French Onion Soup",
+    "keywords": [
+      "French",
+      "vegetarian",
+      "soup",
+      "onion",
+      "continental"
+    ],
+    "course": "Main",
+    "prep": 10,
+    "cook": 45,
+    "serves": 4,
+    "pantry": [
+      "onion",
+      "garlic",
+      "butter",
+      "bread",
+      "cheese",
+      "water",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "5 onions",
+        "2 garlic cloves",
+        "2 tbsp butter",
+        "4 bread slices",
+        "½ cup cheese",
+        "water, as needed",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Slice onions and cook slowly in butter until deeply golden.",
+        "Add garlic and water, then simmer until the broth is rich.",
+        "Top toasted bread with cheese, melt it and serve over the soup."
+      ]
+    },
+    "photo": "vegetarian-french-onion-soup.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "European",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Vegetable Clear Soup",
+    "keywords": [
+      "continental",
+      "vegetarian",
+      "clear",
+      "soup",
+      "mixed",
+      "vegetables"
+    ],
+    "course": "Main",
+    "prep": 10,
+    "cook": 15,
+    "serves": 4,
+    "pantry": [
+      "carrot",
+      "cabbage",
+      "beans",
+      "capsicum",
+      "onion",
+      "garlic",
+      "water",
+      "salt",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "1 carrot",
+        "1 cup cabbage",
+        "½ cup beans",
+        "1 capsicum",
+        "1 onion",
+        "2 garlic cloves",
+        "4 cups water",
+        "salt, as needed",
+        "1 tsp cooking oil"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Slice the vegetables finely.",
+        "Sauté onion and garlic briefly, add water and bring to a simmer.",
+        "Add vegetables and cook just until tender-crisp. Season and serve clear."
+      ]
+    },
+    "photo": "vegetable-clear-soup.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "European",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Crostini",
+    "keywords": [
+      "Italian",
+      "vegetarian",
+      "toasted",
+      "bread",
+      "cafe",
+      "appetizer"
+    ],
+    "course": "Snack",
+    "prep": 10,
+    "cook": 10,
+    "serves": 4,
+    "pantry": [
+      "bread",
+      "tomato",
+      "garlic",
+      "oliveoil",
+      "cheese",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "8 bread slices",
+        "2 tomatoes",
+        "1 garlic clove",
+        "2 tbsp olive oil",
+        "½ cup cheese",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Toast bread slices until crisp.",
+        "Rub with garlic and top with chopped tomato, olive oil and salt.",
+        "Finish with a little cheese and serve immediately."
+      ]
+    },
+    "photo": "crostini.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "Italy",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Greek Salad",
+    "keywords": [
+      "Greek",
+      "vegetarian",
+      "salad",
+      "cucumber",
+      "tomato",
+      "feta"
+    ],
+    "course": "Side",
+    "prep": 15,
+    "cook": 0,
+    "serves": 4,
+    "pantry": [
+      "cucumber",
+      "tomato",
+      "onion",
+      "capsicum",
+      "feta",
+      "oliveoil",
+      "lemon",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "2 cucumbers",
+        "3 tomatoes",
+        "1 onion",
+        "1 capsicum",
+        "½ cup vegetarian feta",
+        "2 tbsp olive oil",
+        "1 lemon",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Cut the vegetables into large rustic pieces.",
+        "Whisk lemon, olive oil and salt.",
+        "Toss vegetables with dressing and feta just before serving."
+      ]
+    },
+    "photo": "greek-salad.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "Greece",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Vegetarian Caesar Salad",
+    "keywords": [
+      "continental",
+      "vegetarian",
+      "salad",
+      "caesar",
+      "lettuce",
+      "croutons"
+    ],
+    "course": "Side",
+    "prep": 15,
+    "cook": 8,
+    "serves": 4,
+    "pantry": [
+      "cabbage",
+      "bread",
+      "cheese",
+      "egglessmayonnaise",
+      "lemon",
+      "garlic",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "4 cups shredded cabbage",
+        "2 bread slices",
+        "½ cup cheese",
+        "3 tbsp eggless mayonnaise",
+        "1 lemon",
+        "1 garlic clove",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Toast cubed bread into croutons.",
+        "Whisk eggless mayonnaise with lemon, garlic and salt.",
+        "Toss cabbage with dressing, croutons and cheese."
+      ]
+    },
+    "photo": "vegetarian-caesar-salad.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "American",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Russian Salad",
+    "keywords": [
+      "Russian",
+      "vegetarian",
+      "salad",
+      "potato",
+      "carrot",
+      "peas",
+      "mayonnaise"
+    ],
+    "course": "Side",
+    "prep": 15,
+    "cook": 20,
+    "serves": 4,
+    "pantry": [
+      "potato",
+      "carrot",
+      "peas",
+      "beans",
+      "egglessmayonnaise",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "2 potatoes",
+        "2 carrots",
+        "1 cup peas",
+        "½ cup beans",
+        "½ cup eggless mayonnaise",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Boil vegetables until just tender, cool and dice.",
+        "Fold them gently with eggless mayonnaise.",
+        "Chill before serving."
+      ]
+    },
+    "photo": "russian-salad.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "Russia",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Waldorf Salad",
+    "keywords": [
+      "American",
+      "vegetarian",
+      "salad",
+      "apple",
+      "walnut",
+      "cream"
+    ],
+    "course": "Side",
+    "prep": 15,
+    "cook": 0,
+    "serves": 4,
+    "pantry": [
+      "apple",
+      "cucumber",
+      "walnuts",
+      "cream",
+      "lemon",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "3 apples",
+        "1 cucumber",
+        "½ cup walnuts",
+        "½ cup cream",
+        "1 lemon",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Dice apples and cucumber and roughly chop walnuts.",
+        "Whisk cream with lemon and salt.",
+        "Fold together and chill briefly before serving."
+      ]
+    },
+    "photo": "waldorf-salad.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "American",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Caprese Salad",
+    "keywords": [
+      "Italian",
+      "vegetarian",
+      "salad",
+      "tomato",
+      "cheese",
+      "basil"
+    ],
+    "course": "Side",
+    "prep": 10,
+    "cook": 0,
+    "serves": 3,
+    "pantry": [
+      "tomato",
+      "mozzarella",
+      "basil",
+      "oliveoil",
+      "lemon",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "3 tomatoes",
+        "200 g fresh mozzarella",
+        "basil leaves, as needed",
+        "1 tbsp olive oil",
+        "lemon, as needed",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Slice tomatoes and cheese.",
+        "Arrange them loosely with basil leaves.",
+        "Drizzle with oil and lemon and season just before serving."
+      ]
+    },
+    "photo": "caprese-salad.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "Italy",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Potato Salad",
+    "keywords": [
+      "European",
+      "vegetarian",
+      "salad",
+      "potato",
+      "mustard"
+    ],
+    "course": "Side",
+    "prep": 10,
+    "cook": 20,
+    "serves": 4,
+    "pantry": [
+      "potato",
+      "onion",
+      "egglessmayonnaise",
+      "lemon",
+      "mustardpaste",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "5 potatoes",
+        "1 onion",
+        "½ cup eggless mayonnaise",
+        "1 lemon",
+        "1 tsp mustard",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Boil potatoes until tender, cool and cut into chunks.",
+        "Whisk mayonnaise, lemon, mustard and salt.",
+        "Fold through the potatoes and onion and chill."
+      ]
+    },
+    "photo": "potato-salad.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "European",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Grilled Vegetable Salad",
+    "keywords": [
+      "continental",
+      "vegetarian",
+      "grilled",
+      "vegetable",
+      "salad"
+    ],
+    "course": "Side",
+    "prep": 15,
+    "cook": 15,
+    "serves": 4,
+    "pantry": [
+      "zucchini",
+      "capsicum",
+      "mushroom",
+      "onion",
+      "oliveoil",
+      "lemon",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "1 zucchini",
+        "1 capsicum",
+        "200 g mushrooms",
+        "1 onion",
+        "2 tbsp olive oil",
+        "1 lemon",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Slice vegetables into large pieces and toss with oil and salt.",
+        "Grill or pan-sear until lightly charred and tender.",
+        "Finish with lemon and serve warm or at room temperature."
+      ]
+    },
+    "photo": "grilled-vegetable-salad.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "European",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Potato Gratin",
+    "keywords": [
+      "French",
+      "vegetarian",
+      "potato",
+      "gratin",
+      "baked",
+      "cheese"
+    ],
+    "course": "Side",
+    "prep": 15,
+    "cook": 45,
+    "serves": 4,
+    "pantry": [
+      "potato",
+      "milk",
+      "cream",
+      "garlic",
+      "cheese",
+      "butter",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "5 potatoes",
+        "1 cup milk",
+        "½ cup cream",
+        "1 garlic clove",
+        "1 cup cheese",
+        "1 tbsp butter",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Preheat the oven to 185°C before baking.",
+        "Slice potatoes thinly and rub the baking dish with garlic and butter.",
+        "Layer potatoes with milk, cream, cheese and salt.",
+        "Bake covered until tender, then uncover until golden."
+      ]
+    },
+    "photo": "potato-gratin.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "European",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Vegetable Au Gratin",
+    "keywords": [
+      "continental",
+      "vegetarian",
+      "baked",
+      "vegetables",
+      "white",
+      "sauce",
+      "cheese"
+    ],
+    "course": "Main",
+    "prep": 15,
+    "cook": 30,
+    "serves": 4,
+    "pantry": [
+      "carrot",
+      "beans",
+      "peas",
+      "capsicum",
+      "milk",
+      "maida",
+      "butter",
+      "cheese",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "1 cup carrots",
+        "1 cup beans",
+        "1 cup peas",
+        "1 cup capsicum",
+        "1 cup milk",
+        "2 tbsp maida",
+        "2 tbsp butter",
+        "¾ cup cheese",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Preheat the oven to 200°C before baking.",
+        "Blanch the vegetables until barely tender.",
+        "Make a smooth white sauce with butter, maida and milk.",
+        "Fold in vegetables, top with cheese and bake until bubbling."
+      ]
+    },
+    "photo": "vegetable-au-gratin.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "European",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Baked Macaroni and Cheese",
+    "keywords": [
+      "American",
+      "continental",
+      "vegetarian",
+      "pasta",
+      "baked",
+      "cheese"
+    ],
+    "course": "Main",
+    "prep": 10,
+    "cook": 30,
+    "serves": 4,
+    "pantry": [
+      "pasta",
+      "milk",
+      "butter",
+      "maida",
+      "cheese",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "250 g macaroni",
+        "2 cups milk",
+        "2 tbsp butter",
+        "2 tbsp maida",
+        "1½ cups cheese",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Preheat the oven to 190°C before baking.",
+        "Cook macaroni until just tender and drain.",
+        "Make a white sauce with butter, maida and milk, then stir in cheese.",
+        "Mix with pasta and bake until golden on top."
+      ]
+    },
+    "photo": "baked-macaroni-and-cheese.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "American",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Vegetable Stroganoff",
+    "keywords": [
+      "European",
+      "vegetarian",
+      "mushroom",
+      "stroganoff",
+      "cream"
+    ],
+    "course": "Main",
+    "prep": 15,
+    "cook": 25,
+    "serves": 4,
+    "pantry": [
+      "mushroom",
+      "onion",
+      "capsicum",
+      "cream",
+      "butter",
+      "rice",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "300 g mushrooms",
+        "1 onion",
+        "1 capsicum",
+        "1 cup cream",
+        "1 tbsp butter",
+        "1 cup rice",
+        "salt, as needed",
+        "water, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Cook the measured rice in water until tender, then drain any excess water.",
+        "Sauté onion, capsicum and mushrooms in butter until browned.",
+        "Add cream and simmer until glossy and thick.",
+        "Season and serve over cooked rice."
+      ]
+    },
+    "photo": "vegetable-stroganoff.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "Russia",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Grilled Cottage Cheese Steak",
+    "keywords": [
+      "continental",
+      "vegetarian",
+      "paneer",
+      "steak",
+      "grilled"
+    ],
+    "course": "Main",
+    "prep": 15,
+    "cook": 15,
+    "serves": 3,
+    "pantry": [
+      "paneer",
+      "capsicum",
+      "onion",
+      "butter",
+      "lemon",
+      "blackpepper",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "3 thick paneer slices",
+        "1 capsicum",
+        "1 onion",
+        "1 tbsp butter",
+        "1 lemon",
+        "black pepper, as needed",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Cut paneer and vegetables into thick pieces and season.",
+        "Grill in butter until marked and lightly browned.",
+        "Finish with lemon and pepper and serve hot."
+      ]
+    },
+    "photo": "grilled-cottage-cheese-steak.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "European",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Eggless Crepes with Chocolate or Fruit",
+    "keywords": [
+      "French",
+      "vegetarian",
+      "eggless",
+      "crepes",
+      "dessert"
+    ],
+    "course": "Sweet",
+    "prep": 10,
+    "cook": 20,
+    "serves": 4,
+    "pantry": [
+      "maida",
+      "milk",
+      "butter",
+      "sugar",
+      "darkchocolate?",
+      "banana?",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "1 cup maida",
+        "1½ cups milk",
+        "2 tbsp melted butter",
+        "2 tbsp sugar",
+        "50 g dark chocolate (optional filling)",
+        "1 bananas (optional filling)",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Whisk maida, milk, butter, sugar and salt into a thin batter.",
+        "Cook thin crêpes in a lightly buttered pan.",
+        "Fill with melted chocolate or sliced fruit, fold and serve."
+      ]
+    },
+    "photo": "eggless-crepes-with-chocolate-or-fruit.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "European",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Potato Rosti",
+    "keywords": [
+      "Swiss",
+      "vegetarian",
+      "potato",
+      "rosti",
+      "cafe"
+    ],
+    "course": "Snack",
+    "prep": 15,
+    "cook": 20,
+    "serves": 3,
+    "pantry": [
+      "potato",
+      "butter",
+      "cheese",
+      "blackpepper",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "4 potatoes",
+        "2 tbsp butter",
+        "½ cup cheese",
+        "black pepper, as needed",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Parboil potatoes, cool and grate them.",
+        "Season and press into a hot buttered pan.",
+        "Cook until crisp underneath, turn carefully and brown the other side."
+      ]
+    },
+    "photo": "potato-rosti.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "Switzerland",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Potato Dauphinoise",
+    "keywords": [
+      "French",
+      "vegetarian",
+      "potato",
+      "cream",
+      "baked"
+    ],
+    "course": "Side",
+    "prep": 15,
+    "cook": 50,
+    "serves": 4,
+    "pantry": [
+      "potato",
+      "cream",
+      "milk",
+      "garlic",
+      "butter",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "5 potatoes",
+        "1 cup cream",
+        "1 cup milk",
+        "1 garlic clove",
+        "1 tbsp butter",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Preheat the oven to 175°C before baking.",
+        "Slice potatoes very thinly and rub a baking dish with garlic and butter.",
+        "Layer with cream, milk and salt.",
+        "Bake slowly until tender and deeply golden on top."
+      ]
+    },
+    "photo": "potato-dauphinoise.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "European",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Vegetarian Tarte Flambee",
+    "keywords": [
+      "French",
+      "Alsatian",
+      "vegetarian",
+      "flatbread",
+      "onion",
+      "mushroom"
+    ],
+    "course": "Snack",
+    "prep": 20,
+    "cook": 20,
+    "serves": 4,
+    "pantry": [
+      "maida",
+      "onion",
+      "mushroom",
+      "cream",
+      "cheese",
+      "butter",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "2 cups maida",
+        "2 onions",
+        "200 g mushrooms",
+        "½ cup cream",
+        "½ cup cheese",
+        "1 tbsp butter",
+        "salt, as needed",
+        "water, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Preheat the oven to 230°C before baking.",
+        "Make a thin maida dough and roll it very thin.",
+        "Spread with cream and top with sliced onion, mushrooms and cheese.",
+        "Bake hot until the edges are crisp and the topping is lightly browned."
+      ]
+    },
+    "photo": "vegetarian-tarte-flambee.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "European",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Savoury Vegetable Galette",
+    "keywords": [
+      "French",
+      "vegetarian",
+      "rustic",
+      "vegetable",
+      "tart"
+    ],
+    "course": "Snack",
+    "prep": 25,
+    "cook": 35,
+    "serves": 4,
+    "pantry": [
+      "maida",
+      "tomato",
+      "zucchini",
+      "onion",
+      "butter",
+      "cheese",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "2 cups maida",
+        "2 tomatoes",
+        "1 zucchini",
+        "1 onion",
+        "3 tbsp butter",
+        "½ cup cheese",
+        "salt, as needed",
+        "water, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Preheat the oven to 200°C before baking.",
+        "Make a crumbly pastry with maida, butter, salt and cold water.",
+        "Roll into a rough circle and arrange sliced vegetables in the centre.",
+        "Fold the edges over, add cheese and bake until golden."
+      ]
+    },
+    "photo": "savoury-vegetable-galette.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "European",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Vegetable Paella",
+    "keywords": [
+      "Spanish",
+      "vegetarian",
+      "paella",
+      "rice",
+      "vegetables"
+    ],
+    "course": "Complete",
+    "prep": 15,
+    "cook": 35,
+    "serves": 4,
+    "pantry": [
+      "rice",
+      "peas",
+      "capsicum",
+      "beans",
+      "tomato",
+      "onion",
+      "garlic",
+      "oliveoil",
+      "salt",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "1½ cups rice",
+        "1 cup peas",
+        "1 capsicum",
+        "1 cup beans",
+        "3 tomatoes",
+        "1 onion",
+        "2 garlic cloves",
+        "2 tbsp olive oil",
+        "salt, as needed",
+        "water, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Sauté onion, garlic and capsicum in oil, then add tomatoes.",
+        "Stir in rice and vegetables with water and season.",
+        "Simmer without stirring until rice is tender and a light crust forms."
+      ]
+    },
+    "photo": "vegetable-paella.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "Spain",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Mushroom Risotto",
+    "keywords": [
+      "Italian",
+      "vegetarian",
+      "mushroom",
+      "risotto",
+      "rice"
+    ],
+    "course": "Main",
+    "prep": 10,
+    "cook": 35,
+    "serves": 4,
+    "pantry": [
+      "arboriorice",
+      "mushroom",
+      "onion",
+      "garlic",
+      "butter",
+      "cheese",
+      "water",
+      "salt"
+    ],
+    "amounts": {
+      "en": [
+        "1 cup short-grain rice",
+        "250 g mushrooms",
+        "1 onion",
+        "2 garlic cloves",
+        "2 tbsp butter",
+        "½ cup cheese",
+        "water, as needed",
+        "salt, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Sauté onion, garlic and mushrooms in butter.",
+        "Add rice and stir until lightly toasted.",
+        "Add hot water gradually, stirring until creamy and the rice is tender. Finish with cheese."
+      ]
+    },
+    "photo": "mushroom-risotto.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "Italy",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Vegetarian Churros",
+    "keywords": [
+      "Spanish",
+      "vegetarian",
+      "eggless",
+      "churros",
+      "dessert"
+    ],
+    "course": "Sweet",
+    "prep": 15,
+    "cook": 20,
+    "serves": 4,
+    "pantry": [
+      "maida",
+      "water",
+      "butter",
+      "sugar",
+      "cinnamon",
+      "oil"
+    ],
+    "amounts": {
+      "en": [
+        "1 cup maida",
+        "1 cup water",
+        "2 tbsp butter",
+        "½ cup sugar",
+        "½ tsp cinnamon",
+        "oil for shallow frying, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Boil water with butter and stir in maida to form a stiff dough.",
+        "Pipe short ridged strips and fry until crisp and golden.",
+        "Roll warm churros in cinnamon sugar and serve."
+      ]
+    },
+    "photo": "vegetarian-churros.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "Spain",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Eggless Apple Strudel",
+    "keywords": [
+      "Austrian",
+      "vegetarian",
+      "eggless",
+      "apple",
+      "pastry",
+      "dessert"
+    ],
+    "course": "Sweet",
+    "prep": 25,
+    "cook": 40,
+    "serves": 6,
+    "pantry": [
+      "maida",
+      "apple",
+      "walnuts",
+      "butter",
+      "sugar",
+      "cinnamon",
+      "water"
+    ],
+    "amounts": {
+      "en": [
+        "2 cups maida",
+        "4 apples",
+        "½ cup walnuts",
+        "4 tbsp butter",
+        "½ cup sugar",
+        "½ tsp cinnamon",
+        "water, as needed"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Preheat the oven to 190°C before baking.",
+        "Make a soft dough with maida, water, butter and salt; rest it.",
+        "Roll very thin and fill with sliced apples, walnuts, sugar and cinnamon.",
+        "Roll, brush with butter and bake until crisp and golden."
+      ]
+    },
+    "photo": "eggless-apple-strudel.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "Austria",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Apple Crumble",
+    "keywords": [
+      "British",
+      "vegetarian",
+      "apple",
+      "dessert",
+      "crumble"
+    ],
+    "course": "Sweet",
+    "prep": 15,
+    "cook": 35,
+    "serves": 6,
+    "pantry": [
+      "apple",
+      "maida",
+      "sugar",
+      "butter",
+      "cinnamon",
+      "walnuts"
+    ],
+    "amounts": {
+      "en": [
+        "5 apples",
+        "1 cup maida",
+        "½ cup sugar",
+        "4 tbsp butter",
+        "½ tsp cinnamon",
+        "½ cup walnuts"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Preheat the oven to 190°C before baking.",
+        "Slice apples and toss with half the sugar and cinnamon.",
+        "Rub butter into maida with the remaining sugar to make crumbs.",
+        "Top apples with crumbs and walnuts and bake until bubbling and golden."
+      ]
+    },
+    "photo": "apple-crumble.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "England",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
+  },
+  {
+    "name": "Eggless Lemon Cheesecake",
+    "keywords": [
+      "European",
+      "vegetarian",
+      "eggless",
+      "lemon",
+      "cheesecake",
+      "dessert"
+    ],
+    "course": "Sweet",
+    "prep": 25,
+    "cook": 35,
+    "serves": 6,
+    "pantry": [
+      "digestivebiscuits",
+      "butter",
+      "creamcheese",
+      "cream",
+      "lemon",
+      "sugar",
+      "cornflour"
+    ],
+    "amounts": {
+      "en": [
+        "200 g biscuits",
+        "80 g butter",
+        "300 g cream cheese",
+        "1 cup cream",
+        "1 lemon",
+        "½ cup sugar",
+        "1 tbsp cornflour"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Preheat the oven to 160°C before baking.",
+        "Mix crushed biscuits with melted butter and press into a lined tin.",
+        "Beat the cream cheese, cream, lemon, cornflour and sugar until smooth.",
+        "Pour over the base and bake gently until just set; chill before slicing."
+      ]
+    },
+    "photo": "eggless-lemon-cheesecake.webp",
+    "soak": 0,
+    "region": "International / National",
+    "origin": "European",
+    "extraCategories": [],
+    "source": "https://github.com/kinn-j/hatri/blob/5ec7296/src/catalogue/international-recipes-additions.js"
   }
 ];
 const NORTH_INDIA_INGREDIENT_ROWS = new Map();
