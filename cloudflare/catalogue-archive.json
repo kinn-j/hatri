@@ -5364,9 +5364,9 @@
     },
     {
       "path": "images/meal-previews-north-india.webp",
-      "bytes": 298702,
-      "sha256": "9427e57f913dcbe6c8aaf87854719123654f6fa0e202eb76d0d2d8c47f14431c",
-      "key": "catalogue/sha256/9427e57f913dcbe6c8aaf87854719123654f6fa0e202eb76d0d2d8c47f14431c.webp"
+      "bytes": 228196,
+      "sha256": "44b5704f126902d23ca324e8e9cce183d28f598b9da81a4402d75e81c8b22ab4",
+      "key": "catalogue/sha256/44b5704f126902d23ca324e8e9cce183d28f598b9da81a4402d75e81c8b22ab4.webp"
     },
     {
       "path": "images/meal-previews.webp",
@@ -10317,11 +10317,131 @@
       "bytes": 74852,
       "sha256": "3c59d47fa5d1232b29d29a8a24fd9708949deb8daaaca7fc5b1c73f8158dd244",
       "key": "catalogue/sha256/3c59d47fa5d1232b29d29a8a24fd9708949deb8daaaca7fc5b1c73f8158dd244.webp"
+    },
+    {
+      "path": "images/benne-dose.webp",
+      "bytes": 147430,
+      "sha256": "11a6614ed5649a529c3f01339d696d49e557680f202b9094ba2f1345fbd54374",
+      "key": "catalogue/sha256/11a6614ed5649a529c3f01339d696d49e557680f202b9094ba2f1345fbd54374.webp"
+    },
+    {
+      "path": "images/bonda-soup.webp",
+      "bytes": 211220,
+      "sha256": "e7487777b333b71ce8a6be25b75cdb83f57608f6d10101d399d799eb671ef585",
+      "key": "catalogue/sha256/e7487777b333b71ce8a6be25b75cdb83f57608f6d10101d399d799eb671ef585.webp"
+    },
+    {
+      "path": "images/gojju-avalakki.webp",
+      "bytes": 198468,
+      "sha256": "8443e8a94995e770ebf4777dddb8db193e730e4c54477e225d480e304df8744b",
+      "key": "catalogue/sha256/8443e8a94995e770ebf4777dddb8db193e730e4c54477e225d480e304df8744b.webp"
+    },
+    {
+      "path": "images/idiyappam.webp",
+      "bytes": 155828,
+      "sha256": "e1c962c1b7f5d28889acb1e1cc978a036ff7689e76687524acf2a385ae38363b",
+      "key": "catalogue/sha256/e1c962c1b7f5d28889acb1e1cc978a036ff7689e76687524acf2a385ae38363b.webp"
+    },
+    {
+      "path": "images/kalan.webp",
+      "bytes": 160724,
+      "sha256": "c8b591ae3b21a06f2613f6ccdd3ee58ffd29237e044d2f80e25f4d5cec347e8f",
+      "key": "catalogue/sha256/c8b591ae3b21a06f2613f6ccdd3ee58ffd29237e044d2f80e25f4d5cec347e8f.webp"
+    },
+    {
+      "path": "images/keerai-masiyal.webp",
+      "bytes": 211288,
+      "sha256": "5a7999d5d971546230e9dd6681f954d7c08fbf78ffd846c2ae73a7945a7d4d7b",
+      "key": "catalogue/sha256/5a7999d5d971546230e9dd6681f954d7c08fbf78ffd846c2ae73a7945a7d4d7b.webp"
+    },
+    {
+      "path": "images/kerala-parotta.webp",
+      "bytes": 160756,
+      "sha256": "f1b2902fda3db1ecde979a92cf3f5081ba6a7e83ae3ecf7f39f0ee767dc010c3",
+      "key": "catalogue/sha256/f1b2902fda3db1ecde979a92cf3f5081ba6a7e83ae3ecf7f39f0ee767dc010c3.webp"
+    },
+    {
+      "path": "images/kerala-thoran.webp",
+      "bytes": 190562,
+      "sha256": "9c3074d04e93baf2d1e29e43161b6e86e2099abb8cf1c3a9a4e1eed33549b0fa",
+      "key": "catalogue/sha256/9c3074d04e93baf2d1e29e43161b6e86e2099abb8cf1c3a9a4e1eed33549b0fa.webp"
+    },
+    {
+      "path": "images/mangalore-buns.webp",
+      "bytes": 253852,
+      "sha256": "c459a723be2fdec20388f9e9c8693bd7b27e904130472c9e4d05ae8e8966f7c7",
+      "key": "catalogue/sha256/c459a723be2fdec20388f9e9c8693bd7b27e904130472c9e4d05ae8e8966f7c7.webp"
+    },
+    {
+      "path": "images/neyyappam.webp",
+      "bytes": 143970,
+      "sha256": "8f20afff5de88a7c89df5f9dafbba51fd3b8761cb2e35c32467ec66cf9339f65",
+      "key": "catalogue/sha256/8f20afff5de88a7c89df5f9dafbba51fd3b8761cb2e35c32467ec66cf9339f65.webp"
+    },
+    {
+      "path": "images/obbattu.webp",
+      "bytes": 271224,
+      "sha256": "61f2833f51f1218d41ff16517a3376d01c5e4f0ab2a9cbad5451ddd93f3ada34",
+      "key": "catalogue/sha256/61f2833f51f1218d41ff16517a3376d01c5e4f0ab2a9cbad5451ddd93f3ada34.webp"
+    },
+    {
+      "path": "images/olan.webp",
+      "bytes": 232912,
+      "sha256": "e073dc3b49a7ff6eae2e446560ab3f5ea4a319c32f9e95ee7c05cebe7d21d588",
+      "key": "catalogue/sha256/e073dc3b49a7ff6eae2e446560ab3f5ea4a319c32f9e95ee7c05cebe7d21d588.webp"
+    },
+    {
+      "path": "images/paruppu-usili.webp",
+      "bytes": 232312,
+      "sha256": "5c587e324083d17fb600627bfec0b61700f128bd7016ab38ed89df535068e6d6",
+      "key": "catalogue/sha256/5c587e324083d17fb600627bfec0b61700f128bd7016ab38ed89df535068e6d6.webp"
+    },
+    {
+      "path": "images/sakinalu.webp",
+      "bytes": 172236,
+      "sha256": "d0e805322d19c8d6dfcf4b1346fdc87417cecd4c4e8f95743a1a91fa8fcb95bb",
+      "key": "catalogue/sha256/d0e805322d19c8d6dfcf4b1346fdc87417cecd4c4e8f95743a1a91fa8fcb95bb.webp"
+    },
+    {
+      "path": "images/sakkarai-pongal.webp",
+      "bytes": 266720,
+      "sha256": "4891c7854a31e722444fae19eee71e00fe246c9bf1b0a6115c69a4171ca6e21b",
+      "key": "catalogue/sha256/4891c7854a31e722444fae19eee71e00fe246c9bf1b0a6115c69a4171ca6e21b.webp"
+    },
+    {
+      "path": "images/thatte-idli.webp",
+      "bytes": 306728,
+      "sha256": "d40d02998406ecc3a30a598bec647b19713b9b7ad2a85ee790e73d48d4c21fb4",
+      "key": "catalogue/sha256/d40d02998406ecc3a30a598bec647b19713b9b7ad2a85ee790e73d48d4c21fb4.webp"
+    },
+    {
+      "path": "images/theeyal.webp",
+      "bytes": 270730,
+      "sha256": "23f502ebe36f7a7d67c45c4b147824fc0f1005b4ec6b236632c20d504802499f",
+      "key": "catalogue/sha256/23f502ebe36f7a7d67c45c4b147824fc0f1005b4ec6b236632c20d504802499f.webp"
+    },
+    {
+      "path": "images/udupi-sagu.webp",
+      "bytes": 251354,
+      "sha256": "7911d5e99c12ea309a2c865d446ae2a5eb1ea895164c28201973b6ea42903d2e",
+      "key": "catalogue/sha256/7911d5e99c12ea309a2c865d446ae2a5eb1ea895164c28201973b6ea42903d2e.webp"
+    },
+    {
+      "path": "images/udupi-sambar.webp",
+      "bytes": 163914,
+      "sha256": "0c887f3b6a74cd0ce03f7a25aaf4c0821b372124416edbc5ba540fe1295cede8",
+      "key": "catalogue/sha256/0c887f3b6a74cd0ce03f7a25aaf4c0821b372124416edbc5ba540fe1295cede8.webp"
+    },
+    {
+      "path": "images/vatha-kuzhambu.webp",
+      "bytes": 252572,
+      "sha256": "472bb91606655d31206df196b54c1b52f0e249839c4175e2748087513380a2c2",
+      "key": "catalogue/sha256/472bb91606655d31206df196b54c1b52f0e249839c4175e2748087513380a2c2.webp"
     }
   ],
   "fixture_artifact": {
-    "id": 17037285200,
-    "sha256": "ccbe2415a03c56fbc3af7412a9717bc6d3ec4556a16e83fad492af6c6f9bcd9e",
-    "expires_at": "2026-12-30T18:47:00Z"
+    "id": 17111082130,
+    "sha256": "c6203e3c8bf772a93b101faff79593b67b9696f1df66dc20ecf0740aa55bd07e",
+    "expires_at": "2026-12-31T11:45:47Z"
   }
 }
