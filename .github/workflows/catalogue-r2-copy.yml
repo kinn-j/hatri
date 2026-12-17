@@ -1,6 +1,8 @@
 name: Catalogue R2 copy and verify
 
 on:
+  push:
+    branches: [codex/south-indian-live]
   pull_request:
     paths:
       - '.github/workflows/catalogue-r2-copy.yml'
@@ -59,7 +61,7 @@ jobs:
           if-no-files-found: error
 
   copy-and-verify:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'copy'
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode == 'copy') || (github.event_name == 'push' && github.ref == 'refs/heads/codex/south-indian-live')
     needs: inventory
     runs-on: ubuntu-latest
     timeout-minutes: 180
