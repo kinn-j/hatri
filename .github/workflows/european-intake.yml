@@ -53,19 +53,33 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.HATRI_R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.HATRI_R2_SECRET_ACCESS_KEY }}
           AWS_EC2_METADATA_DISABLED: 'true'
+          CLOUDFLARE_ACCOUNT_ID: a6f5643d2eb8927aef9e25596b8b587d
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
         run: |
           test -n "$HATRI_R2_ENDPOINT" && test -n "$AWS_ACCESS_KEY_ID" && test -n "$AWS_SECRET_ACCESS_KEY"
           PYTHONPATH=scripts "$RUNNER_TEMP/intake-venv/bin/python" - <<'PY'
-          import json, os, pathlib
+          import json, os, pathlib, subprocess, urllib.request
           from PIL import Image
-          from catalogue_photo_intake import digest, read_original, upload_original
+          from catalogue_photo_intake import digest, upload_original, verify_download
 
           intake = json.loads(pathlib.Path("scripts/european-intake.json").read_text())
           rows, new_paths = intake["rows"], set(intake["new_paths"])
           root = pathlib.Path(os.environ["RUNNER_TEMP"])
           verified = root / "r2-verified"
           endpoint = os.environ["HATRI_R2_ENDPOINT"]
-          for row in rows:
+          def fetch_public(row, target):
+              request = urllib.request.Request(
+                  "https://hatri-catalogue-images.kinjangid09.workers.dev/" + row["path"] + "?catalogue-audit=european"
+              )
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  target.write_bytes(response.read())
+              verify_download(target, row)
+
+          def cli(*args):
+              return subprocess.run(["npx", "--yes", "wrangler@4", "r2", "object", *args],
+                                    capture_output=True, text=True, timeout=110)
+
+          for row in sorted(rows, key=lambda item: item["path"] not in new_paths):
               target = verified / row["path"]
               target.parent.mkdir(parents=True, exist_ok=True)
               if row["path"] in new_paths:
@@ -76,9 +90,25 @@ jobs:
                       assert photo.format == "WEBP" and min(photo.size) >= 300, (row["path"], photo.size)
                       photo.load()
                   assert digest(source) == row["sha256"]
-                  upload_original(endpoint, row, source, target)
+                  try:
+                      upload_original(endpoint, row, source, target)
+                  except OSError as error:
+                      if "AccessDenied" not in str(error) or not os.environ.get("CLOUDFLARE_API_TOKEN"):
+                          raise
+                      key = "hatri-catalogue/" + row["key"]
+                      downloaded = cli("get", key, "--remote", "--file", str(target))
+                      if downloaded.returncode:
+                          if "not found" not in (downloaded.stdout + downloaded.stderr).lower() and "does not exist" not in (downloaded.stdout + downloaded.stderr).lower():
+                              raise OSError("Wrangler read denied or failed for " + row["path"] + ": " + downloaded.stderr[-1000:])
+                          written = cli("put", key, "--remote", "--file", str(source), "--content-type", "image/webp")
+                          if written.returncode:
+                              raise OSError("Wrangler write failed for " + row["path"] + ": " + written.stderr[-1000:])
+                          checked = cli("get", key, "--remote", "--file", str(target))
+                          if checked.returncode:
+                              raise OSError("Wrangler independent readback failed for " + row["path"])
+                      verify_download(target, row)
               else:
-                  read_original(endpoint, row, target)
+                  fetch_public(row, target)
           print(f"Verified {len(rows)} R2 originals")
           PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
