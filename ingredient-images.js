@@ -379,7 +379,13 @@ Object.assign(INGREDIENT_IMAGES,{
   paprika:INGREDIENT_IMAGES.redchillipowder,
   springrollwrappers:INGREDIENT_IMAGES.batter,
   panchkutablend:INGREDIENT_IMAGES.sangri,
-  chillisauce:INGREDIENT_IMAGES.tomatosauce
+  chillisauce:INGREDIENT_IMAGES.tomatosauce,
+  tapioca:'images/webp/512/produce/cassava.webp',
+  ada:INGREDIENT_IMAGES.rice,
+  bananaflower:'images/webp/512/produce/banana-flower.webp',
+  chowchow:'images/webp/512/produce/chayote.webp',
+  avarekalu:'images/webp/512/legumes/hyacinth-beans.webp',
+  horsegram:'images/webp/512/legumes/horse-gram.webp'
 });
 Object.assign(INGREDIENT_LOCAL_IMAGES,{
   namakpare:"images/namak-pare.webp",
