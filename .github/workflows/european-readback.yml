@@ -18,8 +18,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api -H 'Accept: application/octet-stream' repos/kinn-j/hatri/releases/assets/897251881 > "$RUNNER_TEMP/r2-readback.zip"
-          printf '%s  %s
-' 'e1a178dd20844f340b0834af368be93bc3207cf5cd734a31dfeb46735b13dd89' "$RUNNER_TEMP/r2-readback.zip" | sha256sum --check
+          printf '%s  %s\n' 'e1a178dd20844f340b0834af368be93bc3207cf5cd734a31dfeb46735b13dd89' "$RUNNER_TEMP/r2-readback.zip" | sha256sum --check
           python3 - <<'PY'
           import hashlib, json, os, pathlib, zipfile
           root = pathlib.Path(os.environ["RUNNER_TEMP"])
