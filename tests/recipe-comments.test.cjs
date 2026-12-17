@@ -20,8 +20,8 @@ test('public reads and per-user authenticated writes are enforced',()=>{
   assert.match(rules,/request\.auth\.uid == userId/);
 });
 test('visitors may like without Google login, but cannot comment or use signed-in features',()=>{
-  const code=read('recipe-comments.js'),auth=read('auth.js');
-  const reels=read('recipe-reels.js'),functions=read('functions/index.cjs');
+  const code=read('src/account/recipe-comments.js'),auth=read('src/account/auth.js');
+  const reels=read('src/account/recipe-reels.js'),functions=read('functions/index.cjs');
   assert.match(code,/signInAnonymously\(auth\)/);
   assert.match(code,/const uid=auth\.currentUser\?\.uid/);
   assert.match(code,/viewer=user\?\.isAnonymous\?null:user/);
@@ -32,7 +32,7 @@ test('visitors may like without Google login, but cannot comment or use signed-i
   assert.match(code,/कोई भी पढ़ और लाइक कर सकता है/);
 });
 test('comments, replies and per-user likes are durable and available to anonymous viewers',()=>{
-  const code=read('recipe-comments.js');
+  const code=read('src/account/recipe-comments.js');
   assert.match(code,/getCountFromServer\(likes\)/);
   assert.match(code,/doc\(likes,user\.uid\)/);
   assert.match(code,/onSnapshot\(query\(entries/);
@@ -43,7 +43,7 @@ test('comments, replies and per-user likes are durable and available to anonymou
   assert.match(code,/sort\.onchange=/);
 });
 test('owners can edit or delete, other users can report privately',()=>{
-  const code=read('recipe-comments.js'),rules=read('firestore.rules');
+  const code=read('src/account/recipe-comments.js'),rules=read('firestore.rules');
   assert.match(code,/viewer\?\.uid===data\.uid/);
   assert.match(code,/updateDoc\(ref,\{text,editedAt:serverTimestamp\(\)\}\)/);
   assert.match(code,/await deleteDoc\(ref\)/);
@@ -80,7 +80,7 @@ test('nested replies have read, write, edit, like and report rules',()=>{
   assert.match(rules,/match \/replies\/\{replyId\} \{[\s\S]*?match \/reports\/\{userId\}/);
 });
 test('comments use safe text and localized controls without redundant signed-in warnings',()=>{
-  const code=read('recipe-comments.js');
+  const code=read('src/account/recipe-comments.js');
   assert.match(code,/node\.textContent=content/);
   assert.match(code,/document\.documentElement\.lang==='hi'/);
   assert.doesNotMatch(code,/Your message will be public|आपका संदेश सभी को दिखाई देगा/);
@@ -95,17 +95,17 @@ test('comments use safe text and localized controls without redundant signed-in 
   assert.match(code,/discussion\.canShareProfile/);
 });
 test('new script participates in versioned offline shell',()=>{
-  assert.match(read('sw.js'),/'\.\/recipe-comments\.js'/);
+  assert.match(read('sw.js'),/'\.\/src\/account\/recipe-comments\.js'/);
   assert.match(read('sw.js'),/const CACHE = 'hatri-v\d+-[a-z-]+'/);
   const build=read('scripts/stage-site.cjs');
   assert.match(build,/html\.matchAll\(\/<script\\b/);
-  const modules=[...read('index.html').matchAll(/<script\b[^>]*\bsrc="\.\/([a-z-]+\.js)"/g)]
+  const modules=[...read('index.html').matchAll(/<script\b[^>]*\bsrc="\.\/(src\/[a-z]+\/[a-z-]+\.js)"/g)]
     .map(match=>match[1]);
-  assert.ok(modules.includes('recipe-comments.js'),'GitHub Pages stage includes type=module comments');
+  assert.ok(modules.includes('src/account/recipe-comments.js'),'GitHub Pages stage includes type=module comments');
   // The closed account bundle no longer exports a separate SDK shim. Check
   // actual named imports and the real bundle entry; esbuild validates the
   // imports against the pinned Firebase SDK when npm run build runs.
-  const imports=[...read('recipe-comments.js').matchAll(/import\s*\{([^}]+)\}\s*from\s*'https:\/\/www\.gstatic\.com\/firebasejs\/[^']+\/firebase-(?:auth|firestore)\.js'/g)]
+  const imports=[...read('src/account/recipe-comments.js').matchAll(/import\s*\{([^}]+)\}\s*from\s*'https:\/\/www\.gstatic\.com\/firebasejs\/[^']+\/firebase-(?:auth|firestore)\.js'/g)]
     .flatMap(match=>match[1].split(',').map(name=>name.trim()));
   for(const symbol of ['addDoc','deleteDoc','updateDoc','getCountFromServer','signInAnonymously'])
     assert.ok(imports.includes(symbol),'comments imports Firebase API '+symbol);
@@ -115,7 +115,7 @@ test('new script participates in versioned offline shell',()=>{
 });
 
 test('comment controls keep likes compact and prevent iOS focus and double-tap zoom',()=>{
-  const code=read('recipe-comments.js');
+  const code=read('src/account/recipe-comments.js');
   assert.match(code,/\.dish-comment-actions \.dish-comment-like\{[^}]*font-size:12px/);
   assert.match(code,/\.dish-comment-like span\{font-size:11px/);
   assert.match(code,/\.dish-comment-avatar\{[^}]*width:32px;height:32px/);
@@ -126,7 +126,7 @@ test('comment controls keep likes compact and prevent iOS focus and double-tap z
   assert.match(code,/\.dish-comments textarea,\.dish-comments select\{font-size:16px\}/);
 });
 test('reply listener includes newest posts and retries failed loads without increasing the page size',()=>{
-  const code=read('recipe-comments.js');
+  const code=read('src/account/recipe-comments.js');
   assert.match(code,/onSnapshot\(query\(replies,orderBy\('createdAt','desc'\),limit\(thread.pageSize\)\)/);
   assert.match(code,/\[\.\.\.snapshot\.docs\]\.reverse\(\)/);
   assert.match(code,/if\(!failed\)thread\.pageSize\+=20;subscribe\(\)/);
@@ -136,7 +136,7 @@ test('reply listener includes newest posts and retries failed loads without incr
 });
 
 test('Google popup resolver is supplied only by explicit sign-in, never guest boot',()=>{
-  const code=read('auth.js');
+  const code=read('src/account/auth.js');
   assert.match(code,/auth = initializeAuth\(app, \{persistence: browserLocalPersistence\}\);/);
   assert.doesNotMatch(code,/\bgetAuth\(app\)|popupRedirectResolver\s*:/);
   assert.match(code,/if \(action === 'google'\) \{\s*await signInWithPopup\(auth, new GoogleAuthProvider\(\), browserPopupRedirectResolver\);/);
@@ -165,7 +165,7 @@ test('production account bundle builds and parses as a classic script during pre
 });
 
 test('live auth diagnostic is opt-in, uses a fixed endpoint and no credential output',()=>{
-  const auth=read('auth.js'),build=read('scripts/stage-site.cjs'),translations=read('translation.js');
+  const auth=read('src/account/auth.js'),build=read('scripts/stage-site.cjs'),translations=read('src/i18n/translation.js');
   assert.match(auth,/currentUser && location\.origin === 'https:\/\/kinn-j\.github\.io'/);
   assert.match(auth,/new URLSearchParams\(location\.search\)\.get\('authDiagnostic'\) === '1'/);
   assert.match(auth,/button\.addEventListener\('click', async \(\) => \{/);
@@ -179,7 +179,7 @@ test('live auth diagnostic is opt-in, uses a fixed endpoint and no credential ou
 
 
 test('diagnostic is attached to visible profile drawer rather than legacy account panel',()=>{
-  const auth=read('auth.js'),html=read('index.html');
+  const auth=read('src/account/auth.js'),html=read('index.html');
   const drawer=auth.slice(auth.indexOf('function renderProfileDrawer()'),auth.indexOf('function status(message)'));
   assert.match(drawer,/document\.getElementById\('rr-drawer-auth-diagnostic'\)\?\.remove\(\)/);
   assert.match(drawer,/document\.getElementById\('rr-drawer-status'\)\.after\(container\)/);
@@ -191,7 +191,7 @@ test('diagnostic is attached to visible profile drawer rather than legacy accoun
 
 test('D1 adapter preserves guest privacy, pagination, ownership, retry IDs and foreground refresh',async()=>{
  const vm=require('node:vm');
- const source=read('recipe-comments.js'),start=source.indexOf('function createD1DiscussionAdapter('),end=source.indexOf('\nconst useD1=',start);
+ const source=read('src/account/recipe-comments.js'),start=source.indexOf('function createD1DiscussionAdapter('),end=source.indexOf('\nconst useD1=',start);
  assert.ok(start>=0&&end>start);
  const context=vm.createContext({URLSearchParams,AbortController,setTimeout,clearTimeout});
  const create=vm.runInContext(source.slice(start,end)+'\ncreateD1DiscussionAdapter',context);
@@ -255,7 +255,7 @@ test('D1 adapter preserves guest privacy, pagination, ownership, retry IDs and f
 
 
 test('R2 Reels adapter uses fixed endpoints, strict request shapes and account isolation',async()=>{
- const vm=require('node:vm'),source=read('recipe-reels.js');
+ const vm=require('node:vm'),source=read('src/account/recipe-reels.js');
  const start=source.indexOf('const MEDIA_API='),end=source.indexOf('function action(label, handler)',start);
  assert.ok(start>=0&&end>start);
  const id='00000000-0000-4000-8000-000000000001',base='https://hatri-api.kinjangid09.workers.dev/community/reels';

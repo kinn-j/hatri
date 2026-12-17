@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
-const code=fs.readFileSync(path.join(root,'north-chaat-recipes.js'),'utf8');
+const code=fs.readFileSync(path.join(root,'src/catalogue/north-chaat-recipes.js'),'utf8');
 const sandbox={};
 vm.runInNewContext(code+'\n;this.data=JSON.parse(JSON.stringify(NORTH_CHAAT_CATALOG));this.extra=JSON.parse(JSON.stringify(NORTH_CHAAT_PANTRY));',sandbox);
 const list=sandbox.data;
@@ -20,14 +20,14 @@ test('56 non-duplicated vegetarian street dishes have recipes, regional tags and
  }
 });
 test('new pantry ingredients all receive photographs and Hindi names',()=>{
- const pack=fs.readFileSync(path.join(root,'north-chaat-hindi.js'),'utf8');
+ const pack=fs.readFileSync(path.join(root,'src/i18n/north-chaat-hindi.js'),'utf8');
  for(const item of sandbox.extra){
   assert.ok(fs.existsSync(path.join(root,'images',item[2])),item[0]);
   assert.ok(pack.includes(item[0]),item[0]);
  }
 });
 test('offline Hindi recipe addition has precisely one translation per new dish',()=>{
- const code=fs.readFileSync(path.join(root,'north-chaat-hindi.js'),'utf8');
+ const code=fs.readFileSync(path.join(root,'src/i18n/north-chaat-hindi.js'),'utf8');
  const context={};
  vm.runInNewContext(code.split('/* Offline Hindi additions;')[0]+'\n;this.hi=JSON.parse(JSON.stringify(NORTH_CHAAT_HINDI_ROWS));',context);
  assert.equal(context.hi.length,list.length);

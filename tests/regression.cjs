@@ -44,7 +44,7 @@ test.before(async () => {
           }).then(result => result.stdout));
         }
         data = await previousReleaseFiles.get(relative);
-      } else if (!staged && asset === '/reel-duration.js') {
+      } else if (!staged && (asset === '/src/account/reel-duration.js' || asset === '/reel-duration.js')) {
         reelDurationModule ??= build({entryPoints:[path.join(root,'functions','reel-duration.mjs')],
           platform:'browser',format:'esm',bundle:true,write:false});
         data = (await reelDurationModule).outputFiles[0].contents;
@@ -1028,7 +1028,7 @@ test('a missing Hindi method stays labeled in English and is kept off the transl
   const {page,context} = await open(undefined,{serviceWorkers:'block'},requests);
   try {
     await context.route('**/hindi-catalog.js',async route => {
-      const content = await fs.readFile(path.join(root,'hindi-catalog.js'),'utf8');
+      const content = await fs.readFile(path.join(root,'src/i18n/hindi-catalog.js'),'utf8');
       await route.fulfill({contentType:'text/javascript',body:content+'\nHATRI_HINDI_CATALOG.steps = {};' });
     });
     await page.reload({waitUntil:'domcontentloaded'});
@@ -1115,7 +1115,7 @@ test('the planner starts when browser storage is denied', async () => {
 test('Google login package shares the runtime translator', async () => {
   const {page, context} = await open({width: 1366, height: 844});
   try {
-    await page.goto(url + 'Raman_Rasoi_Google_Login_Configured/index.html', {waitUntil: 'domcontentloaded'});
+    await page.goto(url + 'tests/fixtures/legacy-app/index.html', {waitUntil: 'domcontentloaded'});
     await page.waitForFunction(() => !!globalThis.HatriTranslation && window.MFREADY === true);
     await page.evaluate(() => {
       setLang('hi');

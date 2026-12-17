@@ -55,32 +55,32 @@ const cats = initial('CATS', '\nvar NAME=');
 for (const group of cats) { add(interfaceText, group[0]); for (const item of group[1]) add(ingredients, item[1]); }
 const meals = initial('MEALS', '\nvar OPT=');
 for (const item of meals) { add(titles, item[0]); add(interfaceText, item[6]); }
-const detailCatalog = context(fs.readFileSync(path.join(root, 'recipe-details.js'), 'utf8'), 'HATRI_RECIPE_DETAILS');
+const detailCatalog = context(fs.readFileSync(path.join(root, 'src/catalogue/recipe-details.js'), 'utf8'), 'HATRI_RECIPE_DETAILS');
 for (const [name, value] of Object.entries(detailCatalog)) detail(name, value);
 
 const sources = [
-  ['quick-north-recipes.js', 'QUICK_NORTH_RECIPES'],
-  ['street-food-recipes.js', 'STREET_FOOD_RECIPES'],
-  ['north-chaat-recipes.js', 'NORTH_CHAAT_CATALOG'],
-  ['no-cook-recipes.js', 'NO_COOK_RECIPES'],
-  ['indian-flatbreads.js', 'INDIAN_FLATBREAD_RECIPES'],
-  ['cafe-recipes.js', 'CAFE_RECIPES'],
-  ['cafe-recipes.js', 'CAFE_SANDWICHES'],
-  ['north-india-recipes.js', 'NORTH_INDIA_RECIPES'],
-  ['rajasthani-recipes.js', 'RAJASTHANI_RECIPES'],
-  ['seasonal-recipes.js', 'SEASONAL_RECIPES'],
-  ['international-recipes.js', 'INTERNATIONAL_RECIPES'],
-  ['winter-recipes.js', 'WINTER_RECIPES'],
-  ['desi-recipes.js', 'DESI_RECIPES'],
-  ['additional-recipes.js', 'ADDITIONAL_RECIPES'],
+  ['src/catalogue/quick-north-recipes.js', 'QUICK_NORTH_RECIPES'],
+  ['src/catalogue/street-food-recipes.js', 'STREET_FOOD_RECIPES'],
+  ['src/catalogue/north-chaat-recipes.js', 'NORTH_CHAAT_CATALOG'],
+  ['src/catalogue/no-cook-recipes.js', 'NO_COOK_RECIPES'],
+  ['src/catalogue/indian-flatbreads.js', 'INDIAN_FLATBREAD_RECIPES'],
+  ['src/catalogue/cafe-recipes.js', 'CAFE_RECIPES'],
+  ['src/catalogue/cafe-recipes.js', 'CAFE_SANDWICHES'],
+  ['src/catalogue/north-india-recipes.js', 'NORTH_INDIA_RECIPES'],
+  ['src/catalogue/rajasthani-recipes.js', 'RAJASTHANI_RECIPES'],
+  ['src/catalogue/seasonal-recipes.js', 'SEASONAL_RECIPES'],
+  ['src/catalogue/international-recipes.js', 'INTERNATIONAL_RECIPES'],
+  ['src/catalogue/winter-recipes.js', 'WINTER_RECIPES'],
+  ['src/catalogue/desi-recipes.js', 'DESI_RECIPES'],
+  ['src/catalogue/additional-recipes.js', 'ADDITIONAL_RECIPES'],
 ];
-for (const item of context(fs.readFileSync(path.join(root, 'no-cook-recipes.js'), 'utf8'), 'NO_COOK_PANTRY')) {
+for (const item of context(fs.readFileSync(path.join(root, 'src/catalogue/no-cook-recipes.js'), 'utf8'), 'NO_COOK_PANTRY')) {
   add(ingredients, item[1]);
 }
-for (const item of context(fs.readFileSync(path.join(root, 'cafe-recipes.js'), 'utf8'), 'CAFE_PANTRY')) {
+for (const item of context(fs.readFileSync(path.join(root, 'src/catalogue/cafe-recipes.js'), 'utf8'), 'CAFE_PANTRY')) {
   add(ingredients, item[1]);
 }
-for (const item of context(fs.readFileSync(path.join(root, 'north-india-recipes.js'), 'utf8'), 'NORTH_INDIA_PANTRY')) add(ingredients, item[1]);
+for (const item of context(fs.readFileSync(path.join(root, 'src/catalogue/north-india-recipes.js'), 'utf8'), 'NORTH_INDIA_PANTRY')) add(ingredients, item[1]);
 for (const [file, variable] of sources) {
   const list = context(fs.readFileSync(path.join(root, file), 'utf8'), variable);
   for (const item of list) {
@@ -109,11 +109,11 @@ for (const [name, marker, stepIndex] of [
   const entries = literalAfter(marker, '[', ']');
   for (const row of entries) detail(row[0], {steps: {en: row[stepIndex] || []}});
 }
-const vratSource = fs.readFileSync(path.join(root, 'vrat-recipes.js'), 'utf8');
+const vratSource = fs.readFileSync(path.join(root, 'src/catalogue/vrat-recipes.js'), 'utf8');
 const vrat = context(vratSource, '({recipes:VRAT_RECIPES,existing:VRAT_EXISTING_METHODS})');
 for (const row of vrat.recipes) detail(row[0], {steps: {en: row[8] || []}});
 for (const [name, value] of Object.entries(vrat.existing)) detail(name, {steps: {en: value}});
-const instagram = context(fs.readFileSync(path.join(root, 'instagram-recipes.js'), 'utf8'), 'INSTAGRAM_RECIPES');
+const instagram = context(fs.readFileSync(path.join(root, 'src/catalogue/instagram-recipes.js'), 'utf8'), 'INSTAGRAM_RECIPES');
 for (const reel of instagram) if (reel.recipe) detail(reel.name, reel.recipe);
 // Names/amounts/steps for the catalog are authoritative. Supplement basic UI text
 // from markup without accidentally extracting JavaScript, CSS or image data.

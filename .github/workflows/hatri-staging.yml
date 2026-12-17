@@ -13,7 +13,9 @@ on:
       - cloudflare/migrations/0012_explore.sql
       - cloudflare/migrations/0013_explore_profiles.sql
       - cloudflare/migrations/0014_explore_post_details.sql
-      - recipe-explore.js
+      - src/**
+      - sw.js
+      - scripts/frontend-sources.cjs
       - tests/catalogue-r2-delivery.test.cjs
       - cloudflare/catalogue-image-manifest.json
       - scripts/catalogue-r2-copy.py
@@ -72,15 +74,15 @@ jobs:
             if (!source.includes(oldOrigin)) throw Error('Missing expected origin in ' + filename);
             fs.writeFileSync(filename, source.replaceAll(oldOrigin, newOrigin));
           };
-          for (const filename of ['auth.js', 'preferences.js', 'catalogue-preview.js', 'recipe-reels.js', 'recipe-explore.js', 'recipe-comments.js', 'scripts/stage-site.cjs', 'index.html']) {
+          for (const filename of ['src/account/auth.js', 'src/state/preferences.js', 'src/ui/catalogue-preview.js', 'src/account/recipe-reels.js', 'src/account/recipe-explore.js', 'src/account/recipe-comments.js', 'scripts/stage-site.cjs', 'index.html']) {
             replace(filename, 'https://hatri-api.kinjangid09.workers.dev', preview);
           }
-          for (const filename of ['auth.js', 'recipe-reels.js', 'recipe-comments.js', 'cloudflare/worker.mjs', 'cloudflare/media.mjs', 'cloudflare/explore.mjs']) {
+          for (const filename of ['src/account/auth.js', 'src/account/recipe-reels.js', 'src/account/recipe-comments.js', 'cloudflare/worker.mjs', 'cloudflare/media.mjs', 'cloudflare/explore.mjs']) {
             replace(filename, 'https://kinn-j.github.io', preview);
           }
           fs.writeFileSync('cloudflare/production-release.json', '{"mode":"cloudflare"}\n');
 
-          const firebaseKey = fs.readFileSync('auth.js', 'utf8').match(/\bapiKey:\s*'([^']+)'/)?.[1];
+          const firebaseKey = fs.readFileSync('src/account/auth.js', 'utf8').match(/\bapiKey:\s*'([^']+)'/)?.[1];
           if (!firebaseKey) throw Error('Missing Firebase web configuration');
           const config = {
             name: 'hatri-staging',

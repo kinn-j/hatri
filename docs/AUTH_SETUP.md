@@ -1,6 +1,6 @@
 # Hatri Firebase setup
 
-Hatri's public Firebase identifiers are in `auth.js`. The static website
+Hatri's public Firebase identifiers are in `src/account/auth.js`. The static website
 uses Google Authentication, Firestore, Cloud Functions, and Cloud Storage.
 The backend requires a Firebase project plan that supports Cloud Functions.
 Use Application Default Credentials for authorized maintenance. Keep private
@@ -19,7 +19,7 @@ credentials out of the website and repository.
 3. In the bucket CORS configuration, allow the actual website origin to use
    `POST`, `GET`, and `HEAD`. Use the bare origin, including scheme and host.
    Keep the `incoming-reels/` lifecycle rule from
-   [cloud-storage-lifecycle.json](cloud-storage-lifecycle.json). Merge it with
+   [cloud-storage-lifecycle.json](../cloud-storage-lifecycle.json). Merge it with
    any existing bucket policies.
 4. Run `npm ci --prefix functions` and deploy **functions, Firestore rules and
    indexes, and Storage rules** to the intended Firebase project. Use
@@ -81,7 +81,7 @@ applies the configured 90-day expiration asynchronously.
 ## Public comments and replies
 
 If comments or likes work but replies show permission denied, verify the
-**published** Firestore rules for the same Firebase project as `auth.js`.
+**published** Firestore rules for the same Firebase project as `src/account/auth.js`.
 A successful GitHub Pages build or merge does not publish Firestore rules.
 
 Review the complete repository rules against the deployed rules first (retain

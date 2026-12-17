@@ -5,7 +5,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 const {MAX_BYTES, reelDraft, reelRecipe, matchesVideoHeader} = require('../functions/reel-data.cjs');
 
-const source = fs.readFileSync(path.join(__dirname, '../preferences.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../src/state/preferences.js'), 'utf8');
 const {HatriPreferences: preferences} = vm.runInNewContext(source + '\nthis');
 const plain = value => JSON.parse(JSON.stringify(value));
 

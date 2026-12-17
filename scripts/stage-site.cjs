@@ -6,6 +6,7 @@ const {Script} = require('node:vm');
 const {releaseMetas,selectedRelease}=require('./launch-release.cjs');
 const {loadDirectCatalogue}=require('./direct-catalogue.cjs');
 
+const {readSource,publicPaths} = require('./frontend-sources.cjs');
 const root = path.resolve(__dirname,'..');
 const output = path.resolve(process.argv[2] || path.join(root,'dist'));
 if (fs.existsSync(output) && fs.readdirSync(output).length) throw Error('Select an empty output directory.');
@@ -13,7 +14,7 @@ fs.mkdirSync(output,{recursive:true});
 
 const read = name => fs.readFileSync(path.join(root,name),'utf8').replace(/\r\n?/g,'\n');
 const write = (name,content) => fs.writeFileSync(path.join(output,name),content);
-let html = read('index.html');
+let html = publicPaths(read('index.html'));
 const archivePath=path.join(root,'cloudflare/catalogue-archive.json');
 const archive=fs.existsSync(archivePath)?JSON.parse(fs.readFileSync(archivePath,'utf8')):null;
 const r2Only=!!archive&&process.env.HATRI_R2_IMAGE_DELIVERY==='1';
@@ -129,7 +130,7 @@ const bundledModules = ['auth.js','activity.js','recipe-comments.js','recipe-ree
 const modules = ['hero-carousel.js','preferences.js',
   ...[...html.matchAll(/<script\b[^>]*\bsrc="\.\/([a-z-]+\.js)"/g)].map(match => match[1])];
 for (const name of new Set(modules)) {
-  if (!bundledModules.includes(name)) write(name,read(name));
+  if (!bundledModules.includes(name)) write(name,readSource(name));
 }
 
 // Use temporary, local source copies so esbuild can resolve all Firebase
@@ -137,7 +138,7 @@ for (const name of new Set(modules)) {
 const bundleInputs = fs.mkdtempSync(path.join(root,'.hatri-bundle-'));
 try {
   for (const name of bundledModules) {
-    const content = read(name).replace(/https:\/\/www\.gstatic\.com\/firebasejs\/13\.4\.0\/firebase-([a-z-]+)\.js/g,'firebase/$1');
+    const content = readSource(name).replace(/https:\/\/www\.gstatic\.com\/firebasejs\/13\.4\.0\/firebase-([a-z-]+)\.js/g,'firebase/$1');
     fs.writeFileSync(path.join(bundleInputs,name),content);
   }
   // Compile the same duration reader used by the publishing function into the lazy Reels code.
@@ -167,7 +168,7 @@ try {
 }
 // Only the staged worker drops the now-bundled dependencies. The source app
 // still uses and precaches its original separate modules for development.
-let stagedWorker = read('sw.js');
+let stagedWorker = publicPaths(read('sw.js'));
 // The source service worker owns the release version. Derive staged variants
 // from it rather than requiring another manual version bump in this script.
 const sourceCache = stagedWorker.match(/const CACHE = '(hatri-v[1-9]\d*)-catalogue-delivery';/);

@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 function fixture(){
   const ctx=vm.createContext({TextEncoder,AbortController,setTimeout,clearTimeout});
-  vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/state/preferences.js'),'utf8'),ctx);
   const source=vm.runInContext('({core:{have:{salt:1},cart:{},cartMeals:[],tableSelections:[],savedRecipes:{},cuis:{},hostel:false,nonveg:false,app:{}},filters:{},choices:{},ratings:{},updatedAt:123})',ctx);
   let remote={revision:0,preferences:null},current=true,fail=null,reads=0,sourceReads=0;
   const methods=[];
@@ -50,7 +50,7 @@ test('pilot flags source change during copy and refuses unsafe or unsupported so
 
 test('every Firebase auth browser fixture supplies the real Firestore named imports before browser startup',async()=>{
   const {build}=require('esbuild');
-  const auth=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
+  const auth=fs.readFileSync(path.join(__dirname,'../src/account/auth.js'),'utf8');
   const regression=fs.readFileSync(path.join(__dirname,'regression.cjs'),'utf8');
   const imports=auth.match(/import\s*\{([^{}]+)\}\s*from\s*['"][^'"]*\/firebase-firestore\.js['"]/);
   assert.ok(imports,'auth.js Firestore named import contract exists');
@@ -72,7 +72,7 @@ test('every Firebase auth browser fixture supplies the real Firestore named impo
 
 test('automatic backup queue coalesces saves, respects offline and throttles network attempts',async()=>{
   const ctx=vm.createContext({setTimeout,clearTimeout});
-  vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/state/preferences.js'),'utf8'),ctx);
   let now=0,online=false,calls=0,next=0;
   const timers=new Map();
   const advance=async ms=>{now+=ms;for(const [id,t] of [...timers])if(t.at<=now){timers.delete(id);t.fn();}await Promise.resolve();await Promise.resolve();};
@@ -84,7 +84,7 @@ test('automatic backup queue coalesces saves, respects offline and throttles net
 });
 test('automatic backup stops after bounded retries and authorization failures',async()=>{
   const ctx=vm.createContext({setTimeout,clearTimeout});
-  vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/state/preferences.js'),'utf8'),ctx);
   let now=0,timer=null,calls=0,reason='revision_conflict';
   const q=ctx.HatriPreferences.createPrivateBackupQueue({run:async()=>{calls++;throw Error(reason);},now:()=>now,schedule:(fn,delay)=>{timer={fn,delay};return 1;},cancel:()=>{timer=null;}});
   async function tick(){const t=timer;assert.ok(t);timer=null;now+=t.delay;t.fn();await Promise.resolve();await Promise.resolve();}
@@ -92,7 +92,7 @@ test('automatic backup stops after bounded retries and authorization failures',a
   reason='pilot_forbidden';q.request();await tick();assert.equal(q.status,'blocked');assert.equal(q.stopped,true);q.request();assert.equal(timer,null);
 });
 test('automatic backup integration stays behind explicit UI consent and successful Firebase commits',()=>{
-  const auth=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
+  const auth=fs.readFileSync(path.join(__dirname,'../src/account/auth.js'),'utf8');
   assert.match(auth,/privatePreferencesPilot'\) === '1'/);
   assert.match(auth,/if\(!window\.confirm\('Automatically copy/);
   assert.match(auth,/status\('✓ Saved to your account'\);[\s\S]*?notifyPrivateBackup\(state\)/);
@@ -102,7 +102,7 @@ test('automatic backup integration stays behind explicit UI consent and successf
 
 test('retry diagnostics retain reason, next attempt and last verified revision; foreground recovery respects pacing',async()=>{
   const ctx=vm.createContext({setTimeout,clearTimeout});
-  vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/state/preferences.js'),'utf8'),ctx);
   let now=1000,timer=null,calls=0,fail=false;
   const q=ctx.HatriPreferences.createPrivateBackupQueue({run:async()=>{calls++;if(fail)throw Error('source_timeout');return {status:'matched',revision:3};},now:()=>now,schedule:(fn,delay)=>{timer={fn,delay};return 1;},cancel:()=>{timer=null;},onStatus:()=>{throw Error('UI unavailable');}});
   async function tick(){const t=timer;assert.ok(t);timer=null;now+=t.delay;t.fn();await Promise.resolve();await Promise.resolve();}
@@ -122,14 +122,14 @@ test('timed out Firebase source or token never reaches a D1 write; disabled toke
   await assert.rejects(h.run(true),/token_timeout/);assert.deepEqual(h.methods,[]);
 });
 test('sign-out stops the private queue before waiting on Firebase and visibility resumes only pending work',()=>{
-  const auth=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
+  const auth=fs.readFileSync(path.join(__dirname,'../src/account/auth.js'),'utf8');
   assert.match(auth,/action === 'logout'\) \{[\s\S]*?privateQueue\?\.stop\(\);[\s\S]*?await signOut\(auth\)/);
   assert.match(auth,/visibilityState==='visible'\)syncState\?\.privateQueue\?\.resume\(\)/);
 });
 
 test('isolated rehearsal verifies write and erase without touching app or Firebase and fails on conflicts',async()=>{
  const ctx=vm.createContext({AbortController,setTimeout,clearTimeout});
- vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/state/preferences.js'),'utf8'),ctx);
  let row={revision:0,preferences:null},deleted=false,conflict=false;
  const methods=[];
  const opts={getToken:async()=> 'test',stillCurrent:()=>true,deadline:async fn=>fn(),fetcher:async(url,req)=>{
@@ -153,7 +153,7 @@ test('isolated rehearsal verifies write and erase without touching app or Fireba
 
 test('rehearsal client displays only allowlisted denial reasons and never writes after denial',async()=>{
  const ctx=vm.createContext({AbortController,setTimeout,clearTimeout});
- vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/state/preferences.js'),'utf8'),ctx);
  for(const [status,data,expected] of [
    [403,{error:'account_check_failed',reason:'key_restricted'},'key_restricted'],
    [403,{error:'account_check_failed',reason:'revocation_metadata_missing'},'revocation_metadata_missing'],
@@ -172,7 +172,7 @@ test('rehearsal client displays only allowlisted denial reasons and never writes
 
 test('read-only rehearsal verifies empty and populated storage with exactly one GET and no mutations',async()=>{
  const ctx=vm.createContext({AbortController,setTimeout,clearTimeout});
- vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/state/preferences.js'),'utf8'),ctx);
  const data={core:{have:{salt:1},cart:{},cartMeals:[],tableSelections:[],savedRecipes:{},cuis:{},hostel:false,nonveg:false,app:{}},filters:{},choices:{},ratings:{}};
  for(const [row,expected] of [[{revision:0,preferences:null},'empty'],[{revision:3,preferences:data},'ready']]){
    const calls=[];
@@ -188,7 +188,7 @@ test('read-only rehearsal verifies empty and populated storage with exactly one 
 });
 test('read-only rehearsal never mutates after disabled endpoint, malformed response or account switch',async()=>{
  const ctx=vm.createContext({AbortController,setTimeout,clearTimeout});
- vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/state/preferences.js'),'utf8'),ctx);
  for(const [status,row,expected,switchAccount] of [
    [503,{error:'rehearsal_disabled'},'rehearsal_disabled',false],
    [503,{error:'private detail'},'rehearsal_unavailable',false],
@@ -205,7 +205,7 @@ test('read-only rehearsal never mutates after disabled endpoint, malformed respo
  }
 });
 test('read-only rehearsal control is behind existing pilot flags and separate from write and deletion',()=>{
- const auth=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
+ const auth=fs.readFileSync(path.join(__dirname,'../src/account/auth.js'),'utf8');
  assert.match(auth,/privatePrimaryRehearsal'\)==='1'/);
  assert.match(auth,/verifyButton\.addEventListener\('click',\(\)=>exercise\(false,true\)\)/);
  assert.match(auth,/verifyButton\.disabled=testButton\.disabled=eraseButton\.disabled=true/);
@@ -213,7 +213,7 @@ test('read-only rehearsal control is behind existing pilot flags and separate fr
 
 function primaryFixture(){
   const ctx=vm.createContext({TextEncoder,AbortController,setTimeout,clearTimeout});
-  vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/state/preferences.js'),'utf8'),ctx);
   const H=ctx.HatriPreferences;
   const snapshot=vm.runInContext('({core:{app:{},cart:{},cartMeals:[],cuis:{},have:{salt:1},hostel:false,nonveg:false,savedRecipes:{},tableSelections:[]},choices:{},filters:{},ratings:{}})',ctx);
   const epoch='test-primary-epoch-12345';
@@ -318,7 +318,7 @@ test('primary journal lease denies another tab and releases after explicit close
  await assert.rejects(H.acquirePrimaryLease({request:async()=>{throw Error('lock denied');}},'cook'),/lock denied/);
 });
 test('primary auth lease release waits for an active save and manager completion',async()=>{
- const auth=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
+ const auth=fs.readFileSync(path.join(__dirname,'../src/account/auth.js'),'utf8');
  const start=auth.indexOf('function releasePrimary('),end=auth.indexOf('function resumePrimary(',start);
  assert.ok(start>=0&&end>start);
  const releasePrimary=new Function(auth.slice(start,end)+';return releasePrimary;')();
@@ -341,7 +341,7 @@ test('primary auth lease release waits for an active save and manager completion
  await releasePrimary(failed);assert.equal(released,2);
 });
 test('primary auth integration keeps journal durable before PUT and preserves Firebase routing and rollback fence',()=>{
- const auth=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
+ const auth=fs.readFileSync(path.join(__dirname,'../src/account/auth.js'),'utf8');
  assert.match(auth,/getDocFromServer\(doc\(database,'users',state.uid,'storageControl','primary'\)\)/);
  assert.match(auth,/state.backend==='primary'&&route.backend!=='primary'\)throw Error\('primary_route_review'\)/);
  assert.match(auth,/if\(state.backend==='primary'\)return flushPrimary\(state\)/);
@@ -352,8 +352,8 @@ test('primary auth integration keeps journal durable before PUT and preserves Fi
 });
 
 test('actual account sync functions recover offline primary journal, merge on reconnect, and never fall back or write without durable storage',async()=>{
- const preferences=fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8');
- const authSource=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
+ const preferences=fs.readFileSync(path.join(__dirname,'../src/state/preferences.js'),'utf8');
+ const authSource=fs.readFileSync(path.join(__dirname,'../src/account/auth.js'),'utf8');
  const start=authSource.indexOf('function schedulePrimarySave('),end=authSource.indexOf("window.addEventListener('online'",start);
  assert.ok(start>=0&&end>start);
  const baseline={core:{app:{},cart:{},cartMeals:[],cuis:{},have:{salt:1},hostel:false,nonveg:false,savedRecipes:{},tableSelections:[]},choices:{},filters:{},ratings:{}};
@@ -427,7 +427,7 @@ test('primary tabs do not merge or publish legacy shared browser state',()=>{
 
 test('primary rollback parity uses only GET, validates epoch and never hydrates or writes',async()=>{
  const ctx=vm.createContext({TextEncoder,AbortController,setTimeout,clearTimeout});
- vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/state/preferences.js'),'utf8'),ctx);
  const epoch='test-primary-epoch-12345',methods=[];let result={epoch,revision:3,fence:'closed',matches:true};
  const client=ctx.HatriPreferences.createPrimaryClient({getToken:async()=> 'test',stillCurrent:()=>true,deadline:async fn=>fn(),fetcher:async(url,req)=>{
    assert.equal(url,'https://hatri-api.kinjangid09.workers.dev/private/primary/recovery');
@@ -441,7 +441,7 @@ test('primary rollback parity uses only GET, validates epoch and never hydrates 
 
 test('primary client negotiates an explicit epoch once, rejects stale epoch and never retries ambiguous writes',async()=>{
  const ctx=vm.createContext({TextEncoder,AbortController,setTimeout,clearTimeout});
- vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/state/preferences.js'),'utf8'),ctx);
  const epoch='cohort-epoch-123456789',calls=[];let bound=0,challenge=true,stale=false,networkFailure=false;
  const options={epoch,getToken:async()=> 'test',stillCurrent:()=>true,deadline:async fn=>fn(),onEpochBound:()=>bound++,fetcher:async(_url,req)=>{
    const header=req.headers['X-Hatri-Primary-Epoch'];calls.push([req.method,header]);
@@ -468,7 +468,7 @@ test('primary client negotiates an explicit epoch once, rejects stale epoch and 
 
 test('production kitchen uses a separate endpoint and accepts concurrent initialization without overwriting',async()=>{
  const ctx=vm.createContext({TextEncoder,AbortController,setTimeout,clearTimeout});
- vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/state/preferences.js'),'utf8'),ctx);
  const baseline={core:{app:{},cart:{},cartMeals:[],cuis:{},have:{salt:1},hostel:false,nonveg:false,savedRecipes:{},tableSelections:[]},choices:{},filters:{},ratings:{}};
  let row={revision:0,preferences:null};const calls=[];
  const client=ctx.HatriPreferences.createPrimaryClient({production:true,epoch:'hatri-production-v1',getToken:async()=> 'test',stillCurrent:()=>true,deadline:async fn=>fn(),fetcher:async(url,req)=>{
@@ -489,7 +489,7 @@ test('production kitchen uses a separate endpoint and accepts concurrent initial
 
 test('production erasure uses only a token, never a caller-supplied UID, and requires confirmed success',async()=>{
  const ctx=vm.createContext({TextEncoder,AbortController,setTimeout,clearTimeout});
- vm.runInContext(fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8'),ctx);
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/state/preferences.js'),'utf8'),ctx);
  const H=ctx.HatriPreferences;let current=true,answer={erased:true},calls=0;
  const opts={production:true,getToken:async()=> 'test',stillCurrent:()=>current,deadline:async fn=>fn(),fetcher:async(url,req)=>{
    calls++;assert.equal(url,'https://hatri-api.kinjangid09.workers.dev/private/kitchen');
@@ -505,7 +505,7 @@ test('production erasure uses only a token, never a caller-supplied UID, and req
 });
 
 test('terminal kitchen erasure clears only the intended account journals and prevents offline resurrection',()=>{
- const source=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
+ const source=fs.readFileSync(path.join(__dirname,'../src/account/auth.js'),'utf8');
  const start=source.indexOf('function markProductionErased(state)'),end=source.indexOf('async function deleteProductionAccount(state)',start);
  assert.ok(start>=0&&end>start);
  const uid='cook',key='hatri-production-kitchen:'+uid;
@@ -523,7 +523,7 @@ test('terminal kitchen erasure clears only the intended account journals and pre
 });
 
 test('account deletion is release gated and never deletes identity before a verified storage response',async()=>{
- const source=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
+ const source=fs.readFileSync(path.join(__dirname,'../src/account/auth.js'),'utf8');
  const start=source.indexOf('async function deleteProductionAccount(state)'),end=source.indexOf('function humanError(error)',start);
  assert.ok(start>=0&&end>start);
  const state={productionKitchen:true},events=[];
@@ -539,8 +539,8 @@ test('account deletion is release gated and never deletes identity before a veri
 });
 
 test('production kitchen saves despite repeated renders and recovers pending edits in private tab without Web Locks',async()=>{
- const preferences=fs.readFileSync(path.join(__dirname,'../preferences.js'),'utf8');
- const source=fs.readFileSync(path.join(__dirname,'../auth.js'),'utf8');
+ const preferences=fs.readFileSync(path.join(__dirname,'../src/state/preferences.js'),'utf8');
+ const source=fs.readFileSync(path.join(__dirname,'../src/account/auth.js'),'utf8');
  const start=source.indexOf('function schedulePrimarySave('),end=source.indexOf("window.addEventListener('online'",start);
  const baseline={core:{app:{},cart:{},cartMeals:[],cuis:{},have:{salt:1},hostel:false,nonveg:false,savedRecipes:{},tableSelections:[]},choices:{},filters:{},ratings:{}};
  const shared={session:new Map(),local:new Map(),row:{revision:2,preferences:baseline},calls:[],now:100000,legacy:0};

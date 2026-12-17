@@ -66,5 +66,5 @@ after merge.
 The D1 catalogue used for exact Explore recipe tags is versioned separately.
 If the new dishes also need to be taggable there, prepare and verify the
 matching D1 snapshot under the
-[catalogue migration runbook](CLOUDFLARE_MIGRATION.md). The Pages release
+[catalogue migration runbook](archive/MIGRATION_HISTORY.md#cloudflare-migration). The Pages release
 does not change the active D1 snapshot.

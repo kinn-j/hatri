@@ -16,3 +16,19 @@ skills-lock.json
 /cloudflare/admin/wrangler.toml
 /cloudflare/admin/.dev.vars
 /cloudflare/admin/.wrangler/
+
+# Local build and verification outputs (never commit deployment artifacts)
+/dist-worker/
+/.native-dist/
+/.hatri-bundle-*/
+/.hatri-catalogue-export/
+__pycache__/
+
+# R2 catalogue originals are restored locally for verification; the source
+# repository retains mappings/inventory, not the restored photo bytes.
+/images/**/*.webp
+/images/**/*.png
+/images/**/*.jpg
+/images/**/*.jpeg
+/images/**/*.avif
+/images/**/*.ico

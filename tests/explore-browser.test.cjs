@@ -124,7 +124,7 @@ test('Explore photo composer exports edits and posts mapped or custom dishes in 
   const posted=[];let rejectFirst=true,releaseUpload;
   const uploadGate=new Promise(resolve=>{releaseUpload=resolve;});
   const index=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
-  const source=fs.readFileSync(path.join(__dirname,'../recipe-explore.js'),'utf8');
+  const source=fs.readFileSync(path.join(__dirname,'../src/account/recipe-explore.js'),'utf8');
   const markup=index.match(/<main id="reels-page"[\s\S]*?<\/main>/)[0];
   server=http.createServer(async(req,res)=>{
    if(req.url==='/'){

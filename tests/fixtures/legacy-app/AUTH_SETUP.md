@@ -1,3 +1,5 @@
+> Historical test fixture only. For current authentication configuration, see [Hatri authentication](../../../docs/AUTH_SETUP.md). Do not deploy this package.
+
 # Raman Rasoi — Google login and cloud saving
 
 The app runs on GitHub Pages. Its Firebase web configuration for project

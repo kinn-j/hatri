@@ -8,7 +8,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const {execFileSync} = require('node:child_process');
 const src = fs.readFileSync(path.resolve(__dirname, '../index.html'), 'utf8');
-const desiSrc = fs.readFileSync(path.resolve(__dirname, '../desi-recipes.js'), 'utf8');
+const desiSrc = fs.readFileSync(path.resolve(__dirname, '../src/catalogue/desi-recipes.js'), 'utf8');
 const sw = fs.readFileSync(path.resolve(__dirname, '../sw.js'), 'utf8');
 
 function fn(start, end, globals = {}) {
@@ -68,7 +68,7 @@ test('curd and coffee overlap existing types, excluding incidental dairy and tea
 
 test('startup loader is self-contained, accessible and released after first render', () => {
   const loader = src.indexOf('<div id="startupLoader"');
-  const firstRecipeScript = src.indexOf('<script src="./vrat-recipes.js">');
+  const firstRecipeScript = src.indexOf('<script src="./src/catalogue/vrat-recipes.js">');
   const appReady = src.indexOf('document.dispatchEvent(new Event("hatri:ready"))');
   assert.ok(loader > src.indexOf('<body>') && loader < firstRecipeScript,
     'loader must be present before any network-dependent recipe scripts');
@@ -340,7 +340,7 @@ test('every changed offline shell release increments its cache version relative 
     .filter(([name])=>/^node_modules\/(?:firebase$|@firebase\/|esbuild$|mediabunny$)/.test(name)));
   const firebaseSDKChanged=changed.has('package-lock.json')&&JSON.stringify(bundledDependencies(git(['show',base+':package-lock.json'])))!==
     JSON.stringify(bundledDependencies(fs.readFileSync(path.join(cwd,'package-lock.json'),'utf8')));
-  const shellChanged=firebaseSDKChanged||['index.html','sw.js','scripts/stage-site.cjs',...assets(oldSW),...assets(sw)].some(name=>changed.has(name));
+  const shellChanged=firebaseSDKChanged||['index.html','sw.js','scripts/stage-site.cjs','scripts/frontend-sources.cjs',...assets(oldSW),...assets(sw)].some(name=>changed.has(name));
   if(shellChanged)assert.ok(version(sw)>version(oldSW),
     'Offline shell changed: increment the numeric CACHE version in sw.js relative to its base.');
   else assert.ok(version(sw)>=version(oldSW),'cache version must not regress');
@@ -359,21 +359,22 @@ test('the app and recipe catalog use English source text with one runtime transl
   new vm.Script(desiSrc);
   vm.runInNewContext(desiSrc.replace(/^const DESI_RECIPES/, 'DESI_RECIPES'), context);
   assert.equal(context.DESI_RECIPES.length, 72);
-  const frontend = fs.readdirSync(path.resolve(__dirname, '..'))
-    .filter(name => name.endsWith('-recipes.js') || ['recipe-details.js', 'hero-carousel.js'].includes(name));
+  const frontend = Object.values(require('../scripts/frontend-sources.cjs').sourcePaths)
+    .filter(name => name.endsWith('-recipes.js') || ['src/catalogue/recipe-details.js', 'src/ui/hero-carousel.js'].includes(name));
+  assert.ok(frontend.length >= 15, 'recipe and hero source coverage');
   for (const name of frontend) {
     const code = fs.readFileSync(path.resolve(__dirname, '..', name), 'utf8');
     assert.doesNotMatch(code, /\p{Script=Devanagari}/u, name);
     assert.doesNotMatch(code, /translate\.googleapis\.com/, name);
   }
-  const translation = fs.readFileSync(path.resolve(__dirname, '../translation.js'), 'utf8');
+  const translation = fs.readFileSync(path.resolve(__dirname, '../src/i18n/translation.js'), 'utf8');
   new vm.Script(translation);
   assert.match(translation, /translate\.googleapis\.com\/translate_a\/single/);
   assert.match(translation, /const offline = new Map/);
   assert.match(translation, /seedCatalog\(recipes\)/);
   assert.doesNotMatch(src, /\p{Script=Devanagari}/u);
-  assert.match(src, /<script src="\.\/translation\.js"><\/script>/);
-  const legacy = fs.readFileSync(path.resolve(__dirname, '../Raman_Rasoi_Google_Login_Configured/index.html'), 'utf8');
+  assert.match(src, /<script src="\.\/src\/i18n\/translation\.js"><\/script>/);
+  const legacy = fs.readFileSync(path.resolve(__dirname, './fixtures/legacy-app/index.html'), 'utf8');
   assert.doesNotMatch(legacy, /\p{Script=Devanagari}/u);
   assert.match(legacy, /import\(translationUrl.href\)/);
 });
@@ -655,9 +656,9 @@ test('raw potato and bajra flour replace prepared pantry items with explicit coo
     const c={};vm.runInNewContext(js+`\nthis.recipe=${variable}.find(r=>r.name===${JSON.stringify(name)});`,c);
     return c.recipe;
   };
-  const bajra=load('rajasthani-recipes.js','Bajra Churma','RAJASTHANI_RECIPES');
-  const kachori=load('street-food-recipes.js','Raj Kachori Chaat','STREET_FOOD_RECIPES');
-  const puff=load('desi-recipes.js','Achari Aloo Puff','DESI_RECIPES');
+  const bajra=load('src/catalogue/rajasthani-recipes.js','Bajra Churma','RAJASTHANI_RECIPES');
+  const kachori=load('src/catalogue/street-food-recipes.js','Raj Kachori Chaat','STREET_FOOD_RECIPES');
+  const puff=load('src/catalogue/desi-recipes.js','Achari Aloo Puff','DESI_RECIPES');
   assert.ok(bajra.pantry.includes('bajra')&&!bajra.pantry.includes('cookedbajraroti'));
   assert.match(bajra.steps.en.join(' '),/Cook each roti.*Rest uncovered for 5 minutes/);
   for(const recipe of [kachori,puff]){
@@ -668,7 +669,7 @@ test('raw potato and bajra flour replace prepared pantry items with explicit coo
   assert.ok(kachori.pantry.includes('cookedchickpeas'),
     'chaat uses the distinct, explicitly ready-to-eat chickpea product');
   assert.doesNotMatch(src,/\["boiledpotato","Boiled potato"\]/);
-  const northJs=fs.readFileSync(path.resolve(__dirname,'../north-chaat-recipes.js'),'utf8');
+  const northJs=fs.readFileSync(path.resolve(__dirname,'../src/catalogue/north-chaat-recipes.js'),'utf8');
   const north={};vm.runInNewContext(northJs+'\nthis.recipes=NORTH_CHAAT_CATALOG;',north);
   for(const recipe of north.recipes){
     assert.equal(new Set(recipe.pantry).size,recipe.pantry.length,recipe.name);
@@ -724,14 +725,14 @@ test('PWA registers offline worker and caches the required shell files', () => {
   assert.ok(update.indexOf("if(!probe.ok)return")<update.indexOf("registration.update("),'origin reachability must be checked before updates');
   assert.match(sw,/if\(req.method!=='GET'\) return/,'HEAD must bypass the installed shell cache');
   assert.match(sw, /const CACHE = 'hatri-v\d+[^']*'/);
-  assert.match(sw, /'\.\/hindi-catalog\.js'/);
-  assert.ok(sw.includes("'./translation.js'"));
-  for (const item of ['preferences.js','auth.js','recipe-reels.js','ingredient-images.js','recipe-details.js','index.html','manifest.webmanifest','images/hatri-pantry-header.webp','seasonal-recipes.js','winter-recipes.js','desi-recipes.js','additional-recipes.js','activity.js','international-recipes.js','hero-carousel.js','images/hatri-dinner-header.webp','images/hatri-christmas-header.webp','images/mushroom-barley-soup.webp']) assert.ok(sw.includes(`'./${item}'`));
+  assert.match(sw, /'\.\/src\/i18n\/hindi-catalog\.js'/);
+  assert.ok(sw.includes("'./src/i18n/translation.js'"));
+  for (const item of ['src/state/preferences.js','src/account/auth.js','src/account/recipe-reels.js','src/ui/ingredient-images.js','src/catalogue/recipe-details.js','index.html','manifest.webmanifest','images/hatri-pantry-header.webp','src/catalogue/seasonal-recipes.js','src/catalogue/winter-recipes.js','src/catalogue/desi-recipes.js','src/catalogue/additional-recipes.js','src/account/activity.js','src/catalogue/international-recipes.js','src/ui/hero-carousel.js','images/hatri-dinner-header.webp','images/hatri-christmas-header.webp','images/mushroom-barley-soup.webp']) assert.ok(sw.includes(`'./${item}'`));
   new vm.Script(sw);
 });
 
 test('cloud preferences ignore and omit saved heaviness selections', () => {
-  for (const folder of ['..', '../Raman_Rasoi_Google_Login_Configured']) {
+  for (const folder of ['../src/account', './fixtures/legacy-app']) {
     const auth = fs.readFileSync(path.resolve(__dirname, folder, 'auth.js'), 'utf8');
     const start = auth.indexOf('function localSnapshot()');
     const end = auth.indexOf('function queueSave()', start);
@@ -744,7 +745,7 @@ test('cloud preferences ignore and omit saved heaviness selections', () => {
       migrateWinterOccasion() {}, syncT() {}, saveF() {}, all() {},
     };
     const context = vm.createContext({ window });
-    vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../preferences.js'), 'utf8'), context);
+    vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../src/state/preferences.js'), 'utf8'), context);
     vm.runInContext(auth.slice(start, end), context);
     context.applyCloud({
       core, filters: { ...filters, h: { Light: 1 } },
@@ -752,14 +753,14 @@ test('cloud preferences ignore and omit saved heaviness selections', () => {
     });
     assert.equal('HS' in window || 'hv' in window, false);
     const saved = JSON.parse(JSON.stringify(context.localSnapshot()));
-    const expected = folder === '..' ? { ...filters, winter: true } : filters;
+    const expected = folder === '../src/account' ? { ...filters, winter: true } : filters;
     assert.deepEqual(saved.filters, expected);
     assert.deepEqual(saved.choices, { occasion: 'Festive' });
   }
 });
 
 test('community video feed keeps media out of Firestore and enforces its upload contract', () => {
-  const reels = fs.readFileSync(path.resolve(__dirname, '../recipe-reels.js'), 'utf8');
+  const reels = fs.readFileSync(path.resolve(__dirname, '../src/account/recipe-reels.js'), 'utf8');
   const rules = fs.readFileSync(path.resolve(__dirname, '../firestore.rules'), 'utf8');
   const storage = fs.readFileSync(path.resolve(__dirname, '../storage.rules'), 'utf8');
   assert.match(src, /id="reels-page"/);
@@ -786,7 +787,7 @@ test('community video feed keeps media out of Firestore and enforces its upload 
   const backend = fs.readFileSync(path.resolve(__dirname,'../functions/index.cjs'),'utf8');
   assert.match(backend,/title,recipeName,caption,credit,subtitles,subtitleLanguage/);
   assert.match(backend,/validated\(reelRecipe,request\.data\)/);
-  const auth = fs.readFileSync(path.resolve(__dirname, '../auth.js'), 'utf8');
+  const auth = fs.readFileSync(path.resolve(__dirname, '../src/account/auth.js'), 'utf8');
   assert.match(auth, /connectAuthEmulator\(auth, `http:\/\/\$\{location\.hostname\}:9099`/);
   assert.match(auth, /connectFirestoreEmulator\(database, location\.hostname, 8080\)/);
   assert.match(rules, /match \/publicRecipeVideos\/{videoId}/);
@@ -797,8 +798,8 @@ test('community video feed keeps media out of Firestore and enforces its upload 
 test('the first-render recipe photo paths match the published photo index', () => {
   const catalog = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../images/photos.json')));
   const source = file => fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
-  const NORTH_INDIA_RECIPES = vm.runInNewContext(source('north-india-recipes.js') + '\nNORTH_INDIA_RECIPES');
-  const NORTH_CHAAT_RECIPES = vm.runInNewContext(source('north-chaat-recipes.js') + '\nNORTH_CHAAT_RECIPES');
+  const NORTH_INDIA_RECIPES = vm.runInNewContext(source('src/catalogue/north-india-recipes.js') + '\nNORTH_INDIA_RECIPES');
+  const NORTH_CHAAT_RECIPES = vm.runInNewContext(source('src/catalogue/north-chaat-recipes.js') + '\nNORTH_CHAAT_RECIPES');
   const ctx = fn('var photoAliases=', 'function pslug(n)', {NORTH_INDIA_RECIPES, NORTH_CHAAT_RECIPES});
   for (const [slug, filename] of Object.entries(catalog)) {
     assert.equal(ctx.bundledPhotoPath(slug), 'images/' + filename);
@@ -874,10 +875,10 @@ test('the service worker serves one versioned offline shell without network or p
   const handlers={};
   const cached=new Map([
     ['index.html','offline HTML'],
-    ['preferences.js','offline preferences'],
-    ['activity.js','offline activity'],
-    ['translation.js','offline translations'],
-    ['recipe-reels.js','offline reels'],
+    ['src/state/preferences.js','offline preferences'],
+    ['src/account/activity.js','offline activity'],
+    ['src/i18n/translation.js','offline translations'],
+    ['src/account/recipe-reels.js','offline reels'],
     ['manifest.webmanifest','offline manifest'],
   ].map(([name,body])=>[new URL(name,scope).href,new Response(body)]));
   let downloads=0,writes=0;
@@ -901,8 +902,8 @@ test('the service worker serves one versioned offline shell without network or p
     return response;
   };
   assert.equal(await (await request('?reels=1',true)).text(),'offline HTML');
-  for(const [name,body] of [['preferences.js','offline preferences'],['activity.js','offline activity'],['translation.js','offline translations'],
-    ['recipe-reels.js','offline reels'],['manifest.webmanifest','offline manifest']]) {
+  for(const [name,body] of [['src/state/preferences.js','offline preferences'],['src/account/activity.js','offline activity'],['src/i18n/translation.js','offline translations'],
+    ['src/account/recipe-reels.js','offline reels'],['manifest.webmanifest','offline manifest']]) {
     assert.equal(await (await request(name)).text(),body,`${name} comes from the installed version`);
   }
   assert.equal(downloads,0,'an installed shell never depends on a healthy origin');
@@ -914,7 +915,7 @@ test('the service worker serves one versioned offline shell without network or p
 test('service worker verifies the complete shell before activating and bypasses old HTTP-cache files', async () => {
   const scope='https://example.test/hatri/';
   const handlers={};
-  let missing='preferences.js',empty='',activations=0,installedRequests=[];
+  let missing='src/state/preferences.js',empty='',activations=0,installedRequests=[];
   vm.runInNewContext(sw,{
     URL,Request,
     self:{registration:{scope},location:new URL(scope),addEventListener:(name,callback)=>{handlers[name]=callback},
@@ -930,14 +931,14 @@ test('service worker verifies the complete shell before activating and bypasses 
     handlers.install({waitUntil:value=>{installation=value}});
     return installation;
   };
-  await assert.rejects(install(),/Incomplete Hatri offline shell: .\/preferences.js/);
+  await assert.rejects(install(),/Incomplete Hatri offline shell: .\/src\/state\/preferences.js/);
   assert.equal(activations,0,'incomplete installs never activate');
   assert.ok(installedRequests.length>20);
   assert.ok(installedRequests.every(req=>req.cache==='reload'),'precache skips stale browser HTTP cache');
-  missing='activity.js';
-  await assert.rejects(install(),/Incomplete Hatri offline shell: .\/activity.js/);
-  missing='';empty='translation.js';
-  await assert.rejects(install(),/Empty Hatri offline shell: .\/translation.js/);
+  missing='src/account/activity.js';
+  await assert.rejects(install(),/Incomplete Hatri offline shell: .\/src\/account\/activity.js/);
+  missing='';empty='src/i18n/translation.js';
+  await assert.rejects(install(),/Empty Hatri offline shell: .\/src\/i18n\/translation.js/);
   assert.equal(activations,0,'missing or empty scripts must never activate');
   empty='';
   await install();
@@ -1079,7 +1080,7 @@ test('changed recipe batches must be promoted before release', () => {
 
 test('North Indian batch records are bilingual, unique and fully mapped',()=>{
   const context=vm.createContext({});
-  vm.runInContext(fs.readFileSync(path.join(__dirname,'../north-india-recipes.js'),'utf8')+'\n;globalThis.batch=NORTH_INDIA_RECIPES;globalThis.pantry=NORTH_INDIA_PANTRY;globalThis.measured=NORTH_INDIA_INGREDIENT_ROWS;',context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/catalogue/north-india-recipes.js'),'utf8')+'\n;globalThis.batch=NORTH_INDIA_RECIPES;globalThis.pantry=NORTH_INDIA_PANTRY;globalThis.measured=NORTH_INDIA_INGREDIENT_ROWS;',context);
   const rows=context.batch;assert.equal(rows.length,212);assert.equal(new Set(rows.map(r=>r.name)).size,rows.length);
   assert.equal(rows.filter(r=>r.course==='Main').length,69);
   assert.equal(rows.filter(r=>r.course==='Bread').length,22);
@@ -1108,13 +1109,13 @@ test('North Indian batch records are bilingual, unique and fully mapped',()=>{
   assert.equal(context.measured.get(rus.pantry.join('|')+'\n'+garnish),'coriander');
   assert.ok(rows.find(r=>r.name==='Garhwali Chainsoo').keywords.includes('Chansoo'));
   assert.match(src,/regionalFlatbreads,cafeRecipes,northIndia\)\.forEach/);
-  assert.ok(sw.includes("'./north-india-recipes.js'")&&sw.includes("'./north-india-hindi.js'"));
+  assert.ok(sw.includes("'./src/catalogue/north-india-recipes.js'")&&sw.includes("'./src/i18n/north-india-hindi.js'"));
 });
 
 test('offline resource misses return a Response error instead of undefined',async()=>{
   const scope='https://example.test/hatri/',handlers={};
   vm.runInNewContext(sw,{URL,Response,Headers,self:{registration:{scope},location:new URL(scope),addEventListener:(n,cb)=>handlers[n]=cb},caches:{open:async()=>({match:async()=>undefined}),match:async()=>undefined},fetch:async()=>{throw Error('offline')}});
-  for(const [relative,mode] of [['missing.txt','same-origin'],['icons/missing.png','same-origin'],['catalogue-preview.js','same-origin']]){
+  for(const [relative,mode] of [['missing.txt','same-origin'],['icons/missing.png','same-origin'],['src/ui/catalogue-preview.js','same-origin']]){
     let promise;handlers.fetch({request:{method:'GET',mode,url:new URL(relative,scope).href},respondWith:p=>promise=p});
     const result=await promise;assert.ok(result instanceof Response);assert.equal(result.type,'error');
   }
@@ -1205,7 +1206,7 @@ test('offline bundled photo misses resolve to an uncached response and never rej
 
 test('the Food Lab and Bristi additions have dedicated photos, diet flags and real Hindi methods',()=>{
   const context=vm.createContext({HATRI_HINDI_CATALOG:{titles:{},amounts:{},steps:{},ingredients:{},interfaceText:{}}});
-  for (const file of ['north-india-recipes.js','north-india-hindi.js'])
+  for (const file of ['src/catalogue/north-india-recipes.js','src/i18n/north-india-hindi.js'])
     vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context);
   const rows=vm.runInContext('NORTH_INDIA_RECIPES',context);
   const additions=["Amla Launji","Aloo Papad","Fruit Custard Without Custard","Kala Jamun","Kathal Sabji","Lahsun Methi Curry","Black Chana Kohda Sabji","Milona Roti with Aloo Sabji","Cooker Mix Veg","Hot Garlic Paneer","Bhindi Onion Tomato Gravy","Potato Twisters","Momo Chutney","Tandoori Chicken","Pani Puri (Golgappa)","Instant Dosa Batter","Dal Dhokli","Veg Kolhapuri","Jowar Dosa","Vegan Ramen","Tandoori Corn","Butter Garlic Corn","Crispy Chicken Popcorn","Schezwan Chutney","Chilli Chicken"];

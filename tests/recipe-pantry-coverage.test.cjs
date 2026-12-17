@@ -25,10 +25,10 @@ test('new recipe-only pantry products have image sources and offline Hindi names
     html.indexOf('RECIPE_PANTRY_EXTRAS.forEach'));
   const context=vm.createContext({});
   vm.runInContext(snippet+';this.additions=RECIPE_PANTRY_EXTRAS;',context);
-  vm.runInContext(fs.readFileSync(path.join(root,'ingredient-images.js'),'utf8')+
+  vm.runInContext(fs.readFileSync(path.join(root,'src/ui/ingredient-images.js'),'utf8')+
     ';this.images=INGREDIENT_IMAGES;this.local=INGREDIENT_LOCAL_IMAGES;',context);
   vm.runInContext('var HATRI_HINDI_CATALOG={ingredients:{}};'+
-    fs.readFileSync(path.join(root,'recipe-pantry-hindi.js'),'utf8')+
+    fs.readFileSync(path.join(root,'src/i18n/recipe-pantry-hindi.js'),'utf8')+
     ';this.hindi=HATRI_HINDI_CATALOG.ingredients;',context);
   const ids=new Set();
   for(const [id,label] of context.additions){

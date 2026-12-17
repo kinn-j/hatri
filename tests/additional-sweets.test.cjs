@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
-const source = fs.readFileSync(path.join(root, 'additional-recipes.js'), 'utf8');
+const source = fs.readFileSync(path.join(root, 'src/catalogue/additional-recipes.js'), 'utf8');
 const context = {};
 vm.runInNewContext(`${source}; this.recipes = ADDITIONAL_RECIPES; this.photos = SWEET_PHOTOS;`, context);
 
@@ -27,7 +27,7 @@ test('additional sweet catalog has at least 50 complete unique recipes', () => {
 
 test('additional sweets are wired into the application catalog', () => {
   const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-  assert.match(index, /<script src="\.\/additional-recipes\.js"><\/script>/);
+  assert.match(index, /<script src="\.\/src\/catalogue\/additional-recipes\.js"><\/script>/);
   // Execute the actual registration block rather than pinning the names or
   // ordering of other recipe modules in a growing catalog.
   const start = index.indexOf('// Register recipes with measured ingredients');
