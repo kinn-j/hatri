@@ -916,6 +916,7 @@ body[data-v="table"] [data-vs="table"]{display:block}
 <script src="./src/catalogue/indian-flatbreads.js"></script>
 <script src="./src/catalogue/cafe-recipes.js"></script>
 <script src="./src/catalogue/north-india-recipes.js"></script>
+<script src="./src/catalogue/south-indian-recipes.js"></script>
 <script src="./src/catalogue/rajasthani-recipes.js"></script>
 <script src="./src/catalogue/seasonal-recipes.js"></script>
 <script src="./src/catalogue/winter-recipes.js"></script>
@@ -930,6 +931,7 @@ body[data-v="table"] [data-vs="table"]{display:block}
 <script src="./src/i18n/indian-flatbreads-hindi.js"></script>
 <script src="./src/i18n/cafe-recipes-hindi.js"></script>
 <script src="./src/i18n/north-india-hindi.js"></script>
+<script src="./src/i18n/south-indian-hindi.js"></script>
 <script src="./src/i18n/translation.js"></script>
 <script src="./src/state/preferences.js"></script>
 <script>
@@ -5360,6 +5362,11 @@ if(typeof INSTAGRAM_RECIPES!=="undefined"){
     (groups[item[2]]||(groups[item[2]]=[])).push([item[0],item[1]]);
     if(typeof INGREDIENT_LOCAL_IMAGES!=="undefined")INGREDIENT_LOCAL_IMAGES[item[0]]="images/ingredients/hatri-"+item[0]+".webp";
   });
+  if(typeof SOUTH_INDIAN_PANTRY!=="undefined")SOUTH_INDIAN_PANTRY.forEach(function(item){
+    if(NAME[item[0]])throw Error("Duplicate South Indian pantry ID "+item[0]);
+    (groups[item[2]]||(groups[item[2]]=[])).push([item[0],item[1]]);
+    if(typeof INGREDIENT_LOCAL_IMAGES!=="undefined")INGREDIENT_LOCAL_IMAGES[item[0]]="images/ingredients/hatri-"+item[0]+".webp";
+  });
   Object.keys(groups).forEach(function(group){
     var items=groups[group];
     CATS.push([group,items.map(function(i){return [i[0],i[1]]})]);
@@ -5413,7 +5420,8 @@ if(typeof INSTAGRAM_RECIPES!=="undefined"){
   var regionalFlatbreads=typeof INDIAN_FLATBREAD_RECIPES==="undefined"?[]:INDIAN_FLATBREAD_RECIPES;
   var cafeRecipes=typeof CAFE_RECIPES==="undefined"?[]:CAFE_RECIPES.concat(CAFE_SANDWICHES);
   var northIndia=typeof NORTH_INDIA_RECIPES==="undefined"?[]:NORTH_INDIA_RECIPES;
-  quick.concat(street,rajasthani,seasonal,international,winter,desi,additional,northChaat,regionalNoCook,regionalFlatbreads,cafeRecipes,northIndia).forEach(function(recipe){
+  var southIndia=typeof SOUTH_INDIAN_RECIPES==="undefined"?[]:SOUTH_INDIAN_RECIPES;
+  quick.concat(street,rajasthani,seasonal,international,winter,desi,additional,northChaat,regionalNoCook,regionalFlatbreads,cafeRecipes,northIndia,southIndia).forEach(function(recipe){
     var name=recipe.name,c=recipe.course;
     var occasions=recipe.occasion?["Festive"]:["Daily"];
     if(recipe.occasion&&recipe.occasion!=="Festive")occasions.push(recipe.occasion);

@@ -22,6 +22,11 @@ for(const [file,key] of [
  vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8')+';this.pantry='+key,data);
  (Array.isArray(data.pantry)?data.pantry:Object.values(data.pantry).flat()).forEach(item=>names.add(item[0]));
 }
+{
+ const data={};
+ vm.runInNewContext(fs.readFileSync(path.join(root,'south-indian-recipes.js'),'utf8')+';this.pantry=SOUTH_INDIAN_PANTRY;',data);
+ data.pantry.forEach(item=>names.add(item[0]));
+}
 const ni=html.match(/var NI=(\[[\s\S]*?\]),FIX=/);
 assert.ok(ni,'North Indian pantry registration found');
 const extra={};vm.runInNewContext('this.groups='+ni[1],extra);

@@ -19,6 +19,7 @@ const groups = {
     "seasonal-recipes.js",
     "winter-recipes.js",
     "international-recipes.js",
+    "south-indian-recipes.js",
     "recipe-details.js",
     "recipe-method-reviews.js"
   ],
@@ -30,6 +31,7 @@ const groups = {
     "indian-flatbreads-hindi.js",
     "cafe-recipes-hindi.js",
     "north-india-hindi.js",
+    "south-indian-hindi.js",
     "translation.js"
   ],
   "account": [
