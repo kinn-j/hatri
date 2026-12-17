@@ -1722,7 +1722,7 @@ function renderSearch(r,q){var tk=smartQueryTokens(q);
   L.sort(function(a,b){return (b.nm-a.nm)||(a.x.length-b.x.length)});var tot=L.length;
   var visible=Math.min(tot,dishPage("search:"+q+":"+JSON.stringify([sel,TS,OS,RS,nonveg,hostel,app])));
   var resultCount=visible<tot?tot+" dishes · "+visible+" shown":tot+" found";
-  renderHTML(r,scopeHTML+ingredientHTML+"<div class='sec dish-filter-row'><h2>Search results</h2><small role='status'>"+resultCount+" · "+(sel.all?"Full catalog search; Veg/Hostel Mode still applies":"Your active filters apply")+"</small>"+dishFilterAction()+"</div>"+(L.length?("<div class='tgrid'>"+L.slice(0,visible).map(function(dish){return tileHTML(dish)}).join("")+"</div>"+dishPageFooter(visible,tot)):"<div class='card empty'>No recipes match your search and filters. Try another name or reset filters.</div>"));observeMoreDishes()}
+  renderHTML(r,scopeHTML+ingredientHTML+"<div class='sec dish-filter-row'><h2>Search results</h2><small role='status'>"+resultCount+" · "+(sel.all?"Full catalog search; Veg/Hostel Mode still applies":"Your active filters apply")+"</small>"+dishFilterAction()+"</div>"+(L.length?("<div class='tgrid'>"+L.slice(0,visible).map(function(dish){return tileHTML(dish,false,false,true)}).join("")+"</div>"+dishPageFooter(visible,tot)):"<div class='card empty'>No recipes match your search and filters. Try another name or reset filters.</div>"));observeMoreDishes()}
 function dishFilterAction(){
   if(!MFREADY)return "";
   var summary=[];
@@ -1772,7 +1772,7 @@ function renderResults(){
   var totalDishes=dishes.length,pageSize=dishPage("browse:"+JSON.stringify([sel,TS,OS,RS,nonveg,hostel,app,dishSortMode]));
   var visibleDishes=dishes.slice(0,pageSize);
   if(visibleDishes.length)html+=(title?"<div class='sec'><h2>"+title+"</h2><small>"+totalDishes+" "+("dishes")+" · "+visibleDishes.length+" shown</small></div>":"")+
-    (sel.all?"<p class='sub'>All catalog dishes in your current Veg/Hostel Mode. Time, region and occasion filters are paused.</p>":"")+(shuffleActive?"<div class='suggestion-block shuffled-dishes'><div class='sec dish-filter-row'><h2>Shuffled recipes</h2><small>Random picks from all "+totalDishes+" eligible dishes · pantry availability shown on each card</small>"+dishFilterAction()+"</div><div class='tgrid'>"+visibleDishes.map(function(dish,i){return tileHTML(dish,!openTiles.has(encodeURIComponent(dish.n)),HATRI_PROGRESSIVE_BROWSE&&!meals.length&&i<6)}).join("")+"</div></div>":suggestionGroups(visibleDishes,false,openTiles))+dishPageFooter(visibleDishes.length,totalDishes);
+    (sel.all?"<p class='sub'>All catalog dishes in your current Veg/Hostel Mode. Time, region and occasion filters are paused.</p>":"")+(shuffleActive?"<div class='suggestion-block shuffled-dishes'><div class='sec dish-filter-row'><h2>Shuffled recipes</h2><small>Random picks from all "+totalDishes+" eligible dishes · pantry availability shown on each card</small>"+dishFilterAction()+"</div><div class='tgrid'>"+visibleDishes.map(function(dish,i){return tileHTML(dish,!openTiles.has(encodeURIComponent(dish.n)),HATRI_PROGRESSIVE_BROWSE&&!meals.length&&i<6,true)}).join("")+"</div></div>":suggestionGroups(visibleDishes,false,openTiles))+dishPageFooter(visibleDishes.length,totalDishes);
   else html+="<div class='sec dish-filter-row'>"+(title?"<h2>"+title+"</h2>":"")+dishFilterAction()+"</div>"+(!meals.length?"<p class='card empty'>"+(vrat?("No vrat dishes match these filters."):("No dishes match these filters."))+"</p>":"");
   renderHTML(r,html);observeMoreDishes();observeMoreMeals();
 }
@@ -1795,7 +1795,7 @@ function suggestionGroups(items,meals,openTiles){
   return groups.filter(function(group){return group[2].length}).map(function(group,i){
     var key=(meals?"meal-":"dish-")+group[0].toLowerCase().replace(/[^a-z0-9]+/g,"-");
     var filterRow=!meals&&i===0;
-    return "<div class='suggestion-block' id='group-"+key+"'><div class='sec"+(filterRow?" dish-filter-row":"")+"'><h2>"+(group[0])+"</h2><small>"+group[1]+" · "+group[2].length+"</small>"+(filterRow?dishFilterAction():"")+"</div><div class='"+grid+"'>"+group[2].map(function(item){return meals?mealTileHTML(item):tileHTML(item,!openTiles.has(encodeURIComponent(item.n)))}).join("")+"</div></div>";
+    return "<div class='suggestion-block' id='group-"+key+"'><div class='sec"+(filterRow?" dish-filter-row":"")+"'><h2>"+(group[0])+"</h2><small>"+group[1]+" · "+group[2].length+"</small>"+(filterRow?dishFilterAction():"")+"</div><div class='"+grid+"'>"+group[2].map(function(item){return meals?mealTileHTML(item):tileHTML(item,!openTiles.has(encodeURIComponent(item.n)),false,true)}).join("")+"</div></div>";
   }).join("");
 }
 function all(){ensureDefaultStaples();renderModes();renderCuis();renderIngs();renderResults();renderCart();renderKitchen();renderTable();renderSavedRecipes();save()}
@@ -4881,11 +4881,13 @@ function renderIngsM(){var q=$("q").value.trim().toLowerCase(),vis=CATS.filter(f
   el.dataset.pantryList=key;
   if(changedList)el.querySelector(".pgrid").scrollLeft=0;
   $("count").textContent="· "+Object.keys(have).length+" selected"}
-function dishTilePhoto(m,priority){var ok=!m.x.length,im=IMG[pslug(m.n)],g=CCOL[m.cu]||CCOL.Everyday;
- return "<div class='ti' style='background:linear-gradient(135deg,"+g[0]+","+g[1]+")'>"+(im?(priority?recipeImage(im).replace("loading='lazy'","loading='eager' fetchpriority='high'"):recipeImage(im)):"")+"<span class='em recipe-photo-fallback' aria-hidden='true'>"+emo(m.n)+"</span>"+"<span class='st "+(ok?"ok":"wn")+"'>"+(ok?("✓ Ready"):("+"+m.x.length+" to buy"))+"</span><span class='vg "+(m.v?"v":"n")+"'></span><span class='tm'>⏱ "+dishElapsed(m.p,m.c,m.s)+" min</span></div>";}
-function tileHTML(m,lazy,priority){var ok=!m.x.length;
+function dishTilePhoto(m,priority,compact){var ok=!m.x.length,im=IMG[pslug(m.n)],g=CCOL[m.cu]||CCOL.Everyday;
+ var status=compact?"":"<span class='st "+(ok?"ok":"wn")+"'>"+(ok?"✓ Ready":"+"+m.x.length+" to buy")+"</span>";
+ var time=compact?"":"<span class='tm'>⏱ "+dishElapsed(m.p,m.c,m.s)+" min</span>";
+ return "<div class='ti' style='background:linear-gradient(135deg,"+g[0]+","+g[1]+")'>"+(im?(priority?recipeImage(im).replace("loading='lazy'","loading='eager' fetchpriority='high'"):recipeImage(im)):"")+"<span class='em recipe-photo-fallback' aria-hidden='true'>"+emo(m.n)+"</span>"+status+"<span class='vg "+(m.v?"v":"n")+"'></span>"+time+"</div>";}
+function tileHTML(m,lazy,priority,compact){var ok=!m.x.length;
   return '<details class="tile" data-recipe="'+encodeURIComponent(m.n)+'"'+(lazy?" data-lazy-card":"")+'>'+
-  "<summary data-open-dish='"+MEALS.indexOf(m.recipe)+"' aria-haspopup='dialog' aria-controls='dtray'>"+dishTilePhoto(m,priority)+"<div class='tx'><b><span class='dish-title-text'>"+dn(m.n)+"</span></b><div class='dish-card-meta'><span>◷ "+dishElapsed(m.p,m.c,m.s)+" min</span><span class='dish-card-status "+(ok?"ready":"missing")+"'>"+(ok?"✓ Ready":"+"+m.x.length+" to buy")+"</span></div><small class='"+(ok?"ready-note":"missing-note")+"'>"+(ok?"Everything is at home":"Need "+m.x.map(function(i){return nmx(i)||i}).join(", "))+"</small></div>"+tableDishButton(m.recipe)+saveRecipeButton(m.recipe)+"</summary>"+(lazy?"":card(m))+"</details>"}
+  "<summary data-open-dish='"+MEALS.indexOf(m.recipe)+"' aria-haspopup='dialog' aria-controls='dtray'>"+dishTilePhoto(m,priority,compact)+"<div class='tx'><b><span class='dish-title-text'>"+dn(m.n)+"</span></b><div class='dish-card-meta'><span>◷ "+dishElapsed(m.p,m.c,m.s)+" min</span><span class='dish-card-status "+(ok?"ready":"missing")+"'>"+(ok?"✓ Ready":"+"+m.x.length+" to buy")+"</span></div><small class='"+(ok?"ready-note":"missing-note")+"'>"+(ok?"Everything is at home":"Need "+m.x.map(function(i){return nmx(i)||i}).join(", "))+"</small></div>"+tableDishButton(m.recipe)+saveRecipeButton(m.recipe)+"</summary>"+(lazy?"":card(m))+"</details>"}
 function fillOpenTile(tile){
   if(tile.querySelector(".meal"))return;
   var recipe=MEALS[Number(tile.firstElementChild.dataset.openDish)];
