@@ -22,7 +22,7 @@ function dependencies(source) {
 function evaluate({oldSW, sw, changed, dependencyChanged=false, fix=false}) {
   const base = version(oldSW);
   const current = version(sw,fix?declaration:canonical);
-  const shellChanged = dependencyChanged || ['index.html','sw.js','scripts/stage-site.cjs',...assets(oldSW),...assets(sw)].some(name=>changed.has(name));
+  const shellChanged = dependencyChanged || ['index.html','sw.js','scripts/stage-site.cjs','scripts/frontend-sources.cjs',...assets(oldSW),...assets(sw)].some(name=>changed.has(name));
   const required = base + Number(shellChanged);
   if (!Number.isSafeInteger(required)) throw Error('Cache version overflow');
   const next = Math.max(current,required);

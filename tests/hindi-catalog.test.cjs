@@ -10,46 +10,46 @@ const {execFileSync} = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-const legacy = fs.readFileSync(path.join(root, 'Raman_Rasoi_Google_Login_Configured/index.html'), 'utf8');
+const legacy = fs.readFileSync(path.join(root, 'tests/fixtures/legacy-app/index.html'), 'utf8');
 const context = {};
-const script = fs.readFileSync(path.join(root, 'hindi-catalog.js'), 'utf8');
+const script = fs.readFileSync(path.join(root, 'src/i18n/hindi-catalog.js'), 'utf8');
 new vm.Script(script);
 vm.runInNewContext(script, context);
-vm.runInNewContext(fs.readFileSync(path.join(root, 'recipe-pantry-hindi.js'), 'utf8'), context);
+vm.runInNewContext(fs.readFileSync(path.join(root, 'src/i18n/recipe-pantry-hindi.js'), 'utf8'), context);
 // Interface labels live in the app's separately cached offline UI dictionary.
 // Parse only its static object: this does not execute browser-only translation code.
-const translator = fs.readFileSync(path.join(root, 'translation.js'), 'utf8');
+const translator = fs.readFileSync(path.join(root, 'src/i18n/translation.js'), 'utf8');
 const marker = 'const offline = new Map(Object.entries(';
 const uiStart = translator.indexOf(marker) + marker.length;
 const uiEnd = translator.indexOf('}));', uiStart);
 assert.ok(uiStart >= marker.length && uiEnd > uiStart, 'offline UI dictionary is present');
 const offlineUI = vm.runInNewContext('(' + translator.slice(uiStart, uiEnd + 1) + ')');
-vm.runInNewContext(fs.readFileSync(path.join(root, 'north-chaat-recipes.js'), 'utf8') +
+vm.runInNewContext(fs.readFileSync(path.join(root, 'src/catalogue/north-chaat-recipes.js'), 'utf8') +
   '\n;globalThis.NORTH_CHAAT_RECIPES=NORTH_CHAAT_RECIPES;globalThis.NORTH_CHAAT_PANTRY=NORTH_CHAAT_PANTRY;', context);
-vm.runInNewContext(fs.readFileSync(path.join(root, 'north-chaat-hindi.js'), 'utf8'), context);
-vm.runInNewContext(fs.readFileSync(path.join(root, 'no-cook-recipes.js'), 'utf8') +
+vm.runInNewContext(fs.readFileSync(path.join(root, 'src/i18n/north-chaat-hindi.js'), 'utf8'), context);
+vm.runInNewContext(fs.readFileSync(path.join(root, 'src/catalogue/no-cook-recipes.js'), 'utf8') +
   '\n;globalThis.NO_COOK_ROWS=NO_COOK_ROWS;globalThis.NO_COOK_PANTRY=NO_COOK_PANTRY;', context);
-vm.runInNewContext(fs.readFileSync(path.join(root, 'no-cook-hindi.js'), 'utf8'), context);
-vm.runInNewContext(fs.readFileSync(path.join(root, 'indian-flatbreads.js'), 'utf8') +
+vm.runInNewContext(fs.readFileSync(path.join(root, 'src/i18n/no-cook-hindi.js'), 'utf8'), context);
+vm.runInNewContext(fs.readFileSync(path.join(root, 'src/catalogue/indian-flatbreads.js'), 'utf8') +
   '\n;globalThis.INDIAN_FLATBREAD_ROWS=INDIAN_FLATBREAD_ROWS;globalThis.INDIAN_FLATBREAD_RECIPES=INDIAN_FLATBREAD_RECIPES;', context);
-vm.runInNewContext(fs.readFileSync(path.join(root, 'indian-flatbreads-hindi.js'), 'utf8'), context);
-vm.runInNewContext(fs.readFileSync(path.join(root, 'cafe-recipes.js'), 'utf8') +
+vm.runInNewContext(fs.readFileSync(path.join(root, 'src/i18n/indian-flatbreads-hindi.js'), 'utf8'), context);
+vm.runInNewContext(fs.readFileSync(path.join(root, 'src/catalogue/cafe-recipes.js'), 'utf8') +
   '\n;globalThis.CAFE_RECIPES=CAFE_RECIPES;globalThis.CAFE_PANTRY=CAFE_PANTRY;', context);
-vm.runInNewContext(fs.readFileSync(path.join(root, 'cafe-recipes-hindi.js'), 'utf8'), context);
-vm.runInNewContext(fs.readFileSync(path.join(root,'north-india-recipes.js'),'utf8'),context);
-vm.runInNewContext(fs.readFileSync(path.join(root,'north-india-hindi.js'),'utf8'),context);
+vm.runInNewContext(fs.readFileSync(path.join(root, 'src/i18n/cafe-recipes-hindi.js'), 'utf8'), context);
+vm.runInNewContext(fs.readFileSync(path.join(root,'src/catalogue/north-india-recipes.js'),'utf8'),context);
+vm.runInNewContext(fs.readFileSync(path.join(root,'src/i18n/north-india-hindi.js'),'utf8'),context);
 const pack = context.HATRI_HINDI_CATALOG;
 
 test('Hindi recipe pack is available in both apps and the installed PWA', () => {
-  assert.match(html, /<script src="\.\/hindi-catalog\.js"><\/script>/);
+  assert.match(html, /<script src="\.\/src\/i18n\/hindi-catalog\.js"><\/script>/);
   assert.match(legacy, /import\(hindiCatalogUrl\.href\)/);
-  assert.match(sw, /'\.\/hindi-catalog\.js'/);
-  assert.match(sw, /'\.\/translation\.js'/);
-  assert.match(html, /<script src="\.\/translation\.js"><\/script>/);
-  assert.match(sw, /'\.\/north-chaat-hindi\.js'/);
-  assert.match(sw, /'\.\/no-cook-hindi\.js'/);
-  assert.match(sw, /'\.\/indian-flatbreads-hindi\.js'/);
-  assert.match(sw, /'\.\/cafe-recipes-hindi\.js'/);
+  assert.match(sw, /'\.\/src\/i18n\/hindi-catalog\.js'/);
+  assert.match(sw, /'\.\/src\/i18n\/translation\.js'/);
+  assert.match(html, /<script src="\.\/src\/i18n\/translation\.js"><\/script>/);
+  assert.match(sw, /'\.\/src\/i18n\/north-chaat-hindi\.js'/);
+  assert.match(sw, /'\.\/src\/i18n\/no-cook-hindi\.js'/);
+  assert.match(sw, /'\.\/src\/i18n\/indian-flatbreads-hindi\.js'/);
+  assert.match(sw, /'\.\/src\/i18n\/cafe-recipes-hindi\.js'/);
   assert.ok(pack && pack.titles && pack.steps && pack.amounts && pack.ingredients);
 });
 

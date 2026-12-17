@@ -7,16 +7,16 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const mapped={};
-vm.runInNewContext(fs.readFileSync(path.join(root,'ingredient-images.js'),'utf8')+
+vm.runInNewContext(fs.readFileSync(path.join(root,'src/ui/ingredient-images.js'),'utf8')+
   '\n;this.images=INGREDIENT_IMAGES;this.local=INGREDIENT_LOCAL_IMAGES;',mapped);
 const ctx={};
 vm.runInNewContext(html.slice(html.indexOf('var CATS='),html.indexOf('\nvar NAME='))+';this.groups=CATS;',ctx);
 const names=new Set(ctx.groups.flatMap(group=>group[1].map(item=>item[0])));
 for(const [file,key] of [
- ['rajasthani-recipes.js','RAJASTHANI_PANTRY'],
- ['seasonal-recipes.js','SEASONAL_PANTRY'],
- ['winter-recipes.js','WINTER_PANTRY'],
- ['international-recipes.js','INTERNATIONAL_PANTRY']
+ ['src/catalogue/rajasthani-recipes.js','RAJASTHANI_PANTRY'],
+ ['src/catalogue/seasonal-recipes.js','SEASONAL_PANTRY'],
+ ['src/catalogue/winter-recipes.js','WINTER_PANTRY'],
+ ['src/catalogue/international-recipes.js','INTERNATIONAL_PANTRY']
 ]){
  const data={};
  vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8')+';this.pantry='+key,data);
@@ -30,14 +30,14 @@ for(const m of html.matchAll(/CATS\[\d+\]\[1\]\.push\(([^;]+)\);/g)){
  for(const match of m[1].matchAll(/\["([a-z][a-z0-9]*)",/g))names.add(match[1]);
 }
 const newCtx={};
-vm.runInNewContext(fs.readFileSync(path.join(root,'north-chaat-recipes.js'),'utf8')+
+vm.runInNewContext(fs.readFileSync(path.join(root,'src/catalogue/north-chaat-recipes.js'),'utf8')+
  '\n;this.pantry=NORTH_CHAAT_PANTRY;',newCtx);
 for(const item of newCtx.pantry){
  names.add(item[0]);
  mapped.local[item[0]]='images/ingredients/hatri-'+item[0]+'.webp';
 }
 const noCook={};
-vm.runInNewContext(fs.readFileSync(path.join(root,'no-cook-recipes.js'),'utf8')+
+vm.runInNewContext(fs.readFileSync(path.join(root,'src/catalogue/no-cook-recipes.js'),'utf8')+
  '\n;this.pantry=NO_COOK_PANTRY;',noCook);
 for(const item of noCook.pantry){
  names.add(item[0]);

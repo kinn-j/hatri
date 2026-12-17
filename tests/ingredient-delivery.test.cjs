@@ -1,7 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 test('atlas proxy allows only mapped public photos, validates bytes and caches successful responses',async()=>{
  const {ATLAS_FILES,ATLAS_SOURCE,ingredientPhotoResponse}=await import('../cloudflare/ingredient-photo.mjs');
- const src=fs.readFileSync(require.resolve('../ingredient-images.js'),'utf8');
+ const src=fs.readFileSync(require.resolve('../src/ui/ingredient-images.js'),'utf8');
  const mapped=new Set([...src.matchAll(/"images\/webp\/512\/([a-z0-9-]+\/[a-z0-9-]+\.webp)"/g)].map(x=>x[1]));
  assert.deepEqual([...ATLAS_FILES].sort(),[...mapped].sort());
  const path=[...ATLAS_FILES][0],base='https://example.test/ingredient-photo/',cache=new Map(),writes=[];

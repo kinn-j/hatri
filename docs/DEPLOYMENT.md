@@ -21,13 +21,13 @@ publication, deploy and verify those changes separately, then manually run
 **Publish Hatri Pages** with `backend_verified` selected. Never select this
 without the corresponding deployment and live verification. The app supports project-site
 subdirectories. The repository also
-contains backend code, tests, documentation, and a historical app package.
+contains backend code, tests, documentation, and a historical app test fixture.
 
 See [Firebase setup](AUTH_SETUP.md) for the required backend configuration and
 the Reels migration. Deploy and verify Firebase before publishing a website
 release that requires new backend behavior.
 
-For a batch of new dishes and photos, follow the [catalogue batch release flow](docs/CATALOGUE_BATCH_RELEASE.md).
+For a batch of new dishes and photos, follow the [catalogue batch release flow](CATALOGUE_BATCH_RELEASE.md).
 
 ## Local smoke test
 

@@ -17,7 +17,7 @@ for(const line of sql.split('\n')){
 }
 for(const list of Object.values(rows))list.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
 const context={crypto:crypto.webcrypto,TextEncoder,AbortSignal,fetch:async()=>{throw Error('offline')}};
-vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../catalogue-preview.js'),'utf8'),context);
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/ui/catalogue-preview.js'),'utf8'),context);
 let cached=null,calls=0,offline=false;
 const store={read:async()=>cached,write:async v=>{cached=JSON.parse(JSON.stringify(v));}};
 const fetcher=async url=>{

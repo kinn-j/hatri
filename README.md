@@ -1,63 +1,49 @@
-# 🍛 Hatri — Pantry-first meal planner
+# Hatri — Pantry-first meal planner
 
-https://kinn-j.github.io/hatri/
+[Open Hatri](https://kinn-j.github.io/hatri/)
 
-## Testing
+Hatri is an installable Progressive Web App (PWA) for recipe suggestions, pantry-based cooking, meal planning and food-photo sharing.
 
-Install the test dependencies with `npm ci`, then run `npx playwright install --with-deps chromium webkit`. Run `npm test` for the source and Chromium tests, and `npm run test:webkit` for the full WebKit browser suite. Set `HATRI_BROWSER_PATH` to use a compatible system browser. The PWA upgrade test serves the November 23 v28 commit from Git history and switches the same origin to the working tree. Use a full clone for this test. The local Firebase authorization and publishing checks are documented in [Firebase setup](AUTH_SETUP.md).
+## Repository map
 
-To include the published-site smoke test locally, run `npm run build` and set `HATRI_STAGED_SITE=dist` when you run the browser suites. GitHub Actions runs Chromium, WebKit and Firebase as independent jobs on pull requests and pushes to `main`. The `regression` check requires all three to pass.
+| Location | Responsibility |
+| --- | --- |
+| `index.html` | Application shell, UI and planner logic |
+| `src/catalogue/` | Authored recipe collections, details and method reviews |
+| `src/i18n/` | Hindi recipe dictionaries and runtime translations |
+| `src/account/` | Firebase authentication, activity, comments, Explore and legacy media compatibility |
+| `src/state/` | Private planner/preferences state helpers |
+| `src/ui/` | Hero carousel, ingredient imagery and catalogue preview |
+| `sw.js`, `manifest.webmanifest`, `icons/` | PWA offline shell and install metadata |
+| `cloudflare/` | Worker API, catalogue image delivery, D1 migrations; isolated Admin Studio in `cloudflare/admin/` |
+| `functions/`, Firebase rules/config | Legacy Firebase compatibility, rollback and emulator coverage |
+| `images/photos.json` | Dish-to-image mapping; catalogue photo inventory in `cloudflare/catalogue-archive.json` |
+| `docs/Hatri_Recipe_Catalog.xlsx` | Reviewed recipe catalogue spreadsheet |
+| `content-review/` | Editorial intake and review provenance |
+| `scripts/` | Build, verification, migration and publishing automation |
+| `tests/` | Source, browser and backend regression; historical app only in `tests/fixtures/legacy-app/` |
+| `.github/workflows/` | Automated regression and release gates |
 
-The web and installed mobile apps share the same PWA. Actual Android and iOS installation and standalone display still need device verification.
+Use GitHub for source, Cloudflare D1 for production catalogue and application data, and R2 for production images and media. Firebase retains authentication and the existing explicitly supported legacy compatibility path. The deployment configuration selects the release mode.
 
-Static HTML/CSS/JavaScript website with an installable Progressive Web App (PWA) manifest and bundled food photos. Updated using the latest supplied Claude HTML (`Raman Rasoi — Pantry-first meal planner 2.html`).
+## Development and release
 
-## Winter recipes
+1. Read [AGENTS.md](AGENTS.md) and the [Hatri rule book](HATRI_RULEBOOK.md).
+2. Run `npm ci`, then restore the exact catalogue test fixtures with `python3 scripts/catalogue-cleanup.py fixtures` (full history and, for newer photos, the configured verified R2 fixture reader).
+3. Run `npm run build` to generate `dist/`. The build maps organized source files to stable published URLs, bundles the account SDK locally and generates a content security policy. Do not edit or commit generated output.
+4. Serve the build with `python3 -m http.server 8000 --bind 127.0.0.1 --directory dist`.
+5. Install the pinned Playwright Chromium and WebKit browsers, then run `npm test` and `npm run test:webkit`. Set `HATRI_STAGED_SITE=dist` for the published-site smoke test. Firebase emulator checks are described below. The complete regression gate must pass before merge or release.
 
-Open **Winter recipes & soups** from Cook, or select **Winter** under the
-planner’s occasion filters. See the [50 new dishes](WINTER_RECIPES.md).
+Keep new frontend modules in the relevant `src/` group. Register new browser entry files in `scripts/frontend-sources.cjs`, `index.html`, and the service-worker shell as appropriate. Update the offline cache version with `npm run release:cache:fix`. Do not commit locally restored image fixtures: the full catalogue is delivered through R2 in production.
 
-## Included
+## Operational guides
 
-- `index.html` — Hatri meal planner, adapted for independent website hosting and bundled photo paths.
-- `images/` — Bundled food images in WebP format, including archived photos and newer generated images.
-- `images/photos.json` — maps recipe slugs to image files. Recipes with matching dishes can share an image.
-- `images/IMAGE_INVENTORY.csv` — records image sources and dimensions, including generated additions and replacements.
-- `icons/` — favicon and home-screen icons from original HTML.
-- `manifest.webmanifest` — installable-app configuration.
-- `sw.js` — basic offline caching for site shell and previously visited images.
+- [Deployment](docs/DEPLOYMENT.md)
+- [Authentication and Firebase compatibility](docs/AUTH_SETUP.md)
+- [Catalogue batch release](docs/CATALOGUE_BATCH_RELEASE.md)
+- [Admin Studio](docs/HATRI_ADMIN.md)
+- [Explore release](docs/EXPLORE_RELEASE.md)
+- [Fresh-launch release gates](docs/FRESH_LAUNCH_CUTOVER.md)
+- [Historical migration records](docs/archive/MIGRATION_HISTORY.md) and [winter recipe batch](docs/archive/WINTER_RECIPES.md)
 
-## Publish the site
-
-Run `npm run build` and publish the resulting `dist/` folder. The build includes
-only the website files, bundles Firebase locally, and adds a content security
-policy. See [deployment instructions](README_DEPLOY.md) for hosting and
-[Firebase setup](AUTH_SETUP.md) for backend deployment and migration.
-
-## Test locally
-
-Build the site and run `python -m http.server 8000 --bind 127.0.0.1 --directory dist`. Visit `http://127.0.0.1:8000`.
-
-## Known limitations
-
-- The site supports Google sign-in and private preference sync through Firebase. See [Firebase setup](AUTH_SETUP.md) for sign-in, cloud saving, and opt-in activity sharing. Local pantry and list settings also persist per browser.
-- Photos stored only in Claude cloud storage require a separate export.
-- Photos have been optimized to WebP (not pixel-identical originals); original JPEGs remain in the existing archive ZIPs in your ChatGPT Library.
-- A PWA is not a signed Android `.apk` or iOS `.ipa` package.
-- GitHub Pages repositories are public. Do not upload credentials, personal data, or confidential records.
-- Recheck recipes, image accuracy and ingredients before public commercial release.
-
-## Original photo archive import
-
-- 28 source photo archives inspected
-- 582 unique images included, with duplicate dish names resolved by preferring newer photo batches
-- 331 duplicate photo names skipped
-- 0 image files skipped due to format/content issues
-
-## Recipe image coverage
-
-Every dish in the live catalog has a bundled image. The full-catalog browser
-test checks the photo mapping, successful decoding, and a minimum image edge
-of 300 pixels. The [missing-image report](images/MISSING_RECIPE_PHOTOS.csv) is
-empty. The [unused-image inventory](images/EXTRA_PHOTOS_NOT_CURRENTLY_USED.csv)
-lists bundled photos available for future use.
+A PWA is not a signed Android APK or iOS IPA. The `mobile/` folder contains native integration notes. Google OAuth and production services require their matching configuration; never commit credentials or private data.

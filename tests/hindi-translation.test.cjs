@@ -53,8 +53,8 @@ function translationHarness() {
     fetch: async url => { requests.push(url.toString()); throw Error('Google CAPTCHA'); },
   };
   sandbox.globalThis = sandbox;
-  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '../hindi-catalog.js'), 'utf8'), sandbox);
-  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '../translation.js'), 'utf8'), sandbox);
+  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '../src/i18n/hindi-catalog.js'), 'utf8'), sandbox);
+  vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '../src/i18n/translation.js'), 'utf8'), sandbox);
   return {HatriTranslation: sandbox.HatriTranslation, nav, navText, regionText, dishText,
     unknownText, cssText, requests, listeners};
 }
@@ -98,7 +98,7 @@ test('the Hindi Hatri brand name is हटरी throughout the offline language
   const h = translationHarness();
   assert.equal(h.HatriTranslation.lookup('Hatri'), 'हटरी');
   assert.equal(h.HatriTranslation.lookup('Loading Hatri'), 'हटरी लोड हो रहा है');
-  for (const file of ['translation.js', 'hindi-catalog.js']) {
+  for (const file of ['src/i18n/translation.js', 'src/i18n/hindi-catalog.js']) {
     const content = fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8');
     assert.doesNotMatch(content, /हातरी/, file + ' contains the old spelling');
   }

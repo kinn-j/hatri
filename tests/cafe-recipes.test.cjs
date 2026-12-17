@@ -7,9 +7,9 @@ const root=path.resolve(__dirname,'..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const ctx={HATRI_HINDI_CATALOG:{titles:{},amounts:{},steps:{},ingredients:{},interfaceText:{}}};
 ctx.globalThis=ctx;vm.createContext(ctx);
-vm.runInContext(read('cafe-recipes.js'),ctx);
-vm.runInContext(read('recipe-pantry-hindi.js'),ctx);
-vm.runInContext(read('cafe-recipes-hindi.js'),ctx);
+vm.runInContext(read('src/catalogue/cafe-recipes.js'),ctx);
+vm.runInContext(read('src/i18n/recipe-pantry-hindi.js'),ctx);
+vm.runInContext(read('src/i18n/cafe-recipes-hindi.js'),ctx);
 const recipes=vm.runInContext('CAFE_RECIPES',ctx);
 const hindi=vm.runInContext('CAFE_HINDI_ROWS',ctx);
 const pantry=vm.runInContext('CAFE_PANTRY',ctx);
@@ -49,7 +49,7 @@ test('all café dishes and new ingredients have unique dedicated WebP files',()=
 
 test('every recipe has packaged Hindi name, ingredient measures and all four method steps',()=>{
  assert.equal(hindi.length,recipes.length);
- assert.doesNotMatch(read('cafe-recipes.js'),/\p{Script=Devanagari}/u);
+ assert.doesNotMatch(read('src/catalogue/cafe-recipes.js'),/\p{Script=Devanagari}/u);
  for(const recipe of recipes){
   assert.match(pack.titles[recipe.name]||'',/\p{Script=Devanagari}/u,recipe.name);
   for(const amount of recipe.amounts.en)assert.match(pack.amounts[amount]||'',/\p{Script=Devanagari}/u,recipe.name+' '+amount);
@@ -80,9 +80,9 @@ test('the Indian café sandwiches have dedicated photos and measured bilingual r
 });
 
 test('app, offline shell and deployment stage all include café recipes and photos',()=>{
- assert.match(read('index.html'),/<script src="\.\/cafe-recipes\.js"><\/script>/);
+ assert.match(read('index.html'),/<script src="\.\/src\/catalogue\/cafe-recipes\.js"><\/script>/);
  assert.match(read('index.html'),/regionalFlatbreads,cafeRecipes/);
- assert.match(read('sw.js'),/'\.\/cafe-recipes\.js'/);
- assert.match(read('sw.js'),/'\.\/cafe-recipes-hindi\.js'/);
+ assert.match(read('sw.js'),/'\.\/src\/catalogue\/cafe-recipes\.js'/);
+ assert.match(read('sw.js'),/'\.\/src\/i18n\/cafe-recipes-hindi\.js'/);
  assert.match(read('scripts/stage-site.cjs'),/copyMedia\(directory\)/);
 });

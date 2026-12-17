@@ -62,7 +62,7 @@ test('migration package verification detects tampering and reports gaps without 
 test('offline pantry dictionary covers the four audited labels',()=>{
   const fs=require('node:fs');const path=require('node:path');const vm=require('node:vm');
   const context={HATRI_HINDI_CATALOG:{ingredients:{}}};
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../recipe-pantry-hindi.js'),'utf8'),context);
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/i18n/recipe-pantry-hindi.js'),'utf8'),context);
   for(const label of ['Sage','Collard greens (haak)','Fennel powder','Green chutney'])assert.match(context.HATRI_HINDI_CATALOG.ingredients[label],/\p{Script=Devanagari}/u);
 });
 
@@ -104,7 +104,7 @@ test('catalogue preview defaults closed and uses bounded parameterized reads',as
 test('catalogue client validates snapshot and falls back without mutating live state',async()=>{
   const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
   const context={crypto:crypto.webcrypto,TextEncoder,AbortSignal,fetch:async()=>{throw Error('offline')}};
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../catalogue-preview.js'),'utf8'),context);
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/ui/catalogue-preview.js'),'utf8'),context);
   const client=context.HatriCataloguePreview.create();
   assert.equal((await client.sync()).status,'bundled_fallback');
   const recipe={name:'Test'},ingredient={id:'salt'},groups=[];
@@ -127,14 +127,14 @@ test('catalogue client validates snapshot and falls back without mutating live s
 test('persistent catalogue fallback rejects corrupt cache and tolerates storage denial',async()=>{
   const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
   const context={crypto:crypto.webcrypto,TextEncoder,AbortSignal,fetch:async()=>{throw Error('offline')}};
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../catalogue-preview.js'),'utf8'),context);
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/ui/catalogue-preview.js'),'utf8'),context);
   for(const store of [{read:async()=>{throw Error('denied')}},{read:async()=>({manifest:{snapshot:'bad'}})}])assert.equal((await context.HatriCataloguePreview.create(undefined,store).sync()).status,'bundled_fallback');
 });
 
 test('live recipe detail pilot rejects any mismatch and detached records cannot alter cache',async()=>{
   const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
   const ctx={crypto:crypto.webcrypto,TextEncoder,AbortSignal,fetch:async()=>{throw Error('offline')}};
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../catalogue-preview.js'),'utf8'),ctx);
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/ui/catalogue-preview.js'),'utf8'),ctx);
   const api=ctx.HatriCataloguePreview,measured={serves:2,amounts:{en:['salt'],hi:['नमक']}},steps=['Cook.'];
   assert.equal(api.matchesDetails({measured,steps},measured,steps),true);
   assert.equal(api.matchesDetails({measured,steps:['Different']},measured,steps),false);
@@ -144,7 +144,7 @@ test('live recipe detail pilot rejects any mismatch and detached records cannot 
 
 test('full catalogue activation rejects metadata, recipe and ingredient drift atomically',()=>{
   const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-  const ctx={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../catalogue-preview.js'),'utf8'),ctx);
+  const ctx={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/ui/catalogue-preview.js'),'utf8'),ctx);
   const prepare=ctx.HatriCataloguePreview.prepareCatalogue;
   const local={recipes:[{name:'A',required:['salt'],categories:['Main'],regions:['North Indian']},{name:'B'}],ingredients:[{id:'salt',name:'Salt'}],pantryGroups:[['Basics',[['salt','Salt']]]]};
   const copy=()=>JSON.parse(JSON.stringify(local));
@@ -157,7 +157,7 @@ test('full catalogue activation rejects metadata, recipe and ingredient drift at
 
 test('default rollout activates verified cache before network and never switches active session',async()=>{
   const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-  const ctx={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../catalogue-preview.js'),'utf8'),ctx);
+  const ctx={};vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/ui/catalogue-preview.js'),'utf8'),ctx);
   const api=ctx.HatriCataloguePreview,events=[];
   const client={loadCache:async()=>({status:'cached_preview',snapshot:'old'}),sync:async()=>{events.push('network');return {status:'verified',snapshot:'new'}},getVerifiedCatalogue:()=>({})};
   const result=await api.rollout(client,()=>{events.push('activate');return 1351;},{shouldCheck:()=>true});

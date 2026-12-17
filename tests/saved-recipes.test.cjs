@@ -4,8 +4,8 @@ const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
-const page=read('index.html'),auth=read('auth.js');
-const {HatriPreferences:preferences}=vm.runInNewContext(read('preferences.js')+'\nthis');
+const page=read('index.html'),auth=read('src/account/auth.js');
+const {HatriPreferences:preferences}=vm.runInNewContext(read('src/state/preferences.js')+'\nthis');
 const plain=value=>JSON.parse(JSON.stringify(value));
 
 test('dish tiles and expanded recipe photos have a separate top-right bookmark action',()=>{

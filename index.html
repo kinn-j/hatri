@@ -905,33 +905,33 @@ body[data-v="table"] [data-vs="table"]{display:block}
   <header class="meal-tray-header"><h2 id="meal-tray-title"></h2><button type="button" class="meal-tray-close" id="meal-tray-close" aria-label="Close meal details">×</button></header>
   <div class="meal-tray-scroll" id="meal-tray-content"></div>
 </dialog>
-<script src="./vrat-recipes.js"></script>
-<script src="./instagram-recipes.js"></script>
-<script src="./quick-north-recipes.js"></script>
-<script src="./desi-recipes.js"></script>
-<script src="./additional-recipes.js"></script>
-<script src="./street-food-recipes.js"></script>
-<script src="./north-chaat-recipes.js"></script>
-<script src="./no-cook-recipes.js"></script>
-<script src="./indian-flatbreads.js"></script>
-<script src="./cafe-recipes.js"></script>
-<script src="./north-india-recipes.js"></script>
-<script src="./rajasthani-recipes.js"></script>
-<script src="./seasonal-recipes.js"></script>
-<script src="./winter-recipes.js"></script>
-<script src="./international-recipes.js"></script>
-<script src="./ingredient-images.js"></script>
-<script src="./recipe-details.js"></script>
-<script src="./hindi-catalog.js"></script>
-<script src="./recipe-pantry-hindi.js"></script>
-<script src="./recipe-method-reviews.js"></script>
-<script src="./north-chaat-hindi.js"></script>
-<script src="./no-cook-hindi.js"></script>
-<script src="./indian-flatbreads-hindi.js"></script>
-<script src="./cafe-recipes-hindi.js"></script>
-<script src="./north-india-hindi.js"></script>
-<script src="./translation.js"></script>
-<script src="./preferences.js"></script>
+<script src="./src/catalogue/vrat-recipes.js"></script>
+<script src="./src/catalogue/instagram-recipes.js"></script>
+<script src="./src/catalogue/quick-north-recipes.js"></script>
+<script src="./src/catalogue/desi-recipes.js"></script>
+<script src="./src/catalogue/additional-recipes.js"></script>
+<script src="./src/catalogue/street-food-recipes.js"></script>
+<script src="./src/catalogue/north-chaat-recipes.js"></script>
+<script src="./src/catalogue/no-cook-recipes.js"></script>
+<script src="./src/catalogue/indian-flatbreads.js"></script>
+<script src="./src/catalogue/cafe-recipes.js"></script>
+<script src="./src/catalogue/north-india-recipes.js"></script>
+<script src="./src/catalogue/rajasthani-recipes.js"></script>
+<script src="./src/catalogue/seasonal-recipes.js"></script>
+<script src="./src/catalogue/winter-recipes.js"></script>
+<script src="./src/catalogue/international-recipes.js"></script>
+<script src="./src/ui/ingredient-images.js"></script>
+<script src="./src/catalogue/recipe-details.js"></script>
+<script src="./src/i18n/hindi-catalog.js"></script>
+<script src="./src/i18n/recipe-pantry-hindi.js"></script>
+<script src="./src/catalogue/recipe-method-reviews.js"></script>
+<script src="./src/i18n/north-chaat-hindi.js"></script>
+<script src="./src/i18n/no-cook-hindi.js"></script>
+<script src="./src/i18n/indian-flatbreads-hindi.js"></script>
+<script src="./src/i18n/cafe-recipes-hindi.js"></script>
+<script src="./src/i18n/north-india-hindi.js"></script>
+<script src="./src/i18n/translation.js"></script>
+<script src="./src/state/preferences.js"></script>
 <script>
 var COURSEO={},RGO={},RECIPE_REELS={},MEASURED_RECIPES={};
 var SEASON=(function(m){return m>=10||m<=1?"w":m>=2&&m<=5?"s":"m"})(new Date().getMonth());
@@ -5992,7 +5992,7 @@ IMG=Object.assign({},bundledPhotos,uploadedPhotos);
 MFREADY=true;syncT();
 all();setLang(LANG);
 </script>
-<script src="./catalogue-preview.js"></script>
+<script src="./src/ui/catalogue-preview.js"></script>
 <script>
 function hatriRuntimeCatalogue(){
       const pack=HATRI_HINDI_CATALOG;
@@ -6881,9 +6881,9 @@ body:is(.searching,.keyboard-open,.collection-open,[class*="sh-"]) .shuffle-fab{
   });
 })();
 </script>
-<script src="./hero-carousel.js"></script>
-<script type="module" id="authScript" src="./auth.js"></script>
-<script type="module" src="./recipe-comments.js"></script>
+<script src="./src/ui/hero-carousel.js"></script>
+<script type="module" id="authScript" src="./src/account/auth.js"></script>
+<script type="module" src="./src/account/recipe-comments.js"></script>
 <script>
 (function(){
   var authScript=$("authScript");
@@ -6913,7 +6913,7 @@ body:is(.searching,.keyboard-open,.collection-open,[class*="sh-"]) .shuffle-fab{
     feedback.textContent="Loading community videos…";
     copy.append(feedback);loading.append(copy);feed.replaceChildren(loading);
     upload.disabled=true;
-    reelsLoad=authReady.then(function(){return import("./recipe-reels.js")}).then(function(){
+    reelsLoad=authReady.then(function(){return import("./src/account/recipe-reels.js")}).then(function(){
       upload.disabled=false;
     }).catch(function(){
       feedback.textContent="Could not load community videos.";

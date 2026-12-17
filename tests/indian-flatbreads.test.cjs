@@ -7,8 +7,8 @@ const root=path.resolve(__dirname,'..');
 const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 const ctx={HATRI_HINDI_CATALOG:{titles:{},amounts:{},steps:{},interfaceText:{}}};
 ctx.globalThis=ctx;vm.createContext(ctx);
-vm.runInContext(read('indian-flatbreads.js'),ctx);
-vm.runInContext(read('indian-flatbreads-hindi.js'),ctx);
+vm.runInContext(read('src/catalogue/indian-flatbreads.js'),ctx);
+vm.runInContext(read('src/i18n/indian-flatbreads-hindi.js'),ctx);
 const rows=vm.runInContext('INDIAN_FLATBREAD_ROWS',ctx);
 const recipes=vm.runInContext('INDIAN_FLATBREAD_RECIPES',ctx);
 const pack=ctx.HATRI_HINDI_CATALOG;
@@ -35,5 +35,5 @@ test('all Hindi names, ingredient quantities, directions and PWA script referenc
   for(const line of r.steps.en)assert.match(pack.steps[line]||'',/[\u0900-\u097F]/u,`${r.name} ${line}`);
  }
  assert.match(read('index.html'),/regionalNoCook,regionalFlatbreads/);
- assert.match(read('sw.js'),/'\.\/indian-flatbreads-hindi\.js'/);
+ assert.match(read('sw.js'),/'\.\/src\/i18n\/indian-flatbreads-hindi\.js'/);
 });

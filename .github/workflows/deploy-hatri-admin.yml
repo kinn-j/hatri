@@ -215,7 +215,7 @@ jobs:
             throw Error('The two additive Admin tables were not both verified after schema application.');
           }
 
-          const appSource = fs.readFileSync('auth.js', 'utf8');
+          const appSource = fs.readFileSync('src/account/auth.js', 'utf8');
           const adminSource = fs.readFileSync('cloudflare/admin/ui.mjs', 'utf8');
           const firebaseKey = appSource.match(/\bapiKey:\s*'([^']+)'/)?.[1];
           const adminKey = adminSource.match(/initializeApp\(\{apiKey:'([^']+)'/)?.[1];

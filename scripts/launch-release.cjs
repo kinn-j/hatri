@@ -43,5 +43,5 @@ async function checkLive(mode,fetcher=fetch){
 }
 module.exports={releaseMode,selectedRelease,releaseMetas,verifyLaunch,checkLive};
 if(require.main===module){
-  checkLive(process.argv[2]).then(()=>console.log('Worker configuration/schema check passed. This does NOT prove browser tests, Firebase retirement or R2 cleanup. Follow FRESH_LAUNCH_CUTOVER.md before changing release mode.'),error=>{console.error(error.message);process.exitCode=1;});
+  checkLive(process.argv[2]).then(()=>console.log('Worker configuration/schema check passed. This does NOT prove browser tests, Firebase retirement or R2 cleanup. Follow docs/FRESH_LAUNCH_CUTOVER.md before changing release mode.'),error=>{console.error(error.message);process.exitCode=1;});
 }

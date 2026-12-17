@@ -6,7 +6,7 @@ runtime dependencies. Translators must review the resulting text, particularly
 the measurements and cooking safety instructions, before marking it approved.
 
 Usage: python scripts/build-hindi-pack.py /tmp/hatri-hindi-corpus.json \
-       /tmp/hatri-hindi-progress.json hindi-catalog.js
+       /tmp/hatri-hindi-progress.json src/i18n/hindi-catalog.js
 """
 
 import json

@@ -13,7 +13,7 @@ const scripts=['vrat-recipes','quick-north-recipes','street-food-recipes','north
   'no-cook-recipes','indian-flatbreads','cafe-recipes','rajasthani-recipes','seasonal-recipes',
   'winter-recipes','international-recipes','desi-recipes','additional-recipes',
   'recipe-details','ingredient-images'];
-scripts.forEach(file=>vm.runInContext(fs.readFileSync(path.join(root,file+'.js'),'utf8'),ctx));
+scripts.forEach(file=>vm.runInContext(require('./frontend-sources.cjs').readSource(file+'.js'),ctx));
 vm.runInContext(html.slice(html.indexOf('var CATS='),html.indexOf('var CUIS=')),ctx);
 const north=html.match(/var NI=(\[[\s\S]*?\]),FIX=/);
 if(!north)throw Error('Cannot find the extended pantry registration');

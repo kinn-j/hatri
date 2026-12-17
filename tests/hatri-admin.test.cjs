@@ -120,7 +120,7 @@ test('release preparation freezes exact new recipe revisions, validates mappings
 
 
 test('Admin Studio Google sign-in uses the same Firebase web app key as Hatri',()=>{
- const app=fs.readFileSync(path.join(root,'auth.js'),'utf8');
+ const app=fs.readFileSync(path.join(root,'src/account/auth.js'),'utf8');
  const adminUi=fs.readFileSync(path.join(root,'cloudflare/admin/ui.mjs'),'utf8');
  const appKey=app.split("apiKey: '")[1]?.split("'")[0];
  const adminKey=adminUi.split("initializeApp({apiKey:'")[1]?.split("'")[0];

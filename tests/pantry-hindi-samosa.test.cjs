@@ -21,7 +21,7 @@ function functionSource(name) {
 
 test('every catalog pantry label has a packaged Hindi equivalent', () => {
   const ctx = vm.createContext({});
-  for (const file of ['hindi-catalog.js', 'recipe-pantry-hindi.js']) {
+  for (const file of ['src/i18n/hindi-catalog.js', 'src/i18n/recipe-pantry-hindi.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), ctx);
   }
   const labels = ctx.HATRI_HINDI_CATALOG.ingredients;
