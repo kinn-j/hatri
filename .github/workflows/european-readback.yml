@@ -1,0 +1,43 @@
+name: Record verified catalogue originals
+on:
+  push:
+    branches: [codex/european-r2-readback]
+permissions:
+  contents: read
+jobs:
+  verified-fixtures:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate independently retrieved R2 originals
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api -H 'Accept: application/octet-stream' repos/kinn-j/hatri/releases/assets/897251881 > "$RUNNER_TEMP/r2-readback.zip"
+          printf '%s  %s
+' 'e1a178dd20844f340b0834af368be93bc3207cf5cd734a31dfeb46735b13dd89' "$RUNNER_TEMP/r2-readback.zip" | sha256sum --check
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, zipfile
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          rows = json.loads(pathlib.Path("scripts/european-readback.json").read_bytes())
+          with zipfile.ZipFile(root / "r2-readback.zip") as archive:
+              assert sorted(archive.namelist()) == sorted(row["path"] for row in rows)
+              for row in rows:
+                  name = row["path"]
+                  assert name.startswith("images/") and pathlib.PurePosixPath(name).name == name[7:]
+                  data = archive.read(name)
+                  assert len(data) == row["bytes"] and hashlib.sha256(data).hexdigest() == row["sha256"], name
+                  output = root / "verified" / name
+                  output.parent.mkdir(parents=True, exist_ok=True)
+                  output.write_bytes(data)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: verified-european-r2-originals
+          path: ${{ runner.temp }}/verified/
+          if-no-files-found: error
+          retention-days: 14

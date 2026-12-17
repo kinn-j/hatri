@@ -1,0 +1,278 @@
+[
+  {
+    "path": "images/apple-crumble.webp",
+    "bytes": 79886,
+    "sha256": "0e1105b38ee74021cf25376fe1e9ee6c9d953f894b04705887a2287034345339",
+    "key": "catalogue/sha256/0e1105b38ee74021cf25376fe1e9ee6c9d953f894b04705887a2287034345339.webp"
+  },
+  {
+    "path": "images/baked-macaroni-and-cheese.webp",
+    "bytes": 96180,
+    "sha256": "5743ac20cc530eb9129ec61d2b5a00a9f286437b0ec5a5bd3921dd0becc93978",
+    "key": "catalogue/sha256/5743ac20cc530eb9129ec61d2b5a00a9f286437b0ec5a5bd3921dd0becc93978.webp"
+  },
+  {
+    "path": "images/banoffee-pie.webp",
+    "bytes": 75292,
+    "sha256": "6dbf6767fbbb0650f7998ab5c0e58ddddc4e6d88d3a43247c3fb61ccc55dd632",
+    "key": "catalogue/sha256/6dbf6767fbbb0650f7998ab5c0e58ddddc4e6d88d3a43247c3fb61ccc55dd632.webp"
+  },
+  {
+    "path": "images/bubble-and-squeak.webp",
+    "bytes": 103490,
+    "sha256": "ed03cf2b1a9b65c8d4a4c478a1be8933482027e854f1065008c170418c243214",
+    "key": "catalogue/sha256/ed03cf2b1a9b65c8d4a4c478a1be8933482027e854f1065008c170418c243214.webp"
+  },
+  {
+    "path": "images/caprese-salad.webp",
+    "bytes": 67064,
+    "sha256": "9bf4d6a4ff7f580d0bf3c03f8a134c58a3e6b68780f2725a0ce13f469ff5385d",
+    "key": "catalogue/sha256/9bf4d6a4ff7f580d0bf3c03f8a134c58a3e6b68780f2725a0ce13f469ff5385d.webp"
+  },
+  {
+    "path": "images/cream-of-mushroom-soup.webp",
+    "bytes": 77198,
+    "sha256": "8c29e386a1176be897992c84686d0c9645b122e828eb1106289de35cd3317ad2",
+    "key": "catalogue/sha256/8c29e386a1176be897992c84686d0c9645b122e828eb1106289de35cd3317ad2.webp"
+  },
+  {
+    "path": "images/crostini.webp",
+    "bytes": 76120,
+    "sha256": "681fe2763df1c77dc92d33141a742cf1fb8e063b722041813a09e39cecccbafd",
+    "key": "catalogue/sha256/681fe2763df1c77dc92d33141a742cf1fb8e063b722041813a09e39cecccbafd.webp"
+  },
+  {
+    "path": "images/eggless-apple-strudel.webp",
+    "bytes": 72924,
+    "sha256": "c0892833ca35b0ae3cbf3b182bb5eb38774a133a4dd4a53e8f520ac1b72df06f",
+    "key": "catalogue/sha256/c0892833ca35b0ae3cbf3b182bb5eb38774a133a4dd4a53e8f520ac1b72df06f.webp"
+  },
+  {
+    "path": "images/eggless-chocolate-mousse.webp",
+    "bytes": 51420,
+    "sha256": "b7ba52d7f172c9fe47fa706b443c50d510def797b547084193fc84c83f897c45",
+    "key": "catalogue/sha256/b7ba52d7f172c9fe47fa706b443c50d510def797b547084193fc84c83f897c45.webp"
+  },
+  {
+    "path": "images/eggless-crepes-with-chocolate-or-fruit.webp",
+    "bytes": 80558,
+    "sha256": "95c4fcf06bea3d29e54680fe0a9330fbb124b9a4af917b6c700e6644ea52bbb4",
+    "key": "catalogue/sha256/95c4fcf06bea3d29e54680fe0a9330fbb124b9a4af917b6c700e6644ea52bbb4.webp"
+  },
+  {
+    "path": "images/eggless-lemon-cheesecake.webp",
+    "bytes": 49922,
+    "sha256": "1843f1b12d94097e1b8356955e89d091b9769df33a07fdcf9090aa7e8b1afc5e",
+    "key": "catalogue/sha256/1843f1b12d94097e1b8356955e89d091b9769df33a07fdcf9090aa7e8b1afc5e.webp"
+  },
+  {
+    "path": "images/eton-mess.webp",
+    "bytes": 71342,
+    "sha256": "3907101d3166089de9d2b236a696fb7c2b70ed6aea41747f214917e8bb750ac1",
+    "key": "catalogue/sha256/3907101d3166089de9d2b236a696fb7c2b70ed6aea41747f214917e8bb750ac1.webp"
+  },
+  {
+    "path": "images/european-rice-pudding.webp",
+    "bytes": 74376,
+    "sha256": "95fc69e47cb01d4260bceff78a33c5e0603555f936bd9a5c1d73be806eb2304d",
+    "key": "catalogue/sha256/95fc69e47cb01d4260bceff78a33c5e0603555f936bd9a5c1d73be806eb2304d.webp"
+  },
+  {
+    "path": "images/gnocchi-in-cheese-sauce.webp",
+    "bytes": 62494,
+    "sha256": "f2354a0dfd630cf7767cee3e0e2ea3f2065bc3d82c0a9e6790b5df49953f8cf7",
+    "key": "catalogue/sha256/f2354a0dfd630cf7767cee3e0e2ea3f2065bc3d82c0a9e6790b5df49953f8cf7.webp"
+  },
+  {
+    "path": "images/gnocchi-in-pesto-sauce.webp",
+    "bytes": 82600,
+    "sha256": "e570911eae3f829d6b56486db36be24555dec1cf185ebacff4ec7d00a4f89d7f",
+    "key": "catalogue/sha256/e570911eae3f829d6b56486db36be24555dec1cf185ebacff4ec7d00a4f89d7f.webp"
+  },
+  {
+    "path": "images/gnocchi-in-tomato-sauce.webp",
+    "bytes": 87408,
+    "sha256": "02f96af6980459f034ea85391a48b73ab0b77bab536fadc0d35fadd65f1ece79",
+    "key": "catalogue/sha256/02f96af6980459f034ea85391a48b73ab0b77bab536fadc0d35fadd65f1ece79.webp"
+  },
+  {
+    "path": "images/greek-lemon-potatoes.webp",
+    "bytes": 101922,
+    "sha256": "c12e2f873ae6773e293bc0a29048173aed98f6c31ce43aba7456e00aa96260c5",
+    "key": "catalogue/sha256/c12e2f873ae6773e293bc0a29048173aed98f6c31ce43aba7456e00aa96260c5.webp"
+  },
+  {
+    "path": "images/greek-salad.webp",
+    "bytes": 96932,
+    "sha256": "b96e65a1c8f768a5947b4fd38839d669892c0494e646cbf7be072a787764e9af",
+    "key": "catalogue/sha256/b96e65a1c8f768a5947b4fd38839d669892c0494e646cbf7be072a787764e9af.webp"
+  },
+  {
+    "path": "images/grilled-cottage-cheese-steak.webp",
+    "bytes": 80708,
+    "sha256": "999bf6638cb81d9e90ae28ecc0b55075cc1ec0148577cc299f177d5c70183286",
+    "key": "catalogue/sha256/999bf6638cb81d9e90ae28ecc0b55075cc1ec0148577cc299f177d5c70183286.webp"
+  },
+  {
+    "path": "images/grilled-vegetable-salad.webp",
+    "bytes": 86890,
+    "sha256": "28aebbdb722c0e5975ba8fba2b53843d8388b662e591c1b42a2fa5130891dc30",
+    "key": "catalogue/sha256/28aebbdb722c0e5975ba8fba2b53843d8388b662e591c1b42a2fa5130891dc30.webp"
+  },
+  {
+    "path": "images/meal-previews-north-india.webp",
+    "bytes": 274402,
+    "sha256": "739de7a91bdaa865109e8fac66ce4d971733ada7d8faa6575b7f5a56474961c6",
+    "key": "catalogue/sha256/739de7a91bdaa865109e8fac66ce4d971733ada7d8faa6575b7f5a56474961c6.webp"
+  },
+  {
+    "path": "images/mushroom-risotto.webp",
+    "bytes": 81464,
+    "sha256": "0183f967123934e149d4ed7339f6d2b9db11a580e5241b8e3cbce99782d00afa",
+    "key": "catalogue/sha256/0183f967123934e149d4ed7339f6d2b9db11a580e5241b8e3cbce99782d00afa.webp"
+  },
+  {
+    "path": "images/patatas-bravas.webp",
+    "bytes": 77234,
+    "sha256": "f92176d08ae9eb3ab82986ee2c7a0f7055cc46328d4b95671d298e2f2ff5d5f4",
+    "key": "catalogue/sha256/f92176d08ae9eb3ab82986ee2c7a0f7055cc46328d4b95671d298e2f2ff5d5f4.webp"
+  },
+  {
+    "path": "images/potato-dauphinoise.webp",
+    "bytes": 102818,
+    "sha256": "e60cc6bda83f09d16a96716063f21fcdf3f36e54418d5bb2130caada1d6fe466",
+    "key": "catalogue/sha256/e60cc6bda83f09d16a96716063f21fcdf3f36e54418d5bb2130caada1d6fe466.webp"
+  },
+  {
+    "path": "images/potato-gratin.webp",
+    "bytes": 92844,
+    "sha256": "7024da1b4a159851de049158ce8354822fbb530023d819594a8d419992439a85",
+    "key": "catalogue/sha256/7024da1b4a159851de049158ce8354822fbb530023d819594a8d419992439a85.webp"
+  },
+  {
+    "path": "images/potato-rosti.webp",
+    "bytes": 78204,
+    "sha256": "94229f0cfc8482520dbd30c588c9e65f4935f80c6bbdbef7985f23ae5eab6f49",
+    "key": "catalogue/sha256/94229f0cfc8482520dbd30c588c9e65f4935f80c6bbdbef7985f23ae5eab6f49.webp"
+  },
+  {
+    "path": "images/potato-salad.webp",
+    "bytes": 88960,
+    "sha256": "9e79a8e2b2ea382b95f6a789dd76cab8fbed99570ec2040c5596fa49f0155d59",
+    "key": "catalogue/sha256/9e79a8e2b2ea382b95f6a789dd76cab8fbed99570ec2040c5596fa49f0155d59.webp"
+  },
+  {
+    "path": "images/russian-salad.webp",
+    "bytes": 75480,
+    "sha256": "ccd8396b2a6ee66e3f41ebb142fed92b9932b5cd9f9305da569b45a39e6f47cb",
+    "key": "catalogue/sha256/ccd8396b2a6ee66e3f41ebb142fed92b9932b5cd9f9305da569b45a39e6f47cb.webp"
+  },
+  {
+    "path": "images/savoury-vegetable-galette.webp",
+    "bytes": 99602,
+    "sha256": "248c626735c8642608fbfeca46b71193ff036be4c826493c8b1c0b5958ac5561",
+    "key": "catalogue/sha256/248c626735c8642608fbfeca46b71193ff036be4c826493c8b1c0b5958ac5561.webp"
+  },
+  {
+    "path": "images/spanakopita.webp",
+    "bytes": 95774,
+    "sha256": "3147fbb84c649aea6d920b73be3ee736443870f64d50245c9a5aba96c06d3684",
+    "key": "catalogue/sha256/3147fbb84c649aea6d920b73be3ee736443870f64d50245c9a5aba96c06d3684.webp"
+  },
+  {
+    "path": "images/spanish-garlic-mushrooms.webp",
+    "bytes": 98794,
+    "sha256": "3d1c1a087de551925905bc2804398288b8de7e61ceb1b7715a320d574f732767",
+    "key": "catalogue/sha256/3d1c1a087de551925905bc2804398288b8de7e61ceb1b7715a320d574f732767.webp"
+  },
+  {
+    "path": "images/spinach-and-corn-au-gratin.webp",
+    "bytes": 100734,
+    "sha256": "3e0a788515f38a3f8cc5346747f7c401c1f2f0adc75750860e1b3486d945f422",
+    "key": "catalogue/sha256/3e0a788515f38a3f8cc5346747f7c401c1f2f0adc75750860e1b3486d945f422.webp"
+  },
+  {
+    "path": "images/stuffed-bell-peppers.webp",
+    "bytes": 85542,
+    "sha256": "5e5a88086f39e31dbae986082abfe3b0bc8074e93480f752bc9194165e6a301d",
+    "key": "catalogue/sha256/5e5a88086f39e31dbae986082abfe3b0bc8074e93480f752bc9194165e6a301d.webp"
+  },
+  {
+    "path": "images/swiss-cheese-fondue.webp",
+    "bytes": 73754,
+    "sha256": "6d7d30129b039598ce34b548960777d323715cd93de8899703f62165d690506f",
+    "key": "catalogue/sha256/6d7d30129b039598ce34b548960777d323715cd93de8899703f62165d690506f.webp"
+  },
+  {
+    "path": "images/vegetable-au-gratin.webp",
+    "bytes": 108122,
+    "sha256": "38d04bfc654d8caf08835a0e1259d87f6c924c2ab3b3703ea14a724a6b56516d",
+    "key": "catalogue/sha256/38d04bfc654d8caf08835a0e1259d87f6c924c2ab3b3703ea14a724a6b56516d.webp"
+  },
+  {
+    "path": "images/vegetable-clear-soup.webp",
+    "bytes": 78496,
+    "sha256": "36419f90d07b2db827de68f3d60dee4246455cd4670388c1e6cc3f55d12dc09a",
+    "key": "catalogue/sha256/36419f90d07b2db827de68f3d60dee4246455cd4670388c1e6cc3f55d12dc09a.webp"
+  },
+  {
+    "path": "images/vegetable-moussaka.webp",
+    "bytes": 84278,
+    "sha256": "ba8708d482dff6b4503ecd1fee3b3d87a9563a65bf03a1b7ed052496412c0cfa",
+    "key": "catalogue/sha256/ba8708d482dff6b4503ecd1fee3b3d87a9563a65bf03a1b7ed052496412c0cfa.webp"
+  },
+  {
+    "path": "images/vegetable-paella.webp",
+    "bytes": 128006,
+    "sha256": "b14ef6b199fa13a10812ea322ad5acf321520293d3e20ca9c0011f0c5e0460c9",
+    "key": "catalogue/sha256/b14ef6b199fa13a10812ea322ad5acf321520293d3e20ca9c0011f0c5e0460c9.webp"
+  },
+  {
+    "path": "images/vegetable-stroganoff.webp",
+    "bytes": 69136,
+    "sha256": "110684c9dba0fb05041670cabba5fbdcfd8d6cb29525e05276f5b673f050ca5e",
+    "key": "catalogue/sha256/110684c9dba0fb05041670cabba5fbdcfd8d6cb29525e05276f5b673f050ca5e.webp"
+  },
+  {
+    "path": "images/vegetarian-caesar-salad.webp",
+    "bytes": 77606,
+    "sha256": "7bea984c9b9a2d18fe30a118a21a8ce5a8620bc40fb4f57f4b6e98975777a884",
+    "key": "catalogue/sha256/7bea984c9b9a2d18fe30a118a21a8ce5a8620bc40fb4f57f4b6e98975777a884.webp"
+  },
+  {
+    "path": "images/vegetarian-churros.webp",
+    "bytes": 97744,
+    "sha256": "e065a9ab43f3a6f1b70ba39e8a52535d76c11156e830512f6a1b50d8838cd2db",
+    "key": "catalogue/sha256/e065a9ab43f3a6f1b70ba39e8a52535d76c11156e830512f6a1b50d8838cd2db.webp"
+  },
+  {
+    "path": "images/vegetarian-cornish-pasty.webp",
+    "bytes": 74508,
+    "sha256": "26973ec3e170e3b9cf073c2a1e366dc3750ed622df287c5ec0a4143fe6af1fed",
+    "key": "catalogue/sha256/26973ec3e170e3b9cf073c2a1e366dc3750ed622df287c5ec0a4143fe6af1fed.webp"
+  },
+  {
+    "path": "images/vegetarian-french-onion-soup.webp",
+    "bytes": 91182,
+    "sha256": "fc7ef3ee30d079068bf1c4019a51a01b229ef82106aa1f1bc185f4c15fb1a776",
+    "key": "catalogue/sha256/fc7ef3ee30d079068bf1c4019a51a01b229ef82106aa1f1bc185f4c15fb1a776.webp"
+  },
+  {
+    "path": "images/vegetarian-tarte-flambee.webp",
+    "bytes": 98672,
+    "sha256": "7a70a4894df27b866b82962ca20df30c9d0e91137acb28cfbeb0a1ac712ed24b",
+    "key": "catalogue/sha256/7a70a4894df27b866b82962ca20df30c9d0e91137acb28cfbeb0a1ac712ed24b.webp"
+  },
+  {
+    "path": "images/waldorf-salad.webp",
+    "bytes": 66564,
+    "sha256": "ddc1d653c7d3dd48573d7f43ca96722948b62d09323af59fb04611a74f24891f",
+    "key": "catalogue/sha256/ddc1d653c7d3dd48573d7f43ca96722948b62d09323af59fb04611a74f24891f.webp"
+  },
+  {
+    "path": "images/welsh-rarebit.webp",
+    "bytes": 117626,
+    "sha256": "783208fb0db6bf230b7e09a73ae7ad02076bf33592450adb3ea8134989fce16c",
+    "key": "catalogue/sha256/783208fb0db6bf230b7e09a73ae7ad02076bf33592450adb3ea8134989fce16c.webp"
+  }
+]
