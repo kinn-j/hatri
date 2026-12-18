@@ -14,6 +14,7 @@ const groups = {
     "no-cook-recipes.js",
     "indian-flatbreads.js",
     "cafe-recipes.js",
+    "eggless-european-recipes.js",
     "north-india-recipes.js",
     "rajasthani-recipes.js",
     "seasonal-recipes.js",
@@ -29,6 +30,7 @@ const groups = {
     "no-cook-hindi.js",
     "indian-flatbreads-hindi.js",
     "cafe-recipes-hindi.js",
+    "eggless-european-hindi.js",
     "north-india-hindi.js",
     "translation.js"
   ],
