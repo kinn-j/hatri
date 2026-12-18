@@ -41,7 +41,21 @@ async function checkLive(mode,fetcher=fetch){
   if(response.status!==200)throw Error('Live readiness endpoint returned HTTP '+response.status+'.');
   return verifyLaunch(await response.json(),mode);
 }
-module.exports={releaseMode,selectedRelease,releaseMetas,verifyLaunch,checkLive};
+
+// Verify live, anonymous preflights before publishing a branded-domain-capable build.
+// No credentials are sent and no private records are read or changed.
+async function checkBrowserOrigins(fetcher=fetch,mode='cloudflare'){
+  const routes=[['/auth/check','GET','authorization'],['/private/kitchen','PUT','authorization,content-type'],['/community/comments','POST','authorization,content-type'],['/private/activity','POST','authorization,content-type'],['/community/explore','POST','authorization,content-type'],['/community/reels','POST','authorization,content-type']];
+  if(mode==='cloudflare-erasure')routes.push(['/private/kitchen','DELETE','authorization']);
+  for(const Origin of ['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app']){
+    for(const [path,method,headers] of routes){
+      const response=await fetcher(new URL(path,STATUS_URL).href,{method:'OPTIONS',redirect:'error',cache:'no-store',headers:{Origin,'Access-Control-Request-Method':method,'Access-Control-Request-Headers':headers},signal:AbortSignal.timeout(15000)});
+      if(response.status!==204||response.headers.get('access-control-allow-origin')!==Origin)throw Error('API origin readiness failed: '+Origin+' '+path+' (HTTP '+response.status+'). Deploy and verify the reviewed production Worker before publication.');
+    }
+  }
+  return true;
+}
+module.exports={releaseMode,selectedRelease,releaseMetas,verifyLaunch,checkLive,checkBrowserOrigins};
 if(require.main===module){
-  checkLive(process.argv[2]).then(()=>console.log('Worker configuration/schema check passed. This does NOT prove browser tests, Firebase retirement or R2 cleanup. Follow docs/FRESH_LAUNCH_CUTOVER.md before changing release mode.'),error=>{console.error(error.message);process.exitCode=1;});
+  checkLive(process.argv[2]).then(()=>checkBrowserOrigins(fetch,process.argv[2])).then(()=>console.log('Worker configuration/schema check passed. This does NOT prove browser tests, Firebase retirement or R2 cleanup. Follow docs/FRESH_LAUNCH_CUTOVER.md before changing release mode.'),error=>{console.error(error.message);process.exitCode=1;});
 }

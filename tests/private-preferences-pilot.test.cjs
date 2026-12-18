@@ -548,7 +548,7 @@ test('production kitchen saves despite repeated renders and recovers pending edi
    const ctx=vm.createContext({TextEncoder,AbortController,shared,lockMode,console:{warn(){}}});
    vm.runInContext(preferences,ctx);
    return vm.runInContext(`
-     const location={origin:'https://kinn-j.github.io'};
+     const location={origin:'https://hatri.app'};
      const document={querySelector:()=>({content:'d1-v1'})};
      const navigator={onLine:true,locks:lockMode==='busy'?{request:async(name,opts,cb)=>cb(null)}:undefined};
      const store=map=>({getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,value),removeItem:key=>map.delete(key)});

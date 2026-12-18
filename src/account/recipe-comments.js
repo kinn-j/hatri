@@ -195,7 +195,7 @@ function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageV
   return {collection,doc,addDoc,setDoc,deleteDoc,getDoc,updateDoc,getCountFromServer,onSnapshot,query,orderBy,limit,serverTimestamp,reset,canShareProfile:()=>profileSharing};
 }
 
-const useD1=location.origin==='https://kinn-j.github.io'&&document.querySelector('meta[name="hatri-discussions-backend"]')?.content==='d1-v1';
+const useD1=['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)&&document.querySelector('meta[name="hatri-discussions-backend"]')?.content==='d1-v1';
 const discussion=useD1?createD1DiscussionAdapter(auth):{collection,doc,addDoc,setDoc,deleteDoc,getDoc,updateDoc,getCountFromServer,onSnapshot,query,orderBy,limit,serverTimestamp};
 function startDiscussionUI({collection,doc,addDoc,setDoc,deleteDoc,getDoc,updateDoc,getCountFromServer,onSnapshot,query,orderBy,limit,serverTimestamp}){
 let viewer=null;

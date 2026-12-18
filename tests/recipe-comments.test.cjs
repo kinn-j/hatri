@@ -166,7 +166,7 @@ test('production account bundle builds and parses as a classic script during pre
 
 test('live auth diagnostic is opt-in, uses a fixed endpoint and no credential output',()=>{
   const auth=read('src/account/auth.js'),build=read('scripts/stage-site.cjs'),translations=read('src/i18n/translation.js');
-  assert.match(auth,/currentUser && location\.origin === 'https:\/\/kinn-j\.github\.io'/);
+  assert.ok(auth.includes("currentUser && ['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)"));
   assert.match(auth,/new URLSearchParams\(location\.search\)\.get\('authDiagnostic'\) === '1'/);
   assert.match(auth,/button\.addEventListener\('click', async \(\) => \{/);
   assert.match(auth,/user\.isAnonymous \|\| user\.uid !== currentUser\?\.uid/);
@@ -261,7 +261,7 @@ test('R2 Reels adapter uses fixed endpoints, strict request shapes and account i
  const id='00000000-0000-4000-8000-000000000001',base='https://hatri-api.kinjangid09.workers.dev/community/reels';
  const user={uid:'cook',getIdToken:async()=> 'cook-token'},auth={currentUser:user},calls=[];
  let response={id,upload:'/community/reels/'+id+'/upload'},switchAccount=false;
- const ctx=vm.createContext({signedInUser:user,auth,location:{origin:'https://kinn-j.github.io'},document:{querySelector:()=>({content:'r2-v1'})},AbortController,setTimeout,clearTimeout,fetch:async(url,options)=>{
+ const ctx=vm.createContext({signedInUser:user,auth,location:{origin:'https://hatri.app'},document:{querySelector:()=>({content:'r2-v1'})},AbortController,setTimeout,clearTimeout,fetch:async(url,options)=>{
    calls.push({url,options,body:options.body&&JSON.parse(options.body)});
    if(switchAccount)auth.currentUser={uid:'other'};
    return {ok:true,json:async()=>response};

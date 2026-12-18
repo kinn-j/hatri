@@ -153,7 +153,7 @@ function renderProfileDrawer() {
     edit.addEventListener('click',async()=>{const account=currentUser;try{const module=await window.HatriLoadReels();if(currentUser!==account||auth?.currentUser!==account||!account||account.isAnonymous)return;document.getElementById('rr-profile-drawer').close();window.setView('reels');module.openProfile();}catch{window.toast?.('Could not open profile. Please retry.');}});content.append(edit);
   }
   // Explicit, query-gated migration pilot; no D1-to-UI hydration.
-  if (location.origin === 'https://kinn-j.github.io' &&
+  if (['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin) &&
       new URLSearchParams(location.search).get('privatePreferencesPilot') === '1' && syncState?.backend!=='primary') {
     const panel=document.createElement('section');
     panel.id='rr-private-preferences-pilot';
@@ -299,7 +299,7 @@ function renderProfileDrawer() {
     content.append(panel);
   }
   // Temporary opt-in diagnostic: never sends a token during normal startup.
-  if (currentUser && location.origin === 'https://kinn-j.github.io' &&
+  if (currentUser && ['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin) &&
       new URLSearchParams(location.search).get('authDiagnostic') === '1') {
     const button = document.createElement('button');
     button.type = 'button';
@@ -520,7 +520,7 @@ function flushPreferences(state = syncState) {
     state.writing = null;
     if (syncState !== state) return;
     status('Cloud save pending. Your changes are still on this device.');
-    if(error.code==='permission-denied'&&location.origin==='https://kinn-j.github.io'&&!state.routeRechecked){
+    if(error.code==='permission-denied'&&['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)&&!state.routeRechecked){
       state.routeRechecked=true;state.ready=false;syncReady=false;
       state.privateQueue?.stop();
       void loadPreferences(state);
@@ -590,7 +590,7 @@ async function productionJournal(state,key){
 async function primaryDiscovery(state){
   // Preserve the established emulator/source-fixture behavior. Published
   // production routing never depends on a query parameter.
-  if(location.origin!=='https://kinn-j.github.io')return {backend:'firebase'};
+  if(!['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin))return {backend:'firebase'};
   const productionKey='hatri-production-kitchen:'+state.uid;
   const productionEpoch='hatri-production-v1';
   let productionKnown=state.productionKitchen===true;
@@ -910,7 +910,7 @@ function clearPreviousAccount() {
 // The release flag stays absent until every user-owned backend is covered by
 // account deletion. Kitchen-only erasure is not full account deletion.
 function productionActivityReleased(){
-  return location.origin==='https://kinn-j.github.io'&&document.querySelector('meta[name="hatri-activity-backend"]')?.content==='d1-v1';
+  return ['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)&&document.querySelector('meta[name="hatri-activity-backend"]')?.content==='d1-v1';
 }
 async function sendProductionActivity(uid,body){
   const user=auth?.currentUser;
@@ -929,7 +929,7 @@ async function sendProductionActivity(uid,body){
   }finally{clearTimeout(timer);controller.abort();}
 }
 function accountDeletionReleased(){
-  return location.origin==='https://kinn-j.github.io'&&document.querySelector('meta[name="hatri-account-deletion"]')?.content==='d1-v1';
+  return ['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)&&document.querySelector('meta[name="hatri-account-deletion"]')?.content==='d1-v1';
 }
 function markProductionErased(state){
   if(!primaryCurrent(state)||!state.productionKitchen)return;

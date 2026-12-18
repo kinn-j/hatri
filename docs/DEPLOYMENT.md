@@ -48,3 +48,41 @@ production services with matching project configuration.
 On Android, use **Install app** or **Add to Home screen** in Chrome. On iOS, use
 Safari **Share → Add to Home Screen**. Verify standalone display, update from
 the prior release, and offline navigation on both devices.
+
+## Activate hatri.app
+Do not change Pages' custom domain until the new-origin-aware frontend is published
+and the production API has been separately deployed and verified with unchanged
+D1/R2 bindings, secrets, flags and cron settings. Keep the workers.dev endpoints;
+this release does not move images, data or the API itself.
+
+1. In Firebase project hatri-5b44d → Authentication → Settings → Authorized
+   domains, add `hatri.app` and `www.hatri.app`. Retain the old domains and
+   Firebase authDomain. Review any configured App Check reCAPTCHA host restrictions
+   and Google API key HTTP referrer restrictions; add the new host if applicable.
+2. Deploy the reviewed Worker using the existing production configuration (do not
+   replace it with the example TOML). Run `npm run launch:check -- cloudflare`
+   and `node scripts/check-explore-release.cjs`. Verify CORS preflights return
+   204 with the requesting exact origin for auth/check, private/kitchen,
+   private/activity, community/comments, community/explore and community/reels.
+   No data or schema changes are required. Run the verified Pages publication
+   with backend_verified only after the Worker passes the live checks.
+3. Before redirecting the old app, synchronize signed-in kitchens or export any
+   unsynced/guest-only state with the existing backup tools. Browser storage
+   and installed PWAs are origin-specific; sign in again on the new domain.
+4. Verify hatri.app at the GitHub account Pages settings using the TXT record
+   that GitHub supplies. In repository Settings → Pages, set Custom domain
+   to hatri.app. The Actions publishing source does not require a CNAME file.
+5. In Cloudflare DNS, use DNS-only (grey cloud) records: four apex A records
+   pointing to 185.199.108.153, 185.199.109.153, 185.199.110.153 and
+   185.199.111.153; optionally GitHub's published IPv6 addresses. Add a
+   DNS-only www CNAME to kinn-j.github.io. Do not use wildcard DNS or remove
+   unrelated verification, email or service records. Wait for GitHub's DNS
+   validation and certificate issuance, then enable Enforce HTTPS. .app
+   requires working HTTPS; don't announce the domain before the certificate
+   is valid. See https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site.
+6. Check https://hatri.app/, privacy.html and its delete-account anchor, www
+   redirect, installed PWA, public catalogue/images, Google sign-in, pantry and
+   saved recipes on a second browser, comments, Explore and Table. Sign out and
+   confirm no private state leaks. If the domain fails, remove the repository
+   custom domain and troubleshoot DNS/HTTPS while retaining the old Pages
+   release; do not erase D1 or R2.

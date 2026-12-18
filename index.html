@@ -6030,7 +6030,7 @@ function hatriActivateCatalogue(remote){
   hatriLiveRecipeDetails=prepared.recipes;
   return prepared.recipes.size;
 }
-if(location.origin==='https://kinn-j.github.io'){
+if(['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)){
   const flags=new URLSearchParams(location.search);
   if(flags.get('catalogueBundled')!=='1'){
     const explicit=flags.get('cataloguePilot')==='1'||flags.get('catalogueDiagnostic')==='1';

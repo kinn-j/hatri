@@ -816,3 +816,53 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
 
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('new branded origins preserve the exact CORS boundary for every browser API',async()=>{
+  const {createWorker}=await import('../cloudflare/worker.mjs');
+  const worker=createWorker(lookup);
+  const env={PRIVATE_PREFERENCES_PILOT:'1',PRIVATE_PRIMARY_REHEARSAL:'1',PRIVATE_PRIMARY_MODE:'write',PRIVATE_PRIMARY_EPOCH:'test-primary-epoch-12345',PRODUCTION_KITCHEN_MODE:'write',PRODUCTION_DISCUSSIONS:'1',PRODUCTION_ACTIVITY:'1',PRODUCTION_MEDIA:'1',MEDIA:{},DB:{}};
+  const routes=[
+    ['/auth/check','GET','authorization'],
+    ['/private/preferences','PUT','authorization,content-type'],
+    ['/private/rehearsal','PUT','authorization,content-type'],
+    ['/private/primary','PUT','authorization,content-type,x-hatri-primary-epoch'],
+    ['/private/primary/recovery','GET','authorization,x-hatri-primary-epoch'],
+    ['/private/kitchen','PUT','authorization,content-type'],
+    ['/community/comments','POST','authorization,content-type'],
+    ['/private/activity','POST','authorization,content-type'],
+    ['/community/reels','POST','authorization,content-type'],
+    ['/community/explore','POST','authorization,content-type']
+  ];
+  for(const [path,method,headers] of routes){
+    for(const origin of ['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app','https://hatri.app.evil.test','https://evil.test','http://hatri.app','null']){
+      const r=await worker.fetch(new Request('https://example.test'+path,{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':method,'Access-Control-Request-Headers':headers}}),env);
+      const allowed=['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(origin);
+      assert.equal(r.status,allowed?204:403,path+' '+origin);
+      assert.equal(r.headers.get('Access-Control-Allow-Origin'),allowed?origin:null);
+      assert.equal(r.headers.get('Vary'),'Origin');
+    }
+  }
+  for(const path of ['/catalogue/manifest','/launch/status','/kitchen/status']){
+    const denied=await worker.fetch(new Request('https://example.test'+path,{headers:{Origin:'https://hatri.app.evil.test'}}),env);
+    assert.equal(denied.status,403);
+    const allowed=await worker.fetch(new Request('https://example.test'+path,{headers:{Origin:'https://hatri.app'}}),env);
+    assert.equal(allowed.headers.get('Access-Control-Allow-Origin'),'https://hatri.app');
+  }
+  const unauthenticated=await worker.fetch(new Request('https://example.test/private/kitchen',{headers:{Origin:'https://hatri.app'}}),env);
+  assert.equal(unauthenticated.status,401);
+});
+
+test('live origin publication gate fails closed when a branded origin is not ready',async()=>{
+  const {checkBrowserOrigins}=require('../scripts/launch-release.cjs');
+  const calls=[];
+  const fetcher=async(url,opts)=>{
+    calls.push([url,opts.headers.Origin,opts.headers['Access-Control-Request-Method']]);
+    assert.equal(opts.method,'OPTIONS');assert.equal(opts.redirect,'error');
+    return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':opts.headers.Origin}});
+  };
+  assert.equal(await checkBrowserOrigins(fetcher,'cloudflare'),true);
+  assert.equal(calls.length,18);
+  assert.equal(await checkBrowserOrigins(fetcher,'cloudflare-erasure'),true);
+  assert.equal(calls.filter(c=>c[2]==='DELETE').length,3);
+  await assert.rejects(checkBrowserOrigins(async(_url,opts)=>new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':'https://kinn-j.github.io'}})),/API origin readiness failed: https:\/\/hatri\.app/);
+});
