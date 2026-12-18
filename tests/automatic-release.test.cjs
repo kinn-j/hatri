@@ -74,3 +74,26 @@ test('the isolated admin is not imported by either public Worker or staged into 
   assert.doesNotMatch(fs.readFileSync(path,'utf8'),/['"][^'"\n]*admin\/(?:worker|ui|schema|wrangler)/,path);
  }
 });
+
+test('staging rewrite executes against real source and admits only the isolated preview origin',()=>{
+ const vm=require('node:vm');
+ const workflow=fs.readFileSync('.github/workflows/hatri-staging.yml','utf8');
+ const start=workflow.indexOf("          const fs = require('node:fs');");
+ const end=workflow.indexOf("          fs.writeFileSync('cloudflare/production-release.json'",start);
+ assert.ok(start>=0&&end>start);
+ const written=new Map();
+ vm.runInNewContext(workflow.slice(start,end),{require(name){
+   assert.equal(name,'node:fs');
+   return {readFileSync(file,encoding){return written.get(file)??fs.readFileSync(file,encoding);},writeFileSync(file,source){written.set(file,source);}};
+ }});
+ const preview='https://hatri-staging.kinjangid09.workers.dev';
+ for(const file of ['src/account/auth.js','src/account/recipe-reels.js','src/account/recipe-comments.js','index.html','cloudflare/site-origins.mjs']){
+   const source=written.get(file);assert.ok(source,file);
+   assert.ok(source.includes(JSON.stringify([preview])),file);
+   assert.doesNotMatch(source,/https:\/\/(?:kinn-j\.github\.io|(?:www\.)?hatri\.app)/,file);
+ }
+ for(const file of ['src/account/auth.js','src/state/preferences.js','src/ui/catalogue-preview.js','src/account/recipe-reels.js','src/account/recipe-explore.js','src/account/recipe-comments.js','scripts/stage-site.cjs','index.html']){
+   assert.ok(written.get(file).includes(preview),file);
+   assert.doesNotMatch(written.get(file),/https:\/\/hatri-api\.kinjangid09\.workers\.dev/,file);
+ }
+});
