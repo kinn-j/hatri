@@ -1,3 +1,4 @@
+import {isHatriOrigin} from './site-origins.mjs';
 // Private R2 video storage. Public reads are mediated by the D1 publication
 // record; no public bucket or signed write URLs are exposed.
 import {readReelDuration} from '../functions/reel-duration.mjs';
@@ -71,16 +72,16 @@ export async function cleanupMedia(env,now=Date.now()){
 export async function mediaResponse(request,env,url,headers,{verifyToken,accountCheck,boundedJson,claimsFor,validateDuration=readReelDuration}){
   const origin=request.headers.get('Origin');
   headers.Vary='Origin';
-  if(origin==='https://kinn-j.github.io')headers['Access-Control-Allow-Origin']=origin;
+  if(isHatriOrigin(origin))headers['Access-Control-Allow-Origin']=origin;
   const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
-  if(origin&&origin!=='https://kinn-j.github.io')return reply({error:'forbidden'},403);
+  if(origin&&!isHatriOrigin(origin))return reply({error:'forbidden'},403);
   if(env?.PRODUCTION_MEDIA!=='1'||!env.MEDIA)return reply({error:'media_disabled'},503);
   const path=url.pathname===MEDIA_PATH?null:url.pathname.slice(MEDIA_PATH.length+1).split('/');
   if(path&&(!ID.test(path[0])||path.length!==2||!['upload','media'].includes(path[1])))return reply({error:'not_found'},404);
   if(request.method==='OPTIONS'){
     const method=request.headers.get('Access-Control-Request-Method'),allowed=path?(path[1]==='upload'?['PUT']:['GET','HEAD']):['GET','POST'];
     const requested=(request.headers.get('Access-Control-Request-Headers')||'').toLowerCase().split(',').map(s=>s.trim()).filter(Boolean);
-    if(origin!=='https://kinn-j.github.io'||!allowed.includes(method)||requested.some(h=>!['authorization','content-type','range'].includes(h)))return reply({error:'forbidden'},403);
+    if(!isHatriOrigin(origin)||!allowed.includes(method)||requested.some(h=>!['authorization','content-type','range'].includes(h)))return reply({error:'forbidden'},403);
     return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':allowed.join(', '),'Access-Control-Allow-Headers':'Authorization, Content-Type, Range','Access-Control-Max-Age':'300'}});
   }
   const stmt=(sql,...args)=>env.DB.prepare(sql).bind(...args);

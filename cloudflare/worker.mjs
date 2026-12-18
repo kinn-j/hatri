@@ -1,3 +1,4 @@
+import {isHatriOrigin} from './site-origins.mjs';
 import {catalogueImageResponse} from './catalogue-images.mjs';
 import {MEDIA_PATH,mediaResponse,cleanupMedia} from './media.mjs';
 import {EXPLORE_PATH,exploreResponse,cleanupExplore} from './explore.mjs';
@@ -87,8 +88,8 @@ async function catalogueResponse(request,env,url,headers) {
   const reply=(data,status=200,cache="no-store")=>new Response(JSON.stringify(data),{status,headers:{...headers,"Cache-Control":cache}});
   headers["Vary"]="Origin";
   const origin=request.headers.get("Origin");
-  if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;
-  if(origin && origin!=="https://kinn-j.github.io")return reply({error:"forbidden"},403);
+  if(isHatriOrigin(origin))headers["Access-Control-Allow-Origin"]=origin;
+  if(origin && !isHatriOrigin(origin))return reply({error:"forbidden"},403);
   if(request.method!=="GET")return reply({error:"method_not_allowed"},405);
   const snap=env?.CATALOGUE_PREVIEW_SNAPSHOT;
   if(typeof snap!=="string"||!SNAPSHOT_PATTERN.test(snap))return reply({error:"catalogue_unavailable"},503);
@@ -163,15 +164,15 @@ async function boundedJson(request){
 async function privatePreferences(request,env,url,headers,lookup){
   const origin=request.headers.get("Origin");
   headers["Vary"]="Origin";
-  if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;
+  if(isHatriOrigin(origin))headers["Access-Control-Allow-Origin"]=origin;
   const reply=(body,status)=>new Response(JSON.stringify(body),{status,headers});
-  if(origin&&origin!=="https://kinn-j.github.io")return reply({error:"forbidden"},403);
+  if(origin&&!isHatriOrigin(origin))return reply({error:"forbidden"},403);
   if(env?.PRIVATE_PREFERENCES_PILOT!=="1")return reply({error:"private_pilot_disabled"},503);
   if(url.search)return reply({error:"invalid_query"},400);
   if(request.method==="OPTIONS"){
     const method=request.headers.get("Access-Control-Request-Method");
     const requested=(request.headers.get("Access-Control-Request-Headers")||"").toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
-    if(origin!=="https://kinn-j.github.io"||!["GET","PUT"].includes(method)||!requested.includes("authorization")||requested.some(h=>!["authorization","content-type"].includes(h)))return reply({error:"forbidden"},403);
+    if(!isHatriOrigin(origin)||!["GET","PUT"].includes(method)||!requested.includes("authorization")||requested.some(h=>!["authorization","content-type"].includes(h)))return reply({error:"forbidden"},403);
     return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":"GET, PUT","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"300"}});
   }
   if(!["GET","PUT"].includes(request.method))return reply({error:"method_not_allowed"},405);
@@ -265,15 +266,15 @@ function validRehearsal(v){
 async function rehearsal(request,env,url,headers,lookup,accountCheck){
   const origin=request.headers.get("Origin");
   headers["Vary"]="Origin";
-  if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;
+  if(isHatriOrigin(origin))headers["Access-Control-Allow-Origin"]=origin;
   const reply=(data,status)=>new Response(JSON.stringify(data),{status,headers});
-  if(origin&&origin!=="https://kinn-j.github.io")return reply({error:"forbidden"},403);
+  if(origin&&!isHatriOrigin(origin))return reply({error:"forbidden"},403);
   if(env?.PRIVATE_PREFERENCES_PILOT!=="1"||env?.PRIVATE_PRIMARY_REHEARSAL!=="1")return reply({error:"rehearsal_disabled"},503);
   if(url.search)return reply({error:"invalid_query"},400);
   if(request.method==="OPTIONS"){
     const method=request.headers.get("Access-Control-Request-Method");
     const h=(request.headers.get("Access-Control-Request-Headers")||"").toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
-    if(origin!=="https://kinn-j.github.io"||!["GET","PUT","DELETE"].includes(method)||!h.includes("authorization")||h.some(x=>!["authorization","content-type"].includes(x)))return reply({error:"forbidden"},403);
+    if(!isHatriOrigin(origin)||!["GET","PUT","DELETE"].includes(method)||!h.includes("authorization")||h.some(x=>!["authorization","content-type"].includes(x)))return reply({error:"forbidden"},403);
     return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":"GET, PUT, DELETE","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"300"}});
   }
   if(!["GET","PUT","DELETE"].includes(request.method))return reply({error:"method_not_allowed"},405);
@@ -396,9 +397,9 @@ export function decodePrimarySource(fields){
 async function primaryPreferences(request,env,url,headers,lookup,accountCheck,readDocument){
   const origin=request.headers.get("Origin");
   headers["Vary"]="Origin";
-  if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;
+  if(isHatriOrigin(origin))headers["Access-Control-Allow-Origin"]=origin;
   const reply=(data,status)=>new Response(JSON.stringify(data),{status,headers});
-  if(origin&&origin!=="https://kinn-j.github.io")return reply({error:"forbidden"},403);
+  if(origin&&!isHatriOrigin(origin))return reply({error:"forbidden"},403);
   const recovery=url.pathname===PRIMARY_RECOVERY_PATH;
   let mode=env?.PRIVATE_PRIMARY_MODE,epoch=env?.PRIVATE_PRIMARY_EPOCH;
   if(env?.PRIVATE_PREFERENCES_PILOT!=="1"||!["read","write"].includes(mode)||
@@ -407,7 +408,7 @@ async function primaryPreferences(request,env,url,headers,lookup,accountCheck,re
   if(request.method==="OPTIONS"){
     const method=request.headers.get("Access-Control-Request-Method");
     const requested=(request.headers.get("Access-Control-Request-Headers")||"").toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
-    if(origin!=="https://kinn-j.github.io"||!(recovery?["GET"]:["GET","POST","PUT"]).includes(method)||!requested.includes("authorization")||requested.some(h=>!["authorization","content-type","x-hatri-primary-epoch"].includes(h)))return reply({error:"forbidden"},403);
+    if(!isHatriOrigin(origin)||!(recovery?["GET"]:["GET","POST","PUT"]).includes(method)||!requested.includes("authorization")||requested.some(h=>!["authorization","content-type","x-hatri-primary-epoch"].includes(h)))return reply({error:"forbidden"},403);
     return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":recovery?"GET":"GET, POST, PUT","Access-Control-Allow-Headers":"Authorization, Content-Type, X-Hatri-Primary-Epoch","Access-Control-Max-Age":"300"}});
   }
   if(!(recovery?["GET"]:["GET","POST","PUT"]).includes(request.method))return reply({error:"method_not_allowed"},405);
@@ -560,9 +561,9 @@ function allLaunchSchema(status){
 async function productionKitchen(request,env,url,headers,lookup,accountCheck){
   const origin=request.headers.get("Origin");
   headers["Vary"]="Origin";
-  if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;
+  if(isHatriOrigin(origin))headers["Access-Control-Allow-Origin"]=origin;
   const reply=(body,status)=>new Response(JSON.stringify(body),{status,headers});
-  if(origin&&origin!=="https://kinn-j.github.io")return reply({error:"forbidden"},403);
+  if(origin&&!isHatriOrigin(origin))return reply({error:"forbidden"},403);
   if(env?.PRODUCTION_KITCHEN_MODE!=="write"&&env?.PRODUCTION_KITCHEN_MODE!=="read")return reply({error:"primary_disabled"},503);
   if(url.search)return reply({error:"invalid_query"},400);
   const erasureEnabled=erasureConfigured(env);
@@ -570,7 +571,7 @@ async function productionKitchen(request,env,url,headers,lookup,accountCheck){
   if(request.method==="OPTIONS"){
     const method=request.headers.get("Access-Control-Request-Method");
     const requested=(request.headers.get("Access-Control-Request-Headers")||"").toLowerCase().split(",").map(x=>x.trim()).filter(Boolean);
-    if(origin!=="https://kinn-j.github.io"||!methods.includes(method)||!requested.includes("authorization")||requested.some(h=>!["authorization","content-type"].includes(h)))return reply({error:"forbidden"},403);
+    if(!isHatriOrigin(origin)||!methods.includes(method)||!requested.includes("authorization")||requested.some(h=>!["authorization","content-type"].includes(h)))return reply({error:"forbidden"},403);
     return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":methods.join(", "),"Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"300"}});
   }
   if(!methods.includes(request.method))return reply({error:"method_not_allowed"},405);
@@ -658,14 +659,14 @@ function discussionPublicIdentity(claims){
 async function discussionResponse(request,env,url,headers,lookup,accountCheck){
   const origin=request.headers.get("Origin");
   headers["Vary"]="Origin";
-  if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;
+  if(isHatriOrigin(origin))headers["Access-Control-Allow-Origin"]=origin;
   const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
-  if(origin&&origin!=="https://kinn-j.github.io")return reply({error:"forbidden"},403);
+  if(origin&&!isHatriOrigin(origin))return reply({error:"forbidden"},403);
   if(env?.PRODUCTION_DISCUSSIONS!=="1")return reply({error:"discussion_disabled"},503);
   if(request.method==="OPTIONS"){
     const method=request.headers.get("Access-Control-Request-Method");
     const requested=(request.headers.get("Access-Control-Request-Headers")||"").toLowerCase().split(",").map(s=>s.trim()).filter(Boolean);
-    if(origin!=="https://kinn-j.github.io"||!["GET","POST"].includes(method)||requested.some(h=>!["authorization","content-type"].includes(h)))return reply({error:"forbidden"},403);
+    if(!isHatriOrigin(origin)||!["GET","POST"].includes(method)||requested.some(h=>!["authorization","content-type"].includes(h)))return reply({error:"forbidden"},403);
     return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":"GET, POST","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"300"}});
   }
   if(!["GET","POST"].includes(request.method))return reply({error:"method_not_allowed"},405);
@@ -773,14 +774,14 @@ async function expireActivity(env,now=Date.now()){
 async function activityResponse(request,env,url,headers,lookup,accountCheck){
   const origin=request.headers.get("Origin");
   headers["Vary"]="Origin";
-  if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;
+  if(isHatriOrigin(origin))headers["Access-Control-Allow-Origin"]=origin;
   const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
-  if(origin&&origin!=="https://kinn-j.github.io")return reply({error:"forbidden"},403);
+  if(origin&&!isHatriOrigin(origin))return reply({error:"forbidden"},403);
   if(env?.PRODUCTION_ACTIVITY!=="1")return reply({error:"activity_disabled"},503);
   if(url.search)return reply({error:"invalid_query"},400);
   if(request.method==="OPTIONS"){
     const requested=(request.headers.get("Access-Control-Request-Headers")||"").toLowerCase().split(",").map(s=>s.trim()).filter(Boolean);
-    if(origin!=="https://kinn-j.github.io"||request.headers.get("Access-Control-Request-Method")!=="POST"||!requested.includes("authorization")||requested.some(h=>!["authorization","content-type"].includes(h)))return reply({error:"forbidden"},403);
+    if(!isHatriOrigin(origin)||request.headers.get("Access-Control-Request-Method")!=="POST"||!requested.includes("authorization")||requested.some(h=>!["authorization","content-type"].includes(h)))return reply({error:"forbidden"},403);
     return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":"POST","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"300"}});
   }
   if(request.method!=="POST")return reply({error:"method_not_allowed"},405);
@@ -829,7 +830,7 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
       const image=await catalogueImageResponse(request,env,undefined,undefined,ctx);
       if(image)return image;
       const headers = {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
-      // Only the published GitHub Pages origin may read the browser auth probe.
+      // Only the exact published Hatri origins may read the browser auth probe.
       // CORS is not authentication; non-browser clients still require a token.
       const origin=request.headers.get("Origin");
       if(["/catalogue/manifest","/catalogue/recipes","/catalogue/ingredients"].includes(url.pathname))return catalogueResponse(request,env,url,headers);
@@ -837,9 +838,9 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
       // Run against the actual deployed binding before enabling the client flags.
       if(url.pathname==="/launch/status"){
         headers["Vary"]="Origin";
-        if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;
+        if(isHatriOrigin(origin))headers["Access-Control-Allow-Origin"]=origin;
         const respond=(body,status)=>new Response(JSON.stringify(body),{status,headers});
-        if(origin&&origin!=="https://kinn-j.github.io")return respond({error:"forbidden"},403);
+        if(origin&&!isHatriOrigin(origin))return respond({error:"forbidden"},403);
         if(request.method!=="GET"||url.search)return respond({error:"invalid_request"},400);
         try{
           const status=await launchCapabilities(env);
@@ -848,9 +849,9 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
       }
       if(url.pathname==="/kitchen/status"){
         headers["Vary"]="Origin";
-        if(origin==="https://kinn-j.github.io")headers["Access-Control-Allow-Origin"]=origin;
+        if(isHatriOrigin(origin))headers["Access-Control-Allow-Origin"]=origin;
         const respond=(body,status)=>new Response(JSON.stringify(body),{status,headers});
-        if(origin&&origin!=="https://kinn-j.github.io")return respond({error:"forbidden"},403);
+        if(origin&&!isHatriOrigin(origin))return respond({error:"forbidden"},403);
         if(request.method!=="GET"||url.search)return respond({error:"invalid_request"},400);
         return respond({storage:"d1-kitchen-v1",enabled:["read","write"].includes(env?.PRODUCTION_KITCHEN_MODE)},200);
       }
@@ -865,11 +866,11 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
       const probe=url.pathname==="/auth/check";
       if (probe) {
         headers["Vary"]="Origin";
-        if (origin==="https://kinn-j.github.io") headers["Access-Control-Allow-Origin"]=origin;
+        if (isHatriOrigin(origin)) headers["Access-Control-Allow-Origin"]=origin;
       }
       const reply = (data,status)=>new Response(JSON.stringify(data),{status,headers});
       if (probe && request.method==="OPTIONS") {
-        if (origin!=="https://kinn-j.github.io" ||
+        if (!isHatriOrigin(origin) ||
             request.headers.get("Access-Control-Request-Method")!=="GET" ||
             (request.headers.get("Access-Control-Request-Headers")||"").trim().toLowerCase()!=="authorization")
           return reply({error:"forbidden"},403);

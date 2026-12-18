@@ -1,3 +1,4 @@
+import {isHatriOrigin} from './site-origins.mjs';
 // Public recipe photographs; immutable private R2 objects gated by D1.
 export const EXPLORE_PATH='/community/explore';
 export const MAX_PHOTO=512*1024;
@@ -86,10 +87,10 @@ export async function cleanupExplore(env,now=Date.now()){
  }catch{/* retry from durable queue */}}
 }
 export async function exploreResponse(request,env,url,headers,{verifyToken,accountCheck,boundedJson,claimsFor,ctx,edge=globalThis.caches?.default}){
- const origin=request.headers.get('Origin'),site='https://kinn-j.github.io';
- headers.Vary='Origin';if(origin===site)headers['Access-Control-Allow-Origin']=origin;
+ const origin=request.headers.get('Origin');
+ headers.Vary='Origin';if(isHatriOrigin(origin))headers['Access-Control-Allow-Origin']=origin;
  const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
- if(origin&&origin!==site)return reply({error:'forbidden'},403);
+ if(origin&&!isHatriOrigin(origin))return reply({error:'forbidden'},403);
  if(env?.PRODUCTION_MEDIA!=='1'||!env.MEDIA||!env.DB)return reply({error:'explore_disabled'},503);
  const path=url.pathname===EXPLORE_PATH?'':url.pathname.slice(EXPLORE_PATH.length+1);
  const photo=/^([0-9a-f-]+)\/photo$/.exec(path);
@@ -97,7 +98,7 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
  if(request.method==='OPTIONS'){
   const methods=path?['GET','HEAD']:['GET','POST'];
   const requested=(request.headers.get('Access-Control-Request-Headers')||'').toLowerCase().split(',').map(v=>v.trim()).filter(Boolean);
-  if(origin!==site||!methods.includes(request.headers.get('Access-Control-Request-Method'))||requested.some(v=>!['authorization','content-type'].includes(v)))return reply({error:'forbidden'},403);
+  if(!isHatriOrigin(origin)||!methods.includes(request.headers.get('Access-Control-Request-Method'))||requested.some(v=>!['authorization','content-type'].includes(v)))return reply({error:'forbidden'},403);
   return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':methods.join(', '),'Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Max-Age':'300'}});
  }
  const stmt=(sql,...args)=>env.DB.prepare(sql).bind(...args);

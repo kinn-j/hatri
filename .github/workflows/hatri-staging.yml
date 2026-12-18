@@ -6,6 +6,8 @@ on:
       - .github/workflows/hatri-staging.yml
       - cloudflare/catalogue-images.mjs
       - cloudflare/worker.mjs
+      - cloudflare/site-origins.mjs
+      - cloudflare/media.mjs
       - cloudflare/explore.mjs
       - cloudflare/ingredient-photo.mjs
       - index.html
@@ -77,8 +79,12 @@ jobs:
           for (const filename of ['src/account/auth.js', 'src/state/preferences.js', 'src/ui/catalogue-preview.js', 'src/account/recipe-reels.js', 'src/account/recipe-explore.js', 'src/account/recipe-comments.js', 'scripts/stage-site.cjs', 'index.html']) {
             replace(filename, 'https://hatri-api.kinjangid09.workers.dev', preview);
           }
-          for (const filename of ['src/account/auth.js', 'src/account/recipe-reels.js', 'src/account/recipe-comments.js', 'cloudflare/worker.mjs', 'cloudflare/media.mjs', 'cloudflare/explore.mjs']) {
-            replace(filename, 'https://kinn-j.github.io', preview);
+          // The preview must trust only its own origin, not any production host.
+          const productionOrigins = "['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app']";
+          for (const filename of ['src/account/auth.js', 'src/account/recipe-reels.js', 'src/account/recipe-comments.js', 'index.html', 'cloudflare/site-origins.mjs']) {
+            replace(filename, productionOrigins, JSON.stringify([preview]));
+            const source = fs.readFileSync(filename, 'utf8');
+            if (source.includes('https://kinn-j.github.io') || source.includes('https://hatri.app') || source.includes('https://www.hatri.app')) throw Error('Production browser origin retained in ' + filename);
           }
           fs.writeFileSync('cloudflare/production-release.json', '{"mode":"cloudflare"}\n');
 

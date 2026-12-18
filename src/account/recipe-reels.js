@@ -75,7 +75,7 @@ for (const input of [recipeInput,editRecipeInput]) input.addEventListener('input
 
 const MEDIA_API='https://hatri-api.kinjangid09.workers.dev/community/reels';
 const MEDIA_ID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
-const productionMedia=location.origin==='https://kinn-j.github.io'&&document.querySelector('meta[name="hatri-media-backend"]')?.content==='r2-v1';
+const productionMedia=['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)&&document.querySelector('meta[name="hatri-media-backend"]')?.content==='r2-v1';
 function mediaURL(value,id,kind){
   if(!MEDIA_ID.test(id)||!['media','upload'].includes(kind)||value!=='/community/reels/'+id+'/'+kind)throw Error('Video host is unavailable.');
   return MEDIA_API+'/'+id+'/'+kind;

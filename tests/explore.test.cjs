@@ -57,7 +57,7 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
   const deps={verifyToken:async token=>{if(!token)throw Error('no token');return {uid:token,provider:token==='guest'?'anonymous':'google.com'};},accountCheck:async(_,uid)=>uid!=='revoked',claimsFor:token=>({auth_time:1,name:token==='cook'?'Google Cook':'Other Cook'}),boundedJson:r=>r.json(),edge,ctx};
   const base='https://example.test/community/explore';
   async function req(method,suffix='',who=null,body=null,type='application/json',expected=200,extraHeaders={}){
-   const r=new Request(base+suffix,{method,headers:{Origin:'https://kinn-j.github.io',...extraHeaders,...(who?{Authorization:'Bearer '+who}:{}),...(body?{'Content-Type':type}:{})},...(body?{body:type==='application/json'?JSON.stringify(body):body}:{})});
+   const r=new Request(base+suffix,{method,headers:{Origin:'https://hatri.app',...extraHeaders,...(who?{Authorization:'Bearer '+who}:{}),...(body?{'Content-Type':type}:{})},...(body?{body:type==='application/json'?JSON.stringify(body):body}:{})});
    const result=await exploreResponse(r,env,new URL(r.url),{'Content-Type':'application/json','Cache-Control':'no-store'},deps);
    assert.equal(result.status,expected,await result.clone().text());return result;
   }
