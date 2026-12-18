@@ -1,0 +1,61 @@
+name: Prepare exact European image variants
+on:
+  push:
+    branches: [codex/european-variants]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  encode:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 988ac4784678ccf587407c831a67a6cd2ed4d537
+          persist-credentials: false
+      - name: Generate missing variants with production encoder
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/kinn-j/hatri/actions/artifacts/17118492315/zip > "$RUNNER_TEMP/prior.zip"
+          printf '%s  %s\n' '51691b546f517788b8b49c4ccc35fc830776a58022f33311a57d0c97d57e16c0' "$RUNNER_TEMP/prior.zip" | sha256sum --check
+          gh api repos/kinn-j/hatri/actions/artifacts/17150457514/zip > "$RUNNER_TEMP/originals.zip"
+          printf '%s  %s\n' '5a6f523e617c8a56e4bea2b0f08c2adfd29c1411c3d74e82e58e6280cf1510eb' "$RUNNER_TEMP/originals.zip" | sha256sum --check
+          python3 -m venv "$RUNNER_TEMP/variant-env"
+          "$RUNNER_TEMP/variant-env/bin/pip" install Pillow==11.3.0
+          "$RUNNER_TEMP/variant-env/bin/python" - <<'PY'
+          import hashlib, json, os, runpy, zipfile
+          from pathlib import Path
+
+          root = Path(os.environ["RUNNER_TEMP"])
+          helpers = runpy.run_path("scripts/catalogue-thumbnails.py")
+          rows = helpers["ROWS"]
+          with zipfile.ZipFile(root / "prior.zip") as archive:
+              prior = json.loads(archive.read("catalogue-image-manifest.json"))
+          reused = helpers["reusable_variants"](prior, rows)
+          output = root / "verified-variants"
+          (output / "catalogue/thumb-v1").mkdir(parents=True)
+          variants = {}
+          unique = {row["sha256"]: row for row in rows if not Path(row["path"]).name.startswith("meal-previews")}
+          with zipfile.ZipFile(root / "originals.zip") as archive:
+              for row in unique.values():
+                  if row["sha256"] in reused:
+                      continue
+                  data = archive.read(row["path"])
+                  assert len(data) == row["bytes"] and hashlib.sha256(data).hexdigest() == row["sha256"]
+                  for size, budget in ((320,32768),(960,184320)):
+                      encoded = helpers["thumbnail"](data,size,budget)
+                      sha = hashlib.sha256(encoded).hexdigest()
+                      key = "catalogue/thumb-v1/" + sha + ".webp"
+                      (output / key).write_bytes(encoded)
+                      variants[key] = {"key":key,"path":key,"sha256":sha,"bytes":len(encoded)}
+          (output / "variants.json").write_text(json.dumps(list(variants.values()),indent=2))
+          print(len(variants), "new deterministic variants")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: european-production-variants
+          path: ${{ runner.temp }}/verified-variants/
+          if-no-files-found: error
+          retention-days: 14
