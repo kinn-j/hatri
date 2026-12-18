@@ -915,6 +915,7 @@ body[data-v="table"] [data-vs="table"]{display:block}
 <script src="./src/catalogue/no-cook-recipes.js"></script>
 <script src="./src/catalogue/indian-flatbreads.js"></script>
 <script src="./src/catalogue/cafe-recipes.js"></script>
+<script src="./src/catalogue/eggless-european-recipes.js"></script>
 <script src="./src/catalogue/north-india-recipes.js"></script>
 <script src="./src/catalogue/rajasthani-recipes.js"></script>
 <script src="./src/catalogue/seasonal-recipes.js"></script>
@@ -929,6 +930,7 @@ body[data-v="table"] [data-vs="table"]{display:block}
 <script src="./src/i18n/no-cook-hindi.js"></script>
 <script src="./src/i18n/indian-flatbreads-hindi.js"></script>
 <script src="./src/i18n/cafe-recipes-hindi.js"></script>
+<script src="./src/i18n/eggless-european-hindi.js"></script>
 <script src="./src/i18n/north-india-hindi.js"></script>
 <script src="./src/i18n/translation.js"></script>
 <script src="./src/state/preferences.js"></script>
@@ -3034,7 +3036,7 @@ var bundledPhotos={},uploadedPhotos={},IMG={},UPL=false,db=null,assets=null,upSl
 // Advance the photo revision with the service worker when replacing bundled images.
 // Revisions for replaced photo files; keep unrelated photo cache entries reusable.
 var dishPhotoRevisions={"images/chane-ka-saag.webp":39,"images/chaulai-ka-saag.webp":39,"images/haryanvi-methi-gajar.webp":39,"images/kachnar-ki-sabzi.webp":39,"images/kashmiri-hedar-yakhni.webp":39,"images/rajasthani-pithod-ki-sabzi.webp":39,"images/semal-ki-sabzi.webp":39,"images/singhare-ki-sabzi.webp":39,"images/aam-panna.webp":39,"images/badam-milk.webp":39,"images/bel-sharbat.webp":39,"images/cold-coffee.webp":39,"images/dabeli.webp":39,"images/gajar-ki-kanji.webp":39,"images/guava-chilli-mocktail.webp":39,"images/jaljeera.webp":39,"images/masala-chaas.webp":39,"images/panakam.webp":39,"images/sattu-sharbat.webp":39,"images/shikanji-nimbu-pani.webp":39,"images/sol-kadhi.webp":39,"images/sweet-lassi.webp":39,"images/thandai.webp":39,"images/watermelon-mint-cooler.webp":39};
-function photoSrc(id){return id.indexOf("images/")===0?id+"?v="+(dishPhotoRevisions[id]||38):"/_blob/"+id}
+function photoSrc(id){return id.indexOf("eggless-european/")===0?id+"?v=1":id.indexOf("images/")===0?id+"?v="+(dishPhotoRevisions[id]||38):"/_blob/"+id}
 function recipeImage(id,eager){return "<img class='recipe-photo' alt='' "+(eager?"":"loading='lazy' fetchpriority='low' ")+"decoding='async' src='"+escapeHTML(photoSrc(id))+"'>"}
 // Most bundled photos use the recipe slug. Resolve aliases on the first render too.
 var photoAliases={
@@ -3083,7 +3085,7 @@ if(typeof NORTH_INDIA_RECIPES!=="undefined")NORTH_INDIA_RECIPES.forEach(function
   var key=slug(recipe.name);
   if(recipe.photo&&recipe.photo!==key+".webp"&&!photoAliases[key])photoAliases[key]=recipe.photo;
 });
-function bundledPhotoPath(slug){return "images/"+((typeof SWEET_PHOTOS!=="undefined"&&SWEET_PHOTOS[slug])||photoAliases[slug]||slug+".webp")}
+function bundledPhotoPath(slug){var mapped=(typeof SWEET_PHOTOS!=="undefined"&&SWEET_PHOTOS[slug])||(typeof EGGLESS_EUROPEAN_PHOTOS!=="undefined"&&EGGLESS_EUROPEAN_PHOTOS[slug])||photoAliases[slug]||slug+".webp";return mapped.indexOf("eggless-european/")===0?mapped:"images/"+mapped}
 function slug(n){return n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
 function pslug(n){return slug(n).replace(/^air-fryer-/,"")}
 (async function(){
@@ -3437,7 +3439,9 @@ function recipeRequiredIds(recipe){
   var details=typeof HATRI_RECIPE_DETAILS==="undefined"?null:HATRI_RECIPE_DETAILS[recipe[0]];
   var measured=details||MEASURED_RECIPES[recipe[0]];
   var ids=[];
-  if(measured&&measured.amounts&&Array.isArray(measured.amounts.en)){
+  if(measured&&Array.isArray(measured.amountIds)){
+    measured.amountIds.forEach(function(id){if(ids.indexOf(id)<0)ids.push(id)});
+  }else if(measured&&measured.amounts&&Array.isArray(measured.amounts.en)){
     recipeIngredientRows(measured.amounts.en,recipe[5]).forEach(function(line){
       if(/\boptional\b|\bif desired\b/i.test(line))return;
       var matched=recipeIngredientIds(line,recipe[5]);
@@ -5410,11 +5414,23 @@ if(typeof INSTAGRAM_RECIPES!=="undefined"){
       NAME[item[0]]=item[1];
     });
   }
+  if(typeof EGGLESS_EUROPEAN_PANTRY!=="undefined"){
+    var egglessEuropeanSpecialty=CATS.find(function(group){return group[0]==="Specialty & other"});
+    if(!egglessEuropeanSpecialty){egglessEuropeanSpecialty=["Specialty & other",[]];CATS.push(egglessEuropeanSpecialty)}
+    EGGLESS_EUROPEAN_PANTRY.forEach(function(item){
+      if(typeof INGREDIENT_LOCAL_IMAGES!=="undefined")INGREDIENT_LOCAL_IMAGES[item[0]]=item[2];
+      if(NAME[item[0]])return;
+      egglessEuropeanSpecialty[1].push([item[0],item[1]]);
+      NAME[item[0]]=item[1];
+    });
+  }
   var northChaat=typeof NORTH_CHAAT_CATALOG==="undefined"?[]:NORTH_CHAAT_CATALOG;
   var regionalNoCook=typeof NO_COOK_RECIPES==="undefined"?[]:NO_COOK_RECIPES;
   var regionalFlatbreads=typeof INDIAN_FLATBREAD_RECIPES==="undefined"?[]:INDIAN_FLATBREAD_RECIPES;
   var cafeRecipes=typeof CAFE_RECIPES==="undefined"?[]:CAFE_RECIPES.concat(CAFE_SANDWICHES);
+  var egglessEuropeanRecipes=typeof EGGLESS_EUROPEAN_RECIPES==="undefined"?[]:EGGLESS_EUROPEAN_RECIPES;
   var northIndia=typeof NORTH_INDIA_RECIPES==="undefined"?[]:NORTH_INDIA_RECIPES;
+  quick.push.apply(quick,egglessEuropeanRecipes);
   quick.concat(street,rajasthani,seasonal,international,winter,desi,additional,northChaat,regionalNoCook,regionalFlatbreads,cafeRecipes,northIndia).forEach(function(recipe){
     var name=recipe.name,c=recipe.course;
     var occasions=recipe.occasion?["Festive"]:["Daily"];
