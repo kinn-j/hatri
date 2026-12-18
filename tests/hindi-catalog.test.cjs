@@ -36,6 +36,9 @@ vm.runInNewContext(fs.readFileSync(path.join(root, 'src/i18n/indian-flatbreads-h
 vm.runInNewContext(fs.readFileSync(path.join(root, 'src/catalogue/cafe-recipes.js'), 'utf8') +
   '\n;globalThis.CAFE_RECIPES=CAFE_RECIPES;globalThis.CAFE_PANTRY=CAFE_PANTRY;', context);
 vm.runInNewContext(fs.readFileSync(path.join(root, 'src/i18n/cafe-recipes-hindi.js'), 'utf8'), context);
+vm.runInNewContext(fs.readFileSync(path.join(root, 'src/catalogue/eggless-european-recipes.js'), 'utf8') +
+  '\n;globalThis.EGGLESS_EUROPEAN_RECIPES=EGGLESS_EUROPEAN_RECIPES;globalThis.EGGLESS_EUROPEAN_PANTRY=EGGLESS_EUROPEAN_PANTRY;', context);
+vm.runInNewContext(fs.readFileSync(path.join(root, 'src/i18n/eggless-european-hindi.js'), 'utf8'), context);
 vm.runInNewContext(fs.readFileSync(path.join(root,'src/catalogue/north-india-recipes.js'),'utf8'),context);
 vm.runInNewContext(fs.readFileSync(path.join(root,'src/i18n/north-india-hindi.js'),'utf8'),context);
 const pack = context.HATRI_HINDI_CATALOG;
@@ -50,6 +53,8 @@ test('Hindi recipe pack is available in both apps and the installed PWA', () => 
   assert.match(sw, /'\.\/src\/i18n\/no-cook-hindi\.js'/);
   assert.match(sw, /'\.\/src\/i18n\/indian-flatbreads-hindi\.js'/);
   assert.match(sw, /'\.\/src\/i18n\/cafe-recipes-hindi\.js'/);
+  assert.match(sw, /'\.\/src\/catalogue\/eggless-european-recipes\.js'/);
+  assert.match(sw, /'\.\/src\/i18n\/eggless-european-hindi\.js'/);
   assert.ok(pack && pack.titles && pack.steps && pack.amounts && pack.ingredients);
 });
 
