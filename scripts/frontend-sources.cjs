@@ -15,6 +15,7 @@ const groups = {
     "indian-flatbreads.js",
     "cafe-recipes.js",
     "eggless-european-recipes.js",
+    "regional-vegetarian-recipes.js",
     "north-india-recipes.js",
     "rajasthani-recipes.js",
     "seasonal-recipes.js",
@@ -31,6 +32,7 @@ const groups = {
     "indian-flatbreads-hindi.js",
     "cafe-recipes-hindi.js",
     "eggless-european-hindi.js",
+    "regional-vegetarian-hindi.js",
     "north-india-hindi.js",
     "translation.js"
   ],
