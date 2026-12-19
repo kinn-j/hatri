@@ -920,8 +920,10 @@ body[data-v="table"] [data-vs="table"]{display:block}
 <script src="./no-cook-recipes.js"></script>
 <script src="./indian-flatbreads.js"></script>
 <script src="./cafe-recipes.js"></script>
+<script src="./eggless-european-recipes.js"></script>
 <script src="./north-india-recipes.js"></script>
 <script src="./south-indian-recipes.js"></script>
+<script src="./regional-vegetarian-recipes.js"></script>
 <script src="./rajasthani-recipes.js"></script>
 <script src="./seasonal-recipes.js"></script>
 <script src="./winter-recipes.js"></script>
@@ -935,8 +937,10 @@ body[data-v="table"] [data-vs="table"]{display:block}
 <script src="./no-cook-hindi.js"></script>
 <script src="./indian-flatbreads-hindi.js"></script>
 <script src="./cafe-recipes-hindi.js"></script>
+<script src="./eggless-european-hindi.js"></script>
 <script src="./north-india-hindi.js"></script>
 <script src="./south-indian-hindi.js"></script>
+<script src="./regional-vegetarian-hindi.js"></script>
 <script src="./translation.js"></script>
 <script src="./preferences.js"></script>
 <script>
@@ -2976,7 +2980,7 @@ var photoAliases={
   "chilli-chicken": "chilli-chicken.png"
 };
 if(typeof NORTH_CHAAT_RECIPES!=="undefined")NORTH_CHAAT_RECIPES.forEach(function(row){var key=row[0].toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");photoAliases[key]="north-chaat-"+key+".webp"});
-function bundledPhotoPath(slug){return "images/"+((typeof SWEET_PHOTOS!=="undefined"&&SWEET_PHOTOS[slug])||photoAliases[slug]||slug+".webp")}
+function bundledPhotoPath(slug){return "images/"+((typeof SWEET_PHOTOS!=="undefined"&&SWEET_PHOTOS[slug])||(typeof EGGLESS_EUROPEAN_PHOTOS!=="undefined"&&EGGLESS_EUROPEAN_PHOTOS[slug])||photoAliases[slug]||slug+".webp")}
 function slug(n){return n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
 function pslug(n){return slug(n).replace(/^air-fryer-/,"")}
 (async function(){
@@ -5053,17 +5057,28 @@ if(typeof INSTAGRAM_RECIPES!=="undefined"){
       NAME[item[0]]=item[1];
     });
   }
+  if(typeof EGGLESS_EUROPEAN_PANTRY!=="undefined"){
+    var egglessEuropeanSpecialty=CATS.find(function(group){return group[0]==="Specialty & other"});
+    if(!egglessEuropeanSpecialty){egglessEuropeanSpecialty=["Specialty & other",[]];CATS.push(egglessEuropeanSpecialty)}
+    EGGLESS_EUROPEAN_PANTRY.forEach(function(item){
+      if(NAME[item[0]])return;
+      egglessEuropeanSpecialty[1].push([item[0],item[1]]);
+      NAME[item[0]]=item[1];
+    });
+  }
   var northChaat=typeof NORTH_CHAAT_CATALOG==="undefined"?[]:NORTH_CHAAT_CATALOG;
   var regionalNoCook=typeof NO_COOK_RECIPES==="undefined"?[]:NO_COOK_RECIPES;
   var regionalFlatbreads=typeof INDIAN_FLATBREAD_RECIPES==="undefined"?[]:INDIAN_FLATBREAD_RECIPES;
   var cafeRecipes=typeof CAFE_RECIPES==="undefined"?[]:CAFE_RECIPES;
+  var egglessEuropeanRecipes=typeof EGGLESS_EUROPEAN_RECIPES==="undefined"?[]:EGGLESS_EUROPEAN_RECIPES;
   var northIndia=typeof NORTH_INDIA_RECIPES==="undefined"?[]:NORTH_INDIA_RECIPES;
   var southIndian=typeof SOUTH_INDIAN_RECIPES==="undefined"?[]:SOUTH_INDIAN_RECIPES;
+  var regionalVegetarian=typeof REGIONAL_VEGETARIAN_RECIPES==="undefined"?[]:REGIONAL_VEGETARIAN_RECIPES;
   if(typeof SOUTH_INDIAN_PANTRY!=="undefined")SOUTH_INDIAN_PANTRY.forEach(function(item){
     if(NAME[item[0]])throw Error("Duplicate South Indian pantry ID "+item[0]);
     (groups[item[2]]||(groups[item[2]]=[])).push([item[0],item[1]]);
   });
-  quick.concat(street,rajasthani,seasonal,international,winter,desi,additional,bristi,foodlab,northChaat,regionalNoCook,regionalFlatbreads,cafeRecipes,northIndia,southIndian).forEach(function(recipe){
+  quick.concat(street,rajasthani,seasonal,international,winter,desi,additional,bristi,foodlab,northChaat,regionalNoCook,regionalFlatbreads,cafeRecipes,egglessEuropeanRecipes,northIndia,southIndian,regionalVegetarian).forEach(function(recipe){
     var name=recipe.name,c=recipe.course;
     var occasions=recipe.occasion?["Festive",recipe.occasion]:["Daily"];
     if(winter.includes(recipe))occasions.push("Winter");
