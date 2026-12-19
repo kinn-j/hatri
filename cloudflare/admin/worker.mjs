@@ -3,9 +3,25 @@ import {HTML,CSS,JS} from './ui.mjs';
 
 const hex=/^[a-f0-9]{64}$/;
 const idPattern=/^[A-Za-z0-9_-]{1,128}$/;
-const logicalImage=/^images\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.(?:webp|png|jpe?g|avif)$/i;
+const logicalImage=/^(?:images|eggless-european)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.(?:webp|png|jpe?g|avif)$/i;
 const newId=/^draft-[a-f0-9-]{36}$/;
-const MAX_JSON=65536,MAX_IMAGE=524288;
+const MAX_JSON=65536,MAX_IMAGE=524288,MAX_INDEX=24*1024*1024;
+const INDEX_KEY='published-catalogue/current.json';
+let cachedIndex=null;
+async function publishedIndex(env){
+ if(!env.ADMIN_MEDIA)return null;
+ const head=await env.ADMIN_MEDIA.head(INDEX_KEY);
+ if(!head)return null;
+ if(cachedIndex?.etag===head.etag&&cachedIndex?.bucket===env.ADMIN_MEDIA)return cachedIndex.value;
+ if(!Number.isSafeInteger(head.size)||head.size<1||head.size>MAX_INDEX)throw Error('catalogue_index_size');
+ const obj=await env.ADMIN_MEDIA.get(INDEX_KEY);
+ if(!obj||obj.etag!==head.etag)throw Error('catalogue_index_changed');
+ const data=JSON.parse(await new Response(obj.body).text());
+ if(data.format!==1||!hex.test(data.snapshot)||!(/^[a-f0-9]{40}$/.test(data.commit))||!Array.isArray(data.recipes)||!Array.isArray(data.ingredients)||!data.recipes.length||data.recipes.some(r=>!hex.test(r.id)||!isObject(r.recipe)))throw Error('catalogue_index_invalid');
+ const value={...data,byId:new Map(data.recipes.map(r=>[r.id,r.recipe]))};
+ if(value.byId.size!==data.recipes.length)throw Error('catalogue_index_duplicate');
+ cachedIndex={etag:head.etag,bucket:env.ADMIN_MEDIA,value};return value;
+}
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...headers,'Content-Type':'application/json; charset=utf-8'}});
 const error=(code,status)=>json({error:code},status);
@@ -102,9 +118,10 @@ export function prepareNewRecipe(recipe,id,allowed){
 }
 function page(url){
  const keys=[...url.searchParams.keys()];
- if(keys.some(k=>!['q','after'].includes(k))||new Set(keys).size!==keys.length)return null;
+ if(keys.some(k=>!['q','after','category','region','diet','group','review'].includes(k))||new Set(keys).size!==keys.length)return null;
  const q=(url.searchParams.get('q')||'').trim(),after=url.searchParams.get('after')||'';
- return q.length<=120&&(!after||idPattern.test(after))?{q,after}:null;
+ const filters=Object.fromEntries(['category','region','diet','group','review'].map(k=>[k,url.searchParams.get(k)||'']));
+ return q.length<=120&&(!after||idPattern.test(after))&&Object.values(filters).every(x=>x.length<=120)&&['','vegetarian','nonvegetarian'].includes(filters.diet)&&['','draft','no-draft'].includes(filters.review)?{q,after,...filters}:null;
 }
 export function createAdmin({verify=verifyFirebaseToken,check=checkRehearsalAccount}={}){
  return {async fetch(request,env){
@@ -119,30 +136,70 @@ export function createAdmin({verify=verifyFirebaseToken,check=checkRehearsalAcco
   if((origin&&origin!==url.origin)||(!['GET','HEAD'].includes(request.method)&&origin!==url.origin))return error('origin_forbidden',403);
   const auth=await authorize(request,env,verify,check);
   if(!auth.uid)return error(auth.code,auth.status);
-  const db=env.DB,snapshot=env.ADMIN_CATALOGUE_SNAPSHOT;
-  if(!db||!hex.test(snapshot||''))return error('catalogue_not_configured',503);
+  const db=env.DB,pin=env.ADMIN_CATALOGUE_SNAPSHOT;
+  if(!db||!hex.test(pin||''))return error('catalogue_not_configured',503);
+  let index;try{index=await publishedIndex(env);}catch{return error('published_catalogue_unavailable',503);}
+  const snapshot=index?.snapshot||pin;
   const stmt=(sql,...args)=>db.prepare(sql).bind(...args);
   const draft=id=>stmt('SELECT id,revision,payload,updated_at FROM hatri_admin_drafts WHERE id=?',id).first();
-  const source=id=>stmt('SELECT id,payload FROM catalog_v_recipes WHERE snapshot=? AND id=?',snapshot,id).first();
+  const source=async id=>index?(index.byId.has(id)?{id,payload:JSON.stringify(index.byId.get(id))}:null):stmt('SELECT id,payload FROM catalog_v_recipes WHERE snapshot=? AND id=?',snapshot,id).first();
   const resultRows=r=>{if(!Array.isArray(r.results))throw Error('db_result');return r.results;};
   try{
-   const present=await stmt('SELECT snapshot FROM catalog_v_snapshots WHERE snapshot=?',snapshot).first();
-   if(!present)return error('snapshot_missing',503);
+   if(!index&&!await stmt('SELECT snapshot FROM catalog_v_snapshots WHERE snapshot=?',snapshot).first())return error('snapshot_missing',503);
    if(path==='/api/status'&&request.method==='GET'&&!url.search){
     const counts=await stmt('SELECT (SELECT COUNT(*) FROM catalog_v_recipes WHERE snapshot=?) AS recipes,(SELECT COUNT(*) FROM catalog_v_ingredients WHERE snapshot=?) AS ingredients,(SELECT COUNT(*) FROM hatri_admin_drafts) AS drafts',snapshot,snapshot).first();
     const ready=await stmt("SELECT name FROM sqlite_master WHERE type='table' AND name='hatri_admin_release_packages'").first();
-    return json({snapshot,...counts,images:!!env.ADMIN_MEDIA,publishing:false,releasePreparation:!!ready});
+    const tags=index?{categories:[...new Set(index.recipes.flatMap(x=>x.recipe.categories))].sort(),regions:[...new Set(index.recipes.flatMap(x=>x.recipe.regions))].sort(),groups:[...new Set(index.recipes.flatMap(x=>x.recipe.adminMeta?.groups||[]))].sort()}:{};
+    if(!index){const rows=resultRows(await stmt('SELECT kind,id FROM catalog_v_tags WHERE snapshot=? ORDER BY id',snapshot).all());tags.categories=rows.filter(r=>r.kind==='category').map(r=>r.id);tags.regions=rows.filter(r=>r.kind==='region').map(r=>r.id);tags.groups=[];}
+    return json({snapshot,...counts,...(index?{recipes:index.recipes.length,ingredients:index.ingredients.length}:{}),tags,source:index?'published':'pinned-d1',commit:index?.commit||null,images:!!env.ADMIN_MEDIA,publishing:false,releasePreparation:!!ready});
    }
    if(['/api/recipes','/api/ingredients','/api/drafts'].includes(path)&&request.method==='GET'){
     const p=page(url);if(!p)return error('invalid_query',400);
     let rows;
-    if(path==='/api/recipes')rows=resultRows(await stmt("SELECT id,name,name_hi,diet FROM catalog_v_recipes WHERE snapshot=? AND id>? AND (instr(lower(name),lower(?))>0 OR instr(name_hi,?)>0) ORDER BY id LIMIT 51",snapshot,p.after,p.q,p.q).all());
+    if(path==='/api/recipes'&&index){const drafts=new Set(resultRows(await stmt('SELECT id FROM hatri_admin_drafts').all()).map(x=>x.id));const matches=index.recipes.filter(({id,recipe:r})=>(!p.q||[r.name,r.nameHi,...(r.measured?.keywords||[])].some(t=>typeof t==='string'&&t.toLowerCase().includes(p.q.toLowerCase())))&&(!p.category||r.categories.includes(p.category))&&(!p.region||r.regions.includes(p.region))&&(!p.group||(r.adminMeta?.groups||[]).includes(p.group))&&(!p.diet||r.diet===p.diet)&&(!p.review||(p.review==='draft')===drafts.has(id))).sort((a,b)=>a.recipe.name.localeCompare(b.recipe.name)||a.id.localeCompare(b.id));const offset=p.after?matches.findIndex(r=>r.id===p.after)+1:0;if(p.after&&!offset)return error('invalid_cursor',400);rows=matches.slice(offset,offset+51).map(({id,recipe:r})=>({id,name:r.name,name_hi:r.nameHi,diet:r.diet,image:r.image,categories:r.categories,groups:r.adminMeta?.groups||[],regions:r.regions,hasDraft:drafts.has(id)}));}
+    else if(path==='/api/recipes')rows=resultRows(await stmt("SELECT r.id,r.name,r.name_hi,r.diet,json_extract(r.payload,'$.image') AS image,EXISTS(SELECT 1 FROM hatri_admin_drafts d WHERE d.id=r.id) AS hasDraft FROM catalog_v_recipes r WHERE r.snapshot=? AND r.id>? AND (instr(lower(r.name),lower(?))>0 OR instr(r.name_hi,?)>0) AND (?='' OR r.diet=?) AND (?='' OR EXISTS(SELECT 1 FROM json_each(r.payload,'$.categories') WHERE value=?)) AND (?='' OR EXISTS(SELECT 1 FROM json_each(r.payload,'$.regions') WHERE value=?)) AND (?='' OR (?='draft')=EXISTS(SELECT 1 FROM hatri_admin_drafts d WHERE d.id=r.id)) ORDER BY r.id LIMIT 51",snapshot,p.after,p.q,p.q,p.diet,p.diet,p.category,p.category,p.region,p.region,p.review,p.review).all());
+    else if(path==='/api/ingredients'&&index)rows=index.ingredients.filter(r=>r.id>p.after&&[r.name,r.nameHi].some(t=>typeof t==='string'&&t.toLowerCase().includes(p.q.toLowerCase()))).sort((a,b)=>a.id.localeCompare(b.id)).slice(0,51);
     else if(path==='/api/ingredients')rows=resultRows(await stmt("SELECT id,payload FROM catalog_v_ingredients WHERE snapshot=? AND id>? AND (instr(lower(json_extract(payload,'$.name')),lower(?))>0 OR instr(json_extract(payload,'$.nameHi'),?)>0) ORDER BY id LIMIT 51",snapshot,p.after,p.q,p.q).all()).map(r=>({id:r.id,...JSON.parse(r.payload)}));
-    else rows=resultRows(await stmt("SELECT id,revision,json_extract(payload,'$.name') AS name,json_extract(payload,'$.nameHi') AS name_hi,updated_at FROM hatri_admin_drafts WHERE id>? AND (instr(lower(json_extract(payload,'$.name')),lower(?))>0 OR instr(json_extract(payload,'$.nameHi'),?)>0) ORDER BY id LIMIT 51",p.after,p.q,p.q).all());
+    else rows=resultRows(await stmt("SELECT id,revision,json_extract(payload,'$.name') AS name,json_extract(payload,'$.nameHi') AS name_hi,json_extract(payload,'$.image') AS image,json_extract(payload,'$.diet') AS diet,json_extract(payload,'$.adminOperation') AS operation,updated_at FROM hatri_admin_drafts WHERE id>? AND (instr(lower(json_extract(payload,'$.name')),lower(?))>0 OR instr(json_extract(payload,'$.nameHi'),?)>0) ORDER BY id LIMIT 51",p.after,p.q,p.q).all());
     return json({items:rows.slice(0,50),next:rows.length>50?rows[49].id:null});
    }
    if(url.search)return error('invalid_query',400);
+   // Publication requests freeze exact reviewed revisions for the existing privileged
+   // GitHub workflow. No GitHub or production R2 credential is given to this Worker.
+   if(path==='/api/publish-requests'&&request.method==='POST'){
+    if(!index)return error('current_published_catalogue_required',503);
+    let body;try{body=await bodyJson(request);}catch{return error('invalid_body',400);}
+    if(!isObject(body)||Object.keys(body).sort().join(',')!=='drafts,snapshot'||body.snapshot!==snapshot||!Array.isArray(body.drafts)||!body.drafts.length||body.drafts.length>100||body.drafts.some(x=>!isObject(x)||Object.keys(x).sort().join(',')!=='id,revision'||!idPattern.test(x.id)||!boundedInt(x.revision,1,Number.MAX_SAFE_INTEGER))||!distinct(body.drafts.map(x=>x.id)))return error('invalid_release_selection',400);
+    const entries=[],names=new Set(),photos=new Set();
+    for(const pick of body.drafts.slice().sort((a,b)=>a.id.localeCompare(b.id))){
+     const row=await draft(pick.id);
+     if(!row||row.revision!==pick.revision)return error('revision_conflict',409);
+     try{
+      const recipe=JSON.parse(row.payload),original=index.byId.get(row.id)||null;
+      const operation=recipe.adminOperation==='archive'?'archive':newId.test(row.id)?'add':'edit';
+      if(operation==='add'&&original||operation!=='add'&&!original)throw Error('release_identity_mismatch');
+      if(operation!=='add'&&recipe.name!==original.name)throw Error('release_stable_name_required');
+      if(names.has(recipe.name))throw Error('release_duplicate_name');names.add(recipe.name);
+      let photo=null;
+      if(operation!=='archive'){
+       if(!validRecipe(recipe,row.id)||!isObject(recipe.releaseMeta)||!authored(recipe.releaseMeta.source)||!authored(recipe.releaseMeta.review))throw Error('release_metadata_required');
+       if(stageKey(row.id,recipe.image)){
+        const verified=await verifiedPhoto(env,row.id,recipe.image);
+        if(photos.has(verified.sha256))throw Error('release_duplicate_photo');photos.add(verified.sha256);
+        photo={key:recipe.image,sha256:verified.sha256,bytes:verified.bytes,width:verified.width,height:verified.height};
+       }else if(operation==='add'||recipe.image!==original.image)throw Error('release_photo_required');
+      }
+      entries.push({id:row.id,revision:row.revision,operation,recipe,original,photo});
+     }catch(e){return json({error:String(e.message).startsWith('release_')?e.message:'release_validation_failed',draft:pick.id},400);}
+    }
+    const payload=JSON.stringify({format:2,snapshot,commit:index.commit,entries});
+    if(new TextEncoder().encode(payload).length>1500*1024)return error('release_package_too_large',413);
+    const id=await digest(new TextEncoder().encode(payload));
+    await stmt('INSERT INTO hatri_admin_release_packages(id,snapshot,payload,created_at) VALUES(?,?,?,?) ON CONFLICT(id) DO NOTHING',id,snapshot,payload,Date.now()).run();
+    return json({id,recipes:entries.length,state:'prepared',published:false,dispatch:'https://github.com/kinn-j/hatri/actions/workflows/deploy-hatri-admin.yml'},201);
+   }
    if(path==='/api/release-packages'&&request.method==='POST'){
+    if(index)return error('use_publish_requests',409);
     let body;try{body=await bodyJson(request);}catch{return error('invalid_body',400);}
     if(!isObject(body)||Object.keys(body).sort().join(',')!=='drafts,snapshot'||body.snapshot!==snapshot||!Array.isArray(body.drafts)||body.drafts.length<1||body.drafts.length>20||body.drafts.some(x=>!isObject(x)||Object.keys(x).sort().join(',')!=='id,revision'||!newId.test(x.id)||!boundedInt(x.revision,1,Number.MAX_SAFE_INTEGER))||!distinct(body.drafts.map(x=>x.id)))return error('invalid_release_selection',400);
     const tags=resultRows(await stmt('SELECT kind,id FROM catalog_v_tags WHERE snapshot=?',snapshot).all());
@@ -196,6 +253,13 @@ export function createAdmin({verify=verifyFirebaseToken,check=checkRehearsalAcco
    if(kind!=='drafts')return error('method_not_allowed',405);
    if(!image&&request.method==='GET'){
     const row=await draft(id);return row?json({id,revision:row.revision,recipe:JSON.parse(row.payload),updatedAt:row.updated_at}):error('draft_not_found',404);
+   }
+   if(!image&&request.method==='DELETE'){
+    let body;try{body=await bodyJson(request);}catch{return error('invalid_body',400);}
+    if(!isObject(body)||Object.keys(body).join(',')!=='revision'||!boundedInt(body.revision,1,Number.MAX_SAFE_INTEGER))return error('invalid_revision',400);
+    const deleted=await stmt('DELETE FROM hatri_admin_drafts WHERE id=? AND revision=?',id,body.revision).run();
+    if(deleted.meta?.changes!==1)return error('revision_conflict',409);
+    return json({id,discarded:true});
    }
    if(!image&&request.method==='PUT'){
     let body;try{body=await bodyJson(request);}catch{return error('invalid_body',400);}

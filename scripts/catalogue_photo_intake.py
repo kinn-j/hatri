@@ -53,8 +53,23 @@ def verify_download(path, row):
         raise ValueError(f"R2 read-back checksum or size mismatch: {row['path']}")
 
 
+def boto_client(endpoint):
+    if not re.fullmatch(r'https://[a-f0-9]{32}(?:\.[a-z0-9-]+)?\.r2\.cloudflarestorage\.com/?', endpoint):
+        raise ValueError('Invalid R2 endpoint')
+    import boto3
+    return boto3.client('s3', endpoint_url=endpoint.rstrip('/'), region_name='auto')
+
+
 def read_original(endpoint, row, target):
     validate_row(row)
+    if os.getenv('HATRI_R2_USE_BOTO3')=='1':
+        with target.open('wb') as f:
+            obj=boto_client(endpoint).get_object(Bucket=BUCKET, Key=row['key'])
+            try:
+                for chunk in obj['Body'].iter_chunks(chunk_size=65536): f.write(chunk)
+            finally: obj['Body'].close()
+        verify_download(target,row)
+        return
     result = s3(endpoint, "get-object", "--bucket", BUCKET, "--key", row["key"], str(target))
     if result.returncode:
         raise OSError(f"R2 read failed for {row['path']}: {result.stderr.strip()}")
@@ -62,6 +77,15 @@ def read_original(endpoint, row, target):
 
 
 def upload_original(endpoint, row, source, target):
+    if os.getenv('HATRI_R2_USE_BOTO3')=='1':
+        from botocore.exceptions import ClientError
+        try:
+            with source.open('rb') as stream:
+                boto_client(endpoint).put_object(Bucket=BUCKET,Key=row['key'],Body=stream,ContentType='image/webp',IfNoneMatch='*')
+        except ClientError as exc:
+            if exc.response.get('Error',{}).get('Code') not in ('PreconditionFailed','412'): raise
+        read_original(endpoint,row,target)
+        return
     result = s3(
         endpoint, "put-object", "--bucket", BUCKET, "--key", row["key"],
         "--body", str(source), "--content-type", "image/webp", "--if-none-match", "*",

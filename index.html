@@ -3091,7 +3091,7 @@ if(typeof REGIONAL_VEGETARIAN_RECIPES!=="undefined")REGIONAL_VEGETARIAN_RECIPES.
   var key=slug(recipe.name);
   if(recipe.photo&&recipe.photo!==key+".webp"&&!photoAliases[key])photoAliases[key]=recipe.photo;
 });
-function bundledPhotoPath(slug){var mapped=(typeof SWEET_PHOTOS!=="undefined"&&SWEET_PHOTOS[slug])||(typeof EGGLESS_EUROPEAN_PHOTOS!=="undefined"&&EGGLESS_EUROPEAN_PHOTOS[slug])||photoAliases[slug]||slug+".webp";return mapped.indexOf("eggless-european/")===0?mapped:"images/"+mapped}
+function bundledPhotoPath(slug){var managed=typeof HATRI_ADMIN_RECIPE_IMAGES==='undefined'?null:HATRI_ADMIN_RECIPE_IMAGES.get(slug);if(managed)return managed;var mapped=(typeof SWEET_PHOTOS!=="undefined"&&SWEET_PHOTOS[slug])||(typeof EGGLESS_EUROPEAN_PHOTOS!=="undefined"&&EGGLESS_EUROPEAN_PHOTOS[slug])||photoAliases[slug]||slug+".webp";return mapped.indexOf("eggless-european/")===0?mapped:"images/"+mapped}
 function slug(n){return n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
 function pslug(n){return slug(n).replace(/^air-fryer-/,"")}
 (async function(){
@@ -6011,6 +6011,29 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-pantry-cat]");if(!b)return;var next=+b.getAttribute("data-pantry-cat")||0;if(next!==pantryTab){pantryTab=next;pantrySub=0}renderPantrySlides();e.preventDefault();e.stopPropagation()},true);
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-pantry-sub]");if(!b)return;pantrySub=+b.getAttribute("data-pantry-sub")||0;renderPantrySlides();e.preventDefault();e.stopPropagation()},true);
 var _allWithPantry=all;all=function(){var r=_allWithPantry.apply(this,arguments);try{renderPantrySlides();renderHomePantry()}catch(e){}return r};
+// Apply owner-reviewed catalogue changes only at the final bundled registration
+// boundary. Keep original source records and immutable photos for rollback.
+if(typeof HATRI_ADMIN_RECIPE_CHANGES!=="undefined"){
+  const changes=new Map(HATRI_ADMIN_RECIPE_CHANGES.map(x=>[x.name,x]));
+  MEALS=MEALS.filter(m=>changes.get(m[0])?.operation!=="archive");
+  MEALS.forEach(m=>{
+    const change=changes.get(m[0]);if(change?.operation!=="edit")return;
+    const r=change.recipe,n=m[0],pack=HATRI_HINDI_CATALOG;
+    const pantry=r.ingredients.map(i=>i.id+(i.optional?"?":"")),amounts=r.ingredients.map(i=>i.en);
+    m[1]=r.diet==="vegetarian"?1:0;m[2]=r.prep;m[3]=r.cook;m[4]=r.soak;m[5]=pantry;
+    if(m[6]!==r.region){m[6]=r.region;m.labels=[r.region];}
+    COURSEO[n]=r.course;delete RMAP[n];
+    const prior=HATRI_RECIPE_DETAILS[n]||MEASURED_RECIPES[n]||{};
+    const measured={...prior,name:n,course:r.course,prep:r.prep,cook:r.cook,soak:r.soak,serves:r.serves,region:r.region,pantry,keywords:r.aliases,extraRegions:r.extraRegions||[],extraCategories:r.extraCategories||[],source:r.source,review:r.review,amounts:{en:amounts},steps:{en:r.steps},amountIds:r.ingredients.filter(i=>!i.optional).map(i=>i.id)};
+    if(r.categories.includes("Main"))measured.mainGroup=r.groups[r.categories.indexOf("Main")];
+    STEPS[n]=measured.steps;MEASURED_RECIPES[n]=measured;HATRI_RECIPE_DETAILS[n]=measured;
+    if(typeof HATRI_REVIEWED_METHODS!=="undefined")HATRI_REVIEWED_METHODS[n]=r.steps.map((line,i)=>[line,r.stepsHi[i]]);
+    pack.titles[n]=r.nameHi;
+    r.ingredients.forEach(i=>{pack.amounts[i.en]=i.hi;NORTH_INDIA_INGREDIENT_ROWS.set(pantry.join("|")+"\n"+i.en,i.id);});
+    r.steps.forEach((line,i)=>{pack.steps[line]=r.stepsHi[i];});
+  });
+  CATC=null;MBY=null;
+}
 // Keep badges and other features that read the recipe flag consistent with Veg Mode.
 MEALS.forEach(function(m){if(!isVegetarianDish(m))m[1]=0});
 MEALS.forEach(function(recipe){
