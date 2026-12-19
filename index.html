@@ -3606,6 +3606,8 @@ const curryMains=new Set(["Aloor Dom", "Andhra Gutti Vankaya", "Avial", "Bhopali
 // First matching rule wins within each category. A dish may have several categories.
 const dishGroups={
   Main(n){
+    const reviewed=typeof MEASURED_RECIPES!=="undefined"?MEASURED_RECIPES[n]?.mainGroup:null;
+    if(["Curry","Dal","Dry","With Gravy"].includes(reviewed))return reviewed;
     if(/Kuttu Khichdi|Samak Rice Khichdi|Tandoori Chicken|Black Chana Kohda Sabji/i.test(n))return "Dry";
     if(dalMains.has(n))return "Dal";
     if(dryMains.has(n))return "Dry";

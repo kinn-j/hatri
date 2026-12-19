@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Upload and verify original WebP photos for a new Hatri catalogue batch."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -81,7 +82,9 @@ def check_webp(source, path):
         image.load()
 
 
-def add_photos(archive_path, source_dir, paths, endpoint):
+def add_photos(archive_path, source_dir, paths, endpoint, *, workers=1):
+    if not 1 <= workers <= 8:
+        raise ValueError("Use 1–8 concurrent photo transfers.")
     source_dir = source_dir.resolve(strict=True)
     original = archive_path.read_bytes()
     archive = json.loads(original)
@@ -112,13 +115,21 @@ def add_photos(archive_path, source_dir, paths, endpoint):
             batch.append((row, frozen))
 
         pending = [row for row, _ in batch if row["path"] not in existing]
-        for row, source in batch:
+        def transfer(pair):
+            row, source = pair
+            target = work / (source.stem + "-download")
             if row["path"] in existing:
-                read_original(endpoint, row, work / "download")
+                read_original(endpoint, row, target)
             else:
-                upload_original(endpoint, row, source, work / "download")
-            (work / "download").unlink()
-            print(f"Verified {row['path']} ({row['sha256']})", flush=True)
+                upload_original(endpoint, row, source, target)
+            target.unlink()
+            return row
+        # Independent content-addressed originals can transfer concurrently.
+        # Every task finishes before the archive changes; failure retains the
+        # old manifest and a retry can safely reuse already uploaded objects.
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            for row in pool.map(transfer, batch):
+                print(f"Verified {row['path']} ({row['sha256']})", flush=True)
 
     if pending:
         archive["images"].extend(pending)
