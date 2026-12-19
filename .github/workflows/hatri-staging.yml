@@ -48,8 +48,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           HATRI_R2_ENDPOINT: ${{ secrets.HATRI_R2_ENDPOINT }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.HATRI_R2_FIXTURE_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.HATRI_R2_FIXTURE_SECRET_ACCESS_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.HATRI_R2_FIXTURE_ACCESS_KEY_ID || secrets.HATRI_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.HATRI_R2_FIXTURE_SECRET_ACCESS_KEY || secrets.HATRI_R2_SECRET_ACCESS_KEY }}
           AWS_EC2_METADATA_DISABLED: 'true'
         run: python3 scripts/catalogue-cleanup.py fixtures
       - name: Build the isolated frontend and Worker
