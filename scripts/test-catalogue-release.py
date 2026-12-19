@@ -51,5 +51,17 @@ class IncrementalVariantTest(unittest.TestCase):
         self.assertEqual(reusable({row["path"]:{**row,"thumbnail":{**thumb,"key":"private/user"},"detail":detail}},[row]),{})
         self.assertEqual(reusable({row["path"]:{**row,"thumbnail":thumb}},[row]),{})
 
+class StudioReleaseTest(unittest.TestCase):
+    def test_editor_payload_keeps_exact_measured_mapping(self):
+        studio_spec=importlib.util.spec_from_file_location("studio",Path(__file__).with_name("publish-recipe-batch.py"))
+        studio=importlib.util.module_from_spec(studio_spec)
+        studio_spec.loader.exec_module(studio)
+        draft={"name":"Test dal","nameHi":"दाल","diet":"vegetarian","categories":["Main"],"regions":["North Indian"],"pantry":["dal","ghee?"],"required":["dal"],"amounts":["1 cup dal","1 tsp ghee (optional)"],"amountsHi":["1 कप दाल","1 चम्मच घी (वैकल्पिक)"],"steps":["Cook","Serve"],"stepsHi":["पकाएं","परोसें"],"releaseMeta":{"course":"Main","region":"Everyday","groups":["Dal"],"prep":5,"cook":20,"soak":0,"serves":2,"amountIds":[["dal"],["ghee"]],"source":"test source","review":"tested-source: test"}}
+        recipe=studio.admin_recipe({"recipe":draft})
+        self.assertEqual([i["id"] for i in recipe["ingredients"]],["dal","ghee"])
+        self.assertEqual([i["optional"] for i in recipe["ingredients"]],[False,True])
+        draft["required"].append("ghee")
+        with self.assertRaises(ValueError):studio.admin_recipe({"recipe":draft})
+
 if __name__=="__main__":
     unittest.main()
