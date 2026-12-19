@@ -1108,7 +1108,7 @@ test('North Indian batch records are bilingual, unique and fully mapped',()=>{
   assert.match(garnish,/\boptional\b/i);
   assert.equal(context.measured.get(rus.pantry.join('|')+'\n'+garnish),'coriander');
   assert.ok(rows.find(r=>r.name==='Garhwali Chainsoo').keywords.includes('Chansoo'));
-  assert.match(src,/regionalFlatbreads,cafeRecipes,northIndia\)\.forEach/);
+  assert.match(src,/regionalFlatbreads,cafeRecipes,regionalVegetarian,northIndia\)\.forEach/);
   assert.ok(sw.includes("'./src/catalogue/north-india-recipes.js'")&&sw.includes("'./src/i18n/north-india-hindi.js'"));
 });
 
