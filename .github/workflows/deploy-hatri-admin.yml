@@ -6,16 +6,25 @@ on:
     paths:
       - .github/workflows/deploy-hatri-admin.yml
       - cloudflare/admin/**
+  workflow_run:
+    workflows: ['Publish Hatri Pages']
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       action:
-        description: "Provision disabled, enable after Firebase domain setup, or disable"
+        description: "Provision, enable, disable, or prepare a Studio content release"
         required: true
         type: choice
         options:
           - provision
           - enable
           - disable
+          - prepare_release
+      release_id:
+        description: "Frozen Studio release ID (prepare_release only)"
+        required: false
+        type: string
       catalogue_snapshot:
         description: "Optional verified 64-character D1 snapshot; required only when no production pin exists and D1 has multiple snapshots"
         required: false
@@ -28,6 +37,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: hatri-admin-deployment
@@ -35,7 +45,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'workflow_run' && inputs.action != 'prepare_release'
     runs-on: ubuntu-24.04
     env:
       ADMIN_ACTION: ${{ github.event_name == 'workflow_dispatch' && inputs.action || 'auto' }}
@@ -342,3 +352,109 @@ jobs:
               echo "- The portal is disabled. Existing draft data and the private bucket were retained."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+  refresh_catalogue:
+    # Only the actual public site's successful publication may replace the
+    # private review index. Never activate or overwrite production D1.
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
+      GH_TOKEN: ${{ github.token }}
+      CLOUDFLARE_ACCOUNT_ID: a6f5643d2eb8927aef9e25596b8b587d
+      CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_ADMIN_CLOUDFLARE_TOKEN || secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Verify exact publication and recover its verified catalogue export
+        id: export
+        run: |
+          set -euo pipefail
+          test "$TARGET_SHA" = "$(git rev-parse HEAD)"
+          test -n "$CLOUDFLARE_API_TOKEN"
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" != "$TARGET_SHA" ]; then
+            echo "Main advanced; wait for next successful publication."
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/${{ github.event.workflow_run.id }}/jobs" --jq '.jobs[] | select(.name=="publish" and .conclusion=="success") | .name' | grep -Fx publish
+          run="$(gh run list --workflow regression.yml --commit "$TARGET_SHA" --event push --status success --json databaseId,headSha --jq '.[0].databaseId // empty')"
+          test -n "$run"
+          gh run download "$run" --name "hatri-catalogue-$TARGET_SHA" --dir "$RUNNER_TEMP/published-admin"
+          python3 scripts/publish-recipe-batch.py --admin-index "$RUNNER_TEMP/published-admin" "$TARGET_SHA" "$RUNNER_TEMP/admin-index.json"
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: Refresh private Admin catalogue index
+        if: steps.export.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$TARGET_SHA"
+          npx --yes wrangler@4 r2 object put hatri-admin-drafts/published-catalogue/current.json --remote --file "$RUNNER_TEMP/admin-index.json" --content-type application/json
+          echo "Private Admin index now reflects the verified published website." >> "$GITHUB_STEP_SUMMARY"
+
+  prepare_release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.action == 'prepare_release'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
+    env:
+      RELEASE_ID: ${{ inputs.release_id }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate release request and prevent duplicate branches
+        id: request
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_ID" =~ ^[a-f0-9]{64}$ ]]
+          branch="codex/studio-${RELEASE_ID:0:24}"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            echo "existing=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        if: steps.request.outputs.existing != 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install shared publisher dependencies on the hosted runner
+        if: steps.request.outputs.existing != 'true'
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          python3 -m venv "$RUNNER_TEMP/studio-venv"
+          "$RUNNER_TEMP/studio-venv/bin/pip" install Pillow==11.3.0 openpyxl==3.1.5 boto3==1.40.45
+      - name: Prepare validated source, Excel and immutable R2 originals
+        if: steps.request.outputs.existing != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_ACCOUNT_ID: a6f5643d2eb8927aef9e25596b8b587d
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_ADMIN_CLOUDFLARE_TOKEN || secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
+          HATRI_R2_ENDPOINT: ${{ secrets.HATRI_R2_ENDPOINT }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.HATRI_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.HATRI_R2_SECRET_ACCESS_KEY }}
+          AWS_EC2_METADATA_DISABLED: 'true'
+          HATRI_R2_USE_BOTO3: '1'
+        run: |
+          set -euo pipefail
+          git config user.name "Hatri Studio"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          gh auth setup-git
+          "$RUNNER_TEMP/studio-venv/bin/python" scripts/publish-recipe-batch.py --admin-release "$RELEASE_ID" "$RUNNER_TEMP/studio-release"
+      - name: Open the ordinary content PR using your GitHub account
+        env:
+          BRANCH: ${{ steps.request.outputs.branch }}
+        run: |
+          set -euo pipefail
+          # GITHUB_TOKEN branch pushes cannot start pull_request checks. The
+          # owner's normal PR creation triggers the exact existing CI gates.
+          printf '### Studio release prepared (not live)\n\n[Open or resume the content PR](https://github.com/%s/compare/main...%s?expand=1)\n\nMerge only after the ordinary checks pass. Existing Pages publication then runs automatically. Public D1 activation is separate.\n' "$GITHUB_REPOSITORY" "$BRANCH" >> "$GITHUB_STEP_SUMMARY"

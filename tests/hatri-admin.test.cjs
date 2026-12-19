@@ -142,3 +142,57 @@ test('Admin shell allows Firebase Google popup bootstrap without loosening the p
  for(const forbidden of ['*',"'unsafe-inline'","'unsafe-eval'"])assert.ok(!directives.get('script-src').includes(forbidden));
  assert.equal(shell.headers.get('cross-origin-opener-policy'),'same-origin-allow-popups');
 });
+
+test('current published index powers photo tiles, combined filters, and frozen archive requests',async()=>{
+ const s=setup();try{
+ const worker=await admin();
+ const rid=createHash('sha256').update(recipe.name).digest('hex');
+ const other={...recipe,name:'Other rice',nameHi:'चावल',categories:['Rice'],regions:['South Indian'],image:'images/rice.webp',adminMeta:{groups:['Rice']}};
+ const index={format:1,commit:'c'.repeat(40),snapshot:'b'.repeat(64),recipes:[{id:rid,recipe:{...recipe,adminMeta:{groups:['Dal']}}},{id:'e'.repeat(64),recipe:other}],ingredients:[{id:'dal',name:'Dal',nameHi:'दाल'}]};
+ const bytes=Buffer.from(JSON.stringify(index));s.objects.set('published-catalogue/current.json',{etag:'index1',size:bytes.length,body:bytes});
+ const status=await (await s.send(worker,'/api/status')).json();assert.equal(status.source,'published');assert.equal(status.recipes,2);assert.deepEqual(status.tags.groups,['Dal','Rice']);
+ const list=await (await s.send(worker,'/api/recipes?category=Dal&group=Dal&region=North%20Indian&diet=vegetarian')).json();
+ assert.equal(list.items.length,1);assert.equal(list.items[0].image,'images/test-dal.webp');assert.equal(list.items[0].id,rid);
+ assert.equal((await (await s.send(worker,'/api/recipes/'+rid)).json()).recipe.name,recipe.name);
+ assert.equal((await s.put(worker,rid,0,{...recipe,adminOperation:'archive'})).status,200);
+ const withDraft=await (await s.send(worker,'/api/recipes?review=draft')).json();assert.equal(withDraft.items[0].id,rid);
+ const request=(revision=1,snap=index.snapshot)=>s.send(worker,'/api/publish-requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({snapshot:snap,drafts:[{id:rid,revision}]})});
+ assert.equal((await request(2)).status,409);assert.equal((await request(1,snapshot)).status,400);
+ const response=await request();assert.equal(response.status,201,await response.clone().text());
+ const frozen=await response.json();assert.equal(frozen.published,false);assert.match(frozen.dispatch,/deploy-hatri-admin\.yml$/);
+ const saved=await (await s.send(worker,'/api/release-packages/'+frozen.id)).json();
+ const parsed=JSON.parse(saved.payload);assert.equal(parsed.entries[0].operation,'archive');assert.equal(parsed.entries[0].original.name,recipe.name);assert.equal(parsed.entries[0].photo,null);
+ assert.equal(createHash('sha256').update(saved.payload).digest('hex'),frozen.id);
+ const discard=revision=>s.send(worker,'/api/drafts/'+rid,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision})});
+ assert.equal((await discard(2)).status,409);assert.equal((await discard(1)).status,200);
+ assert.equal((await s.send(worker,'/api/recipes/'+rid)).status,200);
+ assert.equal((await s.send(worker,'/api/drafts/'+rid)).status,404);
+ assert.equal((await (await s.send(worker,'/api/release-packages/'+frozen.id)).json()).payload,saved.payload);
+ assert.equal(s.sql.prepare('SELECT count(*) n FROM catalog_v_recipes').get().n,1);
+ assert.equal((await s.send(worker,'/api/publish-requests',{method:'POST',headers:{Authorization:'', 'Content-Type':'application/json'},body:'{}'})).status,401);
+ }finally{s.sql.close();}
+});
+
+test('Admin renders a photo grid, real review filters and a separate editor with a protected release handoff',async()=>{
+ const {HTML,CSS,JS}=await import('../cloudflare/admin/ui.mjs');
+ for(const id of ['rows','editor','categoryFilter','groupFilter','regionFilter','dietFilter','reviewFilter','archiveRecipe','discardDraft','publishHandoff','openPublish'])assert.ok(HTML.includes('id="'+id+'"'),id);
+ assert.match(CSS,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.ok(JS.includes('/api/publish-requests'));assert.ok(JS.includes('IntersectionObserver'));assert.ok(JS.includes('aria-current'));
+ const action=fs.readFileSync(path.join(root,'.github/workflows/deploy-hatri-admin.yml'),'utf8');
+ assert.match(action,/prepare_release/);assert.match(action,/--admin-release/);assert.match(action,/--admin-index/);assert.match(action,/hatri-catalogue-\$TARGET_SHA/);
+ assert.doesNotMatch(action,/gh pr merge|--admin\b(?!-)|--force-push/);
+ assert.ok(action.includes('secrets.HATRI_R2_ACCESS_KEY_ID'));assert.ok(!JS.includes('AWS_ACCESS_KEY_ID'));
+});
+
+test('owner-approved catalogue tombstones and edits preserve unrelated recipes and historical source',()=>{
+ const vm=require('node:vm'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const start=html.indexOf('if(typeof HATRI_ADMIN_RECIPE_CHANGES!=="undefined"){');
+ const end=html.indexOf('// Keep badges and other features',start);
+ assert.ok(start>0&&end>start);
+ const a=['A',1,1,1,0,['dal'],'Everyday',0,['Daily'],''],b=['B',1,1,1,0,['dal'],'Everyday',0,['Daily'],''],c=['C',1,1,1,0,['dal'],'Everyday',0,['Daily'],''];
+ const r={name:'B',nameHi:'बी',diet:'vegetarian',course:'Main',prep:5,cook:10,soak:0,serves:2,region:'Everyday',categories:['Main'],groups:['Dal'],aliases:[],ingredients:[{id:'dal',optional:false,en:'1 cup dal',hi:'1 कप दाल'}],steps:['Cook'],stepsHi:['पकाएं'],source:'Test',review:'tested-source: Test'};
+ const ctx={HATRI_ADMIN_RECIPE_CHANGES:[{name:'A',operation:'archive'},{name:'B',operation:'edit',recipe:r,image:'images/b.webp'}],MEALS:[a,b,c],COURSEO:{},RMAP:{},HATRI_RECIPE_DETAILS:{},MEASURED_RECIPES:{},STEPS:{},HATRI_REVIEWED_METHODS:{},HATRI_HINDI_CATALOG:{titles:{},steps:{},amounts:{}},NORTH_INDIA_INGREDIENT_ROWS:new Map(),CATC:{},MBY:{}};
+ vm.runInNewContext(html.slice(start,end),ctx);
+ assert.deepEqual(Array.from(ctx.MEALS,m=>m[0]),['B','C']);assert.equal(ctx.MEALS[1],c);assert.equal(a[0],'A');
+ assert.equal(ctx.MEALS[0][2],5);assert.equal(ctx.HATRI_RECIPE_DETAILS.B.serves,2);assert.equal(ctx.HATRI_HINDI_CATALOG.titles.B,'बी');assert.equal(ctx.NORTH_INDIA_INGREDIENT_ROWS.get('dal\n1 cup dal'),'dal');assert.equal(ctx.CATC,null);
+});

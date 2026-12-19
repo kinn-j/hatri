@@ -154,6 +154,7 @@ jobs:
           python3 scripts/rehearse-remote-verification.py .hatri-catalogue-export
           python3 scripts/test-catalogue-release.py
           python3 scripts/prepare-catalogue-release.py .hatri-catalogue-export
+          python3 scripts/publish-recipe-batch.py --admin-index .hatri-catalogue-export "$HATRI_EXPORT_COMMIT" "$RUNNER_TEMP/admin-index.json"
       - name: Upload verified staging package and audit
         if: ${{ matrix.browser == 'Chromium' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
