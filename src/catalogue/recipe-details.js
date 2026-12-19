@@ -1586,7 +1586,38 @@ const HATRI_RECIPE_DETAILS = {
         "Brown sliced onion in ghee and reserve half. Fry paste and masala, then add diced vegetables, curd and salt. Cook covered until vegetables are almost tender.",
         "Layer rice over vegetables. Top with reserved onion and mint, cover tightly and steam over low heat 15 min. Rest 5 min and fluff gently."
       ]
-    }
+    },
+    "prep": 30,
+    "cook": 35,
+    "soak": 0,
+    "pantry": [
+      "basmatirice",
+      "potato",
+      "carrot",
+      "peas",
+      "beans",
+      "onion",
+      "curd",
+      "ghee",
+      "gingergarlicpaste",
+      "biryanimasala",
+      "mint",
+      "salt"
+    ],
+    "amountIds": [
+      "basmatirice",
+      "potato",
+      "carrot",
+      "peas",
+      "beans",
+      "onion",
+      "curd",
+      "ghee",
+      "gingergarlicpaste",
+      "biryanimasala",
+      "mint",
+      "salt"
+    ]
   },
   "Masala Khichdi": {
     "serves": 2,
@@ -1660,7 +1691,8 @@ const HATRI_RECIPE_DETAILS = {
     "serves": 2,
     "amounts": {
       "en": [
-        "2½ cups freshly cooked rice",
+        "1 cup raw rice",
+        "2 cups water for cooking rice",
         "¾ cup grated coconut",
         "2 tbsp peanuts",
         "1 tbsp oil",
@@ -1672,10 +1704,47 @@ const HATRI_RECIPE_DETAILS = {
     },
     "steps": {
       "en": [
+        "Rinse the rice, add the water and bring to a boil. Cover and simmer on low heat until tender and the water is absorbed, about 15–20 minutes. Rest covered for 5 minutes before using.",
         "Spread warm rice on a plate to let steam escape. Lightly toast the peanuts in oil.",
         "Add mustard and let it pop, then add curry leaves and sliced chilli. Stir coconut over medium-low for 1–2 min, keeping it pale.",
         "Fold in rice and salt over low heat until hot and evenly coated."
       ]
+    },
+    "prep": 13,
+    "cook": 35,
+    "soak": 0,
+    "pantry": [
+      "rice",
+      "water",
+      "coconut",
+      "peanut",
+      "oil",
+      "mustardseeds",
+      "currylv",
+      "gchilli?",
+      "salt"
+    ],
+    "amountIds": [
+      "rice",
+      "water",
+      "coconut",
+      "peanut",
+      "oil",
+      "mustardseeds",
+      "currylv",
+      "salt"
+    ],
+    "preparedOption": {
+      "label": "Rice already cooked",
+      "lines": [
+        "1 cup raw rice",
+        "2 cups water for cooking rice"
+      ],
+      "steps": [
+        "Rinse the rice, add the water and bring to a boil. Cover and simmer on low heat until tender and the water is absorbed, about 15–20 minutes. Rest covered for 5 minutes before using."
+      ],
+      "prep": 5,
+      "cook": 20
     }
   },
   "Masala Daliya": {
@@ -2187,7 +2256,9 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Badam Milk": {
-    "keywords": ["Badam Doodh"],
+    "keywords": [
+      "Badam Doodh"
+    ],
     "serves": 2,
     "amounts": {
       "en": [
@@ -2241,7 +2312,9 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Sattu Sharbat": {
-    "keywords": ["Bihari Sattu Sharbat"],
+    "keywords": [
+      "Bihari Sattu Sharbat"
+    ],
     "serves": 2,
     "amounts": {
       "en": [
@@ -3123,7 +3196,32 @@ const HATRI_RECIPE_DETAILS = {
         "Bloom cumin and bay leaf in remaining ghee. Soften sliced onion, then add rice, peas, salt and water. Simmer covered on low 12–15 min.",
         "Once water is absorbed, add paneer and rest covered off the heat for 10 min. Fluff gently."
       ]
-    }
+    },
+    "prep": 12,
+    "cook": 20,
+    "soak": 0,
+    "pantry": [
+      "basmatirice",
+      "paneer",
+      "peas",
+      "onion",
+      "ghee",
+      "cumin",
+      "bayleaf",
+      "salt",
+      "water"
+    ],
+    "amountIds": [
+      "basmatirice",
+      "paneer",
+      "peas",
+      "onion",
+      "ghee",
+      "cumin",
+      "bayleaf",
+      "salt",
+      "water"
+    ]
   },
   "Vegetable Daliya": {
     "serves": 2,
@@ -4025,7 +4123,9 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Sweet Lassi": {
-    "keywords": ["Punjabi Sweet Lassi"],
+    "keywords": [
+      "Punjabi Sweet Lassi"
+    ],
     "serves": 2,
     "amounts": {
       "en": [
@@ -4044,7 +4144,10 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Thandai": {
-    "keywords": ["Homemade Holi Thandai", "Spiced Nut Milk"],
+    "keywords": [
+      "Homemade Holi Thandai",
+      "Spiced Nut Milk"
+    ],
     "serves": 2,
     "amounts": {
       "en": [
@@ -5681,7 +5784,8 @@ const HATRI_RECIPE_DETAILS = {
     "serves": 2,
     "amounts": {
       "en": [
-        "2½ cups cooked rice",
+        "1 cup raw rice",
+        "2 cups water for cooking rice",
         "2 tbsp lemon juice",
         "2 tbsp peanuts",
         "1 tbsp oil",
@@ -5694,17 +5798,58 @@ const HATRI_RECIPE_DETAILS = {
     },
     "steps": {
       "en": [
+        "Rinse the rice, add the water and bring to a boil. Cover and simmer on low heat until tender and the water is absorbed, about 15–20 minutes. Rest covered for 5 minutes before using.",
         "Spread cooked rice briefly so steam escapes. Toast peanuts in oil and remove.",
         "Pop mustard in the same oil. Add curry leaves, chilli and turmeric. Fold in rice and salt and toss gently until hot.",
         "Turn off heat. Fold in lemon juice and the peanuts and adjust salt or lemon to taste."
       ]
+    },
+    "prep": 13,
+    "cook": 35,
+    "soak": 0,
+    "pantry": [
+      "rice",
+      "water",
+      "lemon",
+      "peanut",
+      "oil",
+      "mustardseeds",
+      "turmeric",
+      "currylv",
+      "gchilli",
+      "salt"
+    ],
+    "amountIds": [
+      "rice",
+      "water",
+      "lemon",
+      "peanut",
+      "oil",
+      "mustardseeds",
+      "turmeric",
+      "currylv",
+      "gchilli",
+      "salt"
+    ],
+    "preparedOption": {
+      "label": "Rice already cooked",
+      "lines": [
+        "1 cup raw rice",
+        "2 cups water for cooking rice"
+      ],
+      "steps": [
+        "Rinse the rice, add the water and bring to a boil. Cover and simmer on low heat until tender and the water is absorbed, about 15–20 minutes. Rest covered for 5 minutes before using."
+      ],
+      "prep": 5,
+      "cook": 20
     }
   },
   "Tamarind Rice (Pulihora)": {
     "serves": 2,
     "amounts": {
       "en": [
-        "2½ cups cooked rice",
+        "1 cup raw rice",
+        "2 cups water for cooking rice",
         "2 tbsp tamarind pulp",
         "2 tbsp peanuts",
         "1½ tbsp oil",
@@ -5718,10 +5863,51 @@ const HATRI_RECIPE_DETAILS = {
     },
     "steps": {
       "en": [
+        "Rinse the rice, add the water and bring to a boil. Cover and simmer on low heat until tender and the water is absorbed, about 15–20 minutes. Rest covered for 5 minutes before using.",
         "Spread cooked rice briefly to release steam. Roast peanuts in oil and remove.",
         "Pop mustard and fry chillies and curry leaves. Add tamarind, turmeric, salt, jaggery and ¼ cup water. Simmer to a thick paste.",
         "Fold the paste and peanuts into rice without mashing. Rest 5 min before serving."
       ]
+    },
+    "prep": 15,
+    "cook": 40,
+    "soak": 0,
+    "pantry": [
+      "rice",
+      "water",
+      "tamarind",
+      "peanut",
+      "oil",
+      "mustardseeds",
+      "turmeric",
+      "dryredchilli",
+      "currylv",
+      "salt",
+      "jaggery?"
+    ],
+    "amountIds": [
+      "rice",
+      "water",
+      "tamarind",
+      "peanut",
+      "oil",
+      "mustardseeds",
+      "turmeric",
+      "dryredchilli",
+      "currylv",
+      "salt"
+    ],
+    "preparedOption": {
+      "label": "Rice already cooked",
+      "lines": [
+        "1 cup raw rice",
+        "2 cups water for cooking rice"
+      ],
+      "steps": [
+        "Rinse the rice, add the water and bring to a boil. Cover and simmer on low heat until tender and the water is absorbed, about 15–20 minutes. Rest covered for 5 minutes before using."
+      ],
+      "prep": 5,
+      "cook": 20
     }
   },
   "Medu Vada": {
@@ -5749,7 +5935,8 @@ const HATRI_RECIPE_DETAILS = {
     "serves": 2,
     "amounts": {
       "en": [
-        "2 cups freshly cooked rice",
+        "1 cup raw rice",
+        "2 cups water for cooking rice",
         "1 cup chilled plain curd",
         "¼ cup milk",
         "½ tsp salt",
@@ -5761,10 +5948,47 @@ const HATRI_RECIPE_DETAILS = {
     },
     "steps": {
       "en": [
+        "Rinse the rice, add the water and bring to a boil. Cover and simmer on low heat until tender and the water is absorbed, about 15–20 minutes. Rest covered for 5 minutes before using.",
         "Mash warm rice lightly with milk and let it cool briefly until barely warm. Whisk in curd and salt.",
         "Pop mustard in oil, add curry leaves and slit chilli and fry briefly.",
         "Pour tempering over the rice and stir. Add a little milk or curd if too stiff. Serve promptly or refrigerate."
       ]
+    },
+    "prep": 10,
+    "cook": 30,
+    "soak": 0,
+    "pantry": [
+      "rice",
+      "water",
+      "curd",
+      "milk",
+      "salt",
+      "oil",
+      "mustardseeds",
+      "currylv",
+      "gchilli?"
+    ],
+    "amountIds": [
+      "rice",
+      "water",
+      "curd",
+      "milk",
+      "salt",
+      "oil",
+      "mustardseeds",
+      "currylv"
+    ],
+    "preparedOption": {
+      "label": "Rice already cooked",
+      "lines": [
+        "1 cup raw rice",
+        "2 cups water for cooking rice"
+      ],
+      "steps": [
+        "Rinse the rice, add the water and bring to a boil. Cover and simmer on low heat until tender and the water is absorbed, about 15–20 minutes. Rest covered for 5 minutes before using."
+      ],
+      "prep": 5,
+      "cook": 20
     }
   },
   "Upma": {
@@ -6333,7 +6557,21 @@ const HATRI_RECIPE_DETAILS = {
         "Dissolve sugar in water and bring just to a light simmer. Add cashew powder and stir over low heat for 5–8 min, until a cooled pinch forms a smooth ball.",
         "Transfer to parchment. When cool enough to handle, knead briefly, roll between two sheets to about 5 mm thick and cut into diamonds when set."
       ]
-    }
+    },
+    "prep": 15,
+    "cook": 20,
+    "soak": 0,
+    "pantry": [
+      "cashews",
+      "sugar",
+      "water",
+      "ghee?"
+    ],
+    "amountIds": [
+      "cashews",
+      "sugar",
+      "water"
+    ]
   },
   "Chole Bhature": {
     "serves": 3,
@@ -7122,7 +7360,7 @@ const HATRI_RECIPE_DETAILS = {
     "serves": 2,
     "amounts": {
       "en": [
-        "1½ cups cooked chickpeas",
+        "1½ cups canned chickpeas, drained",
         "1 cucumber",
         "1 tomato",
         "½ red onion",
@@ -7138,7 +7376,30 @@ const HATRI_RECIPE_DETAILS = {
         "Toss with chickpeas, lemon and chaat masala.",
         "Taste for salt, then scatter chopped coriander and serve."
       ]
-    }
+    },
+    "prep": 10,
+    "cook": 0,
+    "soak": 0,
+    "pantry": [
+      "cookedchickpeas",
+      "cucumber",
+      "tomato",
+      "onion",
+      "lemon",
+      "chaatmasala",
+      "coriander",
+      "salt"
+    ],
+    "amountIds": [
+      "cookedchickpeas",
+      "cucumber",
+      "tomato",
+      "onion",
+      "lemon",
+      "chaatmasala",
+      "coriander",
+      "salt"
+    ]
   },
   "Boiled Peanut Chaat": {
     "serves": 2,
@@ -7166,21 +7427,61 @@ const HATRI_RECIPE_DETAILS = {
     "serves": 2,
     "amounts": {
       "en": [
-        "2 prepared rotis",
+        "½ cup atta for 2 rotis",
+        "Water as needed for roti dough",
         "175 g paneer",
         "½ onion",
         "½ capsicum",
         "1 tsp oil",
-        "¼ tsp each black pepper and salt",
-        "2 tsp mint chutney"
+        "¼ tsp black pepper",
+        "¼ tsp salt",
+        "2 tsp green coriander-mint chutney"
       ]
     },
     "steps": {
       "en": [
+        "Knead the atta with water into a soft dough. Cover and rest for 15 minutes. Divide into 2 balls, roll thin and cook each on a hot tawa on both sides until brown spots appear.",
         "Thinly slice onion and capsicum. Toss over high heat in oil for 2 min so they stay crisp.",
         "Add crumbled paneer, salt and pepper and stir once or twice to warm.",
         "Spread warm rotis with chutney, pile filling in the centre, fold in the ends and roll tightly."
       ]
+    },
+    "prep": 25,
+    "cook": 14,
+    "soak": 0,
+    "pantry": [
+      "atta",
+      "water",
+      "paneer",
+      "onion",
+      "capsicum",
+      "oil",
+      "blackpepper",
+      "salt",
+      "greenchutney"
+    ],
+    "amountIds": [
+      "atta",
+      "water",
+      "paneer",
+      "onion",
+      "capsicum",
+      "oil",
+      "blackpepper",
+      "salt",
+      "greenchutney"
+    ],
+    "preparedOption": {
+      "label": "Rotis already prepared",
+      "lines": [
+        "½ cup atta for 2 rotis",
+        "Water as needed for roti dough"
+      ],
+      "steps": [
+        "Knead the atta with water into a soft dough. Cover and rest for 15 minutes. Divide into 2 balls, roll thin and cook each on a hot tawa on both sides until brown spots appear."
+      ],
+      "prep": 15,
+      "cook": 4
     }
   },
   "Beetroot Paratha": {
@@ -8230,7 +8531,11 @@ const HATRI_RECIPE_DETAILS = {
     "serves": 2,
     "amounts": {
       "en": [
-        "250 g prepared pizza dough",
+        "150 g maida for pizza dough",
+        "½ tsp instant yeast",
+        "95 ml lukewarm water",
+        "¼ tsp salt for dough",
+        "1 tsp oil for dough",
         "220 g boneless chicken",
         "¼ cup plain curd",
         "2 tsp tikka masala",
@@ -8244,10 +8549,59 @@ const HATRI_RECIPE_DETAILS = {
     },
     "steps": {
       "en": [
+        "Mix maida, yeast, salt, lukewarm water and oil. Knead until smooth, cover and let rise until doubled, about 60–90 minutes.",
         "Toss bite-size chicken with curd, masala and salt. Refrigerate 30 min. Sear in oil until the thickest piece reaches 74°C.",
         "Heat oven and a heavy tray to 230°C. Stretch dough to a 26 cm round on parchment. Spread sauce, then add chicken, sliced vegetables and cheese.",
         "Slide onto hot tray and bake 10–14 min until the base is browned and cheese bubbles."
       ]
+    },
+    "prep": 120,
+    "cook": 15,
+    "soak": 0,
+    "pantry": [
+      "maida",
+      "yeast",
+      "water",
+      "salt",
+      "oil",
+      "chicken",
+      "curd",
+      "tikkamasala",
+      "salt",
+      "oil",
+      "pizzasauce",
+      "mozzarella",
+      "onion",
+      "capsicum"
+    ],
+    "amountIds": [
+      "maida",
+      "yeast",
+      "water",
+      "salt",
+      "oil",
+      "chicken",
+      "curd",
+      "tikkamasala",
+      "pizzasauce",
+      "mozzarella",
+      "onion",
+      "capsicum"
+    ],
+    "preparedOption": {
+      "label": "Pizza dough already prepared",
+      "lines": [
+        "150 g maida for pizza dough",
+        "½ tsp instant yeast",
+        "95 ml lukewarm water",
+        "¼ tsp salt for dough",
+        "1 tsp oil for dough"
+      ],
+      "steps": [
+        "Mix maida, yeast, salt, lukewarm water and oil. Knead until smooth, cover and let rise until doubled, about 60–90 minutes."
+      ],
+      "prep": 75,
+      "cook": 0
     }
   },
   "Prawn Garlic Pasta": {
@@ -9750,7 +10104,9 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Cold Coffee": {
-    "keywords": ["Cafe Style Cold Coffee"],
+    "keywords": [
+      "Cafe Style Cold Coffee"
+    ],
     "serves": 2,
     "amounts": {
       "en": [
@@ -10453,7 +10809,10 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Guava Chilli Mocktail": {
-    "keywords": ["Fresh Guava Chilli Cooler", "Peru Pyala"],
+    "keywords": [
+      "Fresh Guava Chilli Cooler",
+      "Peru Pyala"
+    ],
     "serves": 2,
     "amounts": {
       "en": [
@@ -10868,7 +11227,10 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Shikanji (Nimbu Pani)": {
-    "keywords": ["Shikanji", "Indian Lemonade"],
+    "keywords": [
+      "Shikanji",
+      "Indian Lemonade"
+    ],
     "serves": 2,
     "amounts": {
       "en": [
@@ -10900,7 +11262,10 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Masala Chaas": {
-    "keywords": ["Spiced Buttermilk", "Masala Chhachh"],
+    "keywords": [
+      "Spiced Buttermilk",
+      "Masala Chhachh"
+    ],
     "serves": 2,
     "amounts": {
       "en": [
@@ -11558,13 +11923,58 @@ const HATRI_RECIPE_DETAILS = {
     "serves": 2,
     "amounts": {
       "en": [
-        "2 prepared rotis",
+        "½ cup atta for 2 rotis",
+        "Water as needed for roti dough",
         "2 eggs",
         "½ small onion",
-        "¼ tsp each salt and pepper",
+        "¼ tsp salt",
+        "¼ tsp black pepper",
         "2 tsp oil",
         "2 tsp green chutney"
       ]
+    },
+    "steps": {
+      "en": [
+        "Knead the atta with water into a soft dough. Cover and rest for 15 minutes. Divide into 2 balls, roll thin and cook each on a hot tawa on both sides until brown spots appear.",
+        "Beat eggs with salt, pepper and onion.",
+        "Cook a thin omelette on a roti.",
+        "Roll with chutney."
+      ]
+    },
+    "prep": 25,
+    "cook": 14,
+    "soak": 0,
+    "pantry": [
+      "atta",
+      "water",
+      "eggs",
+      "onion",
+      "salt",
+      "blackpepper",
+      "oil",
+      "greenchutney"
+    ],
+    "amountIds": [
+      "atta",
+      "water",
+      "eggs",
+      "onion",
+      "salt",
+      "blackpepper",
+      "oil",
+      "greenchutney"
+    ],
+    "preparedOption": {
+      "label": "Rotis already prepared",
+      "lines": [
+        "½ cup atta for 2 rotis",
+        "Water as needed for roti dough"
+      ],
+      "steps": [
+        "Knead the atta with water into a soft dough. Cover and rest for 15 minutes. Divide into 2 balls, roll thin and cook each on a hot tawa on both sides until brown spots appear."
+      ],
+      "prep": 15,
+      "cook": 4
     }
   },
   "Air Fryer Gobi Manchurian": {
@@ -11815,7 +12225,9 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Sol Kadhi": {
-    "keywords": ["Kokum Coconut Drink"],
+    "keywords": [
+      "Kokum Coconut Drink"
+    ],
     "serves": 2,
     "amounts": {
       "en": [
@@ -11946,7 +12358,9 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Dabeli": {
-    "keywords": ["Kutchi Dabeli"],
+    "keywords": [
+      "Kutchi Dabeli"
+    ],
     "serves": 4,
     "amounts": {
       "en": [
@@ -12204,7 +12618,10 @@ const HATRI_RECIPE_DETAILS = {
     }
   },
   "Bel Sharbat": {
-    "keywords": ["Bael Sharbat", "Fresh Bilva Cooler"],
+    "keywords": [
+      "Bael Sharbat",
+      "Fresh Bilva Cooler"
+    ],
     "serves": 2,
     "amounts": {
       "en": [
@@ -14121,6 +14538,532 @@ const HATRI_RECIPE_DETAILS = {
         "½ tsp chaat masala",
         "1 tbsp coriander"
       ]
+    }
+  },
+  "Rajasthani Roti Kaleva": {
+    "serves": 2,
+    "amounts": {
+      "en": [
+        "¾ cup atta for 3 rotis",
+        "Water as needed for roti dough",
+        "120 ml water",
+        "100 g curd",
+        "½ tsp cumin",
+        "1 green chilli",
+        "¼ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead the atta with water into a soft dough. Cover and rest for 15 minutes. Divide into 3 balls, roll thin and cook each on a hot tawa on both sides until brown spots appear.",
+        "Tear leftover rotis into small pieces. Warm water with roasted crushed cumin, finely chopped chilli and salt. Add the roti and stir briefly until its edges soften.",
+        "Turn off the heat, cover for a minute and toss the softened pieces gently. Whisk the curd and serve alongside or spoon it on just before eating."
+      ]
+    },
+    "prep": 22,
+    "cook": 12,
+    "soak": 0,
+    "pantry": [
+      "atta",
+      "water",
+      "water",
+      "curd",
+      "cumin",
+      "gchilli",
+      "salt"
+    ],
+    "amountIds": [
+      "atta",
+      "water",
+      "curd",
+      "cumin",
+      "gchilli",
+      "salt"
+    ],
+    "preparedOption": {
+      "label": "Rotis already prepared",
+      "lines": [
+        "¾ cup atta for 3 rotis",
+        "Water as needed for roti dough"
+      ],
+      "steps": [
+        "Knead the atta with water into a soft dough. Cover and rest for 15 minutes. Divide into 3 balls, roll thin and cook each on a hot tawa on both sides until brown spots appear."
+      ],
+      "prep": 15,
+      "cook": 6
+    }
+  },
+  "Punjabi Choori": {
+    "serves": 2,
+    "amounts": {
+      "en": [
+        "½ cup atta for 2 rotis",
+        "Water as needed for roti dough",
+        "1½ tbsp ghee",
+        "30 g jaggery"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead the atta with water into a soft dough. Cover and rest for 15 minutes. Divide into 2 balls, roll thin and cook each on a hot tawa on both sides until brown spots appear.",
+        "Warm the cooked rotis on a dry tawa until pliable, then tear them into bite-size flakes. Toast briefly in ghee until the edges are fragrant.",
+        "Remove from the heat and rub in finely crumbled jaggery. Mix while warm so the pieces are evenly coated and serve immediately."
+      ]
+    },
+    "prep": 20,
+    "cook": 8,
+    "soak": 0,
+    "pantry": [
+      "atta",
+      "water",
+      "ghee",
+      "jaggery"
+    ],
+    "amountIds": [
+      "atta",
+      "water",
+      "ghee",
+      "jaggery"
+    ],
+    "preparedOption": {
+      "label": "Rotis already prepared",
+      "lines": [
+        "½ cup atta for 2 rotis",
+        "Water as needed for roti dough"
+      ],
+      "steps": [
+        "Knead the atta with water into a soft dough. Cover and rest for 15 minutes. Divide into 2 balls, roll thin and cook each on a hot tawa on both sides until brown spots appear."
+      ],
+      "prep": 15,
+      "cook": 4
+    }
+  },
+  "Haryanvi Meethi Gajar with Phulka": {
+    "serves": 2,
+    "amounts": {
+      "en": [
+        "1 cup atta for 4 rotis",
+        "Water as needed for roti dough",
+        "300 g carrot",
+        "1 tbsp ghee",
+        "25 g jaggery",
+        "½ tsp cumin",
+        "1 pinch salt",
+        "45 ml water"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead the atta with water into a soft dough. Cover and rest for 15 minutes. Divide into 4 balls, roll thin and cook each on a hot tawa on both sides until brown spots appear.",
+        "Peel and cut the carrots into short batons. Sizzle cumin in ghee, then add the carrots, water and a pinch of salt. Cover over low heat until tender but intact.",
+        "Uncover and stir in the crumbled jaggery until it melts and lightly coats the carrots. Warm the phulkas on the tawa and serve alongside."
+      ]
+    },
+    "prep": 23,
+    "cook": 26,
+    "soak": 0,
+    "pantry": [
+      "atta",
+      "water",
+      "carrot",
+      "ghee",
+      "jaggery",
+      "cumin",
+      "salt",
+      "water"
+    ],
+    "amountIds": [
+      "atta",
+      "water",
+      "carrot",
+      "ghee",
+      "jaggery",
+      "cumin",
+      "salt"
+    ],
+    "preparedOption": {
+      "label": "Rotis already prepared",
+      "lines": [
+        "1 cup atta for 4 rotis",
+        "Water as needed for roti dough"
+      ],
+      "steps": [
+        "Knead the atta with water into a soft dough. Cover and rest for 15 minutes. Divide into 4 balls, roll thin and cook each on a hot tawa on both sides until brown spots appear."
+      ],
+      "prep": 15,
+      "cook": 8
+    }
+  },
+  "Gujarati Vaghareli Rotli": {
+    "serves": 2,
+    "amounts": {
+      "en": [
+        "1 cup atta for 4 rotis",
+        "Water as needed for roti dough",
+        "240 ml buttermilk",
+        "100 ml water",
+        "½ tsp mustard seeds",
+        "6 curry leaves",
+        "1 green chilli",
+        "2 tsp cooking oil",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead the atta with water into a soft dough. Cover and rest for 15 minutes. Divide into 4 balls, roll thin and cook each on a hot tawa on both sides until brown spots appear.",
+        "Tear the rotlis into bite-size pieces. Crackle mustard seeds in oil, then add curry leaves and chopped chilli. Whisk buttermilk with water and salt.",
+        "Pour the buttermilk into the pan over low heat, stirring. Add the rotli pieces and heat gently until soft but still distinct. Take off the heat before the sauce boils hard."
+      ]
+    },
+    "prep": 23,
+    "cook": 18,
+    "soak": 0,
+    "pantry": [
+      "atta",
+      "water",
+      "buttermilk",
+      "water",
+      "mustardseeds",
+      "currylv",
+      "gchilli",
+      "oil",
+      "salt"
+    ],
+    "amountIds": [
+      "atta",
+      "water",
+      "buttermilk",
+      "mustardseeds",
+      "currylv",
+      "gchilli",
+      "oil",
+      "salt"
+    ],
+    "preparedOption": {
+      "label": "Rotis already prepared",
+      "lines": [
+        "1 cup atta for 4 rotis",
+        "Water as needed for roti dough"
+      ],
+      "steps": [
+        "Knead the atta with water into a soft dough. Cover and rest for 15 minutes. Divide into 4 balls, roll thin and cook each on a hot tawa on both sides until brown spots appear."
+      ],
+      "prep": 15,
+      "cook": 8
+    }
+  },
+  "Phodnichi Poli": {
+    "serves": 3,
+    "amounts": {
+      "en": [
+        "1 cup atta for 4 rotis",
+        "Water as needed for roti dough",
+        "1 onion",
+        "1 green chilli",
+        "½ tsp mustard seeds",
+        "8 curry leaves",
+        "25 g peanuts",
+        "¼ tsp turmeric",
+        "1 tbsp cooking oil",
+        "½ tsp salt",
+        "1 lemon"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead the atta with water into a soft dough. Cover and rest for 15 minutes. Divide into 4 balls, roll thin and cook each on a hot tawa on both sides until brown spots appear.",
+        "Tear chapatis into bite-size pieces. Heat oil and fry peanuts until golden, then sizzle mustard seeds, curry leaves and chilli. Add finely chopped onion and cook until soft.",
+        "Add turmeric, salt and pieces of roti. Toss over medium heat until hot and lightly crisp at the edges. Squeeze lemon over just before serving."
+      ]
+    },
+    "prep": 23,
+    "cook": 18,
+    "soak": 0,
+    "pantry": [
+      "atta",
+      "water",
+      "onion",
+      "gchilli",
+      "mustardseeds",
+      "currylv",
+      "peanut",
+      "turmeric",
+      "oil",
+      "salt",
+      "lemon"
+    ],
+    "amountIds": [
+      "atta",
+      "water",
+      "onion",
+      "gchilli",
+      "mustardseeds",
+      "currylv",
+      "peanut",
+      "turmeric",
+      "oil",
+      "salt",
+      "lemon"
+    ],
+    "preparedOption": {
+      "label": "Rotis already prepared",
+      "lines": [
+        "1 cup atta for 4 rotis",
+        "Water as needed for roti dough"
+      ],
+      "steps": [
+        "Knead the atta with water into a soft dough. Cover and rest for 15 minutes. Divide into 4 balls, roll thin and cook each on a hot tawa on both sides until brown spots appear."
+      ],
+      "prep": 15,
+      "cook": 8
+    }
+  },
+  "Rajasthani Hida Kawa": {
+    "serves": 2,
+    "amounts": {
+      "en": [
+        "¾ cup atta for 3 rotis",
+        "Water as needed for roti dough",
+        "2 tomato",
+        "3 tbsp curd",
+        "130 ml water",
+        "½ tsp cumin",
+        "¼ tsp red chilli powder",
+        "¼ tsp turmeric",
+        "2 tsp cooking oil",
+        "½ tsp salt"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Knead the atta with water into a soft dough. Cover and rest for 15 minutes. Divide into 3 balls, roll thin and cook each on a hot tawa on both sides until brown spots appear.",
+        "Tear rotis into small pieces. Sizzle cumin in oil and cook chopped tomatoes with turmeric, chilli powder and salt until soft. Add water and bring to a light simmer.",
+        "Reduce the heat and stir in beaten curd. Add roti pieces, cover and simmer just until they soften without dissolving. Serve while warm and saucy."
+      ]
+    },
+    "prep": 23,
+    "cook": 21,
+    "soak": 0,
+    "pantry": [
+      "atta",
+      "water",
+      "tomato",
+      "curd",
+      "water",
+      "cumin",
+      "redchillipowder",
+      "turmeric",
+      "oil",
+      "salt"
+    ],
+    "amountIds": [
+      "atta",
+      "water",
+      "tomato",
+      "curd",
+      "cumin",
+      "redchillipowder",
+      "turmeric",
+      "oil",
+      "salt"
+    ],
+    "preparedOption": {
+      "label": "Rotis already prepared",
+      "lines": [
+        "¾ cup atta for 3 rotis",
+        "Water as needed for roti dough"
+      ],
+      "steps": [
+        "Knead the atta with water into a soft dough. Cover and rest for 15 minutes. Divide into 3 balls, roll thin and cook each on a hot tawa on both sides until brown spots appear."
+      ],
+      "prep": 15,
+      "cook": 6
+    }
+  },
+  "Amritsari Chole Samosa Chaat": {
+    "serves": 2,
+    "amounts": {
+      "en": [
+        "½ cup maida for samosas",
+        "1 tbsp oil for samosa dough",
+        "⅛ tsp ajwain",
+        "Water as needed for samosa dough",
+        "1 medium potato",
+        "2 tbsp peas",
+        "¼ tsp cumin",
+        "¼ tsp amchur",
+        "¼ tsp garam masala",
+        "Salt to taste for samosas",
+        "Oil for frying samosas",
+        "¾ cup cooked chickpeas",
+        "¼ cup curd",
+        "¼ onion",
+        "2 tbsp tamarind chutney"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix maida, ajwain, a pinch of salt and oil. Add water to make a firm dough. Cover for 20 minutes.",
+        "Boil the potato and peas until tender. Mash with cumin, amchur, garam masala and salt. Cool the filling.",
+        "Roll the dough, cut into semicircles, form cones and fill with potato mixture. Seal with water. Fry over medium-low heat until crisp and golden, then drain.",
+        "Warm fully cooked chickpeas with salt and a few spoons of water until saucy. Break hot samosas into bowls; cover with chole, curd, chopped onion and tamarind chutney."
+      ]
+    },
+    "prep": 37,
+    "cook": 37,
+    "soak": 0,
+    "pantry": [
+      "maida",
+      "oil",
+      "ajwain",
+      "water",
+      "potato",
+      "peas",
+      "cumin",
+      "amchur",
+      "garammasala",
+      "salt",
+      "oil",
+      "cookedchickpeas",
+      "curd",
+      "onion",
+      "tamarindchutney"
+    ],
+    "amountIds": [
+      "maida",
+      "oil",
+      "ajwain",
+      "water",
+      "potato",
+      "peas",
+      "cumin",
+      "amchur",
+      "garammasala",
+      "salt",
+      "cookedchickpeas",
+      "curd",
+      "onion",
+      "tamarindchutney"
+    ],
+    "preparedOption": {
+      "label": "Samosas already prepared",
+      "lines": [
+        "½ cup maida for samosas",
+        "1 tbsp oil for samosa dough",
+        "⅛ tsp ajwain",
+        "Water as needed for samosa dough",
+        "1 medium potato",
+        "2 tbsp peas",
+        "¼ tsp cumin",
+        "¼ tsp amchur",
+        "¼ tsp garam masala",
+        "Salt to taste for samosas",
+        "Oil for frying samosas"
+      ],
+      "steps": [
+        "Mix maida, ajwain, a pinch of salt and oil. Add water to make a firm dough. Cover for 20 minutes.",
+        "Boil the potato and peas until tender. Mash with cumin, amchur, garam masala and salt. Cool the filling.",
+        "Roll the dough, cut into semicircles, form cones and fill with potato mixture. Seal with water. Fry over medium-low heat until crisp and golden, then drain."
+      ],
+      "prep": 25,
+      "cook": 25
+    }
+  },
+  "Samosa Chutney Sandwich": {
+    "serves": 2,
+    "amounts": {
+      "en": [
+        "½ cup maida for samosas",
+        "1 tbsp oil for samosa dough",
+        "⅛ tsp ajwain",
+        "Water as needed for samosa dough",
+        "1 medium potato",
+        "2 tbsp peas",
+        "¼ tsp cumin",
+        "¼ tsp amchur",
+        "¼ tsp garam masala",
+        "Salt to taste for samosas",
+        "Oil for frying samosas",
+        "4 slices sandwich bread",
+        "2 tbsp thick coriander chutney",
+        "2 tsp sweet tamarind chutney",
+        "¼ small onion, thinly sliced",
+        "2 tsp butter",
+        "¼ tsp chaat masala (optional)"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Mix maida, ajwain, a pinch of salt and oil. Add water to make a firm dough. Cover for 20 minutes.",
+        "Boil the potato and peas until tender. Mash with cumin, amchur, garam masala and salt. Cool the filling.",
+        "Roll the dough, cut into semicircles, form cones and fill with potato mixture. Seal with water. Fry over medium-low heat until crisp and golden, then drain.",
+        "Bring chilled cooked samosas up to piping hot in a covered pan, then uncover briefly to crisp the shells. Press each lightly so it can lie flat.",
+        "Spread green chutney on two bread slices. Lay on the samosas and onion, drizzle with tamarind chutney and sprinkle optional chaat masala. Close with the other slices.",
+        "Butter the outer faces and toast on a medium tawa, using light pressure, until both faces are crisp and golden. Cut so the potato and pastry are visible."
+      ]
+    },
+    "prep": 33,
+    "cook": 33,
+    "soak": 0,
+    "pantry": [
+      "maida",
+      "oil",
+      "ajwain",
+      "water",
+      "potato",
+      "peas",
+      "cumin",
+      "amchur",
+      "garammasala",
+      "salt",
+      "oil",
+      "bread",
+      "greenchutney",
+      "tamarindchutney",
+      "onion",
+      "butter",
+      "chaatmasala?"
+    ],
+    "amountIds": [
+      "maida",
+      "oil",
+      "ajwain",
+      "water",
+      "potato",
+      "peas",
+      "cumin",
+      "amchur",
+      "garammasala",
+      "salt",
+      "bread",
+      "greenchutney",
+      "tamarindchutney",
+      "onion",
+      "butter"
+    ],
+    "preparedOption": {
+      "label": "Samosas already prepared",
+      "lines": [
+        "½ cup maida for samosas",
+        "1 tbsp oil for samosa dough",
+        "⅛ tsp ajwain",
+        "Water as needed for samosa dough",
+        "1 medium potato",
+        "2 tbsp peas",
+        "¼ tsp cumin",
+        "¼ tsp amchur",
+        "¼ tsp garam masala",
+        "Salt to taste for samosas",
+        "Oil for frying samosas"
+      ],
+      "steps": [
+        "Mix maida, ajwain, a pinch of salt and oil. Add water to make a firm dough. Cover for 20 minutes.",
+        "Boil the potato and peas until tender. Mash with cumin, amchur, garam masala and salt. Cool the filling.",
+        "Roll the dough, cut into semicircles, form cones and fill with potato mixture. Seal with water. Fry over medium-low heat until crisp and golden, then drain."
+      ],
+      "prep": 25,
+      "cook": 25
     }
   }
 };

@@ -606,11 +606,15 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
     assert.ok(!guava.pantry.includes('guavajuice'));
     assert.ok(guava.ingredientRows.some(row=>row.ids.includes('guava')));
     const samosaSandwich=snapshot.recipes.find(r=>r.name==='Samosa Chutney Sandwich');
-    assert.deepEqual(samosaSandwich.ingredientRows.flatMap(row=>row.componentRecipes),['Samosa']);
+    assert.ok(samosaSandwich.required.includes('maida'));
+    assert.ok(!samosaSandwich.required.includes('samosa'));
+    assert.match(samosaSandwich.steps.join(' '), /samosa/i);
     assert.ok(panchamrit.pantry.includes('tulsi?'));
     assert.ok(!panchamrit.pantry.includes('tulsileaves?'));
     const chaat=snapshot.recipes.find(r=>r.name==='Amritsari Chole Samosa Chaat');
-    assert.deepEqual(chaat.ingredientRows.flatMap(r=>r.componentRecipes),['Samosa']);
+    assert.ok(chaat.required.includes('maida'));
+    assert.ok(!chaat.required.includes('samosa'));
+    assert.match(chaat.steps.join(' '), /samosa/i);
     assert.ok(snapshot.recipes.some(r=>r.name==='Samosa'));
     assert.ok(!snapshot.ingredients.some(i=>['samosa','readymadesamosa'].includes(i.id)&&snapshot.pantryGroups.some(g=>g[1].some(item=>item[0]===i.id))));
     const parity=await page.evaluate(()=>{
@@ -3057,7 +3061,7 @@ test('recipe selection preserves shared milk and decrementing to zero survives r
   try {
     await page.evaluate(() => {
       const halwa = MEALS.find(m => m[0] === 'Gajar Halwa');
-      have = Object.fromEntries(requiredCartIngredients(halwa[5]).filter(id => id !== 'milk').map(id => [id, 1]));
+      have = Object.fromEntries(recipeRequiredIds(halwa).filter(id => id !== 'milk').map(id => [id, 1]));
       cart = {milk: 3};
       cartMeals = [{name: 'Milk for breakfast', ingredients: ['milk'], added: ['milk']}];
       all();
@@ -3538,4 +3542,72 @@ test('R2-only production browse renders a bounded first page and expands without
     try{if(context)await bounded(context.close(),'close R2 browser context');}
     finally{await fs.rm(dir,{recursive:true,force:true});}
   }
+});
+
+test('recipe requirement quality: raw components, shortcuts, availability and recipe-only controls', async () => {
+  const {page, context} = await open();
+  try {
+    const before=await page.evaluate(() => {
+      have={};cart={};cartMeals=[];
+      const wrap=MEALS.find(m=>m[0]==='Paneer Wrap');
+      const ids=recipeRequiredIds(wrap);
+      for(const id of ids)if(id!=='atta')have[id]=1;
+      const trigger=document.createElement('button');document.body.append(trigger);
+      showDishDetails(trigger,wrap);
+      return {missing:dishState(wrap).x,ids, timing:recipeTiming(wrap),groups:CATS.length};
+    });
+    assert.deepEqual(before.missing,['atta']);
+    assert.ok(!before.ids.includes('preparedrotis'));
+    const area=page.locator('#dtray');
+    assert.match(await area.locator('.recipe-ingredient-list').innerText(),/atta for 2 rotis/i);
+    assert.match(await area.locator('ol').innerText(),/knead the atta.*hot tawa/is);
+    assert.match(await area.locator('.recipe-availability').innerText(),/Ingredients to get/);
+    await area.locator('[data-oi="atta"]').click();
+    assert.deepEqual(await page.evaluate(()=>dishState(openDish).x),['atta']);
+    await area.locator('[data-recipe-prepared]').click();
+    assert.equal(await area.locator('[data-recipe-prepared]').getAttribute('aria-pressed'),'true');
+    assert.equal(await area.locator('.recipe-ingredient-list').getByText(/atta for 2 rotis/).count(),0);
+    assert.deepEqual(await page.evaluate(()=>dishState(openDish).x),[]);
+    assert.ok(await page.evaluate(()=>recipeTiming(openDish).p+recipeTiming(openDish).c)<before.timing.p+before.timing.c);
+    await area.locator('[data-recipe-prepared]').click();
+    assert.deepEqual(await page.evaluate(()=>dishState(openDish).x),['atta']);
+    await area.locator('[data-recipe-have="atta"]').click();
+    assert.deepEqual(await page.evaluate(()=>dishState(openDish).x),[]);
+    assert.equal(await page.evaluate(()=>cartQuantity('atta')),0);
+    assert.match(await area.locator('.recipe-availability').innerText(),/Ready to cook/);
+    const servings=Number(await area.locator('.recipe-servings strong').innerText());
+    await area.locator('[data-recipe-serves="1"]').click();
+    assert.equal(Number(await area.locator('.recipe-servings strong').innerText()),servings+1);
+    assert.match(await area.locator('.recipe-ingredient-list').innerText(),/0\.75 cup atta/);
+    await area.locator('[data-recipe-cook="toggle"]').click();
+    assert.equal(await area.locator('ol li').count(),1);
+    await area.locator('[data-recipe-cook="next"]').click();
+    assert.equal(await area.locator('ol').getAttribute('start'),'2');
+    await area.locator('[data-recipe-cook="toggle"]').click();
+    assert.ok(await area.locator('ol li').count()>1);
+    assert.match(await area.locator('.recipe-report').getAttribute('href'),/^mailto:.*Paneer%20Wrap/);
+    assert.ok(await area.locator('[data-recipe-use-first] option[value="atta"]').count());
+    assert.equal(await page.evaluate(()=>CATS.length),before.groups);
+    const audit=await page.evaluate(()=>{
+      const results={};
+      for(const name of ['Paneer Pulao','Kaju Barfi','Chickpea Cucumber Salad','Samosa Chutney Sandwich','Amritsari Chole Samosa Chaat']){
+        const recipe=MEALS.find(m=>m[0]===name);
+        results[name]=recipeRequiredIds(recipe);
+      }
+      return results;
+    });
+    assert.ok(audit['Paneer Pulao'].includes('basmatirice')&&!audit['Paneer Pulao'].includes('rice'));
+    assert.ok(audit['Kaju Barfi'].includes('cashews')&&!audit['Kaju Barfi'].includes('dryfruits'));
+    assert.ok(audit['Chickpea Cucumber Salad'].includes('cookedchickpeas')&&!audit['Chickpea Cucumber Salad'].includes('chana'));
+    for(const name of ['Samosa Chutney Sandwich','Amritsari Chole Samosa Chaat']){
+      assert.ok(audit[name].includes('maida')&&!audit[name].includes('samosa'));
+    }
+    await area.locator('[data-recipe-use-first]').selectOption('atta');
+    await area.waitFor({state:'hidden'});
+    assert.ok(await page.locator('#results [data-recipe]').count()>0);
+    assert.equal(await page.evaluate(()=>Array.from(document.querySelectorAll('#results [data-recipe]')).every(tile=>{
+      const recipe=MEALS.find(m=>m[0]===decodeURIComponent(tile.dataset.recipe));
+      return recipe&&recipeRequirements(recipe).some(row=>row.ids.includes('atta'));
+    })),true);
+  } finally { await context.close(); }
 });

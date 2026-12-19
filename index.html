@@ -226,6 +226,16 @@ body[data-v="recipes"]:not(.searching) .hero{display:block}
 .recipe-ingredient-mark.shop-item{appearance:none;border:0;background:none;padding:0;cursor:pointer}
 .recipe-ingredient-mark.shop-item.in-cart{color:#27984a}
 .recipe-ingredient-mark.shop-item:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:3px}
+.recipe-availability{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;padding:12px;margin:8px 0 12px;border:1px solid var(--line);border-radius:12px}
+.recipe-availability progress{grid-column:1/-1;width:100%;height:7px;accent-color:var(--ok)}
+.recipe-report{display:inline-block;margin:12px 0;color:var(--muted);font-size:13px}
+.recipe-have-action{margin-left:auto;flex:none;border:0;background:none;color:var(--accent);font-size:12px;text-decoration:underline;padding:4px}
+.recipe-servings,.recipe-stepper{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+.recipe-servings button{margin:0;min-width:32px;min-height:32px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font-size:18px}
+.recipe-servings strong{min-width:28px;text-align:center}
+.recipe-prepared{margin-bottom:8px}
+.recipe-use-first{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:13px;margin:10px 0}
+.recipe-use-first select{max-width:100%;font-size:16px;padding:5px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit}
 .recipe-ingredient-list .recipe-samosa-shortcut{white-space:nowrap;color:var(--muted)}
 .recipe-samosa-shortcut button{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .recipe-samosa-shortcut button:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
@@ -1458,16 +1468,16 @@ function matchesFilters(m,wholeMeal){
   return matchesModes(m)&&(wholeMeal||timeOK(m))&&regOK(m)&&occOK(m);
 }
 function dishState(m){
-  var h=[],x=[],oh=[],ox=[];
-  m[5].forEach(function(r){var o=r.endsWith("?"),i=o?r.slice(0,-1):r;(o?(recipeIngredientAvailable(i)?oh:ox):(recipeIngredientAvailable(i)?h:x)).push(i)});
-  // The measured recipe is what cooks actually see. Its required ingredients
-  // must participate in readiness too, even if the short catalog omitted one.
-  recipeRequiredIds(m).forEach(function(i){
-    if(recipeIngredientAvailable(i)){
-      if(h.indexOf(i)<0)h.push(i);
-    }else if(x.indexOf(i)<0)x.push(i);
+  var h=[],x=[],oh=[],ox=[],timing=recipeTiming(m);
+  recipeRequirements(m).forEach(function(row){
+    row.ids.forEach(function(id){
+      var list=row.optional?(recipeIngredientAvailable(id)?oh:ox):(recipeIngredientAvailable(id)?h:x);
+      if(!list.includes(id))list.push(id);
+    });
   });
-  return {recipe:m,n:m[0],v:isVegetarianDish(m),p:effP(m),c:m[3],s:m[4],h:h,x:x,oh:oh,ox:ox,tot:h.length+x.length,cu:m[6],ing:m[5],ov:!!(m[4]&&m[4][0]<=30),oc:m[8],f:m[9]};
+  oh=oh.filter(function(id){return !h.includes(id)&&!x.includes(id)});
+  ox=ox.filter(function(id){return !h.includes(id)&&!x.includes(id)});
+  return {recipe:m,n:m[0],v:isVegetarianDish(m),p:timing.p,c:timing.c,s:timing.s,h:h,x:x,oh:oh,ox:ox,tot:h.length+x.length,cu:m[6],ing:m[5],ov:!!(m[4]&&m[4][0]<=30),oc:m[8],f:m[9]};
 }
 function score(singleDishes){
   var wholeMeal=!!sel.meal&&!singleDishes;
@@ -1611,7 +1621,7 @@ var DISH_BATCH=60,dishPageKey="",dishPageLimit=DISH_BATCH,dishPageObserver=null;
 var HATRI_PROGRESSIVE_BROWSE=false,MEAL_BATCH=9,mealPageKey="",mealPageLimit=MEAL_BATCH,mealPageObserver=null,mealRenderIndex=0;
 var browseSnapshot=null;
 function browseStateKey(){
-  return JSON.stringify([have,sel,Object.entries(excludedGroups).map(([k,v])=>[k,Array.from(v)]),TS,OS,RS,nonveg,hostel,app,wSide,wProt,tmax,crs,seedStr,MEALS.length]);
+  return JSON.stringify([have,Array.from(recipePreparedChoices),sel,Object.entries(excludedGroups).map(([k,v])=>[k,Array.from(v)]),TS,OS,RS,nonveg,hostel,app,wSide,wProt,tmax,crs,seedStr,MEALS.length]);
 }
 function browseSuggestions(){
   var key=browseStateKey(),catalogue=typeof hatriVerifiedCatalogue==="undefined"?null:hatriVerifiedCatalogue;
@@ -1665,7 +1675,7 @@ var dishSearchAliases={
 function searchLabels(m){
   var reel=RECIPE_REELS[m[0]],keywords=MEASURED_RECIPES[m[0]]?.keywords;
   var details=typeof HATRI_RECIPE_DETAILS==="undefined"?null:HATRI_RECIPE_DETAILS[m[0]];
-  return [m[0],m[9],...recipeLabels(m),...m[5].map(function(id){return NAME[id.replace("?","")]||""})]
+  return [m[0],m[9],...recipeLabels(m),...recipeRequirementGroups(m).flatMap(function(row){return row.ids.map(function(id){return NAME[id]||""})})]
     .concat(m[8].includes("Vrat")?["vrat upvas upwas farali falahari fasting"]:[],reel?["instagram reel",reel.creator]:[],keywords||[],details?.keywords||[],dishSearchAliases[m[0]]||[]);
 }
 var hindiSearchRefresh=new Map();
@@ -1682,7 +1692,7 @@ function warmHindiSearch(query,labels,refresh){
     task.pending.delete(text);
   });
 }
-var smartSearchScope="all",smartSearchActive=false;
+var smartSearchScope="all",smartSearchActive=false,smartUseFirstIngredient=null;
 function smartQueryTokens(q){
  var aliases={aloo:"potato",alu:"potato",pyaaz:"onion",pyaz:"onion",tamatar:"tomato",dahi:"curd",doodh:"milk",dudh:"milk",dhaniya:"coriander",haldi:"turmeric",jeera:"cumin",adrak:"ginger",lahsun:"garlic",khoya:"mawa",bhindi:"okra",baingan:"eggplant",gobhi:"gobi"};
  return q.trim().toLowerCase().split(/\s+/).filter(Boolean).map(function(t){return [t,aliases[t]].filter(Boolean)});
@@ -1718,7 +1728,9 @@ function renderSearch(r,q){var tk=smartQueryTokens(q);
   }).map(function(m){
     var nm=searchText(m[0]);
     var hay=searchLabels(m).map(searchText).join(" ");
-    if(!tk.every(function(v){return v.some(function(t){return hay.includes(t)||smartTokenMatch(t,nm)})}))return null;
+    if(smartUseFirstIngredient&&smartSearchScope==="recipes"){
+      if(!recipeRequirements(m).some(function(row){return row.ids.includes(smartUseFirstIngredient)}))return null;
+    }else if(!tk.every(function(v){return v.some(function(t){return hay.includes(t)||smartTokenMatch(t,nm)})}))return null;
     var dish=dishState(m);
     dish.nm=tk.every(function(v){return v.some(function(t){return nm.includes(t)})})?1:0;
     return dish;
@@ -1744,7 +1756,7 @@ function renderResults(){
   var r=$("results"),rq=($("rq")&&$("rq").value||"").trim().toLowerCase();
   document.body.classList.toggle("searching",!!rq);
   if(rq){shuffleWarmSnapshot=null;nextShufflePlan=null;if(mealPageObserver){mealPageObserver.disconnect();mealPageObserver=null}renderSearch(r,rq);return}
-  smartSearchActive=false;smartSearchScope="all";
+  smartSearchActive=false;smartSearchScope="all";smartUseFirstIngredient=null;
   var snapshot=browseSuggestions(),vrat=vratOnly(),dishes=snapshot.dishes,meals=snapshot.meals;
   if(HATRI_PROGRESSIVE_BROWSE&&shuffleWarmSnapshot!==snapshot){shuffleWarmSnapshot=snapshot;nextShufflePlan=null}
   if(mealPageKey!==snapshot.key){mealPageKey=snapshot.key;mealPageLimit=MEAL_BATCH}
@@ -1822,6 +1834,27 @@ document.addEventListener("click",function(e){
     }
     toast(wasSaved?savedText("Removed from saved recipes"):savedText("Recipe saved"));
   }
+  else if(t.dataset.recipeHave){
+    var id=t.dataset.recipeHave;
+    if(NAME[id]&&id!=="samosa"&&id!=="readymadesamosa"){
+      have[id]=1;delete cart[id];all();
+    }
+  }
+  else if(t.dataset.recipePrepared!==undefined&&openDish){
+    var key=recipePreparationKey(openDish[0]);
+    if(recipePreparedChoices.has(key))recipePreparedChoices.delete(key);else recipePreparedChoices.add(key);
+    recipeCookStep=-1;all();dishDialog.querySelector("[data-recipe-prepared]")?.focus({preventScroll:true});
+  }
+  else if(t.dataset.recipeServes&&openDish){
+    var details=HATRI_RECIPE_DETAILS[openDish[0]]||MEASURED_RECIPES[openDish[0]];
+    recipeViewServes=Math.min(24,Math.max(1,(recipeViewServes||Number(details?.serves)||1)+Number(t.dataset.recipeServes)));
+    renderDishDetails();dishDialog.querySelector("[data-recipe-serves='"+t.dataset.recipeServes+"']")?.focus({preventScroll:true});
+  }
+  else if(t.dataset.recipeCook&&openDish){
+    if(t.dataset.recipeCook==="toggle")recipeCookStep=recipeCookStep<0?0:-1;
+    else recipeCookStep=Math.max(0,recipeCookStep+(t.dataset.recipeCook==="next"?1:-1));
+    renderDishDetails();dishDialog.querySelector("[data-recipe-cook='"+t.dataset.recipeCook+"']")?.focus({preventScroll:true});
+  }
   else if(t.dataset.loadMeals!==undefined){mealPageLimit+=MEAL_BATCH;renderResults();e.preventDefault()}
   else if(t.dataset.loadMore!==undefined){dishPageLimit=Infinity;renderResults();e.preventDefault()}
   else if(t.dataset.tableDish!==undefined){e.preventDefault();var recipe=MEALS[Number(t.dataset.tableDish)];if(recipe)changeTableSelection({kind:"dish",name:recipe[0]})}
@@ -1881,7 +1914,7 @@ document.addEventListener("click",function(e){
     var ingredient=t.dataset.cartAddIngredient;
     var card=t.closest(".cart-dish-card"),recipe=card&&MEALS[Number(card.dataset.cartRecipe)];
     var group=recipe?trackCartDish(recipe[0],recipe[5]):null;
-    if(!have[ingredient]&&!cartQuantity(ingredient)){addCartIngredient(ingredient,group);all()}
+    if(!recipeIngredientAvailable(ingredient)&&!cartQuantity(ingredient)){addCartIngredient(ingredient,group);all()}
   }
   else if(t.dataset.cartAddDish){
     var dish=MEALS[Number(t.dataset.cartAddDish)];
@@ -3241,7 +3274,7 @@ function recipeIngredientIds(line,preferredIds,explicitOnly){
     coconut:["fresh coconut","fresh grated coconut","grated fresh coconut","grated coconut","shredded fresh coconut"],
     dryfruit:["nuts","mixed nuts","chopped nuts","sliced nuts","dry fruits"],
     bread:["baguette","baguette slices"],
-    greenchutney:["green chutney","prepared green chutney"],
+    greenchutney:["green chutney","prepared green chutney","mint chutney","coriander mint chutney"],
     tamarindchutney:["tamarind chutney","sweet tamarind chutney","imli chutney"],
     chanajorgaram:["chana jor garam","chana jor","ready to eat chana jor","crispy chana jor"],
     golgappashells:["golgappa shells","golgappas"],
@@ -3412,6 +3445,9 @@ function recipeIngredientRows(lines,preferredIds){
   return lines.flatMap(function(line){
     if(/^\s*for (?:sauce|gravy|dough|filling|topping|garnish)\s*:?\s*$/i.test(line))return [];
     var rows=splitRecipeIngredientLine(line,preferredIds);
+    if(rows.length>1&&/\band\b[^,]+,\s*optional\s*$/i.test(line)&&line.split(",").length===2){
+      rows=rows.map(function(row){return /\boptional\b/i.test(row)?row:row+", optional"});
+    }
     if(rows.length>1&&typeof HatriTranslation!=="undefined"&&
         typeof HATRI_HINDI_CATALOG!=="undefined"){
       // Preserve the offline Hindi dictionary when turning a translated
@@ -3438,28 +3474,69 @@ function recipeExtraIngredientId(line){
     .replace(/,.*$/,"").replace(/^(?:optional\s+)/i,"").replace(/\s+optional\s*$/i,"").trim().slice(0,100);
   return "recipeextra:"+encodeURIComponent(name||String(line).slice(0,100));
 }
+// One measured requirement model for the pantry, detail tray and shopping list.
 var recipeRequiredCache=new WeakMap();
-function recipeRequiredIds(recipe){
-  var remote=typeof hatriVerifiedCatalogue==="undefined"?null:hatriVerifiedCatalogue?.recipes.get(recipe[0]);if(remote)return remote.required.slice();
+function recipeIngredientRequirement(line,preferredIds){
+  function canonical(id){return id==="khoya"?"mawa":id}
+  var ids=recipeIngredientIds(line,preferredIds).map(canonical),alternative=false;
+  // Match both halves of an authored either/or independently: some catalogue
+  // rows have a single preferred ID even when the text gives two choices.
+  var sides=line.split(/\s+or\s+/i);
+  if(sides.length===2&&!/\band\b|&/i.test(line)){
+    var left=recipeIngredientIds(sides[0],preferredIds).map(canonical),right=recipeIngredientIds(sides[1],preferredIds).map(canonical);
+    if(left.length===1&&right.length===1&&left[0]!==right[0]){ids=[left[0],right[0]];alternative=true}
+  }
+  if(!ids.length)ids=[recipeExtraIngredientId(line)];
+  return {line:line,ids:Array.from(new Set(ids)),optional:/\boptional\b|\bif desired\b/i.test(line),alternative:alternative};
+}
+function recipeRequirementGroups(recipe){
   if(recipeRequiredCache.has(recipe))return recipeRequiredCache.get(recipe);
   var details=typeof HATRI_RECIPE_DETAILS==="undefined"?null:HATRI_RECIPE_DETAILS[recipe[0]];
   var measured=details||MEASURED_RECIPES[recipe[0]];
-  var ids=[];
-  if(measured&&Array.isArray(measured.amountIds)){
-    measured.amountIds.forEach(function(id){if(ids.indexOf(id)<0)ids.push(id)});
-  }else if(measured&&measured.amounts&&Array.isArray(measured.amounts.en)){
-    recipeIngredientRows(measured.amounts.en,recipe[5]).forEach(function(line){
-      if(/\boptional\b|\bif desired\b/i.test(line))return;
-      var matched=recipeIngredientIds(line,recipe[5]);
-      (matched.length?matched:[recipeExtraIngredientId(line)]).forEach(function(id){
-        if(ids.indexOf(id)<0)ids.push(id);
-      });
-    });
-  }
-  recipeRequiredCache.set(recipe,ids);
-  return ids;
+  var rows=measured?.amounts?.en?.length?
+    recipeIngredientRows(measured.amounts.en,recipe[5]).map(function(line){return recipeIngredientRequirement(line,recipe[5])}):
+    recipe[5].map(function(value){var id=value.replace(/\?$/,"");return {ids:[id==="khoya"?"mawa":id],optional:value.endsWith("?"),alternative:false}});
+  recipeRequiredCache.set(recipe,rows);
+  return rows;
 }
-function recipeIngredientList(lines,recipeName,preferredIds){
+var recipePreparedChoices=new Set();
+function recipePreparationKey(name){return JSON.stringify([typeof preferenceOwner==="undefined"?null:preferenceOwner,name])}
+function recipePreparedOption(name){
+  return typeof HATRI_RECIPE_DETAILS!=="undefined"?HATRI_RECIPE_DETAILS[name]?.preparedOption:null;
+}
+function recipePreparedActive(name){return recipePreparedChoices.has(recipePreparationKey(name))}
+function recipePreparation(name){return recipePreparedActive(name)?recipePreparedOption(name):null}
+function recipeTiming(recipe){
+  var option=recipePreparation(recipe[0]);
+  return {p:Math.max(0,effP(recipe)-(option?.prep||0)),c:Math.max(0,recipe[3]-(option?.cook||0)),s:recipe[4]};
+}
+function recipeRequirements(recipe){
+  var preparation=recipePreparation(recipe[0]);
+  return recipeRequirementGroups(recipe).filter(function(row){return !preparation?.lines.includes(row.line)}).map(function(row){
+    if(!row.alternative)return row;
+    var id=row.ids.find(recipeIngredientAvailable)||row.ids[0];
+    return Object.assign({},row,{ids:[id]});
+  });
+}
+function recipeRequiredIds(recipe){
+  // The export uses a deterministic default for an alternative group. The
+  // runtime chooses the available path without mutating the catalogue.
+  return Array.from(new Set(recipeRequirementGroups(recipe).filter(function(row){return !row.optional}).flatMap(function(row){return row.alternative?[row.ids[0]]:row.ids})));
+}
+function scaleRecipeAmount(line,factor){
+  if(factor===1)return line;
+  var fractions={"¼":.25,"½":.5,"¾":.75,"⅓":1/3,"⅔":2/3,"⅛":.125,"⅜":.375,"⅝":.625,"⅞":.875};
+  var match=String(line).match(/^(about\s+|around\s+|approx\.?\s+)?(\d+(?:\.\d+)?(?:\s*[¼½¾⅓⅔⅛⅜⅝⅞])?|[¼½¾⅓⅔⅛⅜⅝⅞]|\d+\/\d+)(?=\s|$)/i);
+  if(!match)return line;
+  var raw=match[2],fraction=raw.match(/[¼½¾⅓⅔⅛⅜⅝⅞]/),number;
+  if(fraction)number=(parseFloat(raw)||0)+fractions[fraction[0]];
+  else if(raw.includes("/")){var parts=raw.split("/").map(Number);number=parts[0]/parts[1]}
+  else number=Number(raw);
+  if(!Number.isFinite(number))return line;
+  var amount=String(Math.round(number*factor*100)/100);
+  return (match[1]||"")+amount+String(line).slice(match[0].length);
+}
+function recipeIngredientList(lines,recipeName,preferredIds,scale){
   var samosaRecipeIndex=typeof MEALS==="undefined"?-1:MEALS.findIndex(function(recipe){return recipe[0]==="Samosa"});
   function cartIcon(added){
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="20" r="1"/><circle cx="19" cy="20" r="1"/>'+
@@ -3467,7 +3544,8 @@ function recipeIngredientList(lines,recipeName,preferredIds){
       (added?'<path d="m10 10 2.1 2.1L17 7.5"/>':'<path d="M11 10h6m-3-3v6"/>')+'</svg>';
   }
   return "<ul class='recipe-ingredient-list'>"+recipeIngredientRows(lines,preferredIds).map(function(line){
-    var ids=recipeIngredientIds(line,preferredIds).map(function(id){return id==="khoya"?"mawa":id}),available=ids.length>0&&ids.every(recipeIngredientAvailable);
+    var requirement=recipeIngredientRequirement(line,preferredIds);
+    var ids=requirement.alternative?[requirement.ids.find(recipeIngredientAvailable)||requirement.ids[0]]:requirement.ids,available=ids.every(recipeIngredientAvailable);
     var samosaNeeded=ids.includes("samosa")||ids.includes("readymadesamosa");
     var missing=ids.length?ids.filter(function(id){return !recipeIngredientAvailable(id)}):[recipeExtraIngredientId(line)];
     var added=missing.length>0&&missing.every(function(id){return cartQuantity(id)>0});
@@ -3483,7 +3561,14 @@ function recipeIngredientList(lines,recipeName,preferredIds){
     var link=samosaNeeded&&samosaRecipeIndex>=0?
       " <span class='recipe-samosa-shortcut'>(<button type='button' data-open-dish='"+samosaRecipeIndex+
       "' aria-haspopup='dialog' aria-controls='dtray'>Samosa recipe</button>)</span>":"";
-    return "<li>"+marker+escapeHTML(line)+link+"</li>";
+    var shown=scale&&scale!==1?scaleRecipeAmount(line,scale):line;
+    if(shown!==line&&typeof HatriTranslation!=="undefined"){
+      var translated=HatriTranslation.lookup(line);
+      if(translated)HatriTranslation.addRecipeText(shown,scaleRecipeAmount(translated,scale));
+    }
+    var confirm=!available&&ids.length===1&&typeof NAME!=="undefined"&&NAME[ids[0]]&&ids[0]!=="samosa"?
+      " <button class='recipe-have-action' type='button' data-recipe-have='"+escapeHTML(ids[0])+"'>At home</button>":"";
+    return "<li>"+marker+escapeHTML(shown)+link+confirm+"</li>";
   }).join("")+"</ul>";
 }
 function recipeSafety(m){
@@ -3521,7 +3606,7 @@ function recipeCookingGuide(st){
   return "<div class='recipe-guidance' data-localized lang='en'><p><b>While cooking:</b> "+guidance+"</p><p class='note'>"+tip+"</p></div>";
 }
 // Opt-in pilot supplies only exact-parity recipe details; all other runtime state stays bundled.
-var hatriLiveRecipeDetails=null;
+var hatriLiveRecipeDetails=null,recipeViewServes=0,recipeCookStep=-1;
 function recipePanel(m,expanded){
   var name=m.n,sl=slug(name),details=typeof HATRI_RECIPE_DETAILS==="undefined"?null:HATRI_RECIPE_DETAILS[name];
   var method=details?.steps||STEPS[name],measured=details||MEASURED_RECIPES[name];
@@ -3532,23 +3617,38 @@ function recipePanel(m,expanded){
   if(st.length===1)st=st[0].split(/(?<=[.!?])\s+(?=[A-Z])/);
   var reel=RECIPE_REELS[name];
   var watch=reel?'<div class="row"><a class="btn sm" href="'+reel.reel+'" target="_blank" rel="noopener">Watch on Instagram</a></div>':"";
-  var ingredients=measured?"<p>Serves "+measured.serves+"</p>"+
-    "<div data-localized lang='en'>"+recipeIngredientList(measured.amounts.en,name,m.ing)+"</div>":
+  var option=recipePreparedOption(name),preparation=recipePreparation(name);
+  if(preparation)st=st.filter(function(line){return !preparation.steps.includes(line)});
+  var baseServes=Number(measured?.serves)||1,serves=expanded&&recipeViewServes?recipeViewServes:baseServes;
+  var scale=serves/baseServes;
+  var servingControls=expanded&&measured?"<div class='recipe-servings'><span>Servings</span><button type='button' data-recipe-serves='-1' aria-label='Fewer servings'"+(serves<=1?" disabled":"")+">−</button><strong>"+serves+"</strong><button type='button' data-recipe-serves='1' aria-label='More servings'"+(serves>=24?" disabled":"")+">+</button></div>":"";
+  var preparationControls=expanded&&option?"<button class='btn sm recipe-prepared' type='button' data-recipe-prepared='1' aria-pressed='"+!!preparation+"'>"+(preparation?"✓ ":"")+escapeHTML(option.label)+"</button>":"";
+  var sourceLines=measured?.amounts?.en||[];
+  if(preparation)sourceLines=sourceLines.filter(function(line){return !preparation.lines.includes(line)});
+  var ingredients=measured?servingControls+preparationControls+(!expanded?"<p>Serves "+baseServes+"</p>":"")+
+    (scale!==1?"<p class='note'>Amounts adjusted. The method is for the original yield.</p>":"")+
+    "<div data-localized lang='en'>"+recipeIngredientList(sourceLines,name,m.ing,scale)+"</div>":
     recipeIngredientList(m.ing.map(function(id){return nmx(id.replace(/\?$/,""))||id.replace(/\?$/,'')}),name,m.ing);
   var ingredientTitle="Ingredients",methodTitle="Method";
+  var coverage=m.h&&m.x?"<div class='recipe-availability' role='status'><strong>"+(m.x.length?"Ingredients to get":"Ready to cook")+(m.x.length?" <span>"+m.x.length+"</span>":"")+"</strong><span>"+m.h.length+" / "+m.tot+"</span><progress max='"+Math.max(1,m.tot)+"' value='"+m.h.length+"' aria-label='Ingredient availability'></progress></div>":"";
+  var useFirst=expanded&&m.h?.some(function(id){return !isDefaultStaple(id)&&NAME[id]})?"<label class='recipe-use-first'>Use this ingredient first <select data-recipe-use-first><option value=''>Choose ingredient</option>"+m.h.filter(function(id){return !isDefaultStaple(id)&&NAME[id]}).map(function(id){return "<option value='"+escapeHTML(id)+"'>"+escapeHTML(NAME[id])+"</option>"}).join("")+"</select></label>":"";
+  var report=expanded?"<a class='recipe-report' href='mailto:Bowssie@gmail.com?subject="+encodeURIComponent("Hatri recipe issue: "+name)+"'>Report recipe issue</a>":"";
   var fasting=isV(m)?"<p class='note'>"+("Use sendha namak and ingredients permitted by your household’s fasting practice.")+"</p>":"";
   var safety=recipeSafety(m);
   var handling=m.ing.some(function(id){return /^(chicken|fish|prawn|mutton|eggs)\??$/.test(id)})?
     "<p class='note'>Keep raw meat, fish and eggs away from ready-to-eat ingredients; wash hands, utensils and boards after handling.</p>":"";
-  var steps=st.length?"<div data-localized lang='en'>"+recipeList("ol",st)+
+  var stepIndex=expanded&&recipeCookStep>=0?Math.min(recipeCookStep,st.length-1):-1;
+  var stepper=expanded&&st.length?"<div class='recipe-stepper'><button class='btn sm' type='button' data-recipe-cook='toggle'>"+(stepIndex<0?"Start cooking":"Show all steps")+"</button>"+
+    (stepIndex>=0?"<span>"+(stepIndex+1)+" / "+st.length+"</span><button class='btn sm' type='button' data-recipe-cook='prev'"+(stepIndex===0?" disabled":"")+">Previous</button><button class='btn sm' type='button' data-recipe-cook='next'"+(stepIndex+1===st.length?" disabled":"")+">Next</button>":"")+"</div>":"";
+  var steps=st.length?stepper+"<div data-localized lang='en'>"+(stepIndex<0?recipeList("ol",st):"<ol start='"+(stepIndex+1)+"'><li>"+escapeHTML(st[stepIndex])+"</li></ol>")+
     "<p class='note' data-translation-fallback hidden>Some instructions are in English while Hindi translation is unavailable.</p></div>":
     "<p class='note'>"+("The method is currently unavailable.")+"</p>";
   var otherLanguage=LANG==="hi"?"en":"hi";
   var switcher="<button type='button' class='btn sm recipe-language' translate='no' lang='"+otherLanguage+"' data-recipe-language='"+otherLanguage+"'>"+languageName(otherLanguage)+"</button>";
   return watch+(expanded?"<div class='recipe-controls'>"+switcher:"")+"<details class='steps' data-sl='"+sl+"'"+(expanded||openR[sl]?" open":"")+"><summary>📖 Recipe</summary>"+
-    "<p class='recipe-section'><b>"+ingredientTitle+"</b></p>"+ingredients+fasting+
+    coverage+"<p class='recipe-section'><b>"+ingredientTitle+"</b></p>"+ingredients+useFirst+fasting+
     "<p class='recipe-section'><b>"+methodTitle+"</b></p>"+recipeCookingGuide(st)+steps+handling+
-    (safety?"<p class='note'>"+safety+"</p>":"")+rateRow(m)+"</details>"+(expanded?"<section class='dish-comments' data-recipe-comments='"+escapeHTML(encodeURIComponent(name))+"' aria-label='Public comments for "+escapeHTML(name)+"'><h3>Comments</h3><p class='note'>Loading comments…</p></section></div>":"");
+    (safety?"<p class='note'>"+safety+"</p>":"")+rateRow(m)+report+"</details>"+(expanded?"<section class='dish-comments' data-recipe-comments='"+escapeHTML(encodeURIComponent(name))+"' aria-label='Public comments for "+escapeHTML(name)+"'><h3>Comments</h3><p class='note'>Loading comments…</p></section></div>":"");
 }
 function renderKitchen(){var k=$("mykit");if(!k)return;
  if(!ME){k.textContent=asx?"Sign in to keep your ratings and photos.":"Sign in to keep your ratings.";return}
@@ -4596,9 +4696,16 @@ function cartGroupForIngredientButton(button,ids){
   rememberCartExtras(group,ids);
   return group;
 }
-function cartGroupIngredients(group){return requiredCartIngredients(group.ingredients.concat(group.extras||[]))}
+function cartGroupIngredients(group){
+  var recipe=MEALS.find(function(m){return m[0]===group.name});
+  var state=recipe?dishState(recipe):null;
+  var required=state?state.h.concat(state.x):group.ingredients;
+  return requiredCartIngredients(required.concat((group.extras||[]).filter(function(id){
+    return cartQuantity(id)>0||!recipe;
+  })));
+}
 function addCartIngredient(id,group){
-  if(have[id]||cartQuantity(id))return;
+  if(recipeIngredientAvailable(id)||cartQuantity(id))return;
   cart[id]=1;
   if(group&&group.added.indexOf(id)<0)group.added.push(id);
 }
@@ -4657,20 +4764,20 @@ function cartDishes(limit){
   var suggestions=[];
   for(var recipeIndex=0;recipeIndex<MEALS.length;recipeIndex++){
     var recipe=MEALS[recipeIndex];
-    var required=requiredCartIngredients(recipe[5]);
+    var state=dishState(recipe),required=state.h.concat(state.x);
     // Cart ingredients can help with another recipe; show only what is still missing.
     if(cartMeals.some(function(g){return g.name===recipe[0]}))continue;
-    var ingredients=required.filter(function(id){return !have[id]&&!cartQuantity(id)});
+    var ingredients=required.filter(function(id){return !recipeIngredientAvailable(id)&&!cartQuantity(id)});
     if(ingredients.length<1||ingredients.length>2||!matchesFilters(recipe,false))continue;
     suggestions.push({
       name:recipe[0],
       index:recipeIndex,
       ingredients:ingredients,
       missing:ingredients.length,
-      cartCovered:required.filter(function(id){return !have[id]&&cartQuantity(id)>0}).length,
-      pantryCovered:required.filter(function(id){return !!have[id]}).length,
+      cartCovered:required.filter(function(id){return !recipeIngredientAvailable(id)&&cartQuantity(id)>0}).length,
+      pantryCovered:required.filter(function(id){return recipeIngredientAvailable(id)}).length,
       cuisine:recipe[6]||"Other",
-      minutes:effP(recipe)+recipe[3]
+      minutes:dishElapsed(state.p,state.c,state.s)
     });
   }
   // Prioritize recipes that reuse the pantry/cart, then spread suggestions over cuisines.
@@ -4722,11 +4829,11 @@ function allowedCartDish(group){
   return !recipe||!!recipe[1];
 }
 function renderCart(){
-  var items=Object.keys(cart).map(function(id){return [id,cartQuantity(id)]}).filter(function(item){return item[1]>0&&!have[item[0]]&&(nonveg||NV.indexOf(item[0])<0)});
+  var items=Object.keys(cart).map(function(id){return [id,cartQuantity(id)]}).filter(function(item){return item[1]>0&&!recipeIngredientAvailable(item[0])&&(nonveg||NV.indexOf(item[0])<0)});
   var total=items.reduce(function(sum,item){return sum+item[1]},0);
   $("cartCount").textContent=total?"· "+total+" "+(total===1?("item"):("items")):"";
   $("cbadge").textContent=total||"";
-  var groups=cartMeals.map(function(group,index){return {group:group,index:index,needed:cartGroupIngredients(group).filter(function(id){return !have[id]})}}).filter(function(g){return g.needed.length&&allowedCartDish(g.group)});
+  var groups=cartMeals.map(function(group,index){return {group:group,index:index,needed:cartGroupIngredients(group).filter(function(id){return !recipeIngredientAvailable(id)})}}).filter(function(g){return g.needed.length&&allowedCartDish(g.group)});
   var claimed=new Set(),uses={};
   groups.forEach(function(g){g.needed.forEach(function(id){claimed.add(id);uses[id]=(uses[id]||0)+1})});
   var cards=groups.map(function(g){
@@ -4916,13 +5023,14 @@ try{var standalone=(window.navigator&&navigator.standalone)||(window.matchMedia&
 var REG=["North Indian","Punjabi","Rajasthani","Uttar Pradesh","Delhi","Chandigarh","Haryanvi","Pahadi","Uttarakhand","Himachal Pradesh","Kashmiri","Ladakhi","South Indian","Andhra Pradesh","Telangana","Karnataka","Tamil Nadu","Kerala","Puducherry","West Indian","Gujarati","Maharashtrian","Goan & Konkan","Sindhi","East Indian","Bengali","Bihari","Odia","Jharkhandi","Central Indian","Madhya Pradesh","Chhattisgarhi","Northeast Indian","Assam & NE","Pan-Indian"],WLD=["Indo-Chinese","Chinese","Italian"];function isReg(c){return REG.indexOf(c)>-1||WLD.indexOf(c)>-1}function regOn(){return REG.concat(WLD).filter(function(c){return cuis[c]}).length}
 
 $("rq").addEventListener("input",function(){
+ smartUseFirstIngredient=null;
  if(this.value.trim()&&!smartSearchActive){smartSearchActive=true;smartSearchScope=$("homePantryExplorer").open?"ingredients":"all"}
  if(this.value.trim()&&(document.body.dataset.v!=="recipes"||/(^| )sh-/.test(document.body.className)))setView("recipes");
  renderResults();
 });
 document.addEventListener("click",function(e){
  var s=e.target.closest("[data-smart-scope]");
- if(s){smartSearchScope=s.dataset.smartScope;renderResults();return}
+ if(s){smartSearchScope=s.dataset.smartScope;smartUseFirstIngredient=null;renderResults();return}
 
 });
 var regOpen=false;
@@ -5145,7 +5253,7 @@ function migrateWinterOccasion(filters, includesWinter){
 migrateWinterOccasion(OS,_f&&_f.winter);
 function regOK(m){return !restr(RS,rIds())||regionTags(m).some(function(label){return !!RS[label]})}
 function fitsTime(minutes){return !restr(TS,tIds())||TB.some(function(b){return TS[b[0]]&&minutes>b[2]&&minutes<=b[3]})}
-function timeOK(m){return fitsTime(dishElapsed(effP(m),m[3],m[4]))}
+function timeOK(m){var t=recipeTiming(m);return fitsTime(dishElapsed(t.p,t.c,t.s))}
 function occOK(m){return !restr(OS,oIds())||m[8].some(function(o){return OS[o]})}
 function vratOnly(){return !!OS&&!!OS.Vrat&&Object.keys(OS).length===1}
 function fit(o){var s=0;o.oc.forEach(function(x){if(OS&&restr(OS,oIds())&&OS[x])s++});if(sel[course(o.n)])s++;return s}
@@ -5482,6 +5590,7 @@ function showDishDetails(trigger,recipe){
     $("dish-detail-body").replaceChildren();
     renderedHTML.delete($("dish-detail-body"));
   }
+  if(openDish!==recipe){recipeViewServes=0;recipeCookStep=-1;}
   openDish=recipe;
   detailPhoto=trigger.dataset.detailPhoto||null;
   renderDishDetails();
@@ -5495,7 +5604,7 @@ dishDialog.addEventListener("click",function(e){if(e.target===dishDialog)dishDia
 dishDialog.addEventListener("close",function(){
   if(dishDialog.open)return;
   if(dishTrigger&&dishTrigger.isConnected)dishTrigger.focus({preventScroll:true});
-  openDish=dishTrigger=detailPhoto=null;
+  openDish=dishTrigger=detailPhoto=null;recipeViewServes=0;recipeCookStep=-1;
 });
 document.addEventListener("click",function(e){
   if(e.target.closest&&e.target.closest("[data-save-recipe]"))return;
@@ -5507,6 +5616,13 @@ document.addEventListener("click",function(e){
   e.stopPropagation();
   showDishDetails(trigger,recipe);
 },true);
+document.addEventListener("change",function(e){
+  var input=e.target.closest("[data-recipe-use-first]");if(!input||!NAME[input.value])return;
+  var id=input.value;
+  setView("recipes");
+  $("rq").value=NAME[id];smartSearchScope="recipes";smartSearchActive=true;smartUseFirstIngredient=id;
+  renderResults();
+});
 var _rr2=renderResults;renderResults=function(){
   var r=_rr2.apply(this,arguments);
   if(dishDialog.open)renderDishDetails();

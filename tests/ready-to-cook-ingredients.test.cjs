@@ -43,8 +43,8 @@ function setup() {
     recipeExtraIngredientId: line => 'recipeextra:' + line,
     effP: m => m[2], isVegetarianDish: () => true,
   });
-  vm.runInContext('var recipeRequiredCache = new WeakMap();', context);
-  ['recipeIngredientAvailable', 'recipeRequiredIds', 'dishState'].forEach(name => {
+  vm.runInContext('var recipeRequiredCache = new WeakMap(); var recipePreparedChoices = new Set();', context);
+  ['recipeIngredientAvailable', 'recipeIngredientRequirement','recipeRequirementGroups','recipePreparationKey','recipePreparedOption','recipePreparedActive','recipePreparation','recipeTiming','recipeRequirements','recipeRequiredIds', 'dishState'].forEach(name => {
     vm.runInContext(functionSource(name), context);
   });
   return { context, recipe, have };
@@ -92,4 +92,16 @@ test('measured ingredient matching caches its vocabulary across recipes', () => 
   const cached = context.recipeIngredientIds.terms;
   for (let i = 0; i < 200; i++) context.recipeIngredientIds('1 cup test ingredient 25', []);
   assert.equal(context.recipeIngredientIds.terms, cached, 'reuses the same normalized terms');
+});
+
+test('only one explicitly stated alternative is required; optional rows never block readiness', () => {
+  const {context, recipe, have} = setup();
+  context.MEASURED_RECIPES[recipe[0]].amounts.en=['150 g paneer','1 tsp ghee or cumin','optional peas'];
+  let state=context.dishState(recipe);
+  assert.equal(state.x.length,0);
+  assert.ok(!state.h.includes('peas'));
+  delete have.ghee;
+  assert.ok(context.dishState(recipe).h.includes('cumin'));
+  delete have.cumin;
+  assert.deepEqual([...context.dishState(recipe).x],['ghee']);
 });

@@ -31,6 +31,9 @@ function scenario(recipes, pantry = {}, cart = {}, groups = []) {
     renderCart: () => {},
     save: () => {},
   };
+  context.recipeIngredientAvailable = id => !!context.have[id];
+  context.dishState = recipe => ({h:recipe[5].filter(id=>!id.endsWith('?')&&context.have[id]),x:recipe[5].filter(id=>!id.endsWith('?')&&!context.have[id]),p:recipe[2],c:recipe[3],s:recipe[4]});
+  context.dishElapsed=(p,c)=>p+c;
   vm.createContext(context);
   vm.runInContext(html.slice(start, end), context);
   return context;

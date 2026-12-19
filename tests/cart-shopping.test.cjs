@@ -39,7 +39,8 @@ function setup() {
     pslug: name => name,
     photoSrc: url => url,
     effP: recipe => recipe[2],
-    dishState: recipe => ({ x: recipe[5].filter(id => !id.endsWith('?') && !context.have[id]) }),
+    dishState: recipe => ({ h: recipe[5].filter(id => !id.endsWith('?') && context.have[id]), x: recipe[5].filter(id => !id.endsWith('?') && !context.have[id]), p:recipe[2],c:recipe[3],s:recipe[4] }),
+    dishElapsed: (p,c) => p+c,
     recipeIngredientAvailable: id => !!context.have[id],
     matchesFilters: () => true,
     renderHTML: (element, content) => { element.innerHTML = content; },
@@ -84,7 +85,7 @@ test('the cart groups chosen dishes by name and shows only required non-pantry i
 
 test('adding a dish also groups measured ingredients omitted by the short catalog', () => {
   const { context, click } = setup();
-  context.dishState = recipe => ({ x: ['tomato', 'recipeextra:water'] });
+  context.dishState = recipe => ({ h: [], x: ['tomato', 'recipeextra:water'], p:recipe[2],c:recipe[3],s:recipe[4] });
   click({ cartAddDish: '0' });
   assert.deepEqual([...context.cartMeals[0].extras], ['recipeextra:water']);
   assert.equal(context.cart['recipeextra:water'], 1);

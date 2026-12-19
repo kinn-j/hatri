@@ -82,7 +82,7 @@ test('required ready-made samosas link to the Samosa dish in the measured ingred
     recipeExtraIngredientId: line => 'recipeextra:' + line,
     nmx: id => id === 'samosa' ? 'Ready-made samosas' : id
   });
-  ['recipeIngredientIds', 'recipeIngredientAvailable', 'recipeIngredientList']
+  ['recipeIngredientIds', 'recipeIngredientAvailable', 'recipeIngredientRequirement','recipeIngredientList']
     .forEach(name => vm.runInContext(functionSource(name), ctx));
   assert.equal(ctx.recipeIngredientAvailable('samosa'), false, 'a legacy pantry choice never makes samosas ready');
   const rows = ctx.recipeIngredientList(
