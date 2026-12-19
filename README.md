@@ -1,6 +1,6 @@
 # Hatri — Pantry-first meal planner
 
-[Open Hatri](https://kinn-j.github.io/hatri/)
+[Open Hatri](https://hatri.app/)
 
 Hatri is an installable Progressive Web App (PWA) for recipe suggestions, pantry-based cooking, meal planning and food-photo sharing.
 
@@ -19,10 +19,10 @@ Hatri is an installable Progressive Web App (PWA) for recipe suggestions, pantry
 | `functions/`, Firebase rules/config | Legacy Firebase compatibility, rollback and emulator coverage |
 | `images/photos.json` | Dish-to-image mapping; catalogue photo inventory in `cloudflare/catalogue-archive.json` |
 | `docs/Hatri_Recipe_Catalog.xlsx` | Reviewed recipe catalogue spreadsheet |
-| `content-review/` | Editorial intake and review provenance |
+| `content-review/` | Editorial review provenance; published photos belong in R2, not draft folders |
 | `scripts/` | Build, verification, migration and publishing automation |
 | `tests/` | Source, browser and backend regression; historical app only in `tests/fixtures/legacy-app/` |
-| `.github/workflows/` | Automated regression and release gates |
+| `.github/workflows/` | Regression (including image dry-run), Pages publication, staging, Admin and native preview |
 
 Use GitHub for source, Cloudflare D1 for production catalogue and application data, and R2 for production images and media. Firebase retains authentication and the existing explicitly supported legacy compatibility path. The deployment configuration selects the release mode.
 

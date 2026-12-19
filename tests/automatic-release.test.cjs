@@ -31,7 +31,14 @@ test('private API or D1 changes since last actual publication cannot be silently
 });
 test('production workflow is triggered by successful main regression and keeps the release gates',()=>{
  const pages=fs.readFileSync('.github/workflows/publish-pages.yml','utf8');
- const dry=fs.readFileSync('.github/workflows/catalogue-production.yml','utf8');
+ const checks=fs.readFileSync('.github/workflows/regression.yml','utf8');
+ const dry=checks.slice(checks.indexOf('\n  delivery:'),checks.indexOf('\n  firebase:'));
+ assert.ok(dry.includes('Image delivery validation'));
+ assert.ok(dry.includes('scripts/catalogue-cleanup.py worker'));
+ assert.ok(dry.includes('tests/catalogue-public.test.cjs tests/catalogue-r2-delivery.test.cjs tests/catalogue-audit.test.cjs'));
+ assert.match(checks,/needs: \[browser, firebase, delivery\]/);
+ assert.ok(checks.includes('test "$DELIVERY_RESULT" = success'));
+ assert.equal(fs.existsSync('.github/workflows/catalogue-production.yml'),false);
  assert.match(pages,/workflows: \['Regression tests'\]/);
  for(const gate of ["github.event.workflow_run.event == 'push'","github.event.workflow_run.conclusion == 'success'","github.event.workflow_run.head_sha == github.sha","verified-release-gate.cjs","node scripts/automatic-release.cjs --current","scripts/audit-catalogue.cjs","scripts/verify-live-image-release.cjs","scripts/check-explore-release.cjs","Reject stale main before publication","HATRI_R2_IMAGE_DELIVERY: '1'"]){assert.ok(pages.includes(gate),gate)}
  assert.match(pages,/name: Deploy isolated image Worker and verify every image\n\s+if: steps.release.outputs.deploy_images == 'true'/);
@@ -47,7 +54,7 @@ test('aggregate regression rejects a stale PR base before reporting success',()=
  assert.ok(workflow.includes('github.event.pull_request.base.sha'));
  assert.ok(workflow.includes('git/ref/heads/main'));
  assert.ok(workflow.includes('[ "$current" != "$TESTED_BASE" ]'));
- assert.ok(workflow.indexOf('Require PR candidate to include current main')<workflow.indexOf('Require browser and Firebase checks to pass'));
+ assert.ok(workflow.indexOf('Require PR candidate to include current main')<workflow.indexOf('Require browser, Firebase and image delivery checks to pass'));
  const sw=fs.readFileSync('sw.js','utf8');
  assert.match(sw,/const CACHE = 'hatri-v[1-9]\d*-catalogue-delivery';/);
 });

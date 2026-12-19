@@ -266,3 +266,6 @@ For a new migration, keep the old legacy Worker epoch unchanged, enable cohort m
 
 ### Still required before general rollout
 Live disposable-account cohort/rearm and rollback tests, verified recovery of the original pilot, device journal reconciliation, account deletion/retention policy (including archived data and enrollment receipts), operator automation and capacity audit. Current budget is 500 admitted primary operations per UTC day globally, not a cap on all provider usage. Keep existing free-tier plans. No automatic enrollment, automatic rollback, paid service, or Firebase deletion.
+
+## Retired one-time catalogue tooling
+The R2-copy phase and Winter recipe intake are complete; the current archive manifest contains every path in the winter intake (the meal-preview atlas has since been updated). The one-off workflows, inventory script, draft review images and migration instructions remain recoverable from Git commit `5e3135764b8b8edb1bb86144054c96b0cbca3861`. Use the current catalogue batch release guide and uploader for future imports. Keep the verified archive manifest, historical fixture restore, D1 migrations and rollback data. No history was rewritten or remote objects deleted.

@@ -20,7 +20,7 @@ on:
       - scripts/frontend-sources.cjs
       - tests/catalogue-r2-delivery.test.cjs
       - cloudflare/catalogue-image-manifest.json
-      - scripts/catalogue-r2-copy.py
+      - scripts/catalogue-cleanup.py
   workflow_dispatch:
 
 permissions:
@@ -55,19 +55,7 @@ jobs:
       - name: Build the isolated frontend and Worker
         shell: bash
         run: |
-          if [ -f cloudflare/catalogue-archive.json ]; then
-            python3 scripts/catalogue-cleanup.py worker
-          else
-          python3 scripts/catalogue-r2-copy.py inventory --manifest "$RUNNER_TEMP/staging-catalogue-inventory.json"
-          python3 - <<'PY'
-          import json, os
-          from pathlib import Path
-          manifest=json.loads((Path(os.environ['RUNNER_TEMP'])/'staging-catalogue-inventory.json').read_text())
-          images={r['path']:r for r in manifest['images'] if r['path'].startswith('images/') and Path(r['path']).suffix.lower() in ('.webp','.png','.jpg','.jpeg','.avif','.ico')}
-          assert images
-          Path('cloudflare/catalogue-image-manifest.json').write_text(json.dumps(images, separators=(',',':')))
-          PY
-          fi
+          python3 scripts/catalogue-cleanup.py worker
           node <<'NODE'
           const fs = require('node:fs');
           const preview = 'https://hatri-staging.kinjangid09.workers.dev';

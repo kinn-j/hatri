@@ -14,7 +14,7 @@ otherwise it deploys and audits the catalogue before publishing. When retained
 verified variant metadata is available and the encoder is unchanged, only new
 or changed originals need encoding; all image paths are audited on deployment.
 For recovery, manually run **Publish Hatri Pages** on main (optional
-`force_images`). **Hatri production image delivery** is now a dry-run check.
+`force_images`). Image delivery is validated by the **Regression tests** workflow (dry-run, no deployment).
 The private API Worker and D1 bindings remain operator-managed: if backend,
 migration or Firebase configuration changed since the last successful Pages
 publication, deploy and verify those changes separately, then manually run
@@ -86,3 +86,6 @@ this release does not move images, data or the API itself.
    confirm no private state leaks. If the domain fails, remove the repository
    custom domain and troubleshoot DNS/HTTPS while retaining the old Pages
    release; do not erase D1 or R2.
+
+## Discussion profile rollout
+Existing comments remain anonymous. The new UI can be deployed against the previous Worker, with public profile opt-in disabled. For public profile photos, apply migration 0015_discussion_public_profiles.sql once through the recorded D1 migration procedure, then deploy the reviewed Worker with its existing bindings. Verify GET /community/comments?recipe=Dal returns profileSharing:true. Verify a consented new post from a second signed-out browser; never backfill prior comments. Follow the existing exact-main release gate and rollback policy. The frontend only offers public identity when the API reports capability.

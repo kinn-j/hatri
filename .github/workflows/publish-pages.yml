@@ -66,19 +66,7 @@ jobs:
       - name: Build isolated image-only Worker
         if: steps.release.outputs.deploy_images == 'true'
         run: |
-          if [ -f cloudflare/catalogue-archive.json ]; then
-            python3 scripts/catalogue-cleanup.py worker
-          else
-          python3 scripts/catalogue-r2-copy.py inventory --manifest "$RUNNER_TEMP/production-image-inventory.json"
-          python3 - <<'PY'
-          import json, os
-          from pathlib import Path
-          rows=json.loads((Path(os.environ['RUNNER_TEMP'])/'production-image-inventory.json').read_text())['images']
-          images={r['path']:r for r in rows if r['path'].startswith('images/') and Path(r['path']).suffix.lower() in ('.webp','.png','.jpg','.jpeg','.avif','.ico')}
-          assert images
-          Path('cloudflare/catalogue-image-manifest.json').write_text(json.dumps(images,separators=(',',':')))
-          PY
-          fi
+          python3 scripts/catalogue-cleanup.py worker
           node - <<'NODE'
           const fs=require('node:fs');
           fs.writeFileSync('wrangler.catalogue.json',JSON.stringify({
