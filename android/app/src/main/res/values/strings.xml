@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Hatri</string>
+    <string name="title_activity_main">Hatri</string>
+    <string name="package_name">app.hatri.mobile</string>
+    <string name="custom_url_scheme">app.hatri.mobile</string>
+</resources>

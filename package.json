@@ -13,12 +13,13 @@
     "release:cache:check": "node scripts/release-cache.cjs --check",
     "test:preflight": "node --test tests/source-syntax.test.cjs tests/cart-shopping.test.cjs tests/hindi-catalog.test.cjs tests/hindi-translation.test.cjs tests/table-state.test.cjs tests/additional-sweets.test.cjs tests/recipe-photo-dimensions.test.cjs tests/recipe-comments.test.cjs tests/cloudflare-foundation.test.cjs tests/cloudflare-auth.test.cjs tests/private-preferences-pilot.test.cjs tests/r2-browse-build.test.cjs tests/automatic-release.test.cjs tests/hatri-admin.test.cjs",
     "pretest": "npm run test:preflight",
-    "mobile:copy": "npm run build -- .native-dist && npx cap copy",
-    "mobile:sync": "npm run build -- .native-dist && npx cap sync",
-    "mobile:add": "npx cap add ios && npx cap add android",
-    "mobile:doctor": "npx cap doctor"
+    "mobile:copy": "npm run mobile:build && cap copy",
+    "mobile:sync": "npm run mobile:build && cap sync",
+    "mobile:doctor": "cap doctor",
+    "mobile:build": "node scripts/build-native.cjs"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.7.1",
     "esbuild": "0.28.2",
     "firebase": "13.4.0",
     "mediabunny": "1.66.5",
@@ -26,5 +27,10 @@
   },
   "overrides": {
     "@grpc/grpc-js": "1.14.7"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/ios": "8.7.1"
   }
 }
