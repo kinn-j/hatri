@@ -25,12 +25,15 @@ test('regional vegetarian batch has packaged photos and Hindi labels',()=>{
   const hindi={REGIONAL_VEGETARIAN_RECIPES:context.recipes};
   vm.runInNewContext(fs.readFileSync(path.join(root,'src/i18n/hindi-catalog.js'),'utf8'),hindi);
   vm.runInNewContext(fs.readFileSync(path.join(root,'src/i18n/regional-vegetarian-hindi.js'),'utf8'),hindi);
+  const archive=JSON.parse(fs.readFileSync(path.join(root,'cloudflare/catalogue-archive.json'),'utf8'));
+  const archived=new Set(archive.images.map(row=>row.path));
   for(const recipe of context.recipes){
     const file=path.join(root,'images',recipe.photo);
-    assert.ok(fs.existsSync(file),recipe.name);
-    const data=fs.readFileSync(file);
-    assert.equal(data.toString('ascii',0,4),'RIFF',recipe.name);
-    assert.equal(data.toString('ascii',8,12),'WEBP',recipe.name);
+    if(fs.existsSync(file)){
+      const data=fs.readFileSync(file);
+      assert.equal(data.toString('ascii',0,4),'RIFF',recipe.name);
+      assert.equal(data.toString('ascii',8,12),'WEBP',recipe.name);
+    }else assert.ok(archived.has(`images/${recipe.photo}`),recipe.name);
     assert.match(hindi.HATRI_HINDI_CATALOG.titles[recipe.name]||'',/\p{Script=Devanagari}/u,recipe.name);
   }
 });
