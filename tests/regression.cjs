@@ -1071,8 +1071,8 @@ test('large green chillies keep their own pantry and cart identity in English an
     await page.locator('#results [data-recipe="Mirchi%20Vada"] > summary').click();
     await page.waitForFunction(() => document.querySelector('#dtray [data-oi="bigchilli"]')
       ?.closest('li').textContent.includes('4 बड़ी कम तीखी हरी मिर्च'));
-    await ingredient.locator('button').click();
-    assert.equal(await ingredient.locator('button').getAttribute('aria-pressed'), 'true');
+    await ingredient.locator("[data-oi=bigchilli]").click();
+    assert.equal(await ingredient.locator("[data-oi=bigchilli]").getAttribute('aria-pressed'), 'true');
     await page.evaluate(() => {
       delete have.gchilli;
       have.bigchilli = 1;
@@ -3224,7 +3224,7 @@ test('Hindi cart controls remain tappable at 320 and 390 pixels with a failed ph
         const recipe = MEALS.find(m => m[0] === 'Gajar Halwa');
         MEALS = [recipe];
         TS = {}; OS = {}; RS = {};
-        have = {carrot: 1, sugar: 1}; cart = {}; cartMeals = [];
+        have = {carrot: 1, sugar: 1, cardamom: 1}; cart = {}; cartMeals = [];
         IMG[pslug(recipe[0])] = 'missing-cart-regression.webp';
         setLang('hi'); setView('order');
       });
