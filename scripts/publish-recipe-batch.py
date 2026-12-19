@@ -454,7 +454,7 @@ def admin_index(directory, commit, output):
     require(set(dishes)==set(methods)=={r["name"] for r in data["recipes"]}, "Published workbook and artifact differ")
     for r in data["recipes"]:
         row=dishes[r["name"]]; method=methods[r["name"]]; measured=r.get("measured") or {}
-        r["adminMeta"]={"groups":row["C"].split(" • "),"course":row["I"],"region":r["legacyRow"][6],"source":measured.get("source") or method.get("E") or "","review":measured.get("review") or "","aliases":measured.get("keywords") or [],"prep":r["legacyRow"][2],"cook":r["legacyRow"][3],"soak":r["legacyRow"][4][0] if isinstance(r["legacyRow"][4],list) else r["legacyRow"][4],"serves":measured.get("serves") or int(row.get("O") or 2),"occasions":r["legacyRow"][8],"amountIds":[i["ids"] for i in r.get("ingredientRows",[])]}
+        r["adminMeta"]={"groups":row["C"].split(" • "),"course":row.get("I") or r["categories"][0],"region":r["legacyRow"][6],"source":measured.get("source") or method.get("E") or "","review":measured.get("review") or "","aliases":measured.get("keywords") or [],"prep":r["legacyRow"][2],"cook":r["legacyRow"][3],"soak":r["legacyRow"][4][0] if isinstance(r["legacyRow"][4],list) else r["legacyRow"][4],"serves":measured.get("serves") or int(row.get("O") or 2),"occasions":r["legacyRow"][8],"amountIds":[i["ids"] for i in r.get("ingredientRows",[])]}
     result={"format":1,"commit":commit,"snapshot":manifest["snapshot"],"recipes":[{"id":hashlib.sha256(r["name"].encode()).hexdigest(),"recipe":r} for r in data["recipes"]],"ingredients":data["ingredients"]}
     content=json.dumps(result,ensure_ascii=False,separators=(",",":")).encode("utf-8")
     require(len(content)<=24*1024*1024,"Admin index exceeds bounded read size")
