@@ -916,6 +916,7 @@ body[data-v="table"] [data-vs="table"]{display:block}
 <script src="./src/catalogue/indian-flatbreads.js"></script>
 <script src="./src/catalogue/cafe-recipes.js"></script>
 <script src="./src/catalogue/eggless-european-recipes.js"></script>
+<script src="./src/catalogue/regional-vegetarian-recipes.js"></script>
 <script src="./src/catalogue/north-india-recipes.js"></script>
 <script src="./src/catalogue/rajasthani-recipes.js"></script>
 <script src="./src/catalogue/seasonal-recipes.js"></script>
@@ -931,6 +932,7 @@ body[data-v="table"] [data-vs="table"]{display:block}
 <script src="./src/i18n/indian-flatbreads-hindi.js"></script>
 <script src="./src/i18n/cafe-recipes-hindi.js"></script>
 <script src="./src/i18n/eggless-european-hindi.js"></script>
+<script src="./src/i18n/regional-vegetarian-hindi.js"></script>
 <script src="./src/i18n/north-india-hindi.js"></script>
 <script src="./src/i18n/translation.js"></script>
 <script src="./src/state/preferences.js"></script>
@@ -5429,9 +5431,10 @@ if(typeof INSTAGRAM_RECIPES!=="undefined"){
   var regionalFlatbreads=typeof INDIAN_FLATBREAD_RECIPES==="undefined"?[]:INDIAN_FLATBREAD_RECIPES;
   var cafeRecipes=typeof CAFE_RECIPES==="undefined"?[]:CAFE_RECIPES.concat(CAFE_SANDWICHES);
   var egglessEuropeanRecipes=typeof EGGLESS_EUROPEAN_RECIPES==="undefined"?[]:EGGLESS_EUROPEAN_RECIPES;
+  var regionalVegetarian=typeof REGIONAL_VEGETARIAN_RECIPES==="undefined"?[]:REGIONAL_VEGETARIAN_RECIPES;
   var northIndia=typeof NORTH_INDIA_RECIPES==="undefined"?[]:NORTH_INDIA_RECIPES;
   quick.push.apply(quick,egglessEuropeanRecipes);
-  quick.concat(street,rajasthani,seasonal,international,winter,desi,additional,northChaat,regionalNoCook,regionalFlatbreads,cafeRecipes,northIndia).forEach(function(recipe){
+  quick.concat(street,rajasthani,seasonal,international,winter,desi,additional,northChaat,regionalNoCook,regionalFlatbreads,cafeRecipes,regionalVegetarian,northIndia).forEach(function(recipe){
     var name=recipe.name,c=recipe.course;
     var occasions=recipe.occasion?["Festive"]:["Daily"];
     if(recipe.occasion&&recipe.occasion!=="Festive")occasions.push(recipe.occasion);
