@@ -38,7 +38,7 @@ function published(){
 }
 function audit(sha){
  // Only a real completed production audit, not a skipped step or PR dry run.
- for(const workflow of ['catalogue-production.yml','publish-pages.yml']){
+ for(const workflow of ['publish-pages.yml']){
   const runs=api('actions/workflows/'+workflow+'/runs?head_sha='+sha+'&branch=main&per_page=100').workflow_runs.filter(r=>r.head_sha===sha&&r.head_branch==='main'&&['workflow_dispatch','workflow_run'].includes(r.event)&&r.status==='completed'&&r.conclusion!=='cancelled');
   for(const r of runs){
    const auditJob=jobs(r.id).find(j=>j.steps?.some(s=>s.name==='Deploy isolated image Worker and verify every image'&&s.conclusion!=='skipped'));

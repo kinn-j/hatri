@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Prepare one reviewable cleanup commit; verify R2 bytes before removing any file."""
-import argparse, concurrent.futures, hashlib, json, os, subprocess, tempfile, urllib.request
+"""Restore verified catalogue test fixtures and generate the image Worker manifest."""
+import argparse, concurrent.futures, hashlib, json, os, subprocess, tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 import re
@@ -47,35 +47,6 @@ def load():
     for row in m['images']:
         validate_row(row)
     return m
-def prepare():
-    if MANIFEST.exists(): raise RuntimeError('Manifest already exists')
-    if git('status','--porcelain').strip(): raise RuntimeError('Use a clean checkout before preparation')
-    with tempfile.TemporaryDirectory() as tmp:
-        file=Path(tmp)/'inventory.json'
-        subprocess.run(['python','scripts/catalogue-r2-copy.py','inventory','--manifest',str(file)],check=True) if os.name=='nt' else subprocess.run(['python3','scripts/catalogue-r2-copy.py','inventory','--manifest',str(file)],check=True)
-        original=json.loads(file.read_text(encoding='utf-8'))
-    rows=[r for r in original['images'] if r['path'].startswith('images/') and Path(r['path']).suffix.lower() in ('.webp','.png','.jpg','.jpeg','.avif','.ico')]
-    if len(rows)!=1488: raise RuntimeError('Unexpected inventory count; review new files before deletion')
-    # Production Actions run 48760856968 independently verified the bytes of
-    # every one of these 1488 paths, on the exact audited commit below.
-    # Compare Git blob identities (path, mode and hash), not merely counts.
-    # The inventory command above also validates each working-tree file.
-    audited_commit='715fa6ddf7e88e1c660fc8f9dca9f47d73fcb50c'
-    def catalogue_tree(ref):
-        return sorted(entry for entry in git('ls-tree','-r','-z',ref,'--','images/').split(b'\0')
-            if entry and Path(os.fsdecode(entry.split(b'\t',1)[1])).suffix.lower() in
-            ('.webp','.png','.jpg','.jpeg','.avif','.ico'))
-    audited=catalogue_tree(audited_commit)
-    current=catalogue_tree('HEAD')
-    if len(audited)!=1488 or audited!=current:
-        raise RuntimeError('Catalogue differs from the independently verified production commit; do not delete')
-    print('All 1488 committed photo paths and blob identities match verified production run 48760856968.',flush=True)
-    MANIFEST.write_text(json.dumps({'format':1,'source_commit':original['commit'],'verified_commit':audited_commit,'verified_run':48760856968,'images':rows},indent=2)+'\n',encoding='utf-8')
-    subprocess.run(['git','add',str(MANIFEST)],check=True)
-    # Remote bytes were verified in the pinned production run; CI re-fetches all fixtures before merge.
-    for i in range(0,len(rows),100):
-        subprocess.run(['git','rm','--',*[r['path'] for r in rows[i:i+100]]],check=True)
-    print('Prepared manifest and',len(rows),'tracked photo removals. Review git diff --cached before committing.')
 def read_artifact_images(path, rows):
     expected = {row["path"]: row for row in rows}
     images = {}
@@ -140,7 +111,7 @@ def fixture_original(row, artifact_images=None):
 
 
 def fixtures():
-    if not MANIFEST.exists(): return
+    if not MANIFEST.exists(): raise RuntimeError('Catalogue archive manifest missing')
     m=load()
     # Use the exact audited Git snapshot for local regression fixtures only.
     # It already exists in full-history checkouts. Never publish these bytes.
@@ -181,6 +152,6 @@ def worker():
     (ROOT/'cloudflare/catalogue-image-manifest.json').write_text(json.dumps({r['path']:r for r in m['images']},separators=(',',':')),encoding='utf-8')
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('mode',choices=['prepare','fixtures','worker'])
+    parser.add_argument('mode',choices=['fixtures','worker'])
     args=parser.parse_args()
-    {'prepare':prepare,'fixtures':fixtures,'worker':worker}[args.mode]()
+    {'fixtures':fixtures,'worker':worker}[args.mode]()
