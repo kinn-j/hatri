@@ -3087,6 +3087,10 @@ if(typeof NORTH_INDIA_RECIPES!=="undefined")NORTH_INDIA_RECIPES.forEach(function
   var key=slug(recipe.name);
   if(recipe.photo&&recipe.photo!==key+".webp"&&!photoAliases[key])photoAliases[key]=recipe.photo;
 });
+if(typeof REGIONAL_VEGETARIAN_RECIPES!=="undefined")REGIONAL_VEGETARIAN_RECIPES.forEach(function(recipe){
+  var key=slug(recipe.name);
+  if(recipe.photo&&recipe.photo!==key+".webp"&&!photoAliases[key])photoAliases[key]=recipe.photo;
+});
 function bundledPhotoPath(slug){var mapped=(typeof SWEET_PHOTOS!=="undefined"&&SWEET_PHOTOS[slug])||(typeof EGGLESS_EUROPEAN_PHOTOS!=="undefined"&&EGGLESS_EUROPEAN_PHOTOS[slug])||photoAliases[slug]||slug+".webp";return mapped.indexOf("eggless-european/")===0?mapped:"images/"+mapped}
 function slug(n){return n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
 function pslug(n){return slug(n).replace(/^air-fryer-/,"")}
