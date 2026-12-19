@@ -1908,7 +1908,7 @@ document.addEventListener("click",function(e){
   else if(t.dataset.cartRemoveDish!==undefined){removeCartDish(Number(t.dataset.cartRemoveDish))}
   else if(t.dataset.cartAddListed){
     var group=cartMeals[Number(t.dataset.cartGroup)];
-    if(group&&group.ingredients.indexOf(t.dataset.cartAddListed)>-1){addCartIngredient(t.dataset.cartAddListed,group);all()}
+    if(group&&cartGroupIngredients(group).indexOf(t.dataset.cartAddListed)>-1){addCartIngredient(t.dataset.cartAddListed,group);all()}
   }
   else if(t.dataset.cartAddIngredient){
     var ingredient=t.dataset.cartAddIngredient;
