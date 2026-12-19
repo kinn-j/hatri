@@ -382,7 +382,8 @@ Object.assign(INGREDIENT_IMAGES,{
   springrollwrappers:INGREDIENT_IMAGES.batter,
   panchkutablend:INGREDIENT_IMAGES.sangri,
   chillisauce:INGREDIENT_IMAGES.tomatosauce,
-  bananaflower:INGREDIENT_IMAGES.banana
+  bananaflower:INGREDIENT_IMAGES.banana,
+  soysauce:INGREDIENT_IMAGES.vinegar
 });
 Object.assign(INGREDIENT_LOCAL_IMAGES,{
   namakpare:"images/namak-pare.webp",
