@@ -1,6 +1,6 @@
 /* Offline Hindi names for pantry ingredients added from the measured recipes. */
 if(typeof HATRI_HINDI_CATALOG!=="undefined"){
-  Object.assign(HATRI_HINDI_CATALOG.ingredients,{
+  Object.assign(HATRI_HINDI_CATALOG.ingredients,{"Banana flower":"\u0915\u0947\u0932\u0947 \u0915\u093e \u092b\u0942\u0932","Soy sauce":"\u0938\u094b\u092f\u093e \u0938\u0949\u0938",
     "Cooking oil":"खाना पकाने का तेल",
     "Guava (amrood)":"अमरूद",
     "Naan bread":"नान",

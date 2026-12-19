@@ -4826,7 +4826,7 @@ const NORTH_INDIA_RECIPES = [
     ],
     "amounts": {
       "en": [
-        "300 g edible large taro corm",
+        "300 g arbi",
         "1 tbsp tamarind pulp",
         "½ tsp roasted cumin",
         "¼ tsp black salt",
