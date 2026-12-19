@@ -54,6 +54,24 @@ globalThis.HatriTranslation = (() => {
     "Sign in with Google":"गूगल से साइन इन करें", "Sign in with Apple":"ऐपल से साइन इन करें", "Privacy policy":"गोपनीयता नीति", "Privacy contact":"गोपनीयता संपर्क", "Request account deletion":"खाता हटाने का अनुरोध करें", "Log out":"लॉग आउट", "Profile and settings":"प्रोफ़ाइल और सेटिंग्स",
     "Cook":"पकाएँ", "Kitchen":"रसोई", "Reels":"रील्स", "Shop":"खरीदारी", "Shopping list":"खरीदारी की सूची",
     "Table":"खाने की योजना", "My Table":"मेरी खाने की योजना", "🍽️ My Table":"🍽️ मेरी खाने की योजना",
+    "Ingredients to get":"खरीदने के लिए सामग्री",
+    "Ingredient availability":"सामग्री की उपलब्धता",
+    "Servings":"कितने लोगों के लिए",
+    "Fewer servings":"कम परोसें",
+    "More servings":"अधिक परोसें",
+    "Amounts adjusted. The method is for the original yield.":"मात्राएँ बदली गई हैं। विधि मूल मात्रा के लिए है।",
+    "Rotis already prepared":"रोटियाँ पहले से बनी हैं",
+    "Rice already cooked":"चावल पहले से पके हैं",
+    "Pizza dough already prepared":"पिज़्ज़ा का आटा पहले से तैयार है",
+    "Samosas already prepared":"समोसे पहले से बने हैं",
+    "Use this ingredient first":"इस सामग्री का पहले उपयोग करें",
+    "Choose ingredient":"सामग्री चुनें",
+    "At home":"घर पर है",
+    "Start cooking":"पकाना शुरू करें",
+    "Show all steps":"सभी चरण देखें",
+    "Previous":"पिछला",
+    "Next":"अगला",
+    "Report recipe issue":"रेसिपी की समस्या बताएँ",
     "Some instructions are in English while Hindi translation is unavailable.":"हिंदी अनुवाद उपलब्ध न होने तक कुछ निर्देश अंग्रेज़ी में हैं।",
     "Back to Cook":"पकाने पर लौटें", "← Suggestions":"← सुझाव", "Retry":"फिर कोशिश करें",
     "the hardest part of cooking is deciding what to cook!!":"खाना बनाने में सबसे मुश्किल काम है यह तय करना कि क्या बनाएँ!!",
@@ -789,6 +807,9 @@ globalThis.HatriTranslation = (() => {
 
   return {
     setLanguage,
+    addRecipeText(source, hindi) {
+      if(source&&hindi&&/\p{Script=Devanagari}/u.test(hindi))packaged.set(source,hindi);
+    },
     addRecipeIngredientTranslations(rows, hindiLine) {
       const translated = hindiLine.split(/[,;]\s*|\s+और\s+/);
       if (translated.length !== rows.length) return;

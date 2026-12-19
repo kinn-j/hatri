@@ -691,6 +691,9 @@ test('cart suggestions prefer recipes that need fewer extra ingredients and use 
     MEALS: recipes, cart: { tomato: 1, onion: 1 }, have: { rice: 1 }, cartMeals: [],
     matchesFilters: recipe => recipe[1], effP: recipe => recipe[2],
   });
+  c.recipeIngredientAvailable=id=>!!c.have[id];
+  c.dishState=recipe=>({h:recipe[5].filter(id=>!id.endsWith('?')&&c.have[id]),x:recipe[5].filter(id=>!id.endsWith('?')&&!c.have[id]),p:recipe[2],c:recipe[3],s:recipe[4]});
+  c.dishElapsed=(p,c)=>p+c;
   const matches = c.cartDishes(4);
   const match = matches[0];
   assert.deepEqual(Array.from(matches, dish => dish.name), ['Still missing', 'Two more']);

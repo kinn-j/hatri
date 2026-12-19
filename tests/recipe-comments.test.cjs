@@ -5,7 +5,7 @@ const path=require('node:path');
 const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
 test('each expanded dish has public comments below its recipe',()=>{
   const page=read('index.html');
-  assert.match(page,/rateRow\(m\)\+"<\/details>"\+\(expanded\?"<section class='dish-comments'/);
+  assert.match(page,/rateRow\(m\)\+report\+"<\/details>"\+\(expanded\?"<section class='dish-comments'/);
   assert.match(page,/recipe-comments\.js/);
 });
 test('public reads and per-user authenticated writes are enforced',()=>{
