@@ -58,7 +58,7 @@ The Android icon and splash use the approved purple Hatri store artwork. Actual 
    link/reauthentication and token revocation for deletion. Keep private
    keys out of the repository and use the same Firebase project.
 3. Configure the signed iOS target's build settings: HATRI_APPLE_AUTH_ENABLED=YES,
-   HATRI_GOOGLE_CLIENT_ID and HATRI_GOOGLE_REVERSED_CLIENT_ID from the registered
+   HATRI_GOOGLE_IOS_CLIENT_ID and HATRI_GOOGLE_IOS_REVERSED_CLIENT_ID from the registered
    iOS OAuth client, and CODE_SIGN_ENTITLEMENTS=App/Hatri.entitlements. Enable
    Sign in with Apple on the bundle identifier and in Firebase. Store APPLE_PRIVATE_KEY,
    APPLE_KEY_ID, APPLE_TEAM_ID and APPLE_CLIENT_ID (app.hatri.mobile) in the
