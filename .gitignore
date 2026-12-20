@@ -32,3 +32,6 @@ __pycache__/
 /images/**/*.jpeg
 /images/**/*.avif
 /images/**/*.ico
+
+# Generated only for the iOS community candidate
+/ios/App/App/Info.Candidate.plist

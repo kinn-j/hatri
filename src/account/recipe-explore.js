@@ -317,7 +317,9 @@ async function request(method,suffix='',body,contentType){
  if(method==='POST'&&!registered)throw Error('sign_in');
  const token=registered?await current.getIdToken():null;
  if(current!==user||(registered&&auth.currentUser!==current))throw Error('account_changed');
- const response=await fetch(API+suffix,{method,credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(30000),headers:{...(token?{Authorization:'Bearer '+token}:{}),...(contentType?{'Content-Type':contentType}:{})},...(body?{body}:{})});
+ const submitting=method==='POST'&&(body instanceof FormData||contentType==='image/jpeg'||(typeof body==='string'&&JSON.parse(body).action==='edit'));
+ const terms=submitting&&window.HatriCommunityTermsHeader?window.HatriCommunityTermsHeader():{};
+ const response=await fetch(API+suffix,{method,credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(30000),headers:{...(token?{Authorization:'Bearer '+token}:{}),...(contentType?{'Content-Type':contentType}:{}),...terms},...(body?{body}:{})});
  const result=await response.json();
  if(current!==user||(registered&&auth.currentUser!==current))throw Error('account_changed');
  if(!response.ok)throw Error(result.error||'request_failed');
@@ -329,6 +331,7 @@ function explain(e){
   media_daily_budget:t('Upload limit reached. Try again later.','अपलोड सीमा पूरी हुई। बाद में प्रयास करें।'),
   invalid_dish:t('Choose a current Hatri recipe or enter a new dish name.','हटरी की रेसिपी चुनें या नई डिश का नाम डालें।'),
   invalid_details:t('Check the dish name, caption and tags.','डिश का नाम, कैप्शन और टैग जाँचें।'),
+  community_terms_required:t('Accept the community rules before posting.','पोस्ट करने से पहले समुदाय के नियम स्वीकार करें।'),
   invalid_photo:t('Choose a supported photo under 20 MB.','20 MB से छोटी मान्य फोटो चुनें।')
  };
  return messages[e.message]||t('Could not complete this request. Please retry.','अनुरोध पूरा नहीं हुआ। फिर प्रयास करें।');
@@ -396,14 +399,15 @@ form.addEventListener('submit',async e=>{
   // Paint the busy state before starting potentially expensive canvas work.
   await new Promise(resolve=>{const timer=setTimeout(resolve,100);requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(timer);resolve();}));});
   if(user!==account||auth.currentUser!==account)throw Error('account_changed');
-  if(job)await post({action:'edit',id:job.id,...details});
+  let result;
+  if(job)result=await post({action:'edit',id:job.id,...details});
   else{
    const blob=await compressPhoto();if(user!==account||auth.currentUser!==account)throw Error('account_changed');
    const body=new FormData();body.append('details',JSON.stringify(details));body.append('photo',blob,'hatri.jpg');
-   await request('POST','',body);
+   result=await request('POST','',body);
   }
   dialog.close();if(!job)showFeed();feed.scrollTop=0;
-  window.toast?.(job?t('Saved!','सहेज लिया!'):t('Posted!','पोस्ट हो गई!'));await load(true);
+  window.toast?.(result?.pendingReview?t('Submitted for review.','समीक्षा के लिए भेजा गया।'):job?t('Saved!','सहेज लिया!'):t('Posted!','पोस्ट हो गई!'));await load(true);
  }catch(error){if(user!==account||auth.currentUser!==account)dialog.close();else info.textContent=explain(error);}
  finally{busy=false;submit.disabled=close.disabled=back.disabled=false;fields.inert=false;setSubmitBusy(false,job);}
 });
@@ -447,7 +451,7 @@ function card(item,priority){
   if(img.complete&&img.naturalWidth)void ready();
  }
  img.addEventListener('load',ready);img.addEventListener('error',failed);
- start();
+ if(item.reviewed!==0)start();
  const like=button('','explore-like',async()=>{
   if(!requireUser()||like.disabled)return;const previous=item.liked,old=item.likes;
   like.disabled=true;item.liked=!previous;item.likes=Math.max(0,old+(item.liked?1:-1));update();
@@ -466,7 +470,7 @@ function card(item,priority){
  }
  recipeHeading.translate=mapped;
  const photoOpen=button('','explore-photo-open',()=>openPhotoDetail(item,photoURL,photoOpen));photoOpen.setAttribute('aria-label',t('View photo details: ','फोटो का विवरण: ')+displayName);photoOpen.setAttribute('aria-haspopup','dialog');
- photo.append(img,photoOpen,retry,recipeHeading);
+ if(item.reviewed===0){photo.append(recipeHeading);like.hidden=true;}else photo.append(img,photoOpen,retry,recipeHeading);
  const by=node('div','explore-byline'),author=node('span','explore-author','@'+item.username);
  author.title=author.textContent;author.translate=false;
  const initials=item.username.trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('').toLocaleUpperCase();
@@ -474,7 +478,7 @@ function card(item,priority){
  const options=node('details','explore-options'),summary=node('summary','','⋯');summary.setAttribute('aria-label',t('Photo options','फोटो विकल्प'));
  const menu=node('div','explore-menu');
  if(item.owner){
-  menu.append(button(t('Edit','बदलें'),'',()=>{options.open=false;openForm(item);}));
+  if(item.reviewed!==0)menu.append(button(t('Edit','बदलें'),'',()=>{options.open=false;openForm(item);}));
   menu.append(button(t('Remove','हटाएँ'),'',async()=>{options.open=false;if(!requireUser()||!window.confirm(t('Remove this public photo?','यह सार्वजनिक फोटो हटाएँ?')))return;try{await post({action:'delete',id:item.id});await load(true);}catch(e){window.toast?.(explain(e));}}));
  }else menu.append(button(t('Report','रिपोर्ट करें'),'',async()=>{options.open=false;if(!requireUser())return;const reason=window.prompt(t('Reason: spam, harmful, privacy, copyright, other','कारण: spam, harmful, privacy, copyright, other'),'other');if(!['spam','harmful','privacy','copyright','other'].includes(reason))return;try{await post({action:'report',id:item.id,reason});window.toast?.(t('Report sent.','रिपोर्ट भेजी गई।'));}catch(e){window.toast?.(explain(e));}}));
  if(!item.owner&&item.blocking===true)menu.append(button(t('Block user','यूज़र ब्लॉक करें'),'',async()=>{
@@ -484,6 +488,7 @@ function card(item,priority){
  }));
  options.append(summary,menu);by.append(avatar,author,like,options);
  const cardBody=node('div','explore-card-body');cardBody.append(by);article.append(photo,cardBody);
+ if(item.reviewed===0)cardBody.append(node('p','explore-caption',t('Awaiting moderation','समीक्षा बाकी है')));
  if(item.caption){const caption=node('p','explore-caption',item.caption);caption.translate=false;cardBody.append(caption);}
  if(item.tags?.length){
   const tags=node('ul','explore-tags');tags.translate=false;

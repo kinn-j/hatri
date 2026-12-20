@@ -38,7 +38,7 @@ test('mobile dependency versions are exact and locked',()=>{
 });
 test('Android workflow builds and verifies both package formats without store signing',()=>{
   const workflow=read('.github/workflows/native-preview.yml');
-  assert.match(workflow,/options: \[android, ios, both\]/);
+  assert.match(workflow,/options: \[android, ios, both, ios-release\]/);
   assert.match(workflow,/default: android/);
   assert.match(workflow,/:app:assembleDebug :app:bundleRelease/);
   assert.match(workflow,/verify-android-preview\.py/);

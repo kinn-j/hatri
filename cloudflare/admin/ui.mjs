@@ -83,6 +83,36 @@ async function compress(file){
 }
 async function loadReports(){
  const result=await request('/api/community/reports');renderReports(result);
+ try{const pending=await request('/api/community/review');renderPending(pending);}catch(e){if(e.status!==503)throw e;}
+}
+function renderPending(result){
+ const container=$('reportRows'),heading=document.createElement('h2');heading.textContent='Pending publication review';container.prepend(heading);
+ if(!result.items.length){const p=document.createElement('p');p.textContent='No pending uploads or comments.';heading.after(p);return;}
+ for(const item of result.items){
+  const row=document.createElement('section');row.className='editor';
+  const title=document.createElement('h3');title.textContent=item.title;
+  const detail=document.createElement('p');detail.textContent=[item.author,item.text,item.tags].filter(Boolean).join(' · ');
+  row.append(title,detail);
+  const path='/api/community/review/'+item.kind+'/'+encodeURIComponent(item.id),qs='?revision='+item.revision;
+  let inspected=item.kind!=='photo';
+  const approve=document.createElement('button');approve.type='button';approve.textContent='Approve reviewed '+item.kind;
+  if(item.kind==='photo'){
+   approve.disabled=true;
+   const img=document.createElement('img');img.alt='Photo awaiting review';img.className='tile-photo';
+   const open=document.createElement('button');open.type='button';open.textContent='Load photo for review';
+   open.addEventListener('click',()=>run(async()=>{
+    const blob=await request(path+'/image'+qs,{blob:true});
+    const url=URL.createObjectURL(blob);
+    img.onload=()=>{URL.revokeObjectURL(url);inspected=true;approve.disabled=false;};
+    img.onerror=()=>{URL.revokeObjectURL(url);report('Photo could not be decoded');};
+    img.src=url;
+   }));row.append(img,open);
+  }
+  approve.addEventListener('click',()=>run(async()=>{if(!inspected){report('Load and inspect the photo first.');return;}if(!confirm('I reviewed this content and it complies with the community standards. Publish it?'))return;await request(path+qs,{method:'POST'});await loadReports();}));
+  const reject=document.createElement('button');reject.type='button';reject.textContent='Reject and remove';reject.className='danger';
+  reject.addEventListener('click',()=>run(async()=>{if(!confirm('Permanently remove this unapproved content?'))return;await request(path+qs,{method:'DELETE'});await loadReports();}));
+  row.append(approve,reject);heading.after(row);
+ }
 }
 function renderReports(result){
  const container=$('reportRows');container.replaceChildren();

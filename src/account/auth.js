@@ -33,6 +33,40 @@ const iosAuthBridge = () => iosNative ? window.Capacitor?.Plugins?.HatriNative :
 let iosAccountReady = false;
 const nativeShareBridge = () => (androidNative || iosNative) ? window.Capacitor?.Plugins?.HatriNative : null;
 let nativeSignInPending = false;
+// The candidate never grants community access on a preview or Android. The
+// live API must attest the complete release before the hidden navigation opens.
+const iosCandidate=iosNative&&document.querySelector('meta[name="hatri-ios-candidate"]')?.content==='1';
+let communityTermsUser=null;
+function updateIOSCommunity(ready){
+  if(!iosCandidate)return;
+  window.HatriIOSCommunityReady=ready===true;
+  const tab=document.querySelector('button[data-view="reels"]');
+  if(tab){tab.hidden=!ready;tab.style.display=ready?'':'none';}
+  if(!ready&&document.body.dataset.v==='reels')window.setView('recipes');
+}
+if(iosCandidate){
+  updateIOSCommunity(false);
+  const refresh=async()=>{
+    try{
+      const res=await fetch('https://hatri-api.kinjangid09.workers.dev/launch/status',{credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
+      updateIOSCommunity(res.ok&&(await res.json()).enabled?.iosCommunity===true);
+    }catch{updateIOSCommunity(false);}
+  };
+  void refresh();
+  window.addEventListener('online',refresh);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
+  window.HatriCommunityTermsHeader=()=>{
+    const user=auth?.currentUser;
+    if(!user||user.isAnonymous||!window.HatriIOSCommunityReady)throw Error('community_unavailable');
+    if(communityTermsUser!==user){
+      const hi=document.documentElement.lang==='hi';
+      if(!window.confirm(hi?'समुदाय के नियम स्वीकार करें: केवल भोजन की सुरक्षित तस्वीरें और टिप्पणियाँ साझा करें। उत्पीड़न, नफ़रत, हिंसा, यौन सामग्री, निजी जानकारी, स्पैम और कॉपीराइट उल्लंघन की अनुमति नहीं है। सामग्री समीक्षा के बाद प्रकाशित होगी। अस्वीकार करने पर आप सामग्री पोस्ट नहीं कर सकते।':'Accept Hatri community rules: share safe food-related photos and comments only. No harassment, hate, violence, sexual content, private information, spam or copyright infringement. Submissions are reviewed before publication. Declining prevents posting.'))throw Error('community_terms_required');
+      communityTermsUser=user;
+    }
+    return {'X-Hatri-Community-Terms':'2026-12-20'};
+  };
+}
+
 async function nativeGoogleSignIn() {
   const plugin = nativeBridge();
   if (!plugin || !(await plugin.googleStatus()).configured) throw Object.assign(Error('Android sign-in is not configured yet.'),{code:'native/not-configured'});
@@ -247,7 +281,7 @@ function renderProfileDrawer() {
   identity.append(name, email);
   card.append(identity);
   content.append(card);
-  if(!nativeApp&&document.querySelector('meta[name="hatri-media-backend"][content="r2-v1"]')&&window.HatriLoadReels){
+  if((!nativeApp||window.HatriIOSCommunityReady===true)&&document.querySelector('meta[name="hatri-media-backend"][content="r2-v1"]')&&window.HatriLoadReels){
     const edit=document.createElement('button');edit.type='button';edit.className='btn';edit.textContent=document.documentElement.lang==='hi'?'प्रोफ़ाइल और मेरी तस्वीरें':'Edit profile & my photos';
     edit.addEventListener('click',async()=>{const account=currentUser;try{const module=await window.HatriLoadReels();if(currentUser!==account||auth?.currentUser!==account||!account||account.isAnonymous)return;document.getElementById('rr-profile-drawer').close();window.setView('reels');module.openProfile();}catch{window.toast?.('Could not open profile. Please retry.');}});content.append(edit);
   }
@@ -1012,6 +1046,7 @@ function clearPreviousAccount() {
 // The release flag stays absent until every user-owned backend is covered by
 // account deletion. Kitchen-only erasure is not full account deletion.
 function productionActivityReleased(){
+  if(typeof iosNative!=='undefined'&&iosNative)return iosAccountReady&&document.querySelector('meta[name="hatri-activity-backend"]')?.content==='d1-v1';
   return (['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)||location.origin==='https://android.hatri.app')&&document.querySelector('meta[name="hatri-activity-backend"]')?.content==='d1-v1';
 }
 async function sendProductionActivity(uid,body){
@@ -1081,7 +1116,7 @@ async function deleteProductionAccount(state){
   }catch(error){
     if(stillCurrent()){
       const recent=error.message==='recent_sign_in_required'||error.code==='auth/requires-recent-login';
-      status(recent?'Sign out and sign in again to finish deleting your account.':'Account deletion not confirmed. Retry when connected.');
+      status(error.message==='apple_revocation_required'?'Use Hatri on iOS to revoke your Apple sign-in and finish deletion.':recent?'Sign out and sign in again to finish deleting your account.':'Account deletion not confirmed. Retry when connected.');
     }
   }finally{
     state.deletionRunning=false;
@@ -1140,7 +1175,7 @@ document.addEventListener('click', async event => {
       clearTimeout(deadline);
       await signOut(auth);
       if (androidNative) await nativeBridge()?.clearGoogleSession().catch(()=>{});
-      if(iosNative){iosAccountReady=false;await iosAuthBridge()?.clearGoogleSession().catch(()=>{});}
+      if(iosNative){communityTermsUser=null;iosAccountReady=false;await iosAuthBridge()?.clearGoogleSession().catch(()=>{});}
     }
   } catch (error) {
     status(humanError(error));

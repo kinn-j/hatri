@@ -1,6 +1,6 @@
-import {communityBlockingEnabled,COMMUNITY_BLOCK_SCHEMA,blockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
+import {communityBlockingEnabled,COMMUNITY_BLOCK_SCHEMA,communityReviewEnabled,COMMUNITY_REVIEW_SCHEMA,APPLE_REVOCATION_SCHEMA,communityTermsAccepted,blockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
 import {appleRevocationConfigured,revokeNativeAppleCode} from './apple-revocation.mjs';
-import {isHatriOrigin,isHatriCommunityOrigin,IOS_ORIGIN,iosOriginEnabled} from './site-origins.mjs';
+import {isHatriOrigin,isHatriCommunityOrigin,IOS_ORIGIN,iosOriginEnabled,iosCommunityEnabled} from './site-origins.mjs';
 import {catalogueImageResponse} from './catalogue-images.mjs';
 import {MEDIA_PATH,mediaResponse,cleanupMedia} from './media.mjs';
 import {EXPLORE_PATH,EXPLORE_SCHEMA_NAMES,exploreResponse,cleanupExplore} from './explore.mjs';
@@ -548,10 +548,10 @@ async function launchCapabilities(env){
           activity:["hatri_activity_consent","hatri_activity_events","hatri_activity_budget","hatri_activity_owner_time","hatri_activity_expiry","hatri_activity_consent_fence_insert","hatri_activity_consent_fence_update","hatri_activity_event_guard","hatri_activity_account_erasure"],
           discussions:["hatri_discussion_messages","hatri_discussion_likes","hatri_discussion_reports","hatri_discussion_budget","hatri_discussion_parent_guard","hatri_discussion_message_update_guard","hatri_discussion_message_erased","hatri_discussion_like_erased","hatri_discussion_report_erased","hatri_discussion_account_erasure","hatri_discussion_budget_erased_insert","hatri_discussion_budget_erased_update"]
         };
-  const names=[...required.kitchen,...required.discussions,...required.activity,...required.media,...EXPLORE_SCHEMA_NAMES,...(communityBlockingEnabled(env)?COMMUNITY_BLOCK_SCHEMA:[])];
+  const names=[...required.kitchen,...required.discussions,...required.activity,...required.media,...EXPLORE_SCHEMA_NAMES,...(communityBlockingEnabled(env)?COMMUNITY_BLOCK_SCHEMA:[]),...(communityReviewEnabled(env)?COMMUNITY_REVIEW_SCHEMA:[]),...(iosOriginEnabled(env)?APPLE_REVOCATION_SCHEMA:[])];
   const result=await env.DB.prepare("SELECT name FROM sqlite_master WHERE name IN ("+names.map(()=>"?").join(",")+")").bind(...names).all();
   const found=new Set((result.results||[]).map(r=>r.name));
-  const schema={kitchen:required.kitchen.every(n=>found.has(n)),discussions:required.discussions.every(n=>found.has(n)),activity:required.activity.every(n=>found.has(n)),media:required.media.every(n=>found.has(n)),explore:EXPLORE_SCHEMA_NAMES.every(n=>found.has(n))&&(!communityBlockingEnabled(env)||COMMUNITY_BLOCK_SCHEMA.every(n=>found.has(n)))};
+  const schema={kitchen:required.kitchen.every(n=>found.has(n)),discussions:required.discussions.every(n=>found.has(n)),activity:required.activity.every(n=>found.has(n)),media:required.media.every(n=>found.has(n)),explore:EXPLORE_SCHEMA_NAMES.every(n=>found.has(n))&&(!communityBlockingEnabled(env)||COMMUNITY_BLOCK_SCHEMA.every(n=>found.has(n)))&&(!communityReviewEnabled(env)||COMMUNITY_REVIEW_SCHEMA.every(n=>found.has(n)))&&(!iosOriginEnabled(env)||APPLE_REVOCATION_SCHEMA.every(n=>found.has(n)))};
   const enabled={kitchen:env.PRODUCTION_KITCHEN_MODE==="write",discussions:env.PRODUCTION_DISCUSSIONS==="1",erasure:erasureConfigured(env),activity:env.PRODUCTION_ACTIVITY==="1",media:env.PRODUCTION_MEDIA==="1"};
   const bindings={media:!!env.MEDIA&&typeof env.MEDIA.head==="function"&&typeof env.MEDIA.put==="function"&&typeof env.MEDIA.get==="function"&&typeof env.MEDIA.delete==="function"};
   return {schema,enabled,bindings,legacy:{pilotDisabled:env.PRIVATE_PREFERENCES_PILOT!=="1",retired:legacyRetired(env)}};
@@ -607,6 +607,14 @@ async function productionKitchen(request,env,url,headers,lookup,accountCheck){
       // Never create an irreversible erasure tombstone until Explore posts,
       // likes, reports, profiles and durable garbage cleanup participate.
       if(!allLaunchSchema(await launchCapabilities(env),true))return reply({error:"primary_unavailable"},503);
+      const subject=json(token.split(".")[1]).firebase?.identities?.["apple.com"]?.[0];
+      if(typeof subject==="string"&&subject){
+        const existing=await env.DB.prepare("SELECT 1 AS erased FROM hatri_kitchen_erasure WHERE uid=?").bind(uid).first();
+        if(!existing){
+          const receipt=await env.DB.prepare("SELECT revoked_at FROM hatri_apple_revocations WHERE uid=? AND subject=?").bind(uid,subject).first();
+          if(!receipt||Date.now()-receipt.revoked_at>300000||receipt.revoked_at<authTime*1000)return reply({error:"apple_revocation_required"},403);
+        }
+      }
       // The INSERT and its erasure trigger are one atomic SQLite statement.
       // Retry after a lost response is harmless; no request body or target UID.
       await env.DB.prepare("INSERT INTO hatri_kitchen_erasure(uid,erased_at) VALUES(?,?) ON CONFLICT(uid) DO NOTHING").bind(uid,Date.now()).run();
@@ -670,8 +678,8 @@ async function discussionResponse(request,env,url,headers,lookup,accountCheck){
   if(request.method==="OPTIONS"){
     const method=request.headers.get("Access-Control-Request-Method");
     const requested=(request.headers.get("Access-Control-Request-Headers")||"").toLowerCase().split(",").map(s=>s.trim()).filter(Boolean);
-    if(!isHatriCommunityOrigin(origin,env)||!["GET","POST"].includes(method)||requested.some(h=>!["authorization","content-type"].includes(h)))return reply({error:"forbidden"},403);
-    return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":"GET, POST","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"300"}});
+    if(!isHatriCommunityOrigin(origin,env)||!["GET","POST"].includes(method)||requested.some(h=>!["authorization","content-type","x-hatri-community-terms"].includes(h)))return reply({error:"forbidden"},403);
+    return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":"GET, POST","Access-Control-Allow-Headers":"Authorization, Content-Type, X-Hatri-Community-Terms","Access-Control-Max-Age":"300"}});
   }
   if(!["GET","POST"].includes(request.method))return reply({error:"method_not_allowed"},405);
   const raw=request.headers.get("Authorization");
@@ -695,7 +703,8 @@ async function discussionResponse(request,env,url,headers,lookup,accountCheck){
       if(identity&&await erased())return reply({error:"kitchen_erased"},410);
       const direction=sort==="oldest"?"ASC":"DESC";
       const blocking=!!uid&&communityBlockingEnabled(env);
-      const readMessages=withProfile=>stmt("SELECT "+(withProfile?"m.public_name AS publicName,m.public_photo AS publicPhoto,":"")+"m.id,m.parent_id AS parentId,m.body AS text,m.created_at AS createdAt,m.edited_at AS editedAt,(m.uid=?) AS mine, (SELECT count(*) FROM hatri_discussion_likes l WHERE l.message_id=m.id) AS likes, EXISTS(SELECT 1 FROM hatri_discussion_likes l WHERE l.message_id=m.id AND l.uid=?) AS liked, EXISTS(SELECT 1 FROM hatri_discussion_reports r WHERE r.message_id=m.id AND r.uid=?) AS reported, (SELECT count(*) FROM hatri_discussion_messages r WHERE r.recipe=m.recipe AND r.parent_id=m.id) AS replies FROM hatri_discussion_messages m WHERE m.recipe=? AND "+(id!==null?"m.id=?":"m.parent_id IS ?")+(blocking?blockFilter("m"):"")+" ORDER BY m.created_at "+direction+",m.id "+direction+" LIMIT ? OFFSET ?",uid,uid,uid,recipe,id!==null?id:parent,...(blocking?[uid,uid]:[]),id!==null?1:Number(size)+1,Number(offset)).all();
+      const review=communityReviewEnabled(env);
+      const readMessages=withProfile=>stmt("SELECT "+(review?"m.reviewed AS reviewed,":"")+(withProfile?"m.public_name AS publicName,m.public_photo AS publicPhoto,":"")+"m.id,m.parent_id AS parentId,m.body AS text,m.created_at AS createdAt,m.edited_at AS editedAt,(m.uid=?) AS mine, (SELECT count(*) FROM hatri_discussion_likes l WHERE l.message_id=m.id) AS likes, EXISTS(SELECT 1 FROM hatri_discussion_likes l WHERE l.message_id=m.id AND l.uid=?) AS liked, EXISTS(SELECT 1 FROM hatri_discussion_reports r WHERE r.message_id=m.id AND r.uid=?) AS reported, (SELECT count(*) FROM hatri_discussion_messages r WHERE r.recipe=m.recipe AND r.parent_id=m.id"+(review?" AND r.reviewed=1":"")+") AS replies FROM hatri_discussion_messages m WHERE m.recipe=? AND "+(id!==null?"m.id=?":"m.parent_id IS ?")+(review?" AND (m.reviewed=1 OR m.uid=?) AND (m.parent_id IS NULL OR EXISTS(SELECT 1 FROM hatri_discussion_messages parent WHERE parent.id=m.parent_id AND (parent.reviewed=1 OR parent.uid=m.uid)))":"")+(blocking?blockFilter("m"):"")+" ORDER BY m.created_at "+direction+",m.id "+direction+" LIMIT ? OFFSET ?",uid,uid,uid,recipe,id!==null?id:parent,...(review?[uid]:[]),...(blocking?[uid,uid]:[]),id!==null?1:Number(size)+1,Number(offset)).all();
       let result,profileSharing=true;
       try{result=await readMessages(true);}catch(error){
         if(!/no such column: m\.public_(?:name|photo)/i.test(String(error?.message||error)))throw error;
@@ -711,6 +720,7 @@ async function discussionResponse(request,env,url,headers,lookup,accountCheck){
     const actions={create:"action,id,parent,recipe,text",edit:"action,id,recipe,text",delete:"action,id,recipe",like:"action,id,liked,recipe",report:"action,id,reason,recipe",block:"action,id,recipe"};
     if(!preferenceMap(body)||typeof body.action!=="string"||!Object.hasOwn(actions,body.action)||(Object.keys(body).sort().join(",")!==actions[body.action]&&!(body.action==="create"&&body.shareProfile===true&&Object.keys(body).sort().join(",")==="action,id,parent,recipe,shareProfile,text"))||!discussionRecipe(body.recipe)||!discussionId(body.id))return reply({error:"invalid_body"},400);
     const {action,id,recipe}=body;
+    if(origin===IOS_ORIGIN&&["create","edit"].includes(action)&&!communityTermsAccepted(request))return reply({error:"community_terms_required"},403);
     if(identity.provider==="anonymous"&&action!=="like")return reply({error:"registered_account_required"},403);
     if((action==="create"||action==="edit")&&!discussionText(body.text))return reply({error:"invalid_body"},400);
     if(action==="create"&&body.parent!==null&&!discussionId(body.parent))return reply({error:"invalid_body"},400);
@@ -727,18 +737,19 @@ async function discussionResponse(request,env,url,headers,lookup,accountCheck){
     if(await erased())return reply({error:"kitchen_erased"},410);
     const get=()=>stmt("SELECT id,recipe,parent_id,uid,body FROM hatri_discussion_messages WHERE id=? AND recipe=?",id,recipe).first();
     if(action==="create"){
-      if(body.parent&&communityBlockingEnabled(env)){const parent=await stmt("SELECT uid FROM hatri_discussion_messages WHERE id=? AND recipe=?",body.parent,recipe).first();if(!parent||await isCommunityBlocked(env,uid,parent.uid))return reply({error:"not_found"},404);}
+      if(body.parent&&communityBlockingEnabled(env)){const parent=await stmt("SELECT uid"+(communityReviewEnabled(env)?",reviewed":"")+" FROM hatri_discussion_messages WHERE id=? AND recipe=?",body.parent,recipe).first();if(!parent||(communityReviewEnabled(env)&&parent.reviewed!==1&&parent.uid!==uid)||await isCommunityBlocked(env,uid,parent.uid))return reply({error:"not_found"},404);}
       const profile=body.shareProfile===true?discussionPublicIdentity(json(token.split(".")[1])):null;
       const result=profile
         ?await stmt("INSERT INTO hatri_discussion_messages(id,recipe,parent_id,uid,body,created_at,public_name,public_photo) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING",id,recipe,body.parent,uid,body.text,Date.now(),profile.name,profile.photo).run()
         :await stmt("INSERT INTO hatri_discussion_messages(id,recipe,parent_id,uid,body,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING",id,recipe,body.parent,uid,body.text,Date.now()).run();
-      if(result.meta?.changes===1)return reply({id});
+      if(result.meta?.changes===1)return reply({id,...(communityReviewEnabled(env)?{pendingReview:true}:{})});
       const existing=await get();
       if(existing?.uid!==uid||existing.parent_id!==body.parent||existing.body!==body.text)return reply({error:"discussion_conflict"},409);
       if(profile&&!(await stmt("SELECT public_name FROM hatri_discussion_messages WHERE id=? AND uid=?",id,uid).first())?.public_name)return reply({error:"discussion_conflict"},409);
-      return reply({id});
+      return reply({id,...(communityReviewEnabled(env)?{pendingReview:true}:{})});
     }
     const row=await get();
+    if(row&&communityReviewEnabled(env)&&row.uid!==uid&&!await stmt("SELECT 1 AS reviewed FROM hatri_discussion_messages WHERE id=? AND reviewed=1",id).first())return reply({error:"not_found"},404);
     if(!row)return action==="delete"?reply({deleted:true}):reply({error:"not_found"},404);
     if(action==="block"){
       if(!communityBlockingEnabled(env)||row.uid===uid)return reply({error:"forbidden"},403);
@@ -749,7 +760,7 @@ async function discussionResponse(request,env,url,headers,lookup,accountCheck){
       if(row.uid!==uid)return reply({error:"forbidden"},403);
       if(action==="edit"){
         const result=await stmt("UPDATE hatri_discussion_messages SET body=?,edited_at=MAX(created_at,?) WHERE id=? AND recipe=? AND uid=?",body.text,Date.now(),id,recipe,uid).run();
-        return result.meta?.changes===1?reply({id}):reply({error:"not_found"},404);
+        return result.meta?.changes===1?reply({id,...(communityReviewEnabled(env)?{pendingReview:true}:{})}):reply({error:"not_found"},404);
       }
       await stmt("DELETE FROM hatri_discussion_messages WHERE id=? AND recipe=? AND uid=?",id,recipe,uid).run();
       return reply({deleted:true});
@@ -855,7 +866,10 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
         if(request.method!=="GET"||url.search)return respond({error:"invalid_request"},400);
         try{
           const status=await launchCapabilities(env);
-          if(origin===IOS_ORIGIN)status.enabled.iosAuth=iosOriginEnabled(env)&&appleRevocationConfigured(env)&&erasureConfigured(env)&&allLaunchSchema(status,true);
+          if(origin===IOS_ORIGIN){
+            status.enabled.iosAuth=iosOriginEnabled(env)&&appleRevocationConfigured(env)&&erasureConfigured(env)&&allLaunchSchema(status,true);
+            status.enabled.iosCommunity=status.enabled.iosAuth&&iosCommunityEnabled(env);
+          }
           return respond(status,allLaunchSchema(status,erasureConfigured(env))?200:503);
         }catch{return respond({error:"launch_schema_unavailable"},503);}
       }
@@ -878,7 +892,10 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
           const body=await boundedJson(request);
           if(Object.keys(body||{}).join(",")!=="authorizationCode"||typeof body.authorizationCode!=="string"||body.authorizationCode.length>2048||!body.authorizationCode)return respond({error:"invalid_request"},400);
           if(!allLaunchSchema(await launchCapabilities(env),true))return respond({error:"revocation_unavailable"},503);
+          const alreadyErased=await env.DB.prepare("SELECT 1 AS erased FROM hatri_kitchen_erasure WHERE uid=?").bind(identity.uid).first();
+          if(alreadyErased)return respond({revoked:true},200);
           await revokeNativeAppleCode(env,body.authorizationCode,subject);
+          await env.DB.prepare("INSERT INTO hatri_apple_revocations(uid,subject,revoked_at) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET subject=excluded.subject,revoked_at=excluded.revoked_at").bind(identity.uid,subject,Date.now()).run();
           return respond({revoked:true},200);
         }catch{return respond({error:"revocation_unavailable"},503);}
       }
@@ -891,6 +908,7 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
         return respond({storage:"d1-kitchen-v1",enabled:["read","write"].includes(env?.PRODUCTION_KITCHEN_MODE)},200);
       }
       if(url.pathname===EXPLORE_PATH||url.pathname.startsWith(EXPLORE_PATH+'/'))return exploreResponse(request,env,url,headers,{verifyToken:token=>verifyFirebaseToken(token,lookup),accountCheck,boundedJson,claimsFor:token=>json(token.split('.')[1]),ctx});
+      if((url.pathname===MEDIA_PATH||url.pathname.startsWith(MEDIA_PATH+'/'))&&origin===IOS_ORIGIN)return new Response(JSON.stringify({error:"forbidden"}),{status:403,headers});
       if(url.pathname===MEDIA_PATH||url.pathname.startsWith(MEDIA_PATH+'/'))return mediaResponse(request,env,url,headers,{verifyToken:token=>verifyFirebaseToken(token,lookup),accountCheck,boundedJson,claimsFor:token=>json(token.split('.')[1])});
       if(url.pathname===ACTIVITY_PATH)return activityResponse(request,env,url,headers,lookup,accountCheck);
       if(url.pathname===DISCUSSION_PATH)return discussionResponse(request,env,url,headers,lookup,accountCheck);

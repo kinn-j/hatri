@@ -28,7 +28,7 @@ function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageV
     const timer=setTimeout(()=>controller.abort(),10000);
     try{
       const response=await fetcher(endpoint+(params?'?'+new URLSearchParams(params):''),{
-        method,headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{})},
+        method,headers:{...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{}),...(['create','edit'].includes(body?.action)&&typeof window!=='undefined'&&window.HatriCommunityTermsHeader?window.HatriCommunityTermsHeader():{})},
         credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal,...(body?{body:JSON.stringify(body)}:{})
       });
       const data=await response.json();
@@ -56,7 +56,7 @@ function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageV
   const serverTimestamp=()=>null;
   function item(row,recipe,uid){
     const ref={kind:'message',recipe,id:row.id,parent:row.parentId,row,viewer:uid,path:recipe+'/'+row.id};
-    return {id:row.id,ref,data:()=>({uid:row.mine?uid:null,text:row.text,publicName:row.publicName,publicPhoto:row.publicPhoto,createdAt:{toDate:()=>new Date(row.createdAt)},editedAt:row.editedAt})};
+    return {id:row.id,ref,data:()=>({uid:row.mine?uid:null,text:row.text,reviewed:row.reviewed,publicName:row.publicName,publicPhoto:row.publicPhoto,createdAt:{toDate:()=>new Date(row.createdAt)},editedAt:row.editedAt})};
   }
   async function list(q,uid){
     const all=[],cap=Math.min(q.size,1100);let offset=0;
@@ -136,7 +136,7 @@ function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageV
     const id=pendingCreates.get(key).id;
     const result=await mutate(ref,{action:'create',id,parent:ref.parent,text:data.text},uid);
     if(result?.id!==id)throw fail('invalid-reply');
-    pendingCreates.delete(key);return {id};
+    pendingCreates.delete(key);return {id,pendingReview:result.pendingReview===true};
   }
   async function getDoc(ref){
     if(ref.uid!==currentUid())throw fail('account-changed');
@@ -199,7 +199,7 @@ function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageV
   return {collection,doc,addDoc,setDoc,deleteDoc,getDoc,updateDoc,getCountFromServer,onSnapshot,query,orderBy,limit,serverTimestamp,reset,blockAuthor};
 }
 
-const useD1=(['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)||location.origin==='https://android.hatri.app')&&document.querySelector('meta[name="hatri-discussions-backend"]')?.content==='d1-v1';
+const useD1=(['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)||location.origin==='https://android.hatri.app'||(location.protocol==='capacitor:'&&location.hostname==='android.hatri.app'&&window.Capacitor?.getPlatform?.()==='ios'))&&document.querySelector('meta[name="hatri-discussions-backend"]')?.content==='d1-v1';
 const discussion=useD1?createD1DiscussionAdapter(auth):{collection,doc,addDoc,setDoc,deleteDoc,getDoc,updateDoc,getCountFromServer,onSnapshot,query,orderBy,limit,serverTimestamp};
 function startDiscussionUI({collection,doc,addDoc,setDoc,deleteDoc,getDoc,updateDoc,getCountFromServer,onSnapshot,query,orderBy,limit,serverTimestamp}){
 let viewer=null;
@@ -217,7 +217,7 @@ const STRINGS={
     blockUser:'Block user',confirmBlock:'Block this account and hide its posts and comments?',blockedUser:'User blocked.',edited:'edited',report:'Report',reportReason:'Why are you reporting this?',
     spam:'Spam',harassment:'Harassment',inappropriate:'Inappropriate content',other:'Other',
     sendReport:'Send report',reported:'Reported',reportThanks:'Report submitted for review.',
-    alreadyReported:'You have already reported this message.',posted:'Message published.',
+    alreadyReported:'You have already reported this message.',posted:'Message published.',pendingReview:'Submitted for review. It will be public after approval.',
     saved:'Message updated.',removed:'Message deleted.',
     needSignIn:'Please sign in with Google first.',loadError:'Comments could not load. Check your connection or database rules.',
     guestLikesUnavailable:'Guest likes are not enabled yet. Ask the site owner to enable Anonymous Authentication.',
@@ -239,7 +239,7 @@ const STRINGS={
     blockUser:'यूज़र ब्लॉक करें',confirmBlock:'इस खाते की पोस्ट और टिप्पणियाँ छिपाएँ?',blockedUser:'यूज़र ब्लॉक किया गया।',edited:'संपादित',report:'रिपोर्ट करें',reportReason:'आप इसकी रिपोर्ट क्यों कर रहे हैं?',
     spam:'स्पैम',harassment:'परेशान करना',inappropriate:'अनुचित सामग्री',other:'अन्य',
     sendReport:'रिपोर्ट भेजें',reported:'रिपोर्ट की गई',reportThanks:'रिपोर्ट समीक्षा के लिए भेज दी गई है।',
-    alreadyReported:'आप पहले ही इसकी रिपोर्ट कर चुके हैं।',posted:'संदेश प्रकाशित हो गया।',
+    alreadyReported:'आप पहले ही इसकी रिपोर्ट कर चुके हैं।',posted:'संदेश प्रकाशित हो गया।',pendingReview:'समीक्षा के लिए भेजा गया। स्वीकृति के बाद सार्वजनिक होगा।',
     saved:'संदेश अपडेट हो गया।',removed:'संदेश हटा दिया गया।',
     needSignIn:'पहले Google से साइन इन करें।',loadError:'टिप्पणियाँ नहीं खुलीं। इंटरनेट या डेटाबेस अनुमति जाँचें।',
     guestLikesUnavailable:'मेहमान लाइक अभी चालू नहीं हैं। साइट मालिक को Anonymous Authentication चालू करना होगा।',
@@ -388,11 +388,11 @@ function createComposer(state,reference,placeholder){
     if(!user||!message||form.dataset.busy)return;
     form.dataset.busy='true';refresh();
     try{
-      await addDoc(submittedTarget?.ref||reference,{uid:user.uid,name:'',photo:'',text:message,createdAt:serverTimestamp()});
+      const created=await addDoc(submittedTarget?.ref||reference,{uid:user.uid,name:'',photo:'',text:message,createdAt:serverTimestamp()});
       if(viewer?.uid===user.uid){
         if(submittedTarget){submittedTarget.thread.draft='';target=null;input.value=mainDraft;}else{mainDraft='';input.value='';}
       }
-      showNotice(state,'posted');
+      showNotice(state,created?.pendingReview?'pendingReview':'posted');
     }catch(error){
       console.warn('Hatri comment publish error',error.code||error.message);
       showNotice(state,submittedTarget&&error.code==='permission-denied'?'replyPostPermission':'actionError');
@@ -431,6 +431,7 @@ async function attachLike(ref,actions,state){
     like.disabled=true;
     try{
       await auth.authStateReady();
+      if(!auth.currentUser&&window.HatriIOSCommunityReady===true){document.querySelector('[data-rr-profile-open]')?.click();return;}
       const user=auth.currentUser||(await signInAnonymously(auth)).user;
       const ref=doc(likes,user.uid);
       if((await getDoc(ref)).exists())await deleteDoc(ref);
@@ -455,7 +456,7 @@ function renderEntry(item,state,replyTo){
   const displayName=sharedName||(owner?t('you'):t('cook'));
   const meta=el('div','dish-comment-meta'),name=el('strong','dish-comment-name',displayName);name.translate=!sharedName;
   const profileAvatar=avatar(sharedName||(owner?safeName(viewer?.displayName):''),sharedPhoto||(owner?viewer?.photoURL:''));
-  const time=el('span','dish-comment-time',age(data.createdAt)+(data.editedAt?' · '+t('edited'):''));
+  const time=el('span','dish-comment-time',age(data.createdAt)+(data.editedAt?' · '+t('edited'):'')+(data.reviewed===0?' · '+t('pendingReview'):''));
   const message=el('p','dish-comment-text'+(deleted?' dish-comment-deleted':''),deleted?t('deleted'):(data.text||''));
   message.translate=false;content.append(message);
   const actions=el('div','dish-comment-actions');
