@@ -85,29 +85,31 @@ test('startup loader is self-contained, accessible and released after first rend
   assert.match(sw, /const CACHE = 'hatri-v\d+-[a-z-]+'/);
 });
 
-test('approved purple artwork is the shared bilingual app brand and offline icon set', () => {
+test('approved purple artwork is the shared English app wordmark and offline icon set', () => {
   const crypto = require('node:crypto');
   const approved = {
-    'icons/hatri-brand.png': [128,'c6d6595b65b93e05a68a62c3a89550b1aabb9a4201e2286bd1062842e472bc51'],
+    'icons/hatri-wordmark.png': [400,'02f7a29b052520a6629ad38ee6bd63291282285e2995a6d3eea9a01c5a432728',160],
     'icons/favicon.png': [48,'f292dbaf1133d15299a86a00aa8610274358e22ea3e47ce047d9f013937d0b05'],
     'icons/apple-touch-icon.png': [180,'390cf72a83ea170409ab100efcd95a245ae62428bd0075bf549f360511ffecbb'],
     'icons/icon-192x192.png': [192,'fc5730483c4c997a3ede0d06349643b394698edaf0494e4bd312d516cee16614'],
     'icons/icon-512x512.png': [512,'a0f256e1ab8f56414f17cd70dee84138234e6550271df5a16b4193a1d04704ac']
   };
-  for(const [file,[size,digest]] of Object.entries(approved)){
+  for(const [file,[size,digest,height=size]] of Object.entries(approved)){
     const bytes=fs.readFileSync(file);
     assert.equal(bytes.readUInt32BE(16),size,file);
-    assert.equal(bytes.readUInt32BE(20),size,file);
+    assert.equal(bytes.readUInt32BE(20),height,file);
     assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),digest,file);
     assert.ok(sw.includes("'./"+file+"'"),file+' must be precached');
   }
   assert.ok(sw.includes('path.startsWith("./icons/")'),'icons must be atomic shell assets');
-  assert.match(src, /<img class="brand-icon" src="\.\/icons\/hatri-brand\.png" alt="" width="42" height="42"><span>Hatri<\/span>/);
-  assert.match(src, /<img class="startup-brand" src="\.\/icons\/hatri-brand\.png"/);
+  assert.match(src, /<a class="logo" href="#top" translate="no" lang="en"><img class="brand-wordmark" src="\.\/icons\/hatri-wordmark\.png" alt="Hatri" width="105" height="42"><\/a>/);
+  assert.match(src, /<img class="startup-brand" src="\.\/icons\/hatri-wordmark\.png"/);
   assert.match(src, /rel="apple-touch-icon" sizes="180x180" href="\.\/icons\/apple-touch-icon\.png"/);
   assert.match(src, /rel="icon" type="image\/png" sizes="48x48" href="\.\/icons\/favicon\.png"/);
-  assert.match(fs.readFileSync('src/account/recipe-explore.js','utf8'), /querySelector\('\.nav \.logo \.brand-icon'\)\?\.cloneNode\(true\)/);
+  assert.match(fs.readFileSync('src/account/recipe-explore.js','utf8'), /querySelector\('\.nav \.logo \.brand-wordmark'\)\?\.cloneNode\(true\)/);
+  assert.match(fs.readFileSync('src/account/recipe-explore.js','utf8'), /headerBrand.lang='en';headerBrand.translate=false/);
   const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
+  assert.equal(manifest.name,'Hatri');assert.equal(manifest.short_name,'Hatri');
   assert.deepEqual(manifest.icons.map(i=>i.src),['./icons/icon-192x192.png','./icons/icon-512x512.png']);
   assert.equal(manifest.theme_color,'#720b7f');
 });

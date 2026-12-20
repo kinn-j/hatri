@@ -61,9 +61,9 @@ test('Cloudflare Explore opens directly and survives a reload of the exact publi
    assert.equal(await page.locator('#explore-username').count(),0);
    assert.equal(await page.locator('#explore-recipe-input').evaluate(el=>getComputedStyle(el).fontSize),'16px');
    assert.equal(await page.locator('#explore-profile-name').count(),0);
-   assert.equal(await page.locator('.explore-brand').textContent(),'Hatri');
-   await page.waitForFunction(()=>document.querySelector('.explore-brand .brand-icon')?.naturalWidth===128);
-   assert.equal(await page.locator('.explore-brand .brand-icon').getAttribute('src'),await page.locator('.nav .brand-icon').getAttribute('src'));
+   assert.equal(await page.locator('.explore-brand .brand-wordmark').getAttribute('alt'),'Hatri');
+   await page.waitForFunction(()=>document.querySelector('.explore-brand .brand-wordmark')?.naturalWidth===400);
+   assert.equal(await page.locator('.explore-brand .brand-wordmark').getAttribute('src'),await page.locator('.nav .brand-wordmark').getAttribute('src'));
    assert.equal(await page.locator('#reels-explore').getAttribute('aria-pressed'),'true');
    assert.equal(await page.locator('#reels-mine').getAttribute('aria-pressed'),'false');
    assert.equal(await page.locator('#reels-upload-open').textContent(),'');
@@ -100,7 +100,9 @@ test('Cloudflare Explore opens directly and survives a reload of the exact publi
   await page.evaluate(()=>window.setLang('hi'));
   await page.getByRole('button',{name:'आलू पराठा',exact:true}).waitFor({state:'visible'});
   await page.getByRole('button',{name:'मेरी प्रोफ़ाइल',exact:true}).waitFor({state:'visible'});
-  assert.equal(await page.locator('.explore-brand').textContent(),'हटरी');
+  assert.equal(await page.locator('.explore-brand .brand-wordmark').getAttribute('alt'),'Hatri');
+  assert.equal(await page.locator('.explore-brand').textContent(),'','no duplicate typed brand name');
+  assert.equal(await page.locator('.explore-brand').getAttribute('lang'),'en');
   await page.setViewportSize({width:320,height:720});
   const smallHeader=await page.locator('.explore-brand,.explore-nav,#reels-upload-open').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().toJSON()));
   assert.ok(Math.abs(smallHeader[0].left-17)<2&&Math.abs(smallHeader[2].right-303)<2,'narrow Hindi header aligns to both edges');
@@ -109,7 +111,7 @@ test('Cloudflare Explore opens directly and survives a reload of the exact publi
   assert.equal(await page.locator('.explore-columns h3').first().textContent(),'Family lunch');
   await page.evaluate(()=>window.setLang('en'));
   await page.getByRole('button',{name:'My profile',exact:true}).waitFor({state:'visible'});
-  assert.equal(await page.locator('.explore-brand').textContent(),'Hatri');
+  assert.equal(await page.locator('.explore-brand .brand-wordmark').getAttribute('alt'),'Hatri');
   await page.getByRole('button',{name:'Aloo Paratha',exact:true}).click();
   await page.locator('#dtray[open]').waitFor({state:'visible'});
   await page.keyboard.press('Escape');
