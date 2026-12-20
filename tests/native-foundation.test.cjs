@@ -64,12 +64,17 @@ test('native Google sign-in waits for native configuration and live D1 before op
   assert.equal(JSON.parse(read('capacitor.config.json')).loggingBehavior,'none');
 });
 
-test('approved Android store art is the exact launcher and splash source',()=>{
+test('approved Android store art, rounded legacy launcher and adaptive splash remain distinct',()=>{
   const icon=fs.readFileSync(path.join(root,'android/app/src/main/res/drawable-nodpi/hatri_brand.png'));
   assert.equal(icon.readUInt32BE(16),512);assert.equal(icon.readUInt32BE(20),512);
   assert.equal(require('node:crypto').createHash('sha256').update(icon).digest('hex'),'b9c9d5ea089abb9f762aa8a5fbcfee4cfd9eb5943eadb64cead2c3eefa57df7e');
+  const rounded=fs.readFileSync(path.join(root,'android/app/src/main/res/drawable-nodpi/hatri_brand_rounded.png'));
+  assert.deepEqual(rounded,fs.readFileSync(path.join(root,'icons/icon-512x512.png')));
+  assert.equal(rounded.readUInt32BE(16),512);assert.equal(rounded.readUInt32BE(20),512);
+  assert.equal(rounded[25],6,'rounded launcher must retain RGBA transparency');
+  assert.match(read('android/app/src/main/res/drawable/hatri_launcher_foreground.xml'),/@drawable\/hatri_brand"/);
   for(const suffix of ['','_round']){
-    assert.match(read('android/app/src/main/res/mipmap-anydpi/ic_launcher'+suffix+'.xml'),/@drawable\/hatri_brand/);
+    assert.match(read('android/app/src/main/res/mipmap-anydpi/ic_launcher'+suffix+'.xml'),/@drawable\/hatri_brand_rounded"/);
     assert.match(read('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher'+suffix+'.xml'),/@drawable\/hatri_launcher_foreground/);
   }
   assert.match(read('android/app/src/main/res/values/styles.xml'),/windowSplashScreenAnimatedIcon/);
