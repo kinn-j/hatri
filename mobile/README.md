@@ -35,9 +35,7 @@ artifacts on PR and manual builds. The AAB is for package inspection only and mu
 to Play Console. It does not deploy the website or the backend.
 
 These are **not store-ready builds**. Native Android login fails closed without the Firebase app configuration and enabled Worker origin; use guest UI for ordinary preview testing.
-The current web icon is used temporarily; replace it with the approved final
-Hatri icon set before store screenshots and submission. No extra media
-permissions have been enabled.
+The Android icon and splash use the approved purple Hatri store artwork. Actual device screenshot and store review are still required. No extra media permissions have been enabled. See [Play Store listing working copy](android/PLAY_STORE_LISTING.md).
 
 ## Android operator configuration (not a Play upload)
 
