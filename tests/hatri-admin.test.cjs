@@ -196,3 +196,27 @@ test('owner-approved catalogue tombstones and edits preserve unrelated recipes a
  assert.deepEqual(Array.from(ctx.MEALS,m=>m[0]),['B','C']);assert.equal(ctx.MEALS[1],c);assert.equal(a[0],'A');
  assert.equal(ctx.MEALS[0][2],5);assert.equal(ctx.HATRI_RECIPE_DETAILS.B.serves,2);assert.equal(ctx.HATRI_HINDI_CATALOG.titles.B,'बी');assert.equal(ctx.NORTH_INDIA_INGREDIENT_ROWS.get('dal\n1 cup dal'),'dal');assert.equal(ctx.CATC,null);
 });
+test('community moderation queue is owner-only and can remove only reported content without exposing account IDs',async()=>{
+ const s=setup();try{
+  const worker=await admin();
+  s.sql.exec(`CREATE TABLE hatri_discussion_messages(id TEXT PRIMARY KEY,recipe TEXT,body TEXT,uid TEXT,created_at INTEGER);
+    CREATE TABLE hatri_discussion_reports(message_id TEXT REFERENCES hatri_discussion_messages(id) ON DELETE CASCADE,uid TEXT,reason TEXT);
+    CREATE TABLE hatri_explore_posts(id TEXT PRIMARY KEY,recipe_name TEXT,caption TEXT,uid TEXT,published_at INTEGER);
+    CREATE TABLE hatri_explore_reports(id TEXT REFERENCES hatri_explore_posts(id) ON DELETE CASCADE,uid TEXT,reason TEXT);`);
+  const id='12345678-1234-1234-1234-123456789abc',untouched='12345678-1234-1234-1234-123456789abd';
+  s.sql.prepare('INSERT INTO hatri_discussion_messages VALUES(?,?,?,?,?)').run(id,'dal','reported','private-author',1);
+  s.sql.prepare('INSERT INTO hatri_discussion_messages VALUES(?,?,?,?,?)').run(untouched,'dal','normal','private-author',1);
+  s.sql.prepare('INSERT INTO hatri_discussion_reports VALUES(?,?,?)').run(id,'private-reporter','spam');
+  s.sql.prepare('INSERT INTO hatri_explore_posts VALUES(?,?,?,?,?)').run(id,'dal','reported photo','private-author',1);
+  s.sql.prepare('INSERT INTO hatri_explore_reports VALUES(?,?,?)').run(id,'private-reporter','harmful');
+  const route='/api/community/reports';
+  assert.equal((await s.send(await admin({verify:async()=>({uid:'other',provider:'google.com'})}),route)).status,403);
+  assert.equal((await s.send(worker,route,{headers:{Origin:'https://foreign.test'}})).status,403);
+  const data=await (await s.send(worker,route)).json();assert.equal(data.items.length,2);assert.doesNotMatch(JSON.stringify(data),/private-author|private-reporter|uid/);
+  assert.equal((await s.send(worker,route+'/comment/'+untouched,{method:'DELETE'})).status,404);
+  assert.equal((await s.send(worker,route+'/comment/'+id,{method:'DELETE'})).status,200);
+  assert.equal((await s.send(worker,route+'/photo/'+id,{method:'DELETE'})).status,200);
+  assert.equal(s.sql.prepare('SELECT count(*) AS n FROM hatri_discussion_messages').get().n,1);
+  assert.deepEqual((await (await s.send(worker,route)).json()).items,[]);
+ }finally{s.sql.close();}
+});

@@ -17,6 +17,11 @@ globalThis.HatriTranslation = (() => {
   // JSON. Keep essential navigation, filters and pantry labels usable without it.
   // English remains the canonical source; these are authored Hindi translations.
   const offline = new Map(Object.entries({
+    "Share recipe":"रेसिपी साझा करें", "Sharing is unavailable. Please try again.":"साझा नहीं कर सके। फिर कोशिश करें।",
+    "Android sign-in is not configured yet. Continue as a guest.":"Android साइन-इन अभी सेट नहीं है। अतिथि के रूप में जारी रखें।",
+    "Android account sync is not available yet. Continue as a guest.":"Android खाते का सिंक अभी उपलब्ध नहीं है। अतिथि के रूप में जारी रखें।",
+    "Sign-in was cancelled. Please try again.":"साइन-इन रद्द हुआ। फिर कोशिश करें।",
+    "Google sign-in is unavailable. Please try again.":"Google साइन-इन उपलब्ध नहीं है। फिर कोशिश करें।",
     "Test backend connection":"बैकएंड कनेक्शन जाँचें", "Testing connection…":"कनेक्शन जाँच रहे हैं…", "Backend authentication passed.":"बैकएंड प्रमाणीकरण सफल।", "Backend authentication failed.":"बैकएंड प्रमाणीकरण विफल।",
     "⌕ Search ingredients":"⌕ सामग्री खोजें", "Search ingredients":"सामग्री खोजें", "Search type":"खोज का प्रकार", "Ingredient results":"सामग्री के नतीजे", "No ingredients match.":"कोई सामग्री नहीं मिली।", "Recipes":"व्यंजन",
 

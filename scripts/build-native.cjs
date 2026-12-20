@@ -14,10 +14,15 @@ try {
   if (result.error) throw result.error;
   if (result.status !== 0) throw Error('Native web package failed');
   const html = fs.readFileSync(path.join(temp,'index.html'),'utf8');
+  // A packaged app must never fall through to the embedded web OAuth popup.
+  fs.writeFileSync(path.join(temp,'index.html'),html.replace('<head>','<head>\n<meta name="hatri-native-app" content="1">'));
   for (const flag of ['hatri-kitchen-backend','hatri-discussions-backend','hatri-activity-backend','hatri-media-backend']) {
     if (!html.includes('name="'+flag+'"')) throw Error('Native package missing '+flag);
   }
   if (html.includes('name="hatri-account-deletion"')) throw Error('Unverified erasure flag in native package');
+  // Pages-only marker is ignored by Android's AAPT asset filter. Keep the
+  // native package byte-for-byte check focused on actual app files.
+  fs.rmSync(path.join(temp,'.nojekyll'),{force:true});
   fs.rmSync(target, {recursive:true,force:true});
   fs.renameSync(temp,target);
   console.log('Native preview bundled locally. Authentication and store release are not enabled by this build.');

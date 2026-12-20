@@ -9,7 +9,7 @@ test('native projects bundle Hatri, not a remote URL or cleartext shell',()=>{
   assert.equal(config.appId,'app.hatri.mobile');
   assert.equal(config.appName,'Hatri');
   assert.equal(config.webDir,'.native-dist');
-  assert.equal(config.server.hostname,'localhost');
+  assert.equal(config.server.hostname,'android.hatri.app');
   assert.equal(config.server.androidScheme,'https');
   assert.equal(config.server.iosScheme,'capacitor');
   assert.equal(config.server.url,undefined);
@@ -35,4 +35,47 @@ test('mobile dependency versions are exact and locked',()=>{
     return version;
   });
   assert.equal(new Set(versions).size,1);
+});
+test('Android workflow builds and verifies both package formats without store signing',()=>{
+  const workflow=read('.github/workflows/native-preview.yml');
+  assert.match(workflow,/options: \[android, ios, both\]/);
+  assert.match(workflow,/default: android/);
+  assert.match(workflow,/:app:assembleDebug :app:bundleRelease/);
+  assert.match(workflow,/verify-android-preview\.py/);
+  assert.match(workflow,/hatri-android-UNSIGNED-not-for-play-upload/);
+  assert.doesNotMatch(read('android/app/build.gradle'),/signingConfig\s+signingConfigs\.debug/);
+});
+test('native Google sign-in waits for native configuration and live D1 before opening the system chooser',async()=>{
+  const {runInNewContext}=require('node:vm');
+  const source=read('src/account/auth.js');
+  const code=source.slice(source.indexOf('async function nativeGoogleSignIn()'),source.indexOf('// Android uses the platform share sheet'));
+  let configured=false,ready=false,credential={idToken:'test-google-token'};
+  const events=[];
+  const context={auth:{},AbortSignal,Error,Object,nativeBridge:()=>({googleStatus:async()=>({configured}),googleSignIn:async()=>{events.push('chooser');return credential;}}),
+    fetch:async(url,options)=>{events.push('readiness');assert.match(url,/\/launch\/status$/);assert.equal(options.credentials,'omit');assert.equal(options.redirect,'error');return {ok:ready,json:async()=>({enabled:{kitchen:ready}})};},
+    GoogleAuthProvider:{credential:id=>({id})},signInWithCredential:async(_auth,value)=>{assert.equal(value.id,'test-google-token');events.push('firebase');}};
+  const run=()=>runInNewContext(code+'\nnativeGoogleSignIn()',context);
+  await assert.rejects(run(),{code:'native/not-configured'});assert.deepEqual(events,[]);
+  configured=true;await assert.rejects(run(),{code:'native/not-ready'});assert.deepEqual(events,['readiness']);
+  ready=true;credential={};await assert.rejects(run(),{code:'native/credential'});assert.deepEqual(events.slice(-2),['readiness','chooser']);
+  credential={idToken:'test-google-token'};await run();assert.deepEqual(events.slice(-3),['readiness','chooser','firebase']);
+  assert.match(read('android/app/src/main/java/app/hatri/mobile/HatriNativePlugin.java'),/GetSignInWithGoogleOption\.Builder\(clientId\)/);
+  assert.match(read('android/app/src/main/java/app/hatri/mobile/MainActivity.java'),/registerPlugin\(HatriNativePlugin\.class\)/);
+  assert.equal(JSON.parse(read('capacitor.config.json')).loggingBehavior,'none');
+});
+
+test('approved Android store art is the exact launcher and splash source',()=>{
+  const icon=fs.readFileSync(path.join(root,'android/app/src/main/res/drawable-nodpi/hatri_brand.png'));
+  assert.equal(icon.readUInt32BE(16),512);assert.equal(icon.readUInt32BE(20),512);
+  assert.equal(require('node:crypto').createHash('sha256').update(icon).digest('hex'),'b9c9d5ea089abb9f762aa8a5fbcfee4cfd9eb5943eadb64cead2c3eefa57df7e');
+  for(const suffix of ['','_round']){
+    assert.match(read('android/app/src/main/res/mipmap-anydpi/ic_launcher'+suffix+'.xml'),/@drawable\/hatri_brand/);
+    assert.match(read('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher'+suffix+'.xml'),/@drawable\/hatri_launcher_foreground/);
+  }
+  assert.match(read('android/app/src/main/res/values/styles.xml'),/windowSplashScreenAnimatedIcon/);
+  assert.match(read('android/app/src/main/java/app/hatri/mobile/MainActivity.java'),/SplashScreen.installSplashScreen/);
+  assert.match(read('android/app/src/main/res/values-hi/strings.xml'),/हटरी/);
+  const listing=read('mobile/android/PLAY_STORE_LISTING.md');
+  assert.match(listing,/Find recipes you can cook with ingredients already in your kitchen\./);
+  assert.match(listing,/https:\/\/hatri\.app\/privacy\.html#delete-account/);
 });

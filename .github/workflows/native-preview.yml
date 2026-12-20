@@ -1,6 +1,12 @@
 name: Native preview builds
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Development preview platform (no store upload)'
+        type: choice
+        options: [android, ios, both]
+        default: android
   pull_request:
     paths:
       - 'android/**'
@@ -8,6 +14,9 @@ on:
       - 'mobile/**'
       - 'capacitor.config.json'
       - 'scripts/build-native.cjs'
+      - 'scripts/verify-android-preview.py'
+      - 'tests/mobile-store-compliance.test.cjs'
+      - 'tests/android-preview-package.py'
       - 'tests/native-foundation.test.cjs'
       - 'package.json'
       - 'package-lock.json'
@@ -16,6 +25,7 @@ permissions:
   contents: read
 jobs:
   android:
+    if: github.event_name == 'pull_request' || inputs.platform == 'android' || inputs.platform == 'both'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -27,10 +37,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: node --test tests/native-foundation.test.cjs
+      - run: node --test tests/native-foundation.test.cjs tests/mobile-store-compliance.test.cjs
+      - run: python3 tests/android-preview-package.py
       - run: npm run mobile:build
       - run: npx --no-install cap sync android
-      - name: Compile Android debug preview (not a store release)
+      - name: Compile Android APK and unsigned App Bundle (not store releases)
         run: |
           export JAVA_HOME="${JAVA_HOME_21_X64:?Java 21 is required}"
           export PATH="$JAVA_HOME/bin:$PATH"
@@ -46,16 +57,31 @@ jobs:
           test -f "$sdk_root/platforms/android-36/android.jar"
           test -x "$sdk_root/build-tools/36.0.0/aapt2"
           cd android
-          ./gradlew --no-daemon :app:assembleDebug
+          ./gradlew --no-daemon :app:assembleDebug :app:bundleRelease
+          apk="app/build/outputs/apk/debug/app-debug.apk"
+          aab="app/build/outputs/bundle/release/app-release.aab"
+          test -s "$apk"
+          test -s "$aab"
+          "$sdk_root/build-tools/36.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/hatri-android-badging.txt"
+          grep -F "package: name='app.hatri.mobile'" "$RUNNER_TEMP/hatri-android-badging.txt"
+          grep -F "targetSdkVersion:'36'" "$RUNNER_TEMP/hatri-android-badging.txt"
+          python3 ../scripts/verify-android-preview.py "$apk" "$aab" ../.native-dist
       - name: Save debug APK for manual device testing
-        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: hatri-android-development-preview
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+      - name: Save unsigned AAB for packaging inspection only
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: hatri-android-UNSIGNED-not-for-play-upload
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 7
   ios:
+    if: github.event_name == 'pull_request' || inputs.platform == 'ios' || inputs.platform == 'both'
     runs-on: macos-26
     timeout-minutes: 35
     steps:
@@ -67,7 +93,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: node --test tests/native-foundation.test.cjs
+      - run: node --test tests/native-foundation.test.cjs tests/mobile-store-compliance.test.cjs
       - run: npm run mobile:build
       - run: npx --no-install cap sync ios
       - name: Compile iOS Simulator preview (no signing or release)
