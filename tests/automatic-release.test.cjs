@@ -97,7 +97,7 @@ test('staging rewrite executes against real source and admits only the isolated 
  for(const file of ['src/account/auth.js','src/account/recipe-reels.js','src/account/recipe-comments.js','index.html','cloudflare/site-origins.mjs']){
    const source=written.get(file);assert.ok(source,file);
    assert.ok(source.includes(JSON.stringify([preview])),file);
-   assert.doesNotMatch(source,/https:\/\/(?:kinn-j\.github\.io|(?:www\.)?hatri\.app)/,file);
+   assert.doesNotMatch(source,/https:\/\/(?:kinn-j\.github\.io|(?:(?:www|android)\.)?hatri\.app)/,file);
  }
  for(const file of ['src/account/auth.js','src/state/preferences.js','src/ui/catalogue-preview.js','src/account/recipe-reels.js','src/account/recipe-explore.js','src/account/recipe-comments.js','scripts/stage-site.cjs','index.html']){
    assert.ok(written.get(file).includes(preview),file);

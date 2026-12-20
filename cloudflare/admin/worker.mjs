@@ -25,7 +25,7 @@ async function publishedIndex(env){
 const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...headers,'Content-Type':'application/json; charset=utf-8'}});
 const error=(code,status)=>json({error:code},status);
-const shellHeaders={...headers,'Content-Security-Policy':"default-src 'none'; script-src 'self' https://apis.google.com https://www.gstatic.com https://hatri-5b44d.firebaseapp.com; style-src 'self'; img-src 'self' blob: https://hatri-catalogue-images.kinjangid09.workers.dev; connect-src 'self' https://*.googleapis.com https://hatri-5b44d.firebaseapp.com https://www.gstatic.com; frame-src https://hatri-5b44d.firebaseapp.com https://accounts.google.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'Cross-Origin-Opener-Policy':'same-origin-allow-popups'};
+const shellHeaders={...headers,'Content-Security-Policy':"default-src 'none'; script-src 'self' https://apis.google.com https://www.gstatic.com https://hatri-5b44d.firebaseapp.com; style-src 'self'; img-src 'self' blob: https://hatri-catalogue-images.kinjangid09.workers.dev https://hatri-api.kinjangid09.workers.dev; connect-src 'self' https://*.googleapis.com https://hatri-5b44d.firebaseapp.com https://www.gstatic.com; frame-src https://hatri-5b44d.firebaseapp.com https://accounts.google.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",'Cross-Origin-Opener-Policy':'same-origin-allow-popups'};
 const asset=(body,type)=>new Response(body,{headers:{...shellHeaders,'Content-Type':type}});
 function isObject(v){return v!==null&&typeof v==='object'&&!Array.isArray(v);}
 function safeJson(v,depth=0){
@@ -136,6 +136,29 @@ export function createAdmin({verify=verifyFirebaseToken,check=checkRehearsalAcco
   if((origin&&origin!==url.origin)||(!['GET','HEAD'].includes(request.method)&&origin!==url.origin))return error('origin_forbidden',403);
   const auth=await authorize(request,env,verify,check);
   if(!auth.uid)return error(auth.code,auth.status);
+  // The existing verified owner can review already reported content, even
+  // if the editorial catalogue index is temporarily unavailable. Never return
+  // author or reporter account identifiers to the review UI.
+  if(path==='/api/community/reports' || path.startsWith('/api/community/reports/')){
+   if(!env.DB)return error('moderation_unavailable',503);
+   const stmt=(query,...args)=>env.DB.prepare(query).bind(...args);
+   try{
+    if(path==='/api/community/reports'&&request.method==='GET'&&!url.search){
+     const comments=await stmt('SELECT m.id,m.recipe AS title,m.body AS text,COUNT(*) AS reports,GROUP_CONCAT(DISTINCT r.reason) AS reasons FROM hatri_discussion_reports r JOIN hatri_discussion_messages m ON m.id=r.message_id GROUP BY m.id ORDER BY reports DESC,m.created_at DESC LIMIT 30').all();
+     const photos=await stmt('SELECT p.id,p.recipe_name AS title,p.caption AS text,COUNT(*) AS reports,GROUP_CONCAT(DISTINCT r.reason) AS reasons FROM hatri_explore_reports r JOIN hatri_explore_posts p ON p.id=r.id WHERE p.published_at IS NOT NULL GROUP BY p.id ORDER BY reports DESC,p.published_at DESC LIMIT 30').all();
+     return json({items:[...comments.results.map(row=>({...row,kind:'comment'})),...photos.results.map(row=>({...row,kind:'photo'}))]});
+    }
+    const match=/^\/api\/community\/reports\/(comment|photo)\/([0-9a-f-]{36})$/.exec(path);
+    if(!match||request.method!=='DELETE'||url.search)return error('invalid_request',400);
+    const [,kind,id]=match;
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id))return error('invalid_request',400);
+    // Only reported content may be removed here; existing triggers handle
+    // reply cascades and deferred R2 garbage. No direct object deletion.
+    const query=kind==='comment'?'DELETE FROM hatri_discussion_messages WHERE id=? AND EXISTS(SELECT 1 FROM hatri_discussion_reports WHERE message_id=?)':'DELETE FROM hatri_explore_posts WHERE id=? AND EXISTS(SELECT 1 FROM hatri_explore_reports WHERE id=?)';
+    const result=await stmt(query,id,id).run();
+    return result.meta?.changes===1?json({removed:true}):error('reported_content_not_found',404);
+   }catch{return error('moderation_unavailable',503);}
+  }
   const db=env.DB,pin=env.ADMIN_CATALOGUE_SNAPSHOT;
   if(!db||!hex.test(pin||''))return error('catalogue_not_configured',503);
   let index;try{index=await publishedIndex(env);}catch{return error('published_catalogue_unavailable',503);}

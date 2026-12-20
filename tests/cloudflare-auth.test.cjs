@@ -845,12 +845,17 @@ test('new branded origins preserve the exact CORS boundary for every browser API
   for(const [path,method,headers] of routes){
     for(const flag of [undefined,'0','1']){
       for(const origin of ['https://android.hatri.app','https://android.hatri.app.evil.test','https://localhost','capacitor://android.hatri.app']){
-        const r=await worker.fetch(new Request('https://example.test'+path,{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':method,'Access-Control-Request-Headers':headers}}),{...env,ANDROID_NATIVE_ENABLED:flag});
+        const r=await worker.fetch(new Request('https://example.test'+path,{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':method,'Access-Control-Request-Headers':headers}}),{...env,ANDROID_NATIVE_ENABLED:flag,ANDROID_NATIVE_COMMUNITY_ENABLED:'1'});
         const allowed=flag==='1'&&origin==='https://android.hatri.app';
         assert.equal(r.status,allowed?204:403,path+' '+origin+' '+flag);
         assert.equal(r.headers.get('Access-Control-Allow-Origin'),allowed?origin:null);
       }
     }
+  }
+  for(const path of ['/community/comments','/community/reels','/community/explore']){
+    const preview=await worker.fetch(new Request('https://example.test'+path,{headers:{Origin:'https://android.hatri.app'}}),{...env,ANDROID_NATIVE_ENABLED:'1'});
+    assert.equal(preview.status,403,'native community remains gated independently: '+path);
+    assert.equal(preview.headers.get('Access-Control-Allow-Origin'),null);
   }
   const nativeGuest=await worker.fetch(new Request('https://example.test/private/kitchen',{headers:{Origin:'https://android.hatri.app'}}),{...env,ANDROID_NATIVE_ENABLED:'1'});
   assert.equal(nativeGuest.status,401,'native origin does not grant user credentials');

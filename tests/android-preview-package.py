@@ -16,7 +16,7 @@ class PreviewPackageTest(unittest.TestCase):
             root = Path(directory)
             staged = root / 'staged'
             staged.mkdir()
-            html = ''.join(f'<meta name="{name}">' for name in ('hatri-kitchen-backend', 'hatri-discussions-backend', 'hatri-activity-backend', 'hatri-media-backend'))
+            html = '<meta name="hatri-native-app" content="1">' + ''.join(f'<meta name="{name}">' for name in ('hatri-kitchen-backend', 'hatri-discussions-backend', 'hatri-activity-backend', 'hatri-media-backend'))
             for name in ('index.html', 'auth.js', 'privacy.html', 'preferences.js', 'sw.js'):
                 (staged / name).write_text(html if name == 'index.html' else name)
             for prefix, manifest, unsigned in [('assets/public/', 'AndroidManifest.xml', False), ('base/assets/public/', 'base/manifest/AndroidManifest.xml', True)]:

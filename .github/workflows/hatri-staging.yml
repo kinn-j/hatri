@@ -67,6 +67,13 @@ jobs:
           for (const filename of ['src/account/auth.js', 'src/state/preferences.js', 'src/ui/catalogue-preview.js', 'src/account/recipe-reels.js', 'src/account/recipe-explore.js', 'src/account/recipe-comments.js', 'scripts/stage-site.cjs', 'index.html']) {
             replace(filename, 'https://hatri-api.kinjangid09.workers.dev', preview);
           }
+          // Native-only sharing must not point from a staging build to live Hatri.
+          replace('src/account/auth.js', 'https://hatri.app/', preview+'/');
+          // Never admit the owned Android production origin on staging, even if
+          // an operator accidentally sets a native rollout flag there.
+          for (const filename of ['src/account/auth.js','src/account/recipe-comments.js','cloudflare/site-origins.mjs']) {
+            replace(filename, 'https://android.hatri.app', 'https://disabled-native.invalid');
+          }
           // The preview must trust only its own origin, not any production host.
           const productionOrigins = "['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app']";
           for (const filename of ['src/account/auth.js', 'src/account/recipe-reels.js', 'src/account/recipe-comments.js', 'index.html', 'cloudflare/site-origins.mjs']) {

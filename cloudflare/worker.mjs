@@ -1,4 +1,4 @@
-import {isHatriOrigin} from './site-origins.mjs';
+import {isHatriOrigin,isHatriCommunityOrigin} from './site-origins.mjs';
 import {catalogueImageResponse} from './catalogue-images.mjs';
 import {MEDIA_PATH,mediaResponse,cleanupMedia} from './media.mjs';
 import {EXPLORE_PATH,exploreResponse,cleanupExplore} from './explore.mjs';
@@ -659,14 +659,14 @@ function discussionPublicIdentity(claims){
 async function discussionResponse(request,env,url,headers,lookup,accountCheck){
   const origin=request.headers.get("Origin");
   headers["Vary"]="Origin";
-  if(isHatriOrigin(origin,env))headers["Access-Control-Allow-Origin"]=origin;
+  if(isHatriCommunityOrigin(origin,env))headers["Access-Control-Allow-Origin"]=origin;
   const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
-  if(origin&&!isHatriOrigin(origin,env))return reply({error:"forbidden"},403);
+  if(origin&&!isHatriCommunityOrigin(origin,env))return reply({error:"forbidden"},403);
   if(env?.PRODUCTION_DISCUSSIONS!=="1")return reply({error:"discussion_disabled"},503);
   if(request.method==="OPTIONS"){
     const method=request.headers.get("Access-Control-Request-Method");
     const requested=(request.headers.get("Access-Control-Request-Headers")||"").toLowerCase().split(",").map(s=>s.trim()).filter(Boolean);
-    if(!isHatriOrigin(origin,env)||!["GET","POST"].includes(method)||requested.some(h=>!["authorization","content-type"].includes(h)))return reply({error:"forbidden"},403);
+    if(!isHatriCommunityOrigin(origin,env)||!["GET","POST"].includes(method)||requested.some(h=>!["authorization","content-type"].includes(h)))return reply({error:"forbidden"},403);
     return new Response(null,{status:204,headers:{...headers,"Access-Control-Allow-Methods":"GET, POST","Access-Control-Allow-Headers":"Authorization, Content-Type","Access-Control-Max-Age":"300"}});
   }
   if(!["GET","POST"].includes(request.method))return reply({error:"method_not_allowed"},405);

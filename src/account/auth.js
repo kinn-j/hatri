@@ -976,7 +976,7 @@ async function sendProductionActivity(uid,body){
   }finally{clearTimeout(timer);controller.abort();}
 }
 function accountDeletionReleased(){
-  return ['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)&&document.querySelector('meta[name="hatri-account-deletion"]')?.content==='d1-v1';
+  return (['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)||location.origin==='https://android.hatri.app')&&document.querySelector('meta[name="hatri-account-deletion"]')?.content==='d1-v1';
 }
 function markProductionErased(state){
   if(!primaryCurrent(state)||!state.productionKitchen)return;

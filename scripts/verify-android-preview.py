@@ -27,6 +27,8 @@ def verify_package(package, staged, *, prefix, manifest, unsigned):
         for flag in ('hatri-kitchen-backend', 'hatri-discussions-backend', 'hatri-activity-backend', 'hatri-media-backend'):
             if f'name="{flag}"' not in html:
                 raise ValueError(f'{package}: missing Cloudflare preview flag: {flag}')
+        if 'name="hatri-native-app" content="1"' not in html:
+            raise ValueError(f'{package}: native OAuth popup prevention marker missing')
         for flag in ('hatri-account-deletion', 'hatri-app-check'):
             if f'name="{flag}"' in html:
                 raise ValueError(f'{package}: unsupported production flag: {flag}')
