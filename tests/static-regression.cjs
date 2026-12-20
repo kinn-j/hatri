@@ -89,16 +89,17 @@ test('approved purple artwork is the shared English app wordmark and offline ico
   const crypto = require('node:crypto');
   const approved = {
     'icons/hatri-wordmark.png': [400,'02f7a29b052520a6629ad38ee6bd63291282285e2995a6d3eea9a01c5a432728',160],
-    'icons/favicon.png': [48,'f292dbaf1133d15299a86a00aa8610274358e22ea3e47ce047d9f013937d0b05'],
+    'icons/favicon.png': [48,'87151aa51f4b9eb1cc15583d24df70356ccb284fc3a22c64622f3e0f000ea667'],
     'icons/apple-touch-icon.png': [180,'390cf72a83ea170409ab100efcd95a245ae62428bd0075bf549f360511ffecbb'],
-    'icons/icon-192x192.png': [192,'fc5730483c4c997a3ede0d06349643b394698edaf0494e4bd312d516cee16614'],
-    'icons/icon-512x512.png': [512,'a0f256e1ab8f56414f17cd70dee84138234e6550271df5a16b4193a1d04704ac']
+    'icons/icon-192x192.png': [192,'cb6478b2ec44d4045785345c7cd76bda958695f7ad3a2f3cbe2e6d8b1befcbd2'],
+    'icons/icon-512x512.png': [512,'0938145b40fb20a99c8a33720829acc00a6aabf1d99b7a9e613e921670eedb2b']
   };
   for(const [file,[size,digest,height=size]] of Object.entries(approved)){
     const bytes=fs.readFileSync(file);
     assert.equal(bytes.readUInt32BE(16),size,file);
     assert.equal(bytes.readUInt32BE(20),height,file);
     assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),digest,file);
+    if(file==='icons/favicon.png'||file.startsWith('icons/icon-'))assert.equal(bytes[25],6,file+' must retain RGBA transparency');
     assert.ok(sw.includes("'./"+file+"'"),file+' must be precached');
   }
   assert.ok(sw.includes('path.startsWith("./icons/")'),'icons must be atomic shell assets');
