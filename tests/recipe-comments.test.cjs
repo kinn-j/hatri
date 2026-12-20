@@ -139,7 +139,7 @@ test('Google popup resolver is supplied only by explicit sign-in, never guest bo
   const code=read('src/account/auth.js');
   assert.match(code,/auth = initializeAuth\(app, \{persistence: browserLocalPersistence\}\);/);
   assert.doesNotMatch(code,/\bgetAuth\(app\)|popupRedirectResolver\s*:/);
-  assert.match(code,/if \(action === 'google'\) \{\s*await signInWithPopup\(auth, new GoogleAuthProvider\(\), browserPopupRedirectResolver\);/);
+  assert.match(code,/if \(action === 'google'\) \{\s*if \(nativeApp\) \{[\s\S]*?await nativeGoogleSignIn\(\);[\s\S]*?else await signInWithPopup\(auth, new GoogleAuthProvider\(\), browserPopupRedirectResolver\);/);
 });
 
 

@@ -4,7 +4,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {
   initializeAuth, browserLocalPersistence, setPersistence, onAuthStateChanged, browserPopupRedirectResolver,
-  GoogleAuthProvider, OAuthProvider, signInWithPopup, signOut, connectAuthEmulator
+  GoogleAuthProvider, OAuthProvider, signInWithPopup, signInWithCredential, signOut, connectAuthEmulator
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, getDocFromServer, setDoc, runTransaction, serverTimestamp, connectFirestoreEmulator
@@ -23,6 +23,52 @@ const FIREBASE_CONFIG = {
 
 const configured = ['apiKey', 'authDomain', 'projectId', 'appId']
   .every(key => !!FIREBASE_CONFIG[key]);
+const nativeApp = document.querySelector('meta[name="hatri-native-app"]')?.content === '1' || !!window.Capacitor?.isNativePlatform?.();
+const androidNative = nativeApp && location.origin === 'https://android.hatri.app' && window.Capacitor?.getPlatform?.() === 'android';
+const nativeBridge = () => androidNative ? window.Capacitor?.Plugins?.HatriNative : null;
+let nativeSignInPending = false;
+async function nativeGoogleSignIn() {
+  const plugin = nativeBridge();
+  if (!plugin || !(await plugin.googleStatus()).configured) throw Object.assign(Error('Android sign-in is not configured yet.'),{code:'native/not-configured'});
+  // Do not open the account chooser before the exact native API origin is live.
+  const response = await fetch('https://hatri-api.kinjangid09.workers.dev/launch/status',{credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
+  if (!response.ok || (await response.json()).enabled?.kitchen !== true) throw Object.assign(Error('Android account sync is not available yet.'),{code:'native/not-ready'});
+  const credential = await plugin.googleSignIn();
+  if (typeof credential?.idToken !== 'string' || !credential.idToken) throw Object.assign(Error('Missing Google credential.'),{code:'native/credential'});
+  // Firebase performs the credential exchange and establishes the existing UID.
+  // Never send Google tokens to the Worker or persist them separately.
+  await signInWithCredential(auth,GoogleAuthProvider.credential(credential.idToken));
+}
+// Android uses the platform share sheet, not a private or localhost URL.
+if (androidNative) {
+  document.addEventListener('hatri:recipe-open',()=>{
+    const header=document.querySelector('#dtray .dt-h');
+    if (!header || header.querySelector('[data-native-share]')) return;
+    const share=document.createElement('button');
+    share.type='button'; share.className='btn sm';share.dataset.nativeShare='1';
+    share.textContent='Share recipe';share.setAttribute('aria-label','Share recipe');
+    share.addEventListener('click',async()=>{
+      const text=document.getElementById('dish-title')?.textContent?.trim();
+      if(!text)return;
+      try { await nativeBridge().shareHatri({text:text+' — Hatri\nhttps://hatri.app/'}); }
+      catch { status('Sharing is unavailable. Please try again.'); }
+    });
+    header.insertBefore(share,header.querySelector('#dish-detail-close'));
+  });
+  window.HatriNativeBack=()=>{
+    const active=document.activeElement?.closest?.('dialog[open]');
+    const dialog=active||Array.from(document.querySelectorAll('dialog[open]')).at(-1);
+    if(dialog){
+      if(typeof dialog.requestClose==='function')dialog.requestClose();
+      else if(dialog.dispatchEvent(new Event('cancel',{cancelable:true})))dialog.close();
+      return true;
+    }
+    if(/\bsh-(pantry|plan|order)\b/.test(document.body.className)||document.body.dataset.v!=='recipes'){
+      window.setView?.('recipes');return true;
+    }
+    return false;
+  };
+}
 const isClaude = !!(window.claude && window.claude.use);
 let auth = null;
 let database = null;
@@ -107,7 +153,7 @@ function renderProfileDrawer() {
   content.hidden = !currentUser;
   signin.hidden = !!currentUser;
   signin.disabled = !auth;
-  if (apple) apple.disabled = !auth;
+  if (apple) { apple.disabled = !auth || nativeApp; if (nativeApp) apple.hidden = true; }
   logout.hidden = !currentUser;
   if (saved) saved.hidden = !currentUser;
 
@@ -374,7 +420,7 @@ function renderAccount() {
     '<h3>🔐 ' + (currentUser ? 'Your account' : 'Sign in to save your kitchen') + '</h3>' +
     '<p id="rr-user-identity" class="sub"></p>' +
     '<p class="note" id="rr-auth-status" aria-live="polite"></p>' +
-    (!currentUser ? '<button type="button" class="btn primary" data-rr-auth="google">Continue with Google</button><button type="button" class="btn" data-rr-auth="apple">Continue with Apple</button>' : '') +
+    (!currentUser ? '<button type="button" class="btn primary" data-rr-auth="google">Continue with Google</button>' + (nativeApp?'':'<button type="button" class="btn" data-rr-auth="apple">Continue with Apple</button>') : '') +
     (currentUser ? '<button type="button" class="btn sm" data-rr-auth="logout">Sign out</button>' : '') +
     '<p class="note">Your saved pantry, shopping list, recipe bookmarks, filters and ratings are private to your Google account.</p>';
   const identity = panel.querySelector('#rr-user-identity');
@@ -590,7 +636,8 @@ async function productionJournal(state,key){
 async function primaryDiscovery(state){
   // Preserve the established emulator/source-fixture behavior. Published
   // production routing never depends on a query parameter.
-  if(!['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin))return {backend:'firebase'};
+  if(!['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)&&location.origin!=='https://android.hatri.app')return {backend:'firebase'};
+  if(location.origin==='https://android.hatri.app'&&document.querySelector('meta[name="hatri-kitchen-backend"]')?.content!=='d1-v1')throw Error('native_backend_not_ready');
   const productionKey='hatri-production-kitchen:'+state.uid;
   const productionEpoch='hatri-production-v1';
   let productionKnown=state.productionKitchen===true;
@@ -910,7 +957,7 @@ function clearPreviousAccount() {
 // The release flag stays absent until every user-owned backend is covered by
 // account deletion. Kitchen-only erasure is not full account deletion.
 function productionActivityReleased(){
-  return ['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)&&document.querySelector('meta[name="hatri-activity-backend"]')?.content==='d1-v1';
+  return (['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)||location.origin==='https://android.hatri.app')&&document.querySelector('meta[name="hatri-activity-backend"]')?.content==='d1-v1';
 }
 async function sendProductionActivity(uid,body){
   const user=auth?.currentUser;
@@ -987,6 +1034,10 @@ async function deleteProductionAccount(state){
 function humanError(error) {
   const code = error && error.code;
   const known = {
+    'native/not-configured': 'Android sign-in is not configured yet. Continue as a guest.',
+    'native/not-ready': 'Android account sync is not available yet. Continue as a guest.',
+    'native/cancelled': 'Sign-in was cancelled. Please try again.',
+    'native/unavailable': 'Google sign-in is unavailable. Please try again.',
     'auth/account-exists-with-different-credential': 'This Google account is already registered with another sign-in method.',
     'auth/popup-blocked': 'Allow pop-ups for Hatri, then try again.',
     'auth/popup-closed-by-user': 'Sign-in was cancelled. Please try again.',
@@ -1003,8 +1054,15 @@ document.addEventListener('click', async event => {
   const action = button.dataset.rrAuth;
   try {
     if (action === 'google') {
-      await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
+      if (nativeApp) {
+        if (nativeSignInPending) return;
+        nativeSignInPending = true;
+        button.disabled = true;
+        try { await nativeGoogleSignIn(); }
+        finally { nativeSignInPending=false; button.disabled=false; }
+      } else await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
     } else if (action === 'apple') {
+      if (nativeApp) return;
       const provider = new OAuthProvider('apple.com');
       provider.addScope('email');
       provider.addScope('name');
@@ -1016,6 +1074,7 @@ document.addEventListener('click', async event => {
       await Promise.race([flushPreferences(), new Promise(resolve => { deadline = setTimeout(resolve, 4000); })]);
       clearTimeout(deadline);
       await signOut(auth);
+      if (androidNative) await nativeBridge()?.clearGoogleSession().catch(()=>{});
     }
   } catch (error) {
     status(humanError(error));

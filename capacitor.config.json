@@ -1,8 +1,9 @@
 {
   "appId": "app.hatri.mobile",
   "appName": "Hatri",
+  "loggingBehavior": "none",
   "webDir": ".native-dist",
-  "server": { "hostname": "localhost", "androidScheme": "https", "iosScheme": "capacitor" },
+  "server": { "hostname": "android.hatri.app", "androidScheme": "https", "iosScheme": "capacitor" },
   "ios": { "contentInset": "automatic" },
   "android": { "allowMixedContent": false }
 }

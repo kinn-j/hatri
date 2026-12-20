@@ -3,8 +3,7 @@
 The installable PWA is not an App Store or Play Store binary. Preserve one
 catalogue, one Cloudflare Workers/D1/R2 backend and Firebase Authentication.
 Use a locally bundled native web layer with real native integrations rather
-than a remote-URL-only wrapper. Do not alter the production web origin rules
-or enable legacy fallback for native writes just to make a wrapper load.
+than a remote-URL-only wrapper. Preserve production web origin rules; Android uses a separate, disabled-by-default exact origin, never localhost or legacy fallback.
 
 ## Launch gates (17 December 2026)
 
@@ -15,7 +14,7 @@ or enable legacy fallback for native writes just to make a wrapper load.
 | End-to-end deletion | Existing D1 erasure is release-gated. Verify every account-linked record including Explore and comments, Firebase identity, activity, local journals and R2 cleanup; handle Apple credential revocation if Apple login is enabled. Follow the existing fresh-launch cutover runbook. Do not enable it until staging evidence and legacy retirement are verified. For email requests verify ownership, communicate a completion timeframe, process via the verified deletion path and confirm completion, including applicable retention. Never request a password or publish account identifiers. |
 | Community compliance | Explore and comments support reporting and owner removal; public community standards are provided in the policy. Add and enforce acceptance before participation, blocking, objectionable-content filtering, a moderation queue and timely operator handling. Test both photo and comment surfaces and protect all public data and reports. |
 | Mobile binaries | The repository includes generated Android and iOS projects with the exact Capacitor 8 toolchain locked in npm. The separate Native preview builds workflow compiles an Android debug APK, unsigned Android AAB and unsigned iOS Simulator build. These are development-only until native sign-in, data access, device testing, and all remaining launch gates pass. Build with Xcode 26 or later and the iOS 26 SDK, and Android target API 36 or later. Android release must be an upload-signed AAB; iOS must be a distribution-signed archive. |
-| Native auth and data | Google and Apple login currently use web popups; those are not a verified native authentication flow. Integrate supported native OAuth and Firebase credential exchange; use strict per-platform allowlisted origins, authenticated APIs, production release flags and secure token handling. Verify pantry/saved state across web and both installed platforms. |
+| Native auth and data | Android implements Credential Manager and direct Firebase credential exchange; its exact origin is operator-gated. The preview has no Android Firebase config; iOS sign-in remains blocked until its native flow is implemented. Verify real-device authentication and cross-platform pantry/saved state before release. |
 | Native experience | Bundle the app, validate native back navigation, safe areas, keyboard, accessibility and permission denials; use platform photo selection and sharing, minimize permissions, and verify local/offline feature value. Do not ship the legacy camera/microphone permissions automatically. Review actual SDK privacy manifests and required-reason APIs; existing templates are not proof of compliance. |
 | Store listings | Prepare app icons, actual device screenshots, description, support and privacy URLs, rating, target audience, data safety/App Privacy disclosures and reviewer access. Submit free initial release unless owner chooses monetization later; disclose SDKs and all collected/shared data accurately. |
 | Testing | Existing Chromium/WebKit/Firebase and deployment gates remain mandatory. Add signed-device tests, Android internal/closed track and iOS TestFlight; verify purchase-free guest flows, login, sync, camera/gallery denial, comments, reports, blocking and deletion. For a new personal Google Play account, 12 testers must remain opted in for 14 consecutive days before applying for production access. |
@@ -35,12 +34,17 @@ target SDK and exact bundled Hatri assets, and provides both as short-lived
 artifacts on PR and manual builds. The AAB is for package inspection only and must not be uploaded
 to Play Console. It does not deploy the website or the backend.
 
-These are **not store-ready builds**. The current web OAuth flow and published
-Worker origin rules have not been adapted for native yet. Do not enter real
-account credentials into the preview; use guest UI for local smoke testing.
+These are **not store-ready builds**. Native Android login fails closed without the Firebase app configuration and enabled Worker origin; use guest UI for ordinary preview testing.
 The current web icon is used temporarily; replace it with the approved final
 Hatri icon set before store screenshots and submission. No extra media
 permissions have been enabled.
+
+## Android operator configuration (not a Play upload)
+
+1. Register `app.hatri.mobile` in existing Firebase project `hatri-5b44d`. Add SHA-1 and SHA-256 for the test/build signing certificate and later the Play app-signing certificate. Download that app's current `google-services.json` to `android/app/` (ignored by Git).
+2. Reserve the owned `android.hatri.app` hostname exclusively for the bundled app origin; do not host public scripts there. The Worker accepts it only when `ANDROID_NATIVE_ENABLED=1` is explicitly configured by the operator. Deploy and verify the reviewed Worker using existing bindings; never relax token checks or enable localhost/wildcards. Verify guest catalogue, sign-in, sign-out, private pantry, saved recipes and activity. No live data or Firebase migration is needed.
+3. For an upload-signed **internal test** candidate, keep the upload key outside the repository and set `HATRI_ANDROID_KEYSTORE`, `HATRI_ANDROID_STORE_PASSWORD`, `HATRI_ANDROID_KEY_ALIAS`, and `HATRI_ANDROID_KEY_PASSWORD` securely in the local environment. Run `npm run mobile:sync` then from `android/` use `./gradlew :app:bundleRelease -PhatriUploadSigning=true -PhatriVersionCode=2 -PhatriVersionName=1.0.1`. Use a strictly increasing code for every Play upload. The default preview workflow remains unsigned; do not add signing credentials to it. Verify with `jarsigner -verify` and compare the certificate fingerprint; test on a real device. Signing alone does not authorize submission.
+4. Account deletion, community review/blocking and signed-device acceptance remain launch blockers. Do not submit a signed preview to production or enable erasure based on a static build.
 
 ## Store URLs after the web release is verified
 
