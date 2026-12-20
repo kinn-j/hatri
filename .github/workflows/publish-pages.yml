@@ -10,6 +10,10 @@ on:
         description: 'Force a full image deployment and audit (recovery only)'
         type: boolean
         default: false
+      verify_backend:
+        description: 'Verify the protected backend configuration without writing if there are no backend changes'
+        type: boolean
+        default: false
       backend_verified:
         description: 'I separately deployed and verified required private API/database changes'
         type: boolean
@@ -27,6 +31,7 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == github.sha))
     runs-on: ubuntu-24.04
+    environment: hatri-production-backend
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -43,12 +48,22 @@ jobs:
           set -euo pipefail
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/workflows/regression.yml/runs?head_sha=$GITHUB_SHA&event=push&branch=main&per_page=100" | node scripts/verified-release-gate.cjs "$GITHUB_SHA" push
       - run: npm ci
+      - name: Deploy and verify eligible private backend changes
+        id: backend
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_PRODUCTION_CLOUDFLARE_TOKEN }}
+          ENABLE_BACKEND: ${{ vars.HATRI_AUTOMATIC_BACKEND }}
+          HATRI_RELEASE_MODE: ${{ vars.HATRI_RELEASE_MODE }}
+          MANUAL_BACKEND: ${{ github.event_name == 'workflow_dispatch' && inputs.backend_verified }}
+          VERIFY_BACKEND: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_backend }}
+        run: node scripts/production-backend.cjs
       - name: Plan release from audited live revisions
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
           CDN_ORIGIN: ${{ vars.HATRI_CATALOGUE_CDN_ORIGIN }}
-          BACKEND_VERIFIED: ${{ github.event_name == 'workflow_dispatch' && inputs.backend_verified }}
+          BACKEND_VERIFIED: ${{ steps.backend.outputs.verified == 'true' || (github.event_name == 'workflow_dispatch' && inputs.backend_verified) }}
           FORCE_IMAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.force_images }}
         run: node scripts/automatic-release.cjs
       - name: Check live backend before enabling the selected release

@@ -74,4 +74,4 @@ async function main(){
  console.log('Release plan: '+JSON.stringify(output));
 }
 if(require.main===module){Promise.resolve().then(()=>process.argv[2]==='--current'?current(process.env.GITHUB_SHA):main()).catch(e=>{console.error(e.message);process.exitCode=1});}
-module.exports={plan,imageInput,backendInput};
+module.exports={plan,imageInput,backendInput,changes,published,current};

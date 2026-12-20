@@ -136,3 +136,35 @@ fails closed if the live status check fails, and the generated shell cache
 changes with the selected mode. This does not automate destructive legacy
 retirement or attest to browser/account tests. Only after the original
 erasure prerequisites pass may the operator select `cloudflare-erasure`.
+
+### Protected automatic backend release (after verified schema 0017)
+
+The existing Publish Hatri Pages workflow first verifies successful tests on the
+exact current main commit. Its `hatri-production-backend` environment must be
+restricted to main; set `HATRI_AUTOMATIC_BACKEND=1` and store the dedicated
+account-scoped Cloudflare Workers Scripts Edit + D1 Edit token as the environment
+secret `HATRI_PRODUCTION_CLOUDFLARE_TOKEN`. Never put the token in repo files,
+PR jobs, logs or chat. Keep existing production release mode and Worker flags.
+Manually dispatch with `verify_backend` to validate the live baseline without
+writing when there are no pending API changes. An absent token or an unknown
+configuration fails closed when backend deployment is required.
+
+To approve a future simple additive migration, add the new numbered SQL file
+(0018 onward) and append its exact SHA-256 to `scripts/production-migrations.json`
+as `{"file":"cloudflare/migrations/0018_example.sql","sha256":"<64 hex>"}`.
+Only reviewed CREATE TABLE, nonunique CREATE INDEX and nullable ADD COLUMN
+(with optional simple defaults) are allowed automatically. Data or trigger
+changes, historical SQL, catalogue snapshot SQL and Firebase changes stay on
+the verified manual route. CI stages only the approved files and uses the
+separate `hatri_automated_migrations` ledger; it never applies historical SQL.
+Do not mark a remotely applied manual migration as auto-approved retrospectively.
+
+The Worker version is uploaded without changing traffic, inherited bindings
+and runtime configuration are compared before activation, and live API/CORS/
+Explore gates run again after deployment. A failure retains the previous Pages
+release and rolls back the code when possible; additive D1 schema is retained,
+not restored over concurrent user writes. If an unpublished Worker version is
+left behind or external changes race with the workflow, stop and reconcile in
+the Cloudflare dashboard before retrying. Manual verified recovery remains
+available for exceptional operations. No iOS admission or erasure switches are
+changed by this workflow.

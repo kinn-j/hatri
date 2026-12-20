@@ -114,3 +114,36 @@ test('Admin deployment runs owner authorization and editorial/moderation regress
  assert.ok(testStep<workflow.indexOf('Verify production resources, add isolated schema and prepare Worker config'));
  assert.ok(testStep<workflow.indexOf('npx --yes wrangler@4 deploy'));
 });
+
+test('automatic backend admits explicit API source and hash-reviewed additive DDL only',()=>{
+ const {additiveSQL,approvedMigrations,classify}=require('../scripts/production-backend.cjs');
+ const crypto=require('node:crypto');
+ const file='cloudflare/migrations/0018_example.sql',sql='CREATE TABLE hatri_example (id INTEGER PRIMARY KEY);\nALTER TABLE hatri_example ADD COLUMN label TEXT;\nCREATE INDEX hatri_example_label ON hatri_example(label);';
+ assert.equal(additiveSQL(sql),3);
+ const manifest=[{file,sha256:crypto.createHash('sha256').update(sql).digest('hex')}];
+ const approved=approvedMigrations(manifest,()=>sql);
+ assert.equal(classify(['index.html'],approved),false);
+ assert.equal(classify(['cloudflare/worker.mjs',file],approved),true);
+ for(const p of ['cloudflare/migrations/0017_ios_community_review.sql','cloudflare/migrations/0019_unreviewed.sql','cloudflare/catalogue-versioned.sql','cloudflare/wrangler.example.toml','firebase.json','functions/index.js'])assert.throws(()=>classify([p],approved),/manual/);
+ assert.throws(()=>approvedMigrations(manifest,()=>sql+' '),/hash/);
+ for(const unsafe of ['DROP TABLE users;','DELETE FROM users;','ALTER TABLE users RENAME TO old;','ALTER TABLE users ADD COLUMN must TEXT NOT NULL;','CREATE UNIQUE INDEX ix ON users(id);','CREATE TABLE copy AS SELECT * FROM users;','CREATE TRIGGER t AFTER DELETE ON users BEGIN SELECT 1; END;','CREATE TABLE ok (id INTEGER); DELETE FROM users;'])assert.throws(()=>additiveSQL(unsafe));
+});
+test('automatic version upload inherits every existing binding without revealing secrets and rejects unexpected runtime',()=>{
+ const {activeId,bindingSignature,uploadMetadata}=require('../scripts/production-backend.cjs');
+ const db='8391df2d-37f5-471c-88f7-743d2a4d87e9';const bindings=[{name:'DB',type:'d1',database_id:db},{name:'MEDIA',type:'r2_bucket',bucket_name:'hatri-media'},{name:'TOKEN',type:'secret_text',text:'never-copy'},{name:'PRODUCTION_ERASURE',type:'plain_text',text:'0'}];
+ const sig=bindingSignature(bindings);const meta=uploadMetadata({resources:{script_runtime:{compatibility_date:'2026-01-01',compatibility_flags:[]}}},sig,'abc');
+ assert.equal(meta.bindings.length,4);assert.ok(meta.bindings.every(b=>b.type==='inherit'));assert.doesNotMatch(JSON.stringify(meta),/never-copy|hatri-media/);
+ assert.throws(()=>bindingSignature(bindings.filter(b=>b.name!=='DB')),/mismatch/);
+ assert.throws(()=>bindingSignature([...bindings,{name:'EXTRA',type:'service'}]),/Unknown/);
+ assert.throws(()=>uploadMetadata({resources:{script_runtime:{compatibility_date:'2026-01-01',exports:{Admin:{}}}}},sig,'abc'),/Unsupported/);
+ const id='01234567-1234-1234-1234-012345678901';assert.equal(activeId({deployments:[{versions:[{version_id:id,percentage:100}]}]}),id);assert.throws(()=>activeId({deployments:[{versions:[{version_id:id,percentage:50}]}]}));
+});
+test('backend deployment stays behind exact main regression and gates Pages',()=>{
+ const pages=fs.readFileSync('.github/workflows/publish-pages.yml','utf8');
+ assert.match(pages,/environment: hatri-production-backend/);
+ assert.ok(pages.indexOf('Require successful regression on exact main commit')<pages.indexOf('Deploy and verify eligible private backend changes'));
+ assert.ok(pages.indexOf('Deploy and verify eligible private backend changes')<pages.indexOf('Plan release from audited live revisions'));
+ assert.match(pages,/steps\.backend\.outputs\.verified == 'true'/);
+ assert.match(pages,/secrets\.HATRI_PRODUCTION_CLOUDFLARE_TOKEN/);
+ assert.doesNotMatch(fs.readFileSync('.github/workflows/regression.yml','utf8'),/HATRI_PRODUCTION_CLOUDFLARE_TOKEN/);
+});
