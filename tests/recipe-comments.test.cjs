@@ -91,8 +91,7 @@ test('comments use safe text and localized controls without redundant signed-in 
   assert.match(code,/uid:user\.uid,name:'',photo:''/);
   assert.doesNotMatch(code,/data\.(name|photo)\b|user\.(displayName|photoURL)\b/);
   assert.match(code,/useD1\?safeName\(data\.publicName\)/);
-  assert.match(code,/shareProfile\?\{shareProfile:true\}/);
-  assert.match(code,/discussion\.canShareProfile/);
+  assert.doesNotMatch(code,/shareProfile|canShareProfile|dish-comment-profile-choice|Show my name & photo publicly/);
 });
 test('new script participates in versioned offline shell',()=>{
   assert.match(read('sw.js'),/'\.\/src\/account\/recipe-comments\.js'/);
@@ -211,7 +210,7 @@ test('D1 adapter preserves guest privacy, pagination, ownership, retry IDs and f
    }
    const offset=Number(parsed.searchParams.get('offset')||0),size=Number(parsed.searchParams.get('limit')||1);
    const items=parsed.searchParams.has('id')?[make(root,!!auth.currentUser)]:Array.from({length:Math.min(size,105-offset)},(_,i)=>make('row-'+(offset+i),!!auth.currentUser));
-   return {ok:true,json:async()=>({items,next:parsed.searchParams.has('id')||offset+size>=105?null:offset+size})};
+   return {ok:true,json:async()=>({items,next:parsed.searchParams.has('id')||offset+size>=105?null:offset+size,profileSharing:true})};
  }});
  async function advance(ms){
    now+=ms;
@@ -239,10 +238,15 @@ test('D1 adapter preserves guest privacy, pagination, ownership, retry IDs and f
  await adapter.deleteDoc(like);
  assert.equal((await adapter.getDoc(like)).exists(),false);
  await assert.rejects(adapter.addDoc(entries,{uid:'cook',text:'A post'}),/lost response/);
- await adapter.addDoc(entries,{uid:'cook',text:'A post'});
+ await adapter.addDoc(entries,{uid:'cook',text:'A post',shareProfile:true,name:'Private Name',photo:'private-photo'});
  const creates=calls.filter(x=>x.body?.action==='create');
  assert.equal(creates.length,2);assert.equal(creates[0].body.id,creates[1].body.id);
  assert.equal(Object.hasOwn(creates[0].body,'uid'),false);
+ for(const request of creates)assert.deepEqual(Object.keys(request.body).sort(),['action','id','parent','recipe','text']);
+ await adapter.addDoc(adapter.collection(mine,'replies'),{uid:'cook',text:'A reply',shareProfile:true});
+ const reply=calls.at(-1).body;
+ assert.equal(reply.parent,mine.id);
+ assert.deepEqual(Object.keys(reply).sort(),['action','id','parent','recipe','text']);
  await adapter.updateDoc(mine,{text:'Edited'});
  await adapter.deleteDoc(mine);
  auth.currentUser={uid:'other',getIdToken:async()=> 'other-token'};

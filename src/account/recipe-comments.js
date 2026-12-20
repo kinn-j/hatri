@@ -15,7 +15,6 @@ const app=getApp(),auth=getAuth(app),db=getFirestore(app);
 function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageVisible=()=>!document.hidden&&navigator.onLine!==false,clock=()=>Date.now(),schedule=(fn,ms)=>setTimeout(fn,ms),cancel=id=>clearTimeout(id),uuid=()=>crypto.randomUUID()}={}){
   const endpoint='https://hatri-api.kinjangid09.workers.dev/community/comments';
   const subscriptions=new Set(),pendingCreates=new Map();
-  let profileSharing=false;
   const currentUid=()=>auth.currentUser?.uid||null;
   const fail=code=>Object.assign(Error(code),{code});
   const sameUser=user=>auth.currentUser===user;
@@ -67,7 +66,6 @@ function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageV
       if(q.ref.parent!==null)params.parent=q.ref.parent;
       const result=await request('GET',params,undefined,uid);
       if(!Array.isArray(result?.items)||result.items.length>size||!result.items.every(validItem))throw fail('invalid-reply');
-      profileSharing=result.profileSharing===true;
       all.push(...result.items);
       if(result.next===null)break;
       if(result.next!==offset+size||result.items.length!==size)throw fail('invalid-reply');
@@ -95,7 +93,7 @@ function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageV
       const rows=await list(next.q,uid);
       if(generation===next.generation)next.failures=0;
       if(!subscriptions.has(next)||uid!==currentUid()||generation!==next.generation)return;
-      const signature=JSON.stringify([uid,rows,profileSharing]);
+      const signature=JSON.stringify([uid,rows]);
       if(signature!==next.signature){
         next.signature=signature;
         const docs=rows.map(r=>item(r,next.q.ref.recipe,uid));
@@ -130,13 +128,13 @@ function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageV
     if(!uid||data.uid!==uid)throw fail('account-changed');
     // Preserve the request ID for a retry after an ambiguous network failure.
     for(const [key,v] of pendingCreates)if(v.expires<=clock()||v.uid!==uid)pendingCreates.delete(key);
-    const key=JSON.stringify([uid,ref.recipe,ref.parent,data.text,data.shareProfile===true]);
+    const key=JSON.stringify([uid,ref.recipe,ref.parent,data.text]);
     if(!pendingCreates.has(key)){
       if(pendingCreates.size>=20)pendingCreates.delete(pendingCreates.keys().next().value);
       pendingCreates.set(key,{id:uuid(),expires:clock()+300000,uid});
     }
     const id=pendingCreates.get(key).id;
-    const result=await mutate(ref,{action:'create',id,parent:ref.parent,text:data.text,...(data.shareProfile===true?{shareProfile:true}:{})},uid);
+    const result=await mutate(ref,{action:'create',id,parent:ref.parent,text:data.text},uid);
     if(result?.id!==id)throw fail('invalid-reply');
     pendingCreates.delete(key);return {id};
   }
@@ -192,7 +190,7 @@ function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageV
     for(const sub of subscriptions){sub.signature=null;sub.due=clock();sub.generation++;sub.failures=0;}
     wake();
   }
-  return {collection,doc,addDoc,setDoc,deleteDoc,getDoc,updateDoc,getCountFromServer,onSnapshot,query,orderBy,limit,serverTimestamp,reset,canShareProfile:()=>profileSharing};
+  return {collection,doc,addDoc,setDoc,deleteDoc,getDoc,updateDoc,getCountFromServer,onSnapshot,query,orderBy,limit,serverTimestamp,reset};
 }
 
 const useD1=(['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)||location.origin==='https://android.hatri.app')&&document.querySelector('meta[name="hatri-discussions-backend"]')?.content==='d1-v1';
@@ -206,7 +204,7 @@ const STRINGS={
     replies:'View replies',viewOne:'View 1 reply',viewMany:'View {n} replies',hideReplies:'Hide replies',more:'Show more comments',moreReplies:'Show more replies',retryReplies:'Retry replies',
     empty:'No comments yet. Start the conversation!',emptyReplies:'No replies yet.',
     signIn:'Sign in with Google',signInHint:'Sign in with Google to comment or reply. Anyone can read and like.',
-    write:'Join the conversation…',cook:'Hatri cook',you:'You',options:'Comment options',replying:'Replying to',share:'Show my name & photo publicly',
+    write:'Join the conversation…',cook:'Hatri cook',you:'You',options:'Comment options',replying:'Replying to',
     writeReply:'Write a reply…',edit:'Edit',save:'Save',cancel:'Cancel',remove:'Delete',
     confirmDelete:'Delete this comment and all its replies? This cannot be undone.',
     confirmDeleteReply:'Delete your reply? This cannot be undone.',deleted:'This message was deleted.',
@@ -228,7 +226,7 @@ const STRINGS={
     replies:'जवाब देखें',viewOne:'1 जवाब देखें',viewMany:'{n} जवाब देखें',hideReplies:'जवाब छिपाएँ',more:'और टिप्पणियाँ दिखाएँ',moreReplies:'और जवाब दिखाएँ',retryReplies:'जवाब फिर से खोलें',
     empty:'अभी कोई टिप्पणी नहीं है। पहली टिप्पणी लिखें!',emptyReplies:'अभी कोई जवाब नहीं है।',
     signIn:'Google से साइन इन करें',signInHint:'टिप्पणी या जवाब देने के लिए Google से साइन इन करें। कोई भी पढ़ और लाइक कर सकता है।',
-    write:'अपनी टिप्पणी लिखें…',cook:'हटरी कुक',you:'आप',options:'टिप्पणी विकल्प',replying:'जवाब दे रहे हैं',share:'मेरा नाम और फोटो सार्वजनिक दिखाएँ',
+    write:'अपनी टिप्पणी लिखें…',cook:'हटरी कुक',you:'आप',options:'टिप्पणी विकल्प',replying:'जवाब दे रहे हैं',
     writeReply:'अपना जवाब लिखें…',edit:'संपादित करें',save:'सहेजें',cancel:'रद्द करें',remove:'हटाएँ',
     confirmDelete:'यह टिप्पणी और इसके सभी जवाब हटाएँ? इन्हें वापस नहीं लाया जा सकेगा।',
     confirmDeleteReply:'अपना जवाब हटाएँ? इसे वापस नहीं लाया जा सकेगा।',deleted:'यह संदेश हटा दिया गया है।',
@@ -311,8 +309,6 @@ style.textContent=`
 .dish-comment-compose button:disabled,.dish-comment-edit button:disabled{opacity:.42;cursor:default}
 .dish-comment-reply-target{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 2px 40px;font:500 12px/1.3 system-ui,sans-serif;color:var(--muted,#737373)}
 .dish-comment-reply-target button{border:0;background:none;color:inherit;font:inherit;min-height:24px;padding:0 4px}
-.dish-comment-profile-choice{display:flex;align-items:center;gap:5px;margin:0 0 0 40px;font:400 11px/1.25 system-ui,sans-serif;color:var(--muted,#737373)}
-.dish-comment-profile-choice input{width:15px;height:15px;margin:0;accent-color:var(--accent,#208457)}
 .dish-comment-count,.dish-comment-notice[data-message-key="posted"],.dish-comment-notice[data-message-key="saved"],.dish-comment-notice[data-message-key="removed"]{position:absolute!important;width:1px;height:1px;margin:-1px!important;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .dish-comment-hint,.dish-comment-notice{font:400 12px/1.35 system-ui,sans-serif;color:var(--muted,#737373);margin:3px 0}
 .dish-comment-list > .dish-comment-hint,.dish-comment-hint:empty{margin:0}
@@ -351,7 +347,6 @@ function createComposer(state,reference,placeholder){
   const row=el('div','dish-comment-compose-row'),pill=el('div','dish-comment-compose-pill');
   const replyTarget=el('div','dish-comment-reply-target'),replyText=el('span');
   const cancel=button('×','',()=>cancelReply());replyTarget.append(replyText,cancel);
-  const choice=el('label','dish-comment-profile-choice'),share=el('input'),shareText=el('span');share.type='checkbox';choice.append(share,shareText);
   const post=el('button','',t('post'));post.type='submit';
   let target=null,mainDraft='',viewerUid=viewer?.uid||null;
   let picture=avatar(safeName(viewer?.displayName),viewer?.photoURL);
@@ -360,7 +355,7 @@ function createComposer(state,reference,placeholder){
   function storeDraft(){if(target)target.thread.draft=input.value;else mainDraft=input.value;}
   function refresh(){
     if(viewerUid!==(viewer?.uid||null)){
-      viewerUid=viewer?.uid||null;target=null;mainDraft='';input.value='';share.checked=false;
+      viewerUid=viewer?.uid||null;target=null;mainDraft='';input.value='';
       const next=avatar(safeName(viewer?.displayName),viewer?.photoURL);picture.replaceWith(next);picture=next;
     }
     input.disabled=!viewer||!!form.dataset.busy;
@@ -369,31 +364,27 @@ function createComposer(state,reference,placeholder){
     post.textContent=t('post');input.placeholder=t(target?'writeReply':placeholder);input.setAttribute('aria-label',input.placeholder);
     replyTarget.hidden=!target;replyText.textContent=target?t('replying')+' '+target.name:'';
     cancel.setAttribute('aria-label',t('cancel'));cancel.disabled=!!form.dataset.busy;
-    choice.hidden=!viewer||!useD1||!discussion.canShareProfile?.();share.disabled=choice.hidden||!!form.dataset.busy;
-    if(choice.hidden)share.checked=false;
-    shareText.textContent=t('share');resize();
+    resize();
   }
   function beginReply(ref,thread,name){
     if(form.dataset.busy)return;
-    storeDraft();target={ref,thread,name};input.value=thread.draft||'';share.checked=false;refresh();input.focus();
+    storeDraft();target={ref,thread,name};input.value=thread.draft||'';refresh();input.focus();
   }
   function cancelReply(){
     if(!target||form.dataset.busy)return;
-    storeDraft();target=null;input.value=mainDraft;share.checked=false;refresh();
+    storeDraft();target=null;input.value=mainDraft;refresh();
   }
   input.oninput=()=>{storeDraft();refresh();};
-  pill.append(input,post);row.append(picture,pill);form.append(replyTarget,row,choice,counter);
+  pill.append(input,post);row.append(picture,pill);form.append(replyTarget,row,counter);
   form.onsubmit=async event=>{
     event.preventDefault();
     const user=viewer,message=input.value.trim(),submittedTarget=target;
     if(!user||!message||form.dataset.busy)return;
-    const shareProfile=!choice.hidden&&share.checked;
     form.dataset.busy='true';refresh();
     try{
-      await addDoc(submittedTarget?.ref||reference,{uid:user.uid,name:'',photo:'',text:message,createdAt:serverTimestamp(),...(shareProfile?{shareProfile:true}:{})});
+      await addDoc(submittedTarget?.ref||reference,{uid:user.uid,name:'',photo:'',text:message,createdAt:serverTimestamp()});
       if(viewer?.uid===user.uid){
         if(submittedTarget){submittedTarget.thread.draft='';target=null;input.value=mainDraft;}else{mainDraft='';input.value='';}
-        share.checked=false;
       }
       showNotice(state,'posted');
     }catch(error){
