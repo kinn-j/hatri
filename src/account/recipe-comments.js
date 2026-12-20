@@ -66,7 +66,7 @@ function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageV
       if(q.ref.parent!==null)params.parent=q.ref.parent;
       const result=await request('GET',params,undefined,uid);
       if(!Array.isArray(result?.items)||result.items.length>size||!result.items.every(validItem))throw fail('invalid-reply');
-      all.push(...result.items);
+      all.push(...result.items.map(row=>result.blocking===true?{...row,blocking:true}:row));
       if(result.next===null)break;
       if(result.next!==offset+size||result.items.length!==size)throw fail('invalid-reply');
       offset=result.next;
@@ -185,12 +185,18 @@ function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageV
     const result=await mutate(ref,{action:'edit',id:ref.id,text:data.text},ref.viewer);
     if(result?.id!==ref.id)throw fail('invalid-reply');
   }
+  async function blockAuthor(ref){
+    if(ref.viewer!==currentUid()||ref.row.mine||ref.row.blocking!==true)throw fail('forbidden');
+    const result=await mutate(ref,{action:'block',id:ref.id},ref.viewer);
+    if(result?.blocked!==true)throw fail('invalid-reply');
+    reset();
+  }
   function reset(){
     pendingCreates.clear();
     for(const sub of subscriptions){sub.signature=null;sub.due=clock();sub.generation++;sub.failures=0;}
     wake();
   }
-  return {collection,doc,addDoc,setDoc,deleteDoc,getDoc,updateDoc,getCountFromServer,onSnapshot,query,orderBy,limit,serverTimestamp,reset};
+  return {collection,doc,addDoc,setDoc,deleteDoc,getDoc,updateDoc,getCountFromServer,onSnapshot,query,orderBy,limit,serverTimestamp,reset,blockAuthor};
 }
 
 const useD1=(['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)||location.origin==='https://android.hatri.app')&&document.querySelector('meta[name="hatri-discussions-backend"]')?.content==='d1-v1';
@@ -208,7 +214,7 @@ const STRINGS={
     writeReply:'Write a reply…',edit:'Edit',save:'Save',cancel:'Cancel',remove:'Delete',
     confirmDelete:'Delete this comment and all its replies? This cannot be undone.',
     confirmDeleteReply:'Delete your reply? This cannot be undone.',deleted:'This message was deleted.',
-    edited:'edited',report:'Report',reportReason:'Why are you reporting this?',
+    blockUser:'Block user',confirmBlock:'Block this account and hide its posts and comments?',blockedUser:'User blocked.',edited:'edited',report:'Report',reportReason:'Why are you reporting this?',
     spam:'Spam',harassment:'Harassment',inappropriate:'Inappropriate content',other:'Other',
     sendReport:'Send report',reported:'Reported',reportThanks:'Report submitted for review.',
     alreadyReported:'You have already reported this message.',posted:'Message published.',
@@ -230,7 +236,7 @@ const STRINGS={
     writeReply:'अपना जवाब लिखें…',edit:'संपादित करें',save:'सहेजें',cancel:'रद्द करें',remove:'हटाएँ',
     confirmDelete:'यह टिप्पणी और इसके सभी जवाब हटाएँ? इन्हें वापस नहीं लाया जा सकेगा।',
     confirmDeleteReply:'अपना जवाब हटाएँ? इसे वापस नहीं लाया जा सकेगा।',deleted:'यह संदेश हटा दिया गया है।',
-    edited:'संपादित',report:'रिपोर्ट करें',reportReason:'आप इसकी रिपोर्ट क्यों कर रहे हैं?',
+    blockUser:'यूज़र ब्लॉक करें',confirmBlock:'इस खाते की पोस्ट और टिप्पणियाँ छिपाएँ?',blockedUser:'यूज़र ब्लॉक किया गया।',edited:'संपादित',report:'रिपोर्ट करें',reportReason:'आप इसकी रिपोर्ट क्यों कर रहे हैं?',
     spam:'स्पैम',harassment:'परेशान करना',inappropriate:'अनुचित सामग्री',other:'अन्य',
     sendReport:'रिपोर्ट भेजें',reported:'रिपोर्ट की गई',reportThanks:'रिपोर्ट समीक्षा के लिए भेज दी गई है।',
     alreadyReported:'आप पहले ही इसकी रिपोर्ट कर चुके हैं।',posted:'संदेश प्रकाशित हो गया।',
@@ -474,6 +480,11 @@ function renderEntry(item,state,replyTo){
       }));
     }else{
       menu.append(button(t('report'),'dish-comment-report-action',()=>{options.open=false;openReport(ref,body,state);}));
+      if(useD1&&ref.row?.blocking===true&&viewer&&!viewer.isAnonymous)menu.append(button(t('blockUser'),'dish-comment-block-action',async()=>{
+        options.open=false;if(!window.confirm(t('confirmBlock')))return;
+        try{await discussion.blockAuthor(ref);showNotice(state,'blockedUser');}
+        catch{showNotice(state,'actionError');}
+      }));
     }
     actions.append(options);
     if(replyTo)actions.append(button(t('reply'),'dish-comment-reply-action',()=>replyTo(displayName)));

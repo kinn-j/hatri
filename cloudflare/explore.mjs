@@ -1,3 +1,4 @@
+import {communityBlockingEnabled,blockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
 import {isHatriCommunityOrigin} from './site-origins.mjs';
 // Public recipe photographs; immutable private R2 objects gated by D1.
 export const EXPLORE_PATH='/community/explore';
@@ -175,11 +176,12 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
    if(after&&(!cursor||!ID.test(cursor[2])||!Number.isSafeInteger(Number(cursor[1]))))return reply({error:'invalid_query'},400);
    const snapshot=await activeSnapshot(env);
    const args=[uid,uid,snapshot];let filter='';
+   if(uid&&communityBlockingEnabled(env)){filter+=blockFilter('p');args.push(uid,uid);}
    if(q.has('mine')){filter+=' AND p.uid=?';args.push(uid);}
    if(cursor){filter+=' AND (p.published_at<? OR (p.published_at=? AND p.id<?))';args.push(Number(cursor[1]),Number(cursor[1]),cursor[2]);}
    const {results=[]}=await stmt('SELECT p.id,p.recipe_name AS recipeName,p.recipe_mapped AS mapped,p.caption,p.tags,COALESCE(pr.display_name,p.username) AS username,p.width,p.height,p.like_count AS likes,p.published_at AS publishedAt,(p.uid=?) AS owner,EXISTS(SELECT 1 FROM hatri_explore_likes l WHERE l.id=p.id AND l.uid=?) AS liked FROM hatri_explore_posts p LEFT JOIN hatri_explore_profiles pr ON pr.uid=p.uid LEFT JOIN catalog_v_recipes c ON p.recipe_mapped=1 AND c.snapshot=? AND c.name=p.recipe_name WHERE p.published_at IS NOT NULL AND (p.recipe_mapped=0 OR c.name IS NOT NULL)'+filter+' ORDER BY p.published_at DESC,p.id DESC LIMIT 25',...args).all();
    const page=results.slice(0,24),last=page.at(-1);
-   return reply({items:page.map(r=>({...r,mapped:!!r.mapped,tags:JSON.parse(r.tags),owner:!!r.owner,liked:!!r.liked,url:EXPLORE_PATH+'/'+r.id+'/photo'})),next:results.length>24?last.publishedAt+':'+last.id:null,...(q.has('mine')?{profile:await readProfile()}:{})});
+   return reply({items:page.map(r=>({...r,mapped:!!r.mapped,tags:JSON.parse(r.tags),owner:!!r.owner,liked:!!r.liked,url:EXPLORE_PATH+'/'+r.id+'/photo'})),next:results.length>24?last.publishedAt+':'+last.id:null,...(uid&&communityBlockingEnabled(env)?{blocking:true}:{}),...(q.has('mine')?{profile:await readProfile()}:{})});
   }
   if(!uid)return reply({error:'registered_account_required'},403);
   if(await stmt('SELECT 1 AS erased FROM hatri_kitchen_erasure WHERE uid=?',uid).first())return reply({error:'kitchen_erased'},410);
@@ -235,6 +237,11 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
   if(!body||!ID.test(body.id||''))return reply({error:'invalid_body'},400);
   const row=await get(body.id);
   if(!row?.published_at)return reply({error:'not_found'},404);
+  if(body.action==='block'){
+   if(!communityBlockingEnabled(env)||!exact(body,'action,id')||row.uid===uid)return reply({error:'forbidden'},403);
+   await blockCommunityAuthor(env,uid,row.uid);return reply({blocked:true});
+  }
+  if(await isCommunityBlocked(env,uid,row.uid))return reply({error:'not_found'},404);
   if(body.action==='like'){
    if(!exact(body,'action,id,liked')||typeof body.liked!=='boolean')return reply({error:'invalid_body'},400);
    if(body.liked)await stmt('INSERT INTO hatri_explore_likes VALUES(?,?) ON CONFLICT(id,uid) DO NOTHING',row.id,uid).run();

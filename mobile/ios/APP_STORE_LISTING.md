@@ -51,8 +51,8 @@ every image or function works offline unless the signed-device test proves it.
 - Complete App Privacy based on actual Firebase/Worker/R2 traffic, production
   logs, SDK privacy reports and policy. Review email/name/user IDs, user
   content, kitchen and activity data, diagnostics and purchases if enabled.
-  Do not declare No Data Collected merely because the preview privacy manifest
-  has empty arrays. Do not declare tracking unless actual practices meet
+  The target declares linked account identifiers and user content for app
+  functionality; reconcile these declarations with the final signed archive. Do not declare tracking unless actual practices meet
   Apple's tracking definition.
 - Verify policy, support and full deletion flow. Provide reviewer account or
   equivalent review access when login is enabled, with precise instructions.

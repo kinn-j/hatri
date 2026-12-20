@@ -4,7 +4,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {
   initializeAuth, browserLocalPersistence, setPersistence, onAuthStateChanged, browserPopupRedirectResolver,
-  GoogleAuthProvider, OAuthProvider, signInWithPopup, signInWithCredential, signOut, connectAuthEmulator
+  GoogleAuthProvider, OAuthProvider, signInWithPopup, signInWithCredential, reauthenticateWithCredential, signOut, connectAuthEmulator
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, getDocFromServer, setDoc, runTransaction, serverTimestamp, connectFirestoreEmulator
@@ -29,6 +29,8 @@ const androidNative = nativeApp && location.origin === 'https://android.hatri.ap
 // if the browser serializes the custom origin as opaque.
 const iosNative = nativeApp && location.protocol === 'capacitor:' && location.hostname === 'android.hatri.app' && window.Capacitor?.getPlatform?.() === 'ios';
 const nativeBridge = () => androidNative ? window.Capacitor?.Plugins?.HatriNative : null;
+const iosAuthBridge = () => iosNative ? window.Capacitor?.Plugins?.HatriNative : null;
+let iosAccountReady = false;
 const nativeShareBridge = () => (androidNative || iosNative) ? window.Capacitor?.Plugins?.HatriNative : null;
 let nativeSignInPending = false;
 async function nativeGoogleSignIn() {
@@ -43,8 +45,52 @@ async function nativeGoogleSignIn() {
   // Never send Google tokens to the Worker or persist them separately.
   await signInWithCredential(auth,GoogleAuthProvider.credential(credential.idToken));
 }
+// Android uses the platform share sheet (native credential integration follows).
+async function iosAccountAdmission(){
+  iosAccountReady=false;
+  const plugin=iosAuthBridge();
+  if(!plugin||!(await plugin.appleStatus()).configured||!(await plugin.googleStatus()).configured)
+    throw Object.assign(Error('iOS sign-in is not configured yet.'),{code:'native/ios-not-configured'});
+  const response=await fetch('https://hatri-api.kinjangid09.workers.dev/launch/status',{credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
+  if(!response.ok||(await response.json()).enabled?.iosAuth!==true)
+    throw Object.assign(Error('iOS account sync is not available yet.'),{code:'native/ios-not-ready'});
+  iosAccountReady=true;
+}
+async function iosProviderCredential(provider){
+  const plugin=iosAuthBridge();
+  if(provider==='apple'){
+    const result=await plugin.appleSignIn();
+    if(typeof result?.idToken!=='string'||!result.idToken||typeof result.rawNonce!=='string'||!result.rawNonce||typeof result.authorizationCode!=='string'||!result.authorizationCode)throw Error('Missing Apple credential.');
+    return {credential:new OAuthProvider('apple.com').credential({idToken:result.idToken,rawNonce:result.rawNonce}),authorizationCode:result.authorizationCode};
+  }
+  const result=await plugin.googleSignIn();
+  if(typeof result?.idToken!=='string'||!result.idToken)throw Error('Missing Google credential.');
+  return {credential:GoogleAuthProvider.credential(result.idToken)};
+}
+async function iosNativeSignIn(provider){
+  await iosAccountAdmission();
+  const {credential}=await iosProviderCredential(provider);
+  await signInWithCredential(auth,credential);
+}
+async function iosPrepareDeletion(user,stillCurrent){
+  await iosAccountAdmission();
+  const apple=user.providerData.some(provider=>provider.providerId==='apple.com');
+  const {credential,authorizationCode}=await iosProviderCredential(apple?'apple':'google');
+  if(!stillCurrent())throw Error('account_changed');
+  await reauthenticateWithCredential(user,credential);
+  if(!stillCurrent())throw Error('account_changed');
+  if(apple){
+    const token=await user.getIdToken(true);
+    if(!stillCurrent())throw Error('account_changed');
+    const response=await fetch('https://hatri-api.kinjangid09.workers.dev/private/apple/revoke',{
+      method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+      body:JSON.stringify({authorizationCode}),credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(25000)
+    });
+    if(!response.ok||(await response.json()).revoked!==true)throw Error('Apple credential revocation not confirmed.');
+  }
+}
 // Android uses the platform share sheet, not a private or localhost URL.
-// iOS uses the same bridge solely for sharing; authentication stays separately gated.
+// iOS sharing uses the same bridge; authentication requires separate admission.
 if (androidNative || iosNative) {
   document.addEventListener('hatri:recipe-open',()=>{
     const header=document.querySelector('#dtray .dt-h');
@@ -160,7 +206,7 @@ function renderProfileDrawer() {
   content.hidden = !currentUser;
   signin.hidden = !!currentUser;
   signin.disabled = !auth;
-  if (apple) { apple.disabled = !auth || nativeApp; if (nativeApp) apple.hidden = true; }
+  if (apple) { apple.disabled = !auth || (nativeApp && !iosNative); if (nativeApp) apple.hidden = !iosNative || !!currentUser; }
   logout.hidden = !currentUser;
   if (saved) saved.hidden = !currentUser;
 
@@ -427,7 +473,7 @@ function renderAccount() {
     '<h3>🔐 ' + (currentUser ? 'Your account' : 'Sign in to save your kitchen') + '</h3>' +
     '<p id="rr-user-identity" class="sub"></p>' +
     '<p class="note" id="rr-auth-status" aria-live="polite"></p>' +
-    (!currentUser ? '<button type="button" class="btn primary" data-rr-auth="google">Continue with Google</button>' + (nativeApp?'':'<button type="button" class="btn" data-rr-auth="apple">Continue with Apple</button>') : '') +
+    (!currentUser ? '<button type="button" class="btn primary" data-rr-auth="google">Continue with Google</button>' + (nativeApp&&!iosNative?'':'<button type="button" class="btn" data-rr-auth="apple">Continue with Apple</button>') : '') +
     (currentUser ? '<button type="button" class="btn sm" data-rr-auth="logout">Sign out</button>' : '') +
     '<p class="note">Your saved pantry, shopping list, recipe bookmarks, filters and ratings are private to your Google account.</p>';
   const identity = panel.querySelector('#rr-user-identity');
@@ -641,11 +687,12 @@ async function productionJournal(state,key){
   }
 }
 async function primaryDiscovery(state){
-  if(nativeApp&&!androidNative)throw Error('native_backend_not_ready');
+  if(nativeApp&&!androidNative&&!iosNative)throw Error('native_backend_not_ready');
+  if(iosNative)await iosAccountAdmission();
   // Preserve the established emulator/source-fixture behavior. Published
   // production routing never depends on a query parameter.
-  if(!['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)&&location.origin!=='https://android.hatri.app')return {backend:'firebase'};
-  if(location.origin==='https://android.hatri.app'&&document.querySelector('meta[name="hatri-kitchen-backend"]')?.content!=='d1-v1')throw Error('native_backend_not_ready');
+  if(!['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)&&location.origin!=='https://android.hatri.app'&&!iosNative)return {backend:'firebase'};
+  if((location.origin==='https://android.hatri.app'||iosNative)&&document.querySelector('meta[name="hatri-kitchen-backend"]')?.content!=='d1-v1')throw Error('native_backend_not_ready');
   const productionKey='hatri-production-kitchen:'+state.uid;
   const productionEpoch='hatri-production-v1';
   let productionKnown=state.productionKitchen===true;
@@ -984,6 +1031,7 @@ async function sendProductionActivity(uid,body){
   }finally{clearTimeout(timer);controller.abort();}
 }
 function accountDeletionReleased(){
+  if(iosNative)return iosAccountReady;
   return (['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)||location.origin==='https://android.hatri.app')&&document.querySelector('meta[name="hatri-account-deletion"]')?.content==='d1-v1';
 }
 function markProductionErased(state){
@@ -1020,6 +1068,8 @@ async function deleteProductionAccount(state){
     // Finish any already-started write. No new writes may start during deletion.
     if(state.writing)await state.writing;
     if(!stillCurrent())return;
+    if(typeof iosNative!=='undefined'&&iosNative)await iosPrepareDeletion(user,stillCurrent);
+    if(!stillCurrent())return;
     const client=HatriPreferences.createPrimaryClient({production:true,getToken:()=>user.getIdToken(true),stillCurrent,fetcher:(...args)=>fetch(...args)});
     await client.erase();
     if(!stillCurrent())return;
@@ -1042,6 +1092,8 @@ async function deleteProductionAccount(state){
 function humanError(error) {
   const code = error && error.code;
   const known = {
+    'native/ios-not-configured': 'iOS sign-in is not configured yet. Continue as a guest.',
+    'native/ios-not-ready': 'iOS account sync is not available yet. Continue as a guest.',
     'native/not-configured': 'Android sign-in is not configured yet. Continue as a guest.',
     'native/not-ready': 'Android account sync is not available yet. Continue as a guest.',
     'native/cancelled': 'Sign-in was cancelled. Please try again.',
@@ -1066,11 +1118,16 @@ document.addEventListener('click', async event => {
         if (nativeSignInPending) return;
         nativeSignInPending = true;
         button.disabled = true;
-        try { await nativeGoogleSignIn(); }
+        try { if(iosNative)await iosNativeSignIn('google');else await nativeGoogleSignIn(); }
         finally { nativeSignInPending=false; button.disabled=false; }
       } else await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
     } else if (action === 'apple') {
-      if (nativeApp) return;
+      if(nativeApp){
+        if(!iosNative||nativeSignInPending)return;
+        nativeSignInPending=true;button.disabled=true;
+        try{await iosNativeSignIn('apple');}finally{nativeSignInPending=false;button.disabled=false;}
+        return;
+      }
       const provider = new OAuthProvider('apple.com');
       provider.addScope('email');
       provider.addScope('name');
@@ -1083,6 +1140,7 @@ document.addEventListener('click', async event => {
       clearTimeout(deadline);
       await signOut(auth);
       if (androidNative) await nativeBridge()?.clearGoogleSession().catch(()=>{});
+      if(iosNative){iosAccountReady=false;await iosAuthBridge()?.clearGoogleSession().catch(()=>{});}
     }
   } catch (error) {
     status(humanError(error));
