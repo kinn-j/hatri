@@ -65,6 +65,8 @@ test('Cloudflare Explore opens directly and survives a reload of the exact publi
    await page.waitForFunction(()=>document.querySelector('.explore-brand .brand-wordmark')?.naturalWidth===400);
    assert.equal(await page.locator('.explore-brand .brand-wordmark').getAttribute('src'),await page.locator('.nav .brand-wordmark').getAttribute('src'));
    assert.equal(await page.locator('#reels-explore').getAttribute('aria-pressed'),'true');
+   assert.equal(await page.locator('.tabbar').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 254, 250)');
+   assert.equal(await page.locator('#reels-explore').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(146, 86, 156)');
    assert.equal(await page.locator('#reels-mine').getAttribute('aria-pressed'),'false');
    assert.equal(await page.locator('#reels-upload-open').textContent(),'');
    assert.equal(await page.locator('#reels-upload-open').getAttribute('aria-label'),'Add photo');

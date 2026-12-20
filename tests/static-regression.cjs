@@ -19,6 +19,25 @@ function fn(start, end, globals = {}) {
   return ctx;
 }
 
+test('sage and orchid theme retains readable contrast and distinct readiness colours', () => {
+  const theme=src.match(/<style id="hatri-calm-refresh">([\s\S]*?)<\/style>/)[1];
+  const light=theme.match(/:root\{([^}]+)\}/)[1];
+  const value=name=>light.match(new RegExp('--'+name+':(#(?:[0-9a-f]{6}|[0-9a-f]{3}));','i'))[1];
+  assert.equal(value('action-bg'),'#92569c');
+  assert.equal(value('sage-bg'),'#e5ecdf');
+  assert.equal(value('bg'),'#faf8f4');
+  assert.equal(value('ok'),'#287b47');
+  const luminance=hex=>{
+    const rgb=hex.length===4?hex.slice(1).split('').map(c=>c+c):hex.slice(1).match(/../g);
+    const [r,g,b]=rgb.map(c=>parseInt(c,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+    return .2126*r+.7152*g+.0722*b;
+  };
+  for(const [fg,bg] of [['#ffffff',value('action-bg')],[value('accent'),value('accent-bg')],[value('sage-strong'),value('sage-bg')],[value('text'),value('bg')]]){
+    const levels=[luminance(fg),luminance(bg)].sort((a,b)=>b-a);
+    assert.ok((levels[0]+.05)/(levels[1]+.05)>=4.5,fg+' on '+bg);
+  }
+});
+
 test('Indian state and cuisine tags inherit their parent region, including multiple labels', () => {
   const config=src.slice(src.indexOf('var REG=['),src.indexOf('$("rq").addEventListener'));
   const logic=src.slice(src.indexOf('RULES=['),src.indexOf('var MFREADY=false'));
