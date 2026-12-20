@@ -121,6 +121,8 @@ Every local script required to restore saved pantry, cart, Table and recipe stat
 
 Native wrappers must expose privacy policy and account deletion, use platform privacy declarations, require Apple Sign in with Apple when third-party login is used, target current Android API requirements, use least-privilege media permissions, and complete store billing and data-safety declarations before submission.
 
+The existing native preview workflow must compile an Android debug APK and unsigned AAB with the stable package ID `app.hatri.mobile` and current target SDK, and compare their bundled app assets against the staged local build. Manual preview builds may target Android independently. Never treat an unsigned bundle or the current web OAuth flow as ready for Play Console submission; preserve the existing exact-origin API rules, and never enable unverified erasure or include private signing keys.
+
 The public `privacy.html` resource must identify Hatri, explain data handling and retention, provide the owner-approved support address, and expose an email-based account-deletion request independently of app installation or sign-in. The Profile drawer must link directly to it and provide an offline Hindi label. A support request is not completed deletion: do not claim self-service erasure is available unless the existing production gate and end-to-end tests have passed. Community standards and safety contact are public; policy acceptance, blocking and effective moderation remain separate submission gates.
 
 ## Community recipe videos

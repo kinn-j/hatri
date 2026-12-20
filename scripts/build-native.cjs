@@ -18,6 +18,9 @@ try {
     if (!html.includes('name="'+flag+'"')) throw Error('Native package missing '+flag);
   }
   if (html.includes('name="hatri-account-deletion"')) throw Error('Unverified erasure flag in native package');
+  // Pages-only marker is ignored by Android's AAPT asset filter. Keep the
+  // native package byte-for-byte check focused on actual app files.
+  fs.rmSync(path.join(temp,'.nojekyll'),{force:true});
   fs.rmSync(target, {recursive:true,force:true});
   fs.renameSync(temp,target);
   console.log('Native preview bundled locally. Authentication and store release are not enabled by this build.');

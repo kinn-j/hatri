@@ -36,3 +36,12 @@ test('mobile dependency versions are exact and locked',()=>{
   });
   assert.equal(new Set(versions).size,1);
 });
+test('Android workflow builds and verifies both package formats without store signing',()=>{
+  const workflow=read('.github/workflows/native-preview.yml');
+  assert.match(workflow,/options: \[android, ios, both\]/);
+  assert.match(workflow,/default: android/);
+  assert.match(workflow,/:app:assembleDebug :app:bundleRelease/);
+  assert.match(workflow,/verify-android-preview\.py/);
+  assert.match(workflow,/hatri-android-UNSIGNED-not-for-play-upload/);
+  assert.doesNotMatch(read('android/app/build.gradle'),/signingConfig\s+signingConfigs\.debug/);
+});
