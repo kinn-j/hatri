@@ -25,7 +25,11 @@ const configured = ['apiKey', 'authDomain', 'projectId', 'appId']
   .every(key => !!FIREBASE_CONFIG[key]);
 const nativeApp = document.querySelector('meta[name="hatri-native-app"]')?.content === '1' || !!window.Capacitor?.isNativePlatform?.();
 const androidNative = nativeApp && location.origin === 'https://android.hatri.app' && window.Capacitor?.getPlatform?.() === 'android';
+// WKWebView uses a custom scheme; URL protocol and hostname remain exact even
+// if the browser serializes the custom origin as opaque.
+const iosNative = nativeApp && location.protocol === 'capacitor:' && location.hostname === 'android.hatri.app' && window.Capacitor?.getPlatform?.() === 'ios';
 const nativeBridge = () => androidNative ? window.Capacitor?.Plugins?.HatriNative : null;
+const nativeShareBridge = () => (androidNative || iosNative) ? window.Capacitor?.Plugins?.HatriNative : null;
 let nativeSignInPending = false;
 async function nativeGoogleSignIn() {
   const plugin = nativeBridge();
@@ -40,7 +44,8 @@ async function nativeGoogleSignIn() {
   await signInWithCredential(auth,GoogleAuthProvider.credential(credential.idToken));
 }
 // Android uses the platform share sheet, not a private or localhost URL.
-if (androidNative) {
+// iOS uses the same bridge solely for sharing; authentication stays separately gated.
+if (androidNative || iosNative) {
   document.addEventListener('hatri:recipe-open',()=>{
     const header=document.querySelector('#dtray .dt-h');
     if (!header || header.querySelector('[data-native-share]')) return;
@@ -50,11 +55,13 @@ if (androidNative) {
     share.addEventListener('click',async()=>{
       const text=document.getElementById('dish-title')?.textContent?.trim();
       if(!text)return;
-      try { await nativeBridge().shareHatri({text:text+' — Hatri\nhttps://hatri.app/'}); }
+      try { await nativeShareBridge().shareHatri({text:text+' — Hatri\nhttps://hatri.app/'}); }
       catch { status('Sharing is unavailable. Please try again.'); }
     });
     header.insertBefore(share,header.querySelector('#dish-detail-close'));
   });
+}
+if (androidNative) {
   window.HatriNativeBack=()=>{
     const active=document.activeElement?.closest?.('dialog[open]');
     const dialog=active||Array.from(document.querySelectorAll('dialog[open]')).at(-1);
