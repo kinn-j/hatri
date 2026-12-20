@@ -89,3 +89,74 @@ except sqlite3.IntegrityError: pass
 print('ok')`,migration,sql],{encoding:'utf8'});
  assert.equal(result.trim(),'ok');
 });
+
+test('iOS community requires independent activation, review, blocking, and retired legacy erasure',async()=>{
+ const {isHatriCommunityOrigin,IOS_ORIGIN}=await import('../cloudflare/site-origins.mjs');
+ const {communityTermsAccepted,COMMUNITY_TERMS_VERSION}=await import('../cloudflare/community-blocks.mjs');
+ const env={IOS_NATIVE_ENABLED:'1',IOS_NATIVE_RELEASE_VERIFIED:'1',IOS_NATIVE_COMMUNITY_ENABLED:'1',PRODUCTION_COMMUNITY_BLOCKING:'1',PRODUCTION_COMMUNITY_REVIEW:'1',PRODUCTION_KITCHEN_ERASURE:'1',PRODUCTION_LEGACY_RETIRED:'1'};
+ assert.equal(isHatriCommunityOrigin(IOS_ORIGIN,env),true);
+ for(const flag of Object.keys(env))assert.equal(isHatriCommunityOrigin(IOS_ORIGIN,{...env,[flag]:'0'}),false,flag);
+ assert.equal(isHatriCommunityOrigin(IOS_ORIGIN,{...env,PRIVATE_PREFERENCES_PILOT:'1'}),false);
+ assert.equal(isHatriCommunityOrigin('null',env),false);
+ assert.equal(isHatriCommunityOrigin('https://hatri.app',{}),true);
+ assert.equal(communityTermsAccepted(new Request('https://example.test')),false);
+ assert.equal(communityTermsAccepted(new Request('https://example.test',{headers:{'X-Hatri-Community-Terms':COMMUNITY_TERMS_VERSION}})),true);
+});
+
+test('moderation migration preserves existing records, invalidates approvals on edits, erases revocation receipts',()=>{
+ const {DatabaseSync}=require('node:sqlite'),db=new DatabaseSync(':memory:');
+ try{
+  const migration=name=>read('cloudflare/migrations/'+name);
+  db.exec('CREATE TABLE hatri_kitchen_erasure(uid TEXT PRIMARY KEY,erased_at INTEGER);');
+  for(const name of ['0009_discussions.sql','0011_media.sql','0012_explore.sql','0013_explore_profiles.sql','0014_explore_post_details.sql','0015_discussion_public_profiles.sql','0016_community_blocks.sql'])db.exec(migration(name));
+  const c='10000000-0000-4000-8000-000000000001',p='10000000-0000-4000-8000-000000000002';
+  db.prepare('INSERT INTO hatri_discussion_messages(id,recipe,uid,body,created_at) VALUES(?,?,?,?,?)').run(c,'Dal','cook','safe text',1);
+  db.prepare('INSERT INTO hatri_explore_posts(id,uid,recipe_name,username,width,height,size_bytes,created_at,published_at,etag) VALUES(?,?,?,?,?,?,?,?,?,?)').run(p,'cook','Dal','Cook',30,20,50,1,2,'etag');
+  db.exec(migration('0017_ios_community_review.sql'));
+  for(const [table,id,column,newValue] of [['hatri_discussion_messages',c,'body','edited'],['hatri_explore_posts',p,'caption','new caption']]){
+   assert.deepEqual({...db.prepare('SELECT reviewed,review_version FROM '+table+' WHERE id=?').get(id)},{reviewed:0,review_version:1});
+   db.prepare('UPDATE '+table+' SET reviewed=1 WHERE id=? AND review_version=1').run(id);
+   db.prepare('UPDATE '+table+' SET '+column+'=? WHERE id=?').run(newValue,id);
+   assert.deepEqual({...db.prepare('SELECT reviewed,review_version FROM '+table+' WHERE id=?').get(id)},{reviewed:0,review_version:2});
+   assert.equal(Number(db.prepare('UPDATE '+table+' SET reviewed=1 WHERE id=? AND review_version=1').run(id).changes),0);
+  }
+  db.prepare('INSERT INTO hatri_apple_revocations VALUES(?,?,?)').run('cook','apple-subject',3);
+  db.prepare('INSERT INTO hatri_kitchen_erasure VALUES(?,?)').run('cook',4);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hatri_apple_revocations').get().n,0);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hatri_discussion_messages').get().n,0);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM hatri_explore_posts').get().n,0);
+  assert.throws(()=>db.prepare('INSERT INTO hatri_apple_revocations VALUES(?,?,?)').run('cook','apple-subject',5),/kitchen_erased/);
+ }finally{db.close();}
+});
+
+test('candidate includes gated community while default native previews remain excluded',()=>{
+ const os=require('node:os'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-ios-candidate-'));
+ try{
+  execFileSync(process.execPath,['scripts/stage-site.cjs',dir],{cwd:root,stdio:'pipe',timeout:120000,env:{...process.env,HATRI_RELEASE_MODE:'cloudflare',HATRI_R2_IMAGE_DELIVERY:'1',HATRI_NATIVE_PREVIEW:'1',HATRI_IOS_CANDIDATE:'1',HATRI_CATALOGUE_CDN_ORIGIN:'',HATRI_APP_CHECK_SITE_KEY:''}});
+  const html=fs.readFileSync(path.join(dir,'index.html'),'utf8'),bundle=fs.readFileSync(path.join(dir,'auth.js'),'utf8');
+  assert.match(html,/name="hatri-ios-candidate" content="1"/);
+  assert.match(html,/hidden style="display:none" type="button" data-view="reels"/);
+  assert.doesNotMatch(html,/name="hatri-account-deletion"/);
+  for(const endpoint of ['/community/comments','/community/explore','/launch/status','/private/apple/revoke'])assert.ok(bundle.includes(endpoint),endpoint);
+  const workflow=read('.github/workflows/native-preview.yml');
+  assert.match(workflow,/environment: ios-release/);
+  assert.match(workflow,/github.event_name == 'workflow_dispatch' && inputs.platform == 'ios-release' && github.ref == 'refs\/heads\/main'/);
+  assert.match(workflow,/verified-release-gate\.cjs/);
+  assert.match(workflow,/altool --validate-app/);
+  assert.match(workflow,/altool --upload-app/);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test('live iOS release check requires every exact-origin CORS contract',async()=>{
+ const {verifyIOSRelease}=require('../scripts/verify-ios-release.cjs');
+ const origin='capacitor://android.hatri.app';
+ const calls=[];
+ const fetcher=async(url,options)=>{
+  calls.push(url);assert.equal(options.headers.Origin,origin);
+  if(options.method==='GET')return Response.json({enabled:{iosAuth:true,iosCommunity:true,erasure:true},legacy:{retired:true}},{headers:{'Access-Control-Allow-Origin':origin}});
+  return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':options.headers['Access-Control-Request-Headers']}});
+ };
+ assert.equal(await verifyIOSRelease(fetcher),true);assert.equal(calls.length,7);
+ await assert.rejects(verifyIOSRelease(async()=>Response.json({enabled:{iosAuth:true}},{headers:{'Access-Control-Allow-Origin':origin}})),/release gate/);
+ await assert.rejects(verifyIOSRelease(async(url,options)=>options.method==='GET'?fetcher(url,options):new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':'*'}})),/preflight/);
+});

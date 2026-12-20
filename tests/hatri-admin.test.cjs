@@ -243,3 +243,24 @@ test('owner moderation remains available during catalogue failure without unlock
  const denied=await exercise({catalogue:false,moderation:false});
  assert.equal(denied.elements.studio.hidden,true);assert.equal(denied.elements.moderationPanel.hidden,true);assert.equal(denied.rendered,0);
 });
+
+test('prepublication review is owner-only, private, and rejects stale approval',async()=>{
+ const s=setup();try{
+  const worker=await admin(),id='12345678-1234-1234-1234-123456789abc';
+  s.sql.exec('CREATE TABLE hatri_discussion_messages(id TEXT PRIMARY KEY,recipe TEXT,body TEXT,public_name TEXT,public_photo TEXT,review_version INTEGER,reviewed INTEGER,created_at INTEGER); CREATE TABLE hatri_explore_posts(id TEXT PRIMARY KEY,recipe_name TEXT,caption TEXT,tags TEXT,username TEXT,review_version INTEGER,reviewed INTEGER,published_at INTEGER,etag TEXT,size_bytes INTEGER);');
+  s.sql.prepare('INSERT INTO hatri_discussion_messages VALUES(?,?,?,?,?,?,?,?)').run(id,'Dal','new comment','Cook',null,2,0,1);
+  s.sql.prepare('INSERT INTO hatri_explore_posts VALUES(?,?,?,?,?,?,?,?,?,?)').run(id,'Dal','photo','[]','Cook',3,0,1,'etag',3);
+  const media={get:async(key,opts)=>key==='explore/'+id+'.jpg'&&opts.onlyIf.etagMatches==='etag'?{etag:'etag',size:3,body:Uint8Array.from([1,2,3])}:null};
+  const override={COMMUNITY_MEDIA:media},route='/api/community/review';
+  assert.equal((await s.send(worker,route)).status,503);
+  assert.equal((await s.send(await admin({verify:async()=>({uid:'other',provider:'google.com'})}),route,{},override)).status,403);
+  const queue=await (await s.send(worker,route,{},override)).json();assert.equal(queue.items.length,2);
+  assert.equal((await s.send(worker,route+'/comment/'+id+'?revision=1',{method:'POST'},override)).status,409);
+  assert.equal((await s.send(worker,route+'/photo/'+id+'/image?revision=2',{},override)).status,409);
+  const photo=await s.send(worker,route+'/photo/'+id+'/image?revision=3',{},override);
+  assert.equal(photo.status,200);assert.equal(photo.headers.get('cache-control'),'no-store');assert.deepEqual([...new Uint8Array(await photo.arrayBuffer())],[1,2,3]);
+  assert.equal((await s.send(worker,route+'/comment/'+id+'?revision=2',{method:'POST'},override)).status,200);
+  assert.equal((await s.send(worker,route+'/photo/'+id+'?revision=3',{method:'DELETE'},override)).status,200);
+  assert.deepEqual((await (await s.send(worker,route,{},override)).json()).items,[]);
+ }finally{s.sql.close();}
+});

@@ -68,12 +68,19 @@ The Android icon and splash use the approved purple Hatri store artwork. Actual 
    IOS_NATIVE_RELEASE_VERIFIED (both 1). Verify both logins, pantry and saved
    state across devices, fresh reauthentication, Apple revocation and deletion.
    Repeat in production only after signed-device acceptance. No null or wildcard
-   origin or legacy fallback. Native community remains excluded: the optional
-   PRODUCTION_COMMUNITY_BLOCKING flag requires migration 0016, regression and
-   moderator verification before enabling on web. Do not expose community in a
-   native release until the full safety and moderation gates pass.
-4. On a Mac with Xcode 26 or later, build with `npm ci`, `npm run mobile:build`,
-   `npx --no-install cap sync ios` and open `ios/App/App.xcodeproj`. Select the
+   origin or legacy fallback. The iOS release candidate bundles Explore and comments, but navigation and
+   API access stay disabled until migration 0016/0017, moderation operator
+   acceptance, erasure readiness, and all of IOS_NATIVE_COMMUNITY_ENABLED,
+   PRODUCTION_COMMUNITY_BLOCKING and PRODUCTION_COMMUNITY_REVIEW are 1.
+   Do not enable the global review flag until existing content is reviewed.
+   Admin Studio must have the verified existing private COMMUNITY_MEDIA binding.
+   The review queue includes new and existing comments and photos; edits invalidate
+   approvals. Review all pending content regularly and respond promptly to reports;
+   the owner must operate the queue (there is no automated image classifier).
+   Native users must accept the versioned community rules before posting.
+   Migration 0017 also records a short-lived Apple revocation receipt for deletion.
+4. On a Mac with Xcode 26 or later, build with `npm ci`, `npm run mobile:build -- --ios-candidate`,
+   `python3 scripts/prepare-ios-candidate.py`, `npx --no-install cap sync ios` and open `ios/App/App.xcodeproj`. Select the
    enrolled team, automatic signing and the existing bundle identifier.
    The CI workflow checks both unsigned simulator and device builds including
    the packaged assets and privacy manifest; these are not release artifacts.
@@ -89,6 +96,34 @@ The Android icon and splash use the approved purple Hatri store artwork. Actual 
 6. Complete the [App Store listing working copy](ios/APP_STORE_LISTING.md),
    actual screenshots, age rating, App Privacy, agreements and export
    compliance questionnaire. Provide reviewer access if needed.
+
+## Windows-friendly signed TestFlight upload
+
+Use the existing **Native preview builds** workflow on main, selecting
+`ios-release` only after successful exact-main push regression, backend deployment,
+and verified production admission. It uses a macOS runner, validates the Apple
+distribution archive and uploads a build to App Store Connect (not public review).
+The normal PR and preview jobs never receive signing credentials.
+
+Create the `ios-release` GitHub environment restricted to main, with owner
+approval where supported. Configure environment variables HATRI_IOS_TEAM,
+HATRI_GOOGLE_IOS_CLIENT_ID, HATRI_ASC_KEY_ID and HATRI_ASC_ISSUER_ID, and environment
+secrets HATRI_IOS_CERTIFICATE (base64 Apple Distribution p12),
+HATRI_IOS_CERTIFICATE_PASSWORD, HATRI_IOS_PROFILE (base64 App Store provisioning
+profile with Sign in with Apple capability), HATRI_ASC_PRIVATE_KEY (raw Apple
+App Store Connect API p8). Limit the upload key to the necessary App Store Connect
+role. Keep these separate from the Worker Apple identity revocation key; never
+commit or paste them into a chat. Register the app record before the upload.
+Use an increasing build number each run. CI stores no signing files or IPA artifact.
+The owner still needs to verify Apple processing, run TestFlight on real devices,
+complete metadata/privacy labels, and authorize final App Review submission.
+
+For the live gate use `node scripts/verify-ios-release.cjs` after the operator has
+deployed the Worker, applied reviewed migrations and separately verified legacy
+retirement and test-user deletion. It checks exact iOS CORS and live capabilities,
+not real credential exchange. Keep signed candidate functionality gated until
+device acceptance. The production erasure gate and Pages release mode must be
+coordinated using the existing fresh-launch cutover documentation.
 
 ## Store URLs after the web release is verified
 

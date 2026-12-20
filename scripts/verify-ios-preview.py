@@ -10,7 +10,7 @@ def require(condition, message):
         raise SystemExit(message)
 
 
-def verify(app, staged, platform, manifest):
+def verify(app, staged, platform, manifest, candidate=False):
     info = plistlib.loads((app / "Info.plist").read_bytes())
     require(info.get("CFBundleIdentifier") == "app.hatri.mobile", "Unexpected bundle ID")
     require(info.get("CFBundleDisplayName") == "Hatri", "Unexpected launcher name")
@@ -20,9 +20,9 @@ def verify(app, staged, platform, manifest):
     version = sdk.removeprefix(prefix).split(".")[0]
     require(sdk.startswith(prefix) and version.isdigit() and int(version) >= 26,
             "Expected iOS 26 or later SDK: " + sdk)
-    require(not any(key in info for key in ("NSCameraUsageDescription",
-            "NSMicrophoneUsageDescription", "NSPhotoLibraryUsageDescription")),
-            "Guest preview must not request unneeded media permissions")
+    require("NSMicrophoneUsageDescription" not in info, "Microphone permission not needed")
+    for key in ("NSCameraUsageDescription", "NSPhotoLibraryUsageDescription"):
+        require(bool(info.get(key)) == candidate, "Unexpected permission: " + key)
     require((app / "PrivacyInfo.xcprivacy").read_bytes() == manifest.read_bytes(),
             "Target privacy manifest missing or changed")
     config = json.loads((app / "capacitor.config.json").read_text())
@@ -39,12 +39,17 @@ def verify(app, staged, platform, manifest):
                 "Missing or changed packaged asset: " + str(source.relative_to(staged)))
     html = (app / "public/index.html").read_text()
     require('name="hatri-native-app" content="1"' in html, "Not a native preview")
-    require('name="hatri-account-deletion"' not in html and 'data-view="reels"' not in html,
-            "Unverified preview feature enabled")
+    require('name="hatri-account-deletion"' not in html, "Static erasure flag forbidden")
+    require(('name="hatri-ios-candidate" content="1"' in html) == candidate,
+            "Candidate marker mismatch")
+    require(('data-view="reels"' in html) == candidate, "Candidate navigation mismatch")
+    if candidate:
+        require('hidden style="display:none" type="button" data-view="reels"' in html,
+                "Community navigation must start hidden")
     print(f"Verified {platform} preview: {len(expected_files)} packaged assets, SDK {sdk}")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 5:
+    if len(sys.argv) not in (5, 6) or (len(sys.argv) == 6 and sys.argv[5] != "--candidate"):
         raise SystemExit("Usage: verify-ios-preview.py APP STAGED PLATFORM PRIVACY_MANIFEST")
-    verify(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], Path(sys.argv[4]))
+    verify(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], Path(sys.argv[4]), len(sys.argv) == 6)

@@ -1,5 +1,5 @@
-import {communityBlockingEnabled,blockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
-import {isHatriCommunityOrigin} from './site-origins.mjs';
+import {communityBlockingEnabled,communityReviewEnabled,communityTermsAccepted,blockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
+import {isHatriCommunityOrigin,IOS_ORIGIN} from './site-origins.mjs';
 // Public recipe photographs; immutable private R2 objects gated by D1.
 export const EXPLORE_PATH='/community/explore';
 export const MAX_PHOTO=512*1024;
@@ -99,12 +99,13 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
  if(request.method==='OPTIONS'){
   const methods=path?['GET','HEAD']:['GET','POST'];
   const requested=(request.headers.get('Access-Control-Request-Headers')||'').toLowerCase().split(',').map(v=>v.trim()).filter(Boolean);
-  if(!isHatriCommunityOrigin(origin,env)||!methods.includes(request.headers.get('Access-Control-Request-Method'))||requested.some(v=>!['authorization','content-type'].includes(v)))return reply({error:'forbidden'},403);
-  return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':methods.join(', '),'Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Max-Age':'300'}});
+  if(!isHatriCommunityOrigin(origin,env)||!methods.includes(request.headers.get('Access-Control-Request-Method'))||requested.some(v=>!['authorization','content-type','x-hatri-community-terms'].includes(v)))return reply({error:'forbidden'},403);
+  return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':methods.join(', '),'Access-Control-Allow-Headers':'Authorization, Content-Type, X-Hatri-Community-Terms','Access-Control-Max-Age':'300'}});
  }
  const stmt=(sql,...args)=>env.DB.prepare(sql).bind(...args);
  const get=id=>stmt('SELECT * FROM hatri_explore_posts WHERE id=?',id).first();
  const q=url.searchParams;
+ const review=communityReviewEnabled(env);
  const keys=allowed=>[...q.keys()].every(k=>allowed.includes(k)&&q.getAll(k).length===1);
  try{
   if(path==='status'){
@@ -118,7 +119,7 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
   }
   if(photo){
    if(!['GET','HEAD'].includes(request.method)||url.search)return reply({error:'invalid_request'},400);
-   const row=await get(photo[1]);if(!row?.published_at||!row.etag)return reply({error:'not_found'},404);
+   const row=await get(photo[1]);if(!row?.published_at||!row.etag||(review&&row.reviewed!==1))return reply({error:'not_found'},404);
    // The database publication gate runs BEFORE any edge-cache lookup or 304.
    // Cache bytes only, never the authorization/visibility decision or the feed.
    const etag='"'+encodeURIComponent(row.etag)+'"';
@@ -176,10 +177,11 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
    if(after&&(!cursor||!ID.test(cursor[2])||!Number.isSafeInteger(Number(cursor[1]))))return reply({error:'invalid_query'},400);
    const snapshot=await activeSnapshot(env);
    const args=[uid,uid,snapshot];let filter='';
+   if(review){filter+=' AND (p.reviewed=1 OR p.uid=?)';args.push(uid);}
    if(uid&&communityBlockingEnabled(env)){filter+=blockFilter('p');args.push(uid,uid);}
    if(q.has('mine')){filter+=' AND p.uid=?';args.push(uid);}
    if(cursor){filter+=' AND (p.published_at<? OR (p.published_at=? AND p.id<?))';args.push(Number(cursor[1]),Number(cursor[1]),cursor[2]);}
-   const {results=[]}=await stmt('SELECT p.id,p.recipe_name AS recipeName,p.recipe_mapped AS mapped,p.caption,p.tags,COALESCE(pr.display_name,p.username) AS username,p.width,p.height,p.like_count AS likes,p.published_at AS publishedAt,(p.uid=?) AS owner,EXISTS(SELECT 1 FROM hatri_explore_likes l WHERE l.id=p.id AND l.uid=?) AS liked FROM hatri_explore_posts p LEFT JOIN hatri_explore_profiles pr ON pr.uid=p.uid LEFT JOIN catalog_v_recipes c ON p.recipe_mapped=1 AND c.snapshot=? AND c.name=p.recipe_name WHERE p.published_at IS NOT NULL AND (p.recipe_mapped=0 OR c.name IS NOT NULL)'+filter+' ORDER BY p.published_at DESC,p.id DESC LIMIT 25',...args).all();
+   const {results=[]}=await stmt('SELECT '+(review?'p.reviewed AS reviewed,':'')+'p.id,p.recipe_name AS recipeName,p.recipe_mapped AS mapped,p.caption,p.tags,'+(review?'p.username':'COALESCE(pr.display_name,p.username)')+' AS username,p.width,p.height,p.like_count AS likes,p.published_at AS publishedAt,(p.uid=?) AS owner,EXISTS(SELECT 1 FROM hatri_explore_likes l WHERE l.id=p.id AND l.uid=?) AS liked FROM hatri_explore_posts p LEFT JOIN hatri_explore_profiles pr ON pr.uid=p.uid LEFT JOIN catalog_v_recipes c ON p.recipe_mapped=1 AND c.snapshot=? AND c.name=p.recipe_name WHERE p.published_at IS NOT NULL AND (p.recipe_mapped=0 OR c.name IS NOT NULL)'+filter+' ORDER BY p.published_at DESC,p.id DESC LIMIT 25',...args).all();
    const page=results.slice(0,24),last=page.at(-1);
    return reply({items:page.map(r=>({...r,mapped:!!r.mapped,tags:JSON.parse(r.tags),owner:!!r.owner,liked:!!r.liked,url:EXPLORE_PATH+'/'+r.id+'/photo'})),next:results.length>24?last.publishedAt+':'+last.id:null,...(uid&&communityBlockingEnabled(env)?{blocking:true}:{}),...(q.has('mine')?{profile:await readProfile()}:{})});
   }
@@ -190,6 +192,7 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
   const recipeExists=async name=>validText(name,140)&&!!(await stmt('SELECT name FROM catalog_v_recipes WHERE snapshot=? AND name=?',await activeSnapshot(env),name).first());
   const contentType=request.headers.get('Content-Type')||'';
   if(contentType==='image/jpeg'||contentType.startsWith('multipart/form-data;')){
+   if(origin===IOS_ORIGIN&&!communityTermsAccepted(request))return reply({error:'community_terms_required'},403);
    let details,image;
    if(contentType==='image/jpeg'){
     if(!keys(['recipe','username'])||!(await recipeExists(q.get('recipe'))))return reply({error:'invalid_recipe_or_username'},400);
@@ -220,7 +223,7 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
     if(!obj||obj.size!==image.data.length||!obj.etag)throw Error('upload_invalid');
     const saved=await stmt('UPDATE hatri_explore_posts SET published_at=?,etag=? WHERE id=? AND uid=? AND published_at IS NULL AND NOT EXISTS(SELECT 1 FROM hatri_kitchen_erasure WHERE uid=?)',Date.now(),obj.etag,id,uid,uid).run();
     if(saved.meta?.changes!==1)throw Error('upload_conflict');
-    return reply({id},201);
+    return reply({id,...(review?{pendingReview:true}:{})},201);
    }catch{
     await stmt('DELETE FROM hatri_explore_posts WHERE id=? AND uid=? AND published_at IS NULL',id,uid).run();
     return reply({error:'upload_failed'},503);
@@ -236,7 +239,7 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
   }
   if(!body||!ID.test(body.id||''))return reply({error:'invalid_body'},400);
   const row=await get(body.id);
-  if(!row?.published_at)return reply({error:'not_found'},404);
+  if(!row?.published_at||(review&&row.reviewed!==1&&row.uid!==uid))return reply({error:'not_found'},404);
   if(body.action==='block'){
    if(!communityBlockingEnabled(env)||!exact(body,'action,id')||row.uid===uid)return reply({error:'forbidden'},403);
    await blockCommunityAuthor(env,uid,row.uid);return reply({blocked:true});
@@ -259,6 +262,7 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
    await stmt('DELETE FROM hatri_explore_posts WHERE id=?',row.id).run();return reply({removed:true});
   }
   if(body.action==='edit'){
+   if(origin===IOS_ORIGIN&&!communityTermsAccepted(request))return reply({error:'community_terms_required'},403);
    const name=(await readProfile()).name;
    let result;
    if(exact(body,'action,caption,dishName,id,mapped,tags')&&validDetails(body)){
@@ -267,7 +271,7 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
    }else if((exact(body,'action,id,recipeName')||exact(body,'action,id,recipeName,username'))&&await recipeExists(body.recipeName)){
     result=await stmt('UPDATE hatri_explore_posts SET recipe_name=?,recipe_mapped=1,username=? WHERE id=? AND uid=?',body.recipeName,name,row.id,uid).run();
    }else return reply({error:'invalid_details'},400);
-   return result.meta?.changes===1?reply({id:row.id}):reply({error:'not_found'},404);
+   return result.meta?.changes===1?reply({id:row.id,...(review?{pendingReview:true}:{})}):reply({error:'not_found'},404);
   }
   return reply({error:'invalid_body'},400);
  }catch(e){

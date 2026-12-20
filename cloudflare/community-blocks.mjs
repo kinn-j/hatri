@@ -14,3 +14,11 @@ export async function isCommunityBlocked(env,viewer,author){
  if(!communityBlockingEnabled(env)||!viewer||!author)return false;
  return !!await env.DB.prepare('SELECT 1 AS blocked FROM hatri_community_blocks WHERE (blocker=? AND blocked=?) OR (blocked=? AND blocker=?) LIMIT 1').bind(viewer,author,viewer,author).first();
 }
+
+export const communityReviewEnabled=env=>env?.PRODUCTION_COMMUNITY_REVIEW==='1';
+export const COMMUNITY_REVIEW_SCHEMA=['hatri_discussion_review_queue','hatri_explore_review_queue','hatri_discussion_review_reset','hatri_explore_review_reset'];
+export const APPLE_REVOCATION_SCHEMA=['hatri_apple_revocations','hatri_apple_revocation_erasure','hatri_apple_revocation_guard'];
+export const COMMUNITY_TERMS_VERSION='2026-12-20';
+export function communityTermsAccepted(request){
+ return request.headers.get('X-Hatri-Community-Terms')===COMMUNITY_TERMS_VERSION;
+}

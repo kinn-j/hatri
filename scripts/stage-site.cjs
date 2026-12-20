@@ -22,6 +22,9 @@ const r2Origin='https://hatri-catalogue-images.kinjangid09.workers.dev';
 const committedRelease=JSON.parse(read('cloudflare/production-release.json'));
 const release=selectedRelease(committedRelease,process.env.HATRI_RELEASE_MODE);
 const nativePreview=process.env.HATRI_NATIVE_PREVIEW==='1';
+const iosCandidate=process.env.HATRI_IOS_CANDIDATE==='1';
+if(iosCandidate&&!nativePreview)throw Error('iOS candidate requires native build mode');
+const omitCommunity=nativePreview&&!iosCandidate;
 if(nativePreview&&(release.mode!=='cloudflare'||!r2Only))throw Error('Native preview requires Cloudflare R2 delivery');
 const direct=process.env.HATRI_CATALOGUE_CDN_ORIGIN?loadDirectCatalogue(archive):null;
 if(direct&&!r2Only)throw Error('Direct catalogue delivery requires R2-only build');
@@ -111,8 +114,8 @@ if(release.mode!=='legacy'){
 if(nativePreview){
   const tab=html.match(/<button type="button" data-view="reels"[^>]*>[^\n]*?<\/button>/g);
   if(tab?.length!==1)throw Error('Unexpected native community navigation');
-  html=replaceRequired(html,tab[0],'');
-  html=replaceRequired(html,'<head>','<head>\n<meta name="hatri-native-app" content="1">');
+  html=replaceRequired(html,tab[0],iosCandidate?tab[0].replace('<button ','<button hidden style="display:none" '):'');
+  html=replaceRequired(html,'<head>','<head>\n<meta name="hatri-native-app" content="1">'+(iosCandidate?'\n<meta name="hatri-ios-candidate" content="1">':''));
 }
 const hashes = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
   .map(match => match[1]).filter(Boolean)
@@ -157,14 +160,14 @@ try {
   const result = buildSync({
     stdin:{contents:[
       "import './auth.js';",
-      ...(nativePreview?[]:["import './recipe-comments.js';"]),
-      ...(nativePreview?[]:[release.mode==='legacy'?"window.HatriLoadReels = () => import('./recipe-reels.js');":"window.HatriLoadReels = () => import('./recipe-explore.js');"])
+      ...(omitCommunity?[]:["import './recipe-comments.js';"]),
+      ...(omitCommunity?[]:[release.mode==='legacy'?"window.HatriLoadReels = () => import('./recipe-reels.js');":"window.HatriLoadReels = () => import('./recipe-explore.js');"])
     ].join('\n'),resolveDir:bundleInputs,sourcefile:'hatri-account-entry.js'},
     absWorkingDir:root,platform:'browser',format:'esm',target:['es2022'],
     bundle:true,splitting:false,minify:true,write:false,metafile:true,
     outfile:path.join(output,'auth.js')
   });
-  if(nativePreview&&Object.keys(result.metafile.inputs).some(name=>/\/recipe-(comments|reels|explore)\.js$/.test(name)))
+  if(omitCommunity&&Object.keys(result.metafile.inputs).some(name=>/\/recipe-(comments|reels|explore)\.js$/.test(name)))
     throw Error('Native preview unexpectedly bundles community code');
   const outputs = Object.values(result.metafile.outputs);
   if (result.outputFiles.length !== 1 || outputs.length !== 1 || outputs[0].imports.length || outputs[0].exports.length)

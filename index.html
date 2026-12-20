@@ -4936,7 +4936,7 @@ $("fileIn2").addEventListener("change",async function(){
 // All screen sizes use the same responsive recipe shell; these are overlay views.
 function isMob(){return !!(window.matchMedia&&matchMedia("(min-width:0px)").matches)}
 var sheetReturnFocus=null;
-function nativeCommunityDisabled(){return document.querySelector('meta[name="hatri-native-app"]')?.content==="1"}
+function nativeCommunityDisabled(){return document.querySelector('meta[name="hatri-native-app"]')?.content==="1"&&window.HatriIOSCommunityReady!==true}
 function setView(v){if(v==="reels"&&nativeCommunityDisabled())v="recipes";if(v==="order")renderCart();var B=document.body,sheet=v==="pantry"||v==="plan"||v==="order",wasSheet=/\bsh-(pantry|plan|order)\b/.test(B.className);
   if(v==="table")renderTable();
   if(v==="saved")renderSavedRecipes();
@@ -7047,7 +7047,7 @@ body:is(.searching,.keyboard-open,.collection-open,[class*="sh-"]) .shuffle-fab{
 <script type="module" src="./src/account/recipe-comments.js"></script>
 <script>
 (function(){
-  if(nativeCommunityDisabled()){
+  if(nativeCommunityDisabled()&&!document.querySelector('meta[name="hatri-ios-candidate"]')){
     var disabledUrl=new URL(location.href);
     if(disabledUrl.searchParams.has("reels")||disabledUrl.searchParams.has("reel")){
       disabledUrl.searchParams.delete("reels");disabledUrl.searchParams.delete("reel");history.replaceState(null,"",disabledUrl);

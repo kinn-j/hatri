@@ -139,6 +139,35 @@ export function createAdmin({verify=verifyFirebaseToken,check=checkRehearsalAcco
   // The existing verified owner can review already reported content, even
   // if the editorial catalogue index is temporarily unavailable. Never return
   // author or reporter account identifiers to the review UI.
+  // Independent owner-only prepublication queue. Approvals are revision-bound;
+  // a concurrent edit invalidates stale moderator decisions.
+  if(path==='/api/community/review'||path.startsWith('/api/community/review/')){
+   if(!env.DB||!env.COMMUNITY_MEDIA)return error('review_unavailable',503);
+   const stmt=(query,...args)=>env.DB.prepare(query).bind(...args);
+   try{
+    if(path==='/api/community/review'&&request.method==='GET'&&!url.search){
+     const comments=await stmt('SELECT id,recipe AS title,body AS text,public_name AS author,public_photo AS avatar,review_version AS revision FROM hatri_discussion_messages WHERE reviewed=0 ORDER BY created_at,id LIMIT 30').all();
+     const photos=await stmt('SELECT p.id,p.recipe_name AS title,p.caption AS text,p.tags,p.username AS author,p.review_version AS revision FROM hatri_explore_posts p WHERE p.reviewed=0 AND p.published_at IS NOT NULL ORDER BY p.published_at,p.id LIMIT 30').all();
+     return json({items:[...comments.results.map(row=>({...row,kind:'comment'})),...photos.results.map(row=>({...row,kind:'photo'}))]});
+    }
+    const match=/^\/api\/community\/review\/(comment|photo)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(\/image)?$/.exec(path);
+    if(!match||[...url.searchParams.keys()].join(',')!=='revision'||!/^\d{1,15}$/.test(url.searchParams.get('revision')||''))return error('invalid_request',400);
+    const [,kind,id,image]=match,revision=Number(url.searchParams.get('revision'));
+    const table=kind==='comment'?'hatri_discussion_messages':'hatri_explore_posts';
+    if(image&&kind==='photo'&&request.method==='GET'){
+     const row=await stmt('SELECT etag,size_bytes FROM hatri_explore_posts WHERE id=? AND review_version=? AND reviewed=0 AND published_at IS NOT NULL',id,revision).first();
+     if(!row)return error('review_changed',409);
+     const obj=await env.COMMUNITY_MEDIA.get('explore/'+id+'.jpg',{onlyIf:{etagMatches:row.etag}});
+     if(!obj?.body||obj.etag!==row.etag||obj.size!==row.size_bytes||obj.size>MAX_IMAGE)return error('photo_unavailable',503);
+     const bytes=await new Response(obj.body).arrayBuffer();
+     if(bytes.byteLength!==row.size_bytes)return error('photo_unavailable',503);
+     return new Response(bytes,{headers:{...headers,'Content-Type':'image/jpeg'}});
+    }
+    if(image||!['POST','DELETE'].includes(request.method))return error('invalid_request',400);
+    const result=await stmt((request.method==='POST'?'UPDATE '+table+' SET reviewed=1':'DELETE FROM '+table)+' WHERE id=? AND reviewed=0 AND review_version=?'+(kind==='photo'?' AND published_at IS NOT NULL':''),id,revision).run();
+    return result.meta?.changes===1?json({reviewed:true}):error('review_changed',409);
+   }catch{return error('review_unavailable',503);}
+  }
   if(path==='/api/community/reports' || path.startsWith('/api/community/reports/')){
    if(!env.DB)return error('moderation_unavailable',503);
    const stmt=(query,...args)=>env.DB.prepare(query).bind(...args);
