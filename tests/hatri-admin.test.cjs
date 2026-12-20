@@ -212,11 +212,34 @@ test('community moderation queue is owner-only and can remove only reported cont
   const route='/api/community/reports';
   assert.equal((await s.send(await admin({verify:async()=>({uid:'other',provider:'google.com'})}),route)).status,403);
   assert.equal((await s.send(worker,route,{headers:{Origin:'https://foreign.test'}})).status,403);
-  const data=await (await s.send(worker,route)).json();assert.equal(data.items.length,2);assert.doesNotMatch(JSON.stringify(data),/private-author|private-reporter|uid/);
+  assert.equal((await s.send(worker,'/api/status',{}, {ADMIN_CATALOGUE_SNAPSHOT:''})).status,503);
+  const data=await (await s.send(worker,route,{}, {ADMIN_CATALOGUE_SNAPSHOT:''})).json();assert.equal(data.items.length,2);assert.doesNotMatch(JSON.stringify(data),/private-author|private-reporter|uid/);
   assert.equal((await s.send(worker,route+'/comment/'+untouched,{method:'DELETE'})).status,404);
   assert.equal((await s.send(worker,route+'/comment/'+id,{method:'DELETE'})).status,200);
   assert.equal((await s.send(worker,route+'/photo/'+id,{method:'DELETE'})).status,200);
   assert.equal(s.sql.prepare('SELECT count(*) AS n FROM hatri_discussion_messages').get().n,1);
   assert.deepEqual((await (await s.send(worker,route)).json()).items,[]);
  }finally{s.sql.close();}
+});
+
+test('owner moderation remains available during catalogue failure without unlocking editorial controls',async()=>{
+ const {HTML,JS}=await import('../cloudflare/admin/ui.mjs'),{runInNewContext}=require('node:vm');
+ assert.ok(HTML.indexOf('id="moderationPanel" hidden')<HTML.indexOf('id="studio" hidden'));
+ const source=JS.slice(JS.indexOf('async function openOwnerWorkspace('),JS.indexOf('onAuthStateChanged(auth,openOwnerWorkspace);'));
+ async function exercise({catalogue,moderation}){
+  const elements=Object.fromEntries(['login','studio','logout','moderationPanel'].map(id=>[id,{hidden:true,open:false}]));
+  let reported='',rendered=0,listed=0;
+  const ctx={epoch:0,user:null,$:id=>elements[id],reset(){elements.login.hidden=false;elements.studio.hidden=true;elements.moderationPanel.hidden=true;elements.moderationPanel.open=false;},report:s=>reported=s,
+   refreshStatus:async()=>{if(!catalogue)throw Error('catalogue unavailable');},
+   list:async()=>listed++,request:async path=>{assert.equal(path,'/api/community/reports');if(!moderation)throw Error('admin_forbidden');return {items:[]};},
+   renderReports:()=>rendered++};
+  await runInNewContext(source+'\nopenOwnerWorkspace({})',ctx);
+  return {elements,reported,rendered,listed};
+ }
+ const normal=await exercise({catalogue:true,moderation:true});
+ assert.equal(normal.elements.studio.hidden,false);assert.equal(normal.elements.moderationPanel.hidden,false);assert.equal(normal.listed,1);
+ const fallback=await exercise({catalogue:false,moderation:true});
+ assert.equal(fallback.elements.studio.hidden,true);assert.equal(fallback.elements.moderationPanel.hidden,false);assert.equal(fallback.elements.moderationPanel.open,true);assert.equal(fallback.rendered,1);assert.equal(fallback.listed,0);
+ const denied=await exercise({catalogue:false,moderation:false});
+ assert.equal(denied.elements.studio.hidden,true);assert.equal(denied.elements.moderationPanel.hidden,true);assert.equal(denied.rendered,0);
 });

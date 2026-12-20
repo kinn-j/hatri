@@ -21,6 +21,8 @@ const r2Only=!!archive&&process.env.HATRI_R2_IMAGE_DELIVERY==='1';
 const r2Origin='https://hatri-catalogue-images.kinjangid09.workers.dev';
 const committedRelease=JSON.parse(read('cloudflare/production-release.json'));
 const release=selectedRelease(committedRelease,process.env.HATRI_RELEASE_MODE);
+const nativePreview=process.env.HATRI_NATIVE_PREVIEW==='1';
+if(nativePreview&&(release.mode!=='cloudflare'||!r2Only))throw Error('Native preview requires Cloudflare R2 delivery');
 const direct=process.env.HATRI_CATALOGUE_CDN_ORIGIN?loadDirectCatalogue(archive):null;
 if(direct&&!r2Only)throw Error('Direct catalogue delivery requires R2-only build');
 if(r2Only){
@@ -103,6 +105,15 @@ if(release.mode!=='legacy'){
   html=replaceRequired(html,'Loading community videos…','Loading photos…');
   html=replaceRequired(html,'Could not load community videos.','Could not load Explore.');
 }
+// Community is intentionally not shipped in native previews until its separate
+// compliance gate is implemented. Remove the tab before any script can run;
+// the source route guard also rejects deep links and programmatic navigation.
+if(nativePreview){
+  const tab=html.match(/<button type="button" data-view="reels"[^>]*>[^\n]*?<\/button>/g);
+  if(tab?.length!==1)throw Error('Unexpected native community navigation');
+  html=replaceRequired(html,tab[0],'');
+  html=replaceRequired(html,'<head>','<head>\n<meta name="hatri-native-app" content="1">');
+}
 const hashes = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)]
   .map(match => match[1]).filter(Boolean)
   .map(body => "'sha256-" + createHash('sha256').update(body).digest('base64') + "'");
@@ -146,13 +157,15 @@ try {
   const result = buildSync({
     stdin:{contents:[
       "import './auth.js';",
-      "import './recipe-comments.js';",
-      release.mode==='legacy'?"window.HatriLoadReels = () => import('./recipe-reels.js');":"window.HatriLoadReels = () => import('./recipe-explore.js');"
+      ...(nativePreview?[]:["import './recipe-comments.js';"]),
+      ...(nativePreview?[]:[release.mode==='legacy'?"window.HatriLoadReels = () => import('./recipe-reels.js');":"window.HatriLoadReels = () => import('./recipe-explore.js');"])
     ].join('\n'),resolveDir:bundleInputs,sourcefile:'hatri-account-entry.js'},
     absWorkingDir:root,platform:'browser',format:'esm',target:['es2022'],
     bundle:true,splitting:false,minify:true,write:false,metafile:true,
     outfile:path.join(output,'auth.js')
   });
+  if(nativePreview&&Object.keys(result.metafile.inputs).some(name=>/\/recipe-(comments|reels|explore)\.js$/.test(name)))
+    throw Error('Native preview unexpectedly bundles community code');
   const outputs = Object.values(result.metafile.outputs);
   if (result.outputFiles.length !== 1 || outputs.length !== 1 || outputs[0].imports.length || outputs[0].exports.length)
     throw Error('Offline account entry must be one self-contained JavaScript bundle with no external imports.');

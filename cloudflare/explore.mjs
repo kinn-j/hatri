@@ -74,7 +74,7 @@ async function activeSnapshot(env){
  if(results.length!==1||!SNAP.test(results[0].snapshot))throw Error('catalogue_unavailable');
  return results[0].snapshot;
 }
-const schemaNames=['hatri_explore_profiles','hatri_explore_profile_guard','hatri_explore_profile_update_guard','hatri_explore_profile_erasure','hatri_explore_posts','hatri_explore_likes','hatri_explore_reports','hatri_explore_garbage','hatri_explore_reserve','hatri_explore_update_guard','hatri_explore_enqueue','hatri_explore_like_guard','hatri_explore_like_add','hatri_explore_like_remove','hatri_explore_report_guard','hatri_explore_erasure'];
+export const EXPLORE_SCHEMA_NAMES=Object.freeze(['hatri_explore_profiles','hatri_explore_profile_guard','hatri_explore_profile_update_guard','hatri_explore_profile_erasure','hatri_explore_posts','hatri_explore_likes','hatri_explore_reports','hatri_explore_garbage','hatri_explore_reserve','hatri_explore_update_guard','hatri_explore_enqueue','hatri_explore_like_guard','hatri_explore_like_add','hatri_explore_like_remove','hatri_explore_report_guard','hatri_explore_erasure']);
 export async function cleanupExplore(env,now=Date.now()){
  if(env?.PRODUCTION_MEDIA!=='1'||!env.MEDIA)return;
  const stmt=(sql,...args)=>env.DB.prepare(sql).bind(...args);
@@ -108,11 +108,11 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
  try{
   if(path==='status'){
    if(request.method!=='GET'||url.search)return reply({error:'invalid_request'},400);
-   const {results=[]}=await stmt('SELECT name FROM sqlite_master WHERE name IN ('+schemaNames.map(()=>'?').join(',')+')',...schemaNames).all();
+   const {results=[]}=await stmt('SELECT name FROM sqlite_master WHERE name IN ('+EXPLORE_SCHEMA_NAMES.map(()=>'?').join(',')+')',...EXPLORE_SCHEMA_NAMES).all();
    const snapshot=await activeSnapshot(env);
    const catalog=await stmt('SELECT name FROM catalog_v_recipes WHERE snapshot=? LIMIT 1',snapshot).first();
    const {results:columns=[]}=await stmt('PRAGMA table_info(hatri_explore_posts)').all();
-   const ready=results.length===schemaNames.length&&['recipe_mapped','caption','tags'].every(k=>columns.some(column=>column.name===k))&&!!catalog&&['get','put','delete','head'].every(k=>typeof env.MEDIA[k]==='function');
+   const ready=results.length===EXPLORE_SCHEMA_NAMES.length&&['recipe_mapped','caption','tags'].every(k=>columns.some(column=>column.name===k))&&!!catalog&&['get','put','delete','head'].every(k=>typeof env.MEDIA[k]==='function');
    return reply({ready,format:3},ready?200:503);
   }
   if(photo){

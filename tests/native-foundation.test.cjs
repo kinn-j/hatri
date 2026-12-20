@@ -79,3 +79,29 @@ test('approved Android store art is the exact launcher and splash source',()=>{
   assert.match(listing,/Find recipes you can cook with ingredients already in your kitchen\./);
   assert.match(listing,/https:\/\/hatri\.app\/privacy\.html#delete-account/);
 });
+
+test('native preview excludes community code and navigation without affecting the web bundle',()=>{
+  const os=require('node:os'),{execFileSync}=require('node:child_process');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-native-gates-'));
+  try{
+    for(const native of [false,true]){
+      const dest=path.join(dir,native?'native':'web');
+      execFileSync(process.execPath,['scripts/stage-site.cjs',dest],{cwd:root,stdio:'pipe',timeout:120000,env:{...process.env,HATRI_RELEASE_MODE:'cloudflare',HATRI_R2_IMAGE_DELIVERY:'1',HATRI_CATALOGUE_CDN_ORIGIN:'',HATRI_APP_CHECK_SITE_KEY:'',HATRI_NATIVE_PREVIEW:native?'1':'0'}});
+      const html=fs.readFileSync(path.join(dest,'index.html'),'utf8'),bundle=fs.readFileSync(path.join(dest,'auth.js'),'utf8');
+      assert.equal(html.includes('name="hatri-native-app" content="1"'),native);
+      assert.equal(html.includes('data-view="reels"'),!native);
+      for(const endpoint of ['/community/comments','/community/explore'])assert.equal(bundle.includes(endpoint),!native,endpoint);
+      for(const name of ['recipes','order','table'])assert.ok(html.includes('data-view="'+name+'"'),name);
+      assert.match(html,/href="\.\/privacy\.html#delete-account"/);
+      assert.doesNotMatch(html,/name="hatri-account-deletion"/);
+    }
+  }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});
+
+test('unsupported native platform cannot fall back to legacy Firestore routing',async()=>{
+  const {runInNewContext}=require('node:vm'),source=read('src/account/auth.js');
+  const code=source.slice(source.indexOf('async function primaryDiscovery('),source.indexOf('function hydratePrimary('));
+  const run=(nativeApp,androidNative)=>runInNewContext(code+'\nprimaryDiscovery({})',{nativeApp,androidNative,location:{origin:'capacitor://android.hatri.app'}});
+  await assert.rejects(run(true,false),/native_backend_not_ready/);
+  assert.equal((await run(false,false)).backend,'firebase');
+});

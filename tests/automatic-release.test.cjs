@@ -22,12 +22,14 @@ test('optional direct CDN requires a retained audited manifest',()=>{
  assert.equal(plan({...defaults,direct:true,manifestAvailable:true}).reuse,true);
 });
 test('private API or D1 changes since last actual publication cannot be silently released',()=>{
- for(const path of ['cloudflare/worker.mjs','cloudflare/media.mjs','cloudflare/explore.mjs','cloudflare/migrations/0013.sql','functions/index.js','firestore.rules','firebase.json']){
+ for(const path of ['cloudflare/worker.mjs','cloudflare/media.mjs','cloudflare/explore.mjs','cloudflare/migrations/0013.sql','cloudflare/catalogue-versioned.sql','cloudflare/catalogue-new-worker.mjs','functions/index.js','firestore.rules','firebase.json']){
   assert.equal(backendInput(path),true,path);
   assert.throws(()=>plan({...defaults,publishedChanges:[path]}),/verified manual deployment/);
  }
  assert.throws(()=>plan({...defaults,publishedChanges:null}),/verified manual deployment/);
  assert.equal(plan({...defaults,publishedChanges:['cloudflare/worker.mjs'],manualBackend:true}).reuse,true);
+ assert.equal(imageInput('cloudflare/catalogue-versioned.sql'),false,'D1 schema is not a public image input');
+ for(const path of ['cloudflare/catalogue-archive.json','cloudflare/catalogue-image-manifest.json','cloudflare/catalogue-images.mjs','cloudflare/catalogue-public.mjs'])assert.equal(backendInput(path),false,path);
 });
 test('production workflow is triggered by successful main regression and keeps the release gates',()=>{
  const pages=fs.readFileSync('.github/workflows/publish-pages.yml','utf8');
@@ -103,4 +105,12 @@ test('staging rewrite executes against real source and admits only the isolated 
    assert.ok(written.get(file).includes(preview),file);
    assert.doesNotMatch(written.get(file),/https:\/\/hatri-api\.kinjangid09\.workers\.dev/,file);
  }
+});
+
+test('Admin deployment runs owner authorization and editorial/moderation regressions before resource writes',()=>{
+ const workflow=fs.readFileSync('.github/workflows/deploy-hatri-admin.yml','utf8');
+ const testStep=workflow.indexOf('run: node --test tests/hatri-admin.test.cjs');
+ assert.ok(testStep>0);
+ assert.ok(testStep<workflow.indexOf('Verify production resources, add isolated schema and prepare Worker config'));
+ assert.ok(testStep<workflow.indexOf('npx --yes wrangler@4 deploy'));
 });

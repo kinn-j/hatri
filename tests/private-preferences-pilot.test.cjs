@@ -359,7 +359,7 @@ test('actual account sync functions recover offline primary journal, merge on re
  const baseline={core:{app:{},cart:{},cartMeals:[],cuis:{},have:{salt:1},hostel:false,nonveg:false,savedRecipes:{},tableSelections:[]},choices:{},filters:{},ratings:{}};
  const shared={storage:new Map(),row:{revision:1,preferences:baseline},calls:[],control:{mode:'frozen',epoch:'test-primary-epoch-12345'},failStorage:false,legacyCalls:0};
  function open(online){
-   const ctx=vm.createContext({TextEncoder,AbortController,setTimeout:()=>1,clearTimeout:()=>{},shared,online,console:{warn(){}}});
+   const ctx=vm.createContext({TextEncoder,AbortController,setTimeout:()=>1,clearTimeout:()=>{},shared,online,nativeApp:false,androidNative:false,console:{warn(){}}});
    vm.runInContext(preferences,ctx);
    return vm.runInContext(`
      const location={origin:'https://kinn-j.github.io'};
@@ -545,7 +545,7 @@ test('production kitchen saves despite repeated renders and recovers pending edi
  const baseline={core:{app:{},cart:{},cartMeals:[],cuis:{},have:{salt:1},hostel:false,nonveg:false,savedRecipes:{},tableSelections:[]},choices:{},filters:{},ratings:{}};
  const shared={session:new Map(),local:new Map(),row:{revision:2,preferences:baseline},calls:[],now:100000,legacy:0};
  function open(lockMode='missing'){
-   const ctx=vm.createContext({TextEncoder,AbortController,shared,lockMode,console:{warn(){}}});
+   const ctx=vm.createContext({TextEncoder,AbortController,shared,lockMode,nativeApp:false,androidNative:false,console:{warn(){}}});
    vm.runInContext(preferences,ctx);
    return vm.runInContext(`
      const location={origin:'https://hatri.app'};
