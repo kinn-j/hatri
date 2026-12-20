@@ -3648,7 +3648,7 @@ function recipePanel(m,expanded){
   return watch+(expanded?"<div class='recipe-controls'>"+switcher:"")+"<details class='steps' data-sl='"+sl+"'"+(expanded||openR[sl]?" open":"")+"><summary>📖 Recipe</summary>"+
     coverage+"<p class='recipe-section'><b>"+ingredientTitle+"</b></p>"+ingredients+useFirst+fasting+
     "<p class='recipe-section'><b>"+methodTitle+"</b></p>"+recipeCookingGuide(st)+steps+handling+
-    (safety?"<p class='note'>"+safety+"</p>":"")+rateRow(m)+report+"</details>"+(expanded?"<section class='dish-comments' data-recipe-comments='"+escapeHTML(encodeURIComponent(name))+"' aria-label='Public comments for "+escapeHTML(name)+"'><h3>Comments</h3><p class='note'>Loading comments…</p></section></div>":"");
+    (safety?"<p class='note'>"+safety+"</p>":"")+rateRow(m)+report+"</details>"+(expanded&&!nativeCommunityDisabled()?"<section class='dish-comments' data-recipe-comments='"+escapeHTML(encodeURIComponent(name))+"' aria-label='Public comments for "+escapeHTML(name)+"'><h3>Comments</h3><p class='note'>Loading comments…</p></section>":"")+(expanded?"</div>":"");
 }
 function renderKitchen(){var k=$("mykit");if(!k)return;
  if(!ME){k.textContent=asx?"Sign in to keep your ratings and photos.":"Sign in to keep your ratings.";return}
@@ -4947,7 +4947,8 @@ $("fileIn2").addEventListener("change",async function(){
 // All screen sizes use the same responsive recipe shell; these are overlay views.
 function isMob(){return !!(window.matchMedia&&matchMedia("(min-width:0px)").matches)}
 var sheetReturnFocus=null;
-function setView(v){if(v==="order")renderCart();var B=document.body,sheet=v==="pantry"||v==="plan"||v==="order",wasSheet=/\bsh-(pantry|plan|order)\b/.test(B.className);
+function nativeCommunityDisabled(){return document.querySelector('meta[name="hatri-native-app"]')?.content==="1"}
+function setView(v){if(v==="reels"&&nativeCommunityDisabled())v="recipes";if(v==="order")renderCart();var B=document.body,sheet=v==="pantry"||v==="plan"||v==="order",wasSheet=/\bsh-(pantry|plan|order)\b/.test(B.className);
   if(v==="table")renderTable();
   if(v==="saved")renderSavedRecipes();
   B.classList.remove("sh-pantry","sh-plan","sh-order");
@@ -7055,6 +7056,13 @@ body:is(.searching,.keyboard-open,.collection-open,[class*="sh-"]) .shuffle-fab{
 <script type="module" src="./src/account/recipe-comments.js"></script>
 <script>
 (function(){
+  if(nativeCommunityDisabled()){
+    var disabledUrl=new URL(location.href);
+    if(disabledUrl.searchParams.has("reels")||disabledUrl.searchParams.has("reel")){
+      disabledUrl.searchParams.delete("reels");disabledUrl.searchParams.delete("reel");history.replaceState(null,"",disabledUrl);
+    }
+    return;
+  }
   var authScript=$("authScript");
   var authReady=new Promise(function(resolve){
     authScript.addEventListener("load",resolve,{once:true});

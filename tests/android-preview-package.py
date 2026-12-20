@@ -40,6 +40,11 @@ class PreviewPackageTest(unittest.TestCase):
                 build(missing=True)
                 with self.assertRaises(KeyError):
                     verify()
+                (staged / 'index.html').write_text(html + '<button data-view="reels">Explore</button>')
+                build()
+                with self.assertRaisesRegex(ValueError, 'community tab must remain absent'):
+                    verify()
+                (staged / 'index.html').write_text(html)
                 if unsigned:
                     build(signed=True)
                     with self.assertRaisesRegex(ValueError, 'must remain unsigned'):

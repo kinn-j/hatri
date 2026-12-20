@@ -194,7 +194,7 @@ function renderProfileDrawer() {
   identity.append(name, email);
   card.append(identity);
   content.append(card);
-  if(document.querySelector('meta[name="hatri-media-backend"][content="r2-v1"]')&&window.HatriLoadReels){
+  if(!nativeApp&&document.querySelector('meta[name="hatri-media-backend"][content="r2-v1"]')&&window.HatriLoadReels){
     const edit=document.createElement('button');edit.type='button';edit.className='btn';edit.textContent=document.documentElement.lang==='hi'?'प्रोफ़ाइल और मेरी तस्वीरें':'Edit profile & my photos';
     edit.addEventListener('click',async()=>{const account=currentUser;try{const module=await window.HatriLoadReels();if(currentUser!==account||auth?.currentUser!==account||!account||account.isAnonymous)return;document.getElementById('rr-profile-drawer').close();window.setView('reels');module.openProfile();}catch{window.toast?.('Could not open profile. Please retry.');}});content.append(edit);
   }
@@ -634,6 +634,7 @@ async function productionJournal(state,key){
   }
 }
 async function primaryDiscovery(state){
+  if(nativeApp&&!androidNative)throw Error('native_backend_not_ready');
   // Preserve the established emulator/source-fixture behavior. Published
   // production routing never depends on a query parameter.
   if(!['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)&&location.origin!=='https://android.hatri.app')return {backend:'firebase'};

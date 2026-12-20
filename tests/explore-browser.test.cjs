@@ -218,3 +218,47 @@ test('Explore photo composer exports edits and posts mapped or custom dishes in 
   assert.equal(posted[1].photo.width,30);assert.equal(posted[1].photo.height,40);
  }finally{await browser.close();if(server)await new Promise(resolve=>server.close(resolve));}
 });
+
+test('native packaged preview rejects community deep links and retains guest cooking',{timeout:120000},async()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-native-browser-'));
+ let server,browser;
+ try{
+  const dest=path.join(dir,'site');
+  execFileSync(process.execPath,['scripts/stage-site.cjs',dest],{env:{...process.env,HATRI_RELEASE_MODE:'cloudflare',HATRI_R2_IMAGE_DELIVERY:'1',HATRI_NATIVE_PREVIEW:'1',HATRI_CATALOGUE_CDN_ORIGIN:'',HATRI_APP_CHECK_SITE_KEY:''},stdio:'pipe'});
+  server=http.createServer((req,res)=>{
+   const pathname=new URL(req.url,'http://localhost').pathname;
+   const file=path.resolve(dest,pathname==='/'?'index.html':pathname.slice(1));
+   if(!file.startsWith(dest+path.sep)){res.writeHead(403).end();return;}
+   fs.readFile(file,(err,data)=>{
+    if(err){res.writeHead(404).end();return;}
+    res.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json'}[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'}).end(data);
+   });
+  });
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const origin='http://127.0.0.1:'+server.address().port;
+  browser=await (process.env.HATRI_BROWSER==='webkit'?webkit:chromium).launch({headless:true,executablePath:process.env.HATRI_BROWSER_PATH||undefined});
+  const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
+  let communityRequests=0;
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/,route=>{
+   if(route.request().url().includes('/community/'))communityRequests++;
+   return route.abort();
+  });
+  const page=await context.newPage();
+  await page.goto(origin+'/?reels=1',{waitUntil:'domcontentloaded'});
+  assert.equal(new URL(page.url()).searchParams.has('reels'),false);
+  assert.equal(await page.locator('body').getAttribute('data-v'),'recipes');
+  assert.equal(await page.locator('.tabbar button[data-view="reels"]').count(),0);
+  await page.evaluate(()=>setView('reels'));
+  assert.equal(await page.locator('body').getAttribute('data-v'),'recipes');
+  await page.evaluate(()=>showDishDetails(document.body,MEALS.find(recipe=>recipe[0]==='Aloo Paratha')));
+  await page.locator('#dtray[open]').waitFor();
+  assert.ok(await page.locator('#dish-detail-body .steps li').count()>0);
+  assert.equal(await page.locator('[data-recipe-comments]').count(),0);
+  assert.equal(await page.evaluate(()=>typeof window.HatriLoadReels),'undefined');
+  assert.equal(communityRequests,0);
+ }finally{
+  if(browser)await browser.close();
+  if(server)await new Promise(resolve=>server.close(resolve));
+  fs.rmSync(dir,{recursive:true,force:true});
+ }
+});

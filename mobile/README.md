@@ -25,7 +25,7 @@ than a remote-URL-only wrapper. Preserve production web origin rules; Android us
 Use Node 22+, then `npm ci` and `npm run mobile:sync`.
 The build stages the existing Hatri catalogue/UI locally in `.native-dist`,
 uses Cloudflare release flags and R2 images, and explicitly does not enable
-erasure or legacy fallback. The native app has no remote server URL.
+erasure or legacy fallback. The native app has no remote server URL. Both native previews omit Explore, public recipe comments and community profile actions entirely until the separate community release gate is satisfied; Cook, Shopping and Table remain available. The web/PWA retains its community functions.
 Run `npx cap open android` in Android Studio or `npx cap open ios` on a Mac.
 The Native preview builds workflow compiles both projects without store
 credentials; a manual run can select Android, iOS or both (Android by default).
