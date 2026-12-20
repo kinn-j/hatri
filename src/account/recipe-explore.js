@@ -22,9 +22,7 @@ body.explore-mode[data-v="reels"]>.tabbar button.on{background:#345647!important
 @media(min-width:701px){#reels-page .reels-top{padding-inline:max(20px,calc(50% - 486px))}}
 @media(max-width:480px){#reels-page .reels-top{padding:calc(8px + var(--safe-top,0px)) 17px 4px}}
 #reels-page .reels-top #reels-back[hidden]{display:none!important}
-.explore-brand{grid-area:1/1;justify-self:start;display:inline-flex;align-items:center;gap:6px;color:var(--accent);font:800 24px/1.45 var(--font-display);letter-spacing:-.065em;white-space:nowrap}
-.explore-brand svg{width:22px;height:22px;stroke-width:2.5;flex:none}
-.explore-brand span{text-transform:lowercase}.explore-brand span::after{content:"."}
+.explore-brand{grid-area:1/1;justify-self:start;display:inline-flex;align-items:center;gap:6px;color:var(--brand-color);font:800 24px/1.45 var(--font-display);letter-spacing:-.065em;white-space:nowrap}
 .explore-brand:lang(hi){font-family:"Hind",var(--font-display)}
 @media(max-width:480px){.explore-brand{font-size:22px}}
 #reels-page .reels-top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -107,7 +105,7 @@ body.explore-mode[data-v="reels"]>.tabbar button.on{background:#345647!important
 `;
 document.body.classList.add('explore-mode');
 const headerBrand=node('span','explore-brand'),brandText=node('span'),headerNav=node('nav','explore-nav');
-const brandIcon=document.querySelector('.nav .logo svg')?.cloneNode(true);
+const brandIcon=document.querySelector('.nav .logo .brand-icon')?.cloneNode(true);
 if(brandIcon)headerBrand.append(brandIcon);
 headerBrand.append(brandText);
 headerBrand.translate=false;headerNav.translate=false;title.translate=false;upload.translate=false;

@@ -62,6 +62,8 @@ test('Cloudflare Explore opens directly and survives a reload of the exact publi
    assert.equal(await page.locator('#explore-recipe-input').evaluate(el=>getComputedStyle(el).fontSize),'16px');
    assert.equal(await page.locator('#explore-profile-name').count(),0);
    assert.equal(await page.locator('.explore-brand').textContent(),'Hatri');
+   await page.waitForFunction(()=>document.querySelector('.explore-brand .brand-icon')?.naturalWidth===128);
+   assert.equal(await page.locator('.explore-brand .brand-icon').getAttribute('src'),await page.locator('.nav .brand-icon').getAttribute('src'));
    assert.equal(await page.locator('#reels-explore').getAttribute('aria-pressed'),'true');
    assert.equal(await page.locator('#reels-mine').getAttribute('aria-pressed'),'false');
    assert.equal(await page.locator('#reels-upload-open').textContent(),'');

@@ -170,6 +170,7 @@ test('slow startup displays the centered message and moving spinner until app be
     await loader.waitFor({state:'visible'});
     assert.equal(await loader.locator('.startup-quote').innerText(), 'the hardest part of cooking is deciding what to cook!!');
     assert.equal(await loader.locator('.startup-subtitle').innerText(), 'Let us handle that');
+    await page.waitForFunction(()=>document.querySelector('.startup-brand')?.naturalWidth===128);
     assert.equal(await loader.locator('.startup-spinner').evaluate(el => getComputedStyle(el).animationName),'startup-spin');
     const position = await loader.locator('.startup-content').boundingBox();
     assert.ok(Math.abs(position.y+position.height/2-422)<30,'message and spinner are vertically centered');
@@ -178,6 +179,8 @@ test('slow startup displays the centered message and moving spinner until app be
     await page.waitForFunction(() => window.MFREADY === true);
     await loader.waitFor({state:'hidden'});
     assert.ok(await page.locator('#pantrySlides .pantry-grid').count(), 'app is interactive after loader leaves');
+    await page.waitForFunction(()=>document.querySelector('.nav .brand-icon')?.naturalWidth===128);
+    assert.equal(await page.locator('.nav .logo span').innerText(),'Hatri');
   } finally {
     releaseScript();
     await context.close();
@@ -1862,6 +1865,7 @@ test('the published mobile build loads its stylesheet and self-contained account
       if (!shell) return {keys, missing:['versioned shell cache']};
       const cache = await caches.open(shell);
       const urls = [new URL('index.html',location.href).href,
+        new URL('icons/hatri-brand.png',location.href).href,
         ...Array.from(document.querySelectorAll('script[src]'), script => script.src)
           .filter(src => new URL(src).origin === location.origin)];
       const missing = [];
@@ -1903,6 +1907,7 @@ test('the published mobile build loads its stylesheet and self-contained account
       try {
         await page.reload({waitUntil:'commit', timeout:20_000});
         await waitForRelease(previousDocument);
+        await page.waitForFunction(()=>document.querySelector('.nav .brand-icon')?.naturalWidth===128);
         await accountPanel.waitFor({state:'attached', timeout:15_000});
         // Let this navigation finish before initiating the next reload.
         // The origin stays disconnected; no retry or online recovery occurs.

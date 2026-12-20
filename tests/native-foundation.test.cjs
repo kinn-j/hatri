@@ -80,6 +80,25 @@ test('approved Android store art is the exact launcher and splash source',()=>{
   assert.match(listing,/https:\/\/hatri\.app\/privacy\.html#delete-account/);
 });
 
+test('iOS launcher and centered splash preserve the approved final artwork',()=>{
+  const hashes = {
+    'AppIcon.appiconset/AppIcon-512@2x.png':[1024,'0764a7c204a1246d6610240567c6d305eee0b820f8fb9e4811c9051f8f6d9bae'],
+    'Splash.imageset/HatriSplash.png':[512,'0938145b40fb20a99c8a33720829acc00a6aabf1d99b7a9e613e921670eedb2b']
+  };
+  for(const [file,[size,digest]] of Object.entries(hashes)){
+    const bytes=fs.readFileSync(path.join(root,'ios/App/App/Assets.xcassets',file));
+    assert.equal(bytes.readUInt32BE(16),size);
+    assert.equal(bytes.readUInt32BE(20),size);
+    assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),digest);
+  }
+  const splash=JSON.parse(read('ios/App/App/Assets.xcassets/Splash.imageset/Contents.json'));
+  assert.equal(splash.images[0].filename,'HatriSplash.png');
+  const story=read('ios/App/App/Base.lproj/LaunchScreen.storyboard');
+  assert.match(story,/contentMode="scaleAspectFit" image="Splash"/);
+  assert.match(story,/firstAttribute="centerX"/);
+  assert.match(story,/firstAttribute="centerY"/);
+});
+
 test('native preview excludes community code and navigation without affecting the web bundle',()=>{
   const os=require('node:os'),{execFileSync}=require('node:child_process');
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-native-gates-'));
@@ -89,6 +108,7 @@ test('native preview excludes community code and navigation without affecting th
       execFileSync(process.execPath,['scripts/stage-site.cjs',dest],{cwd:root,stdio:'pipe',timeout:120000,env:{...process.env,HATRI_RELEASE_MODE:'cloudflare',HATRI_R2_IMAGE_DELIVERY:'1',HATRI_CATALOGUE_CDN_ORIGIN:'',HATRI_APP_CHECK_SITE_KEY:'',HATRI_NATIVE_PREVIEW:native?'1':'0'}});
       const html=fs.readFileSync(path.join(dest,'index.html'),'utf8'),bundle=fs.readFileSync(path.join(dest,'auth.js'),'utf8');
       assert.equal(html.includes('name="hatri-native-app" content="1"'),native);
+      assert.deepEqual(fs.readFileSync(path.join(dest,'icons/hatri-brand.png')),fs.readFileSync(path.join(root,'icons/hatri-brand.png')));
       assert.equal(html.includes('data-view="reels"'),!native);
       for(const endpoint of ['/community/comments','/community/explore'])assert.equal(bundle.includes(endpoint),!native,endpoint);
       for(const name of ['recipes','order','table'])assert.ok(html.includes('data-view="'+name+'"'),name);
