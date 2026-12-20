@@ -94,7 +94,7 @@ test('built-in Hindi UI, region, recipe names and accessibility work during a Go
   assert.equal(h.dishText.data, 'Aloo Matar');
 });
 
-test('the Hindi Hatri brand name is हटरी throughout the offline language packs', () => {
+test('Hindi prose retains the localized Hatri name while the header is a separate English artwork', () => {
   const h = translationHarness();
   assert.equal(h.HatriTranslation.lookup('Hatri'), 'हटरी');
   assert.equal(h.HatriTranslation.lookup('Loading Hatri'), 'हटरी लोड हो रहा है');

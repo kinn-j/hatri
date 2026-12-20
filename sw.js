@@ -96,11 +96,11 @@ async function fetchSharedCataloguePhoto(request,options){
 }
 const SHELL = ['./', './index.html', './src/state/preferences.js', './src/account/auth.js', './src/account/recipe-comments.js', './src/account/recipe-reels.js', './src/account/recipe-explore.js', './src/catalogue/vrat-recipes.js', './src/catalogue/instagram-recipes.js', './src/catalogue/quick-north-recipes.js', './src/catalogue/desi-recipes.js', './src/catalogue/additional-recipes.js', './src/catalogue/street-food-recipes.js', './src/catalogue/north-chaat-recipes.js', './src/i18n/north-chaat-hindi.js', './src/catalogue/no-cook-recipes.js', './src/i18n/no-cook-hindi.js', './src/catalogue/indian-flatbreads.js', './src/i18n/indian-flatbreads-hindi.js', './src/catalogue/cafe-recipes.js', './src/catalogue/eggless-european-recipes.js', './src/catalogue/regional-vegetarian-recipes.js', './src/i18n/cafe-recipes-hindi.js', './src/i18n/eggless-european-hindi.js', './src/i18n/regional-vegetarian-hindi.js', './src/catalogue/north-india-recipes.js', './src/i18n/north-india-hindi.js', './src/catalogue/rajasthani-recipes.js', './src/catalogue/seasonal-recipes.js', './src/catalogue/winter-recipes.js', './src/account/activity.js', './src/catalogue/international-recipes.js', './src/ui/hero-carousel.js', './src/ui/ingredient-images.js', './src/catalogue/recipe-details.js', './src/catalogue/recipe-method-reviews.js', './manifest.webmanifest',
   './src/i18n/hindi-catalog.js', './src/i18n/recipe-pantry-hindi.js', './src/i18n/translation.js', './src/ui/catalogue-preview.js', './icons/icon-192x192.png', './icons/icon-512x512.png',
-  './icons/apple-touch-icon.png', './icons/favicon.png', './images/hatri-pantry-header.webp', './images/hatri-dinner-header.webp', './images/hatri-christmas-header.webp', './images/mushroom-barley-soup.webp', MEAL_PREVIEW, NORTH_INDIA_MEAL_PREVIEW];
+  './icons/apple-touch-icon.png', './icons/favicon.png', './icons/hatri-wordmark.png', './images/hatri-pantry-header.webp', './images/hatri-dinner-header.webp', './images/hatri-christmas-header.webp', './images/mushroom-barley-soup.webp', MEAL_PREVIEW, NORTH_INDIA_MEAL_PREVIEW];
 // Keep one coherent, versioned app shell. These core assets are served from the
 // installed cache even when the network is unstable (notably on iOS/WebKit).
 // New versions arrive through an atomic service-worker installation.
-const SHELL_ASSETS = new Set(SHELL.filter(path => /\.(?:js|webmanifest)$/.test(path))
+const SHELL_ASSETS = new Set(SHELL.filter(path => /\.(?:js|webmanifest)$/.test(path) || path.startsWith("./icons/"))
   .map(path => new URL(path,scope).href));
 // Match the installed release by canonical URL, not a browser's reload or
 // module request metadata. Rebuild textual responses from cached bytes so

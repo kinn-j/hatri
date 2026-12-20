@@ -170,6 +170,7 @@ test('slow startup displays the centered message and moving spinner until app be
     await loader.waitFor({state:'visible'});
     assert.equal(await loader.locator('.startup-quote').innerText(), 'the hardest part of cooking is deciding what to cook!!');
     assert.equal(await loader.locator('.startup-subtitle').innerText(), 'Let us handle that');
+    await page.waitForFunction(()=>document.querySelector('.startup-brand')?.naturalWidth===400);
     assert.equal(await loader.locator('.startup-spinner').evaluate(el => getComputedStyle(el).animationName),'startup-spin');
     const position = await loader.locator('.startup-content').boundingBox();
     assert.ok(Math.abs(position.y+position.height/2-422)<30,'message and spinner are vertically centered');
@@ -178,6 +179,9 @@ test('slow startup displays the centered message and moving spinner until app be
     await page.waitForFunction(() => window.MFREADY === true);
     await loader.waitFor({state:'hidden'});
     assert.ok(await page.locator('#pantrySlides .pantry-grid').count(), 'app is interactive after loader leaves');
+    await page.waitForFunction(()=>document.querySelector('.nav .brand-wordmark')?.naturalWidth===400);
+    assert.equal(await page.locator('.nav .brand-wordmark').getAttribute('alt'),'Hatri');
+    assert.equal(await page.locator('.nav .logo').textContent(),'');
   } finally {
     releaseScript();
     await context.close();
@@ -987,17 +991,28 @@ test('Hindi essentials work offline and survive reload; English restores cleanly
   const {page, context} = await open(undefined, {serviceWorkers: 'block'});
   try {
     await context.route(translationPattern, route => route.abort());
+    const brand=page.locator('.nav .brand-wordmark');
+    await page.waitForFunction(()=>document.querySelector('.nav .brand-wordmark')?.naturalWidth===400);
+    const initialBrand=await brand.boundingBox();
+    assert.equal(await brand.getAttribute('alt'),'Hatri');
     await page.locator('#langBtn').click();
     await page.waitForFunction(() => document.querySelector('#rq')?.getAttribute('placeholder')?.includes('व्यंजन'));
     assert.equal(await page.locator('#rq').getAttribute('placeholder'), 'व्यंजन या सामग्री खोजें');
     assert.equal(await page.locator('#nvBtn').getAttribute('aria-label'), 'शाकाहारी मोड');
+    assert.equal(await brand.getAttribute('alt'),'Hatri');
+    assert.equal(await brand.getAttribute('src'),'./icons/hatri-wordmark.png');
+    assert.equal(await page.locator('.nav .logo').textContent(),'');
+    const hindiBrand=await brand.boundingBox();
+    assert.deepEqual(hindiBrand,initialBrand,'changing language must not move or resize the wordmark');
     assert.equal(await page.locator('#hostelBtn').getAttribute('aria-label'), 'हॉस्टल मोड');
     await page.locator('#rq').fill('गाजर');
     await page.locator('#results [data-recipe="Gajar%20Halwa"] summary').first().waitFor();
     await page.waitForFunction(() => document.querySelector('#results [data-recipe="Gajar%20Halwa"] summary')?.textContent.includes('गाजर का हलवा'));
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(() => window.MFREADY === true && document.querySelector('#nvBtn')?.getAttribute('aria-label') === 'शाकाहारी मोड');
+    assert.equal(await brand.getAttribute('alt'),'Hatri','English brand survives Hindi reload');
     await page.locator('#langBtn').click();
+    assert.equal(await brand.getAttribute('alt'),'Hatri');
     assert.equal(await page.locator('#nvBtn').getAttribute('aria-label'), 'Veg mode');
     assert.equal(await page.locator('#rq').getAttribute('placeholder'), 'Search recipes or ingredients');
   } finally { await context.close(); }
@@ -1862,6 +1877,7 @@ test('the published mobile build loads its stylesheet and self-contained account
       if (!shell) return {keys, missing:['versioned shell cache']};
       const cache = await caches.open(shell);
       const urls = [new URL('index.html',location.href).href,
+        new URL('icons/hatri-wordmark.png',location.href).href,
         ...Array.from(document.querySelectorAll('script[src]'), script => script.src)
           .filter(src => new URL(src).origin === location.origin)];
       const missing = [];
@@ -1903,6 +1919,7 @@ test('the published mobile build loads its stylesheet and self-contained account
       try {
         await page.reload({waitUntil:'commit', timeout:20_000});
         await waitForRelease(previousDocument);
+        await page.waitForFunction(()=>document.querySelector('.nav .brand-wordmark')?.naturalWidth===400);
         await accountPanel.waitFor({state:'attached', timeout:15_000});
         // Let this navigation finish before initiating the next reload.
         // The origin stays disconnected; no retry or online recovery occurs.

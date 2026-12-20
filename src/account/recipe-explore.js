@@ -22,10 +22,7 @@ body.explore-mode[data-v="reels"]>.tabbar button.on{background:#345647!important
 @media(min-width:701px){#reels-page .reels-top{padding-inline:max(20px,calc(50% - 486px))}}
 @media(max-width:480px){#reels-page .reels-top{padding:calc(8px + var(--safe-top,0px)) 17px 4px}}
 #reels-page .reels-top #reels-back[hidden]{display:none!important}
-.explore-brand{grid-area:1/1;justify-self:start;display:inline-flex;align-items:center;gap:6px;color:var(--accent);font:800 24px/1.45 var(--font-display);letter-spacing:-.065em;white-space:nowrap}
-.explore-brand svg{width:22px;height:22px;stroke-width:2.5;flex:none}
-.explore-brand span{text-transform:lowercase}.explore-brand span::after{content:"."}
-.explore-brand:lang(hi){font-family:"Hind",var(--font-display)}
+.explore-brand{grid-area:1/1;justify-self:start;display:inline-flex;align-items:center;gap:6px;color:#720b7f;font:800 24px/1.45 var(--font-display);letter-spacing:-.065em;white-space:nowrap}
 @media(max-width:480px){.explore-brand{font-size:22px}}
 #reels-page .reels-top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .explore-nav{grid-area:2/1/3/3;justify-self:center;display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
@@ -106,11 +103,10 @@ body.explore-mode[data-v="reels"]>.tabbar button.on{background:#345647!important
 @media(max-width:560px){.explore-dialog{width:100%;max-width:none;height:100%;max-height:100%;margin:0;border:0;border-radius:0}.explore-dialog-header{padding-top:calc(10px + var(--safe-top))}.explore-stage{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}}
 `;
 document.body.classList.add('explore-mode');
-const headerBrand=node('span','explore-brand'),brandText=node('span'),headerNav=node('nav','explore-nav');
-const brandIcon=document.querySelector('.nav .logo svg')?.cloneNode(true);
-if(brandIcon)headerBrand.append(brandIcon);
-headerBrand.append(brandText);
-headerBrand.translate=false;headerNav.translate=false;title.translate=false;upload.translate=false;
+const headerBrand=node('span','explore-brand'),headerNav=node('nav','explore-nav');
+const brandWordmark=document.querySelector('.nav .logo .brand-wordmark')?.cloneNode(true);
+if(brandWordmark)headerBrand.append(brandWordmark);
+headerBrand.lang='en';headerBrand.translate=false;headerNav.translate=false;title.translate=false;upload.translate=false;
 title.before(headerBrand,headerNav);
 headerNav.append(all,mine);all.hidden=false;mine.hidden=false;
 document.getElementById('reels-back').hidden=true;
@@ -129,7 +125,6 @@ for(const d of ['M40 37 Q12 28 10 2 Q35 8 40 37','M53 29 Q44 9 56 0 Q68 15 53 29
 }
 intro.append(leaf,introHeading,introCopy);
 function syncHeader(){
- brandText.textContent=t('Hatri','हटरी');headerBrand.lang=hi()?'hi':'en';
  const explore=t('Explore','खोजें'),myProfile=t('My profile','मेरी प्रोफ़ाइल'),add=t('Add photo','फोटो डालें');
  title.textContent=own?myProfile:explore;
  headerNav.setAttribute('aria-label',t('Explore pages','खोजें पृष्ठ'));
