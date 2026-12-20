@@ -35,3 +35,21 @@ test('organized frontend sources match HTML, shell and published asset registry'
   }
   assert.ok(!publicPaths(html).includes('./src/')&&!publicPaths(sw).includes('./src/'),'published shell has no source-only paths');
 });
+
+test('full browser Firebase auth fixtures expose every account module import', async()=>{
+  const root=path.resolve(__dirname,'..');
+  const auth=fs.readFileSync(path.join(root,'src/account/auth.js'),'utf8');
+  const declaration=auth.match(/import\s*\{([^}]+)\}\s*from\s*['"][^'"]+\/firebase-auth\.js['"]/);
+  assert.ok(declaration,'account Firebase auth import must be found');
+  const required=declaration[1].split(',').map(name=>name.trim().split(/\s+as\s+/)[0]).filter(Boolean);
+  const browser=fs.readFileSync(path.join(root,'tests/regression.cjs'),'utf8');
+  const fixtures=[...browser.matchAll(/'firebase-auth\.js':\s*`([\s\S]*?)`/g)]
+    .filter(match=>match[1].includes('initializeAuth'));
+  assert.ok(fixtures.length>=3,'full account fixtures must be checked');
+  for(const fixture of fixtures){
+    const line=browser.slice(0,fixture.index).split('\n').length;
+    const module=await import('data:text/javascript;base64,'+Buffer.from(fixture[1]).toString('base64'));
+    const missing=required.filter(name=>!Object.hasOwn(module,name));
+    assert.deepEqual(missing,[], 'Firebase fixture at tests/regression.cjs:'+line+' must match account imports');
+  }
+});
