@@ -189,6 +189,31 @@ test('recipe detail ingredients reflect the real pantry without extra links or r
   assert.match(guide,/While cooking/);
 });
 
+test('recipe panel always renders the full method without ingredient-first or guided cooking controls', () => {
+  const method = ['Prepare ingredients', 'Mix ingredients', 'Serve'];
+  const dish = {n:'Test recipe', ing:['atta'], h:['atta'], x:[], tot:1};
+  const c = fn('var hatriLiveRecipeDetails=', 'function renderKitchen()', {
+    LANG:'en', slug:()=> 'test-recipe', escapeHTML:s=>s,
+    STEPS:{'Test recipe':{en:method}}, MEASURED_RECIPES:{'Test recipe':{serves:2, amounts:{en:['1 cup atta']}}},
+    RECIPE_REELS:{}, recipePreparedOption:()=>null, recipePreparation:()=>null,
+    recipeIngredientList:()=>'<ul><li>1 cup atta</li></ul>', isV:()=>false,
+    recipeSafety:()=>'', recipeCookingGuide:()=>'', languageName:s=>s,
+    rateRow:()=>'', openR:{}, nativeCommunityDisabled:()=>false,
+  });
+  vm.runInContext(src.slice(src.indexOf('function recipeList('),src.indexOf('// Match measured ingredient names')),c);
+  for(const language of ['en','hi']){
+    c.LANG=language;
+    for(const expanded of [true,false]){
+      const panel=c.recipePanel(dish,expanded);
+      assert.doesNotMatch(panel,/data-recipe-use-first|data-recipe-cook|recipe-stepper|Use this ingredient first|Start cooking/);
+      assert.ok(panel.includes('<ol>'+method.map(step=>'<li>'+step+'</li>').join('')+'</ol>'));
+      assert.match(panel,/Ready to cook/);
+      assert.match(panel,/1 cup atta/);
+    }
+  }
+  assert.doesNotMatch(src,/recipeCookStep|smartUseFirstIngredient/,'retired feature state must not reappear');
+});
+
 test('category cards report catalog totals, not truncated suggestions or hidden advanced filters', () => {
   const recipes = [['Aloo Jeera',1], ['Egg Curry',0], ['Chole Bhature',1]];
   const c = fn('function categoryCounts(){', 'fit=function(', {

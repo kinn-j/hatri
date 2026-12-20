@@ -230,12 +230,10 @@ body[data-v="recipes"]:not(.searching) .hero{display:block}
 .recipe-availability progress{grid-column:1/-1;width:100%;height:7px;accent-color:var(--ok)}
 .recipe-report{display:inline-block;margin:12px 0;color:var(--muted);font-size:13px}
 .recipe-have-action{margin-left:auto;flex:none;border:0;background:none;color:var(--accent);font-size:12px;text-decoration:underline;padding:4px}
-.recipe-servings,.recipe-stepper{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+.recipe-servings{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
 .recipe-servings button{margin:0;min-width:32px;min-height:32px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit;font-size:18px}
 .recipe-servings strong{min-width:28px;text-align:center}
 .recipe-prepared{margin-bottom:8px}
-.recipe-use-first{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:13px;margin:10px 0}
-.recipe-use-first select{max-width:100%;font-size:16px;padding:5px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:inherit}
 .recipe-ingredient-list .recipe-samosa-shortcut{white-space:nowrap;color:var(--muted)}
 .recipe-samosa-shortcut button{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .recipe-samosa-shortcut button:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
@@ -1692,7 +1690,7 @@ function warmHindiSearch(query,labels,refresh){
     task.pending.delete(text);
   });
 }
-var smartSearchScope="all",smartSearchActive=false,smartUseFirstIngredient=null;
+var smartSearchScope="all",smartSearchActive=false;
 function smartQueryTokens(q){
  var aliases={aloo:"potato",alu:"potato",pyaaz:"onion",pyaz:"onion",tamatar:"tomato",dahi:"curd",doodh:"milk",dudh:"milk",dhaniya:"coriander",haldi:"turmeric",jeera:"cumin",adrak:"ginger",lahsun:"garlic",khoya:"mawa",bhindi:"okra",baingan:"eggplant",gobhi:"gobi"};
  return q.trim().toLowerCase().split(/\s+/).filter(Boolean).map(function(t){return [t,aliases[t]].filter(Boolean)});
@@ -1728,9 +1726,7 @@ function renderSearch(r,q){var tk=smartQueryTokens(q);
   }).map(function(m){
     var nm=searchText(m[0]);
     var hay=searchLabels(m).map(searchText).join(" ");
-    if(smartUseFirstIngredient&&smartSearchScope==="recipes"){
-      if(!recipeRequirements(m).some(function(row){return row.ids.includes(smartUseFirstIngredient)}))return null;
-    }else if(!tk.every(function(v){return v.some(function(t){return hay.includes(t)||smartTokenMatch(t,nm)})}))return null;
+    if(!tk.every(function(v){return v.some(function(t){return hay.includes(t)||smartTokenMatch(t,nm)})}))return null;
     var dish=dishState(m);
     dish.nm=tk.every(function(v){return v.some(function(t){return nm.includes(t)})})?1:0;
     return dish;
@@ -1756,7 +1752,7 @@ function renderResults(){
   var r=$("results"),rq=($("rq")&&$("rq").value||"").trim().toLowerCase();
   document.body.classList.toggle("searching",!!rq);
   if(rq){shuffleWarmSnapshot=null;nextShufflePlan=null;if(mealPageObserver){mealPageObserver.disconnect();mealPageObserver=null}renderSearch(r,rq);return}
-  smartSearchActive=false;smartSearchScope="all";smartUseFirstIngredient=null;
+  smartSearchActive=false;smartSearchScope="all";
   var snapshot=browseSuggestions(),vrat=vratOnly(),dishes=snapshot.dishes,meals=snapshot.meals;
   if(HATRI_PROGRESSIVE_BROWSE&&shuffleWarmSnapshot!==snapshot){shuffleWarmSnapshot=snapshot;nextShufflePlan=null}
   if(mealPageKey!==snapshot.key){mealPageKey=snapshot.key;mealPageLimit=MEAL_BATCH}
@@ -1843,17 +1839,12 @@ document.addEventListener("click",function(e){
   else if(t.dataset.recipePrepared!==undefined&&openDish){
     var key=recipePreparationKey(openDish[0]);
     if(recipePreparedChoices.has(key))recipePreparedChoices.delete(key);else recipePreparedChoices.add(key);
-    recipeCookStep=-1;all();dishDialog.querySelector("[data-recipe-prepared]")?.focus({preventScroll:true});
+    all();dishDialog.querySelector("[data-recipe-prepared]")?.focus({preventScroll:true});
   }
   else if(t.dataset.recipeServes&&openDish){
     var details=HATRI_RECIPE_DETAILS[openDish[0]]||MEASURED_RECIPES[openDish[0]];
     recipeViewServes=Math.min(24,Math.max(1,(recipeViewServes||Number(details?.serves)||1)+Number(t.dataset.recipeServes)));
     renderDishDetails();dishDialog.querySelector("[data-recipe-serves='"+t.dataset.recipeServes+"']")?.focus({preventScroll:true});
-  }
-  else if(t.dataset.recipeCook&&openDish){
-    if(t.dataset.recipeCook==="toggle")recipeCookStep=recipeCookStep<0?0:-1;
-    else recipeCookStep=Math.max(0,recipeCookStep+(t.dataset.recipeCook==="next"?1:-1));
-    renderDishDetails();dishDialog.querySelector("[data-recipe-cook='"+t.dataset.recipeCook+"']")?.focus({preventScroll:true});
   }
   else if(t.dataset.loadMeals!==undefined){mealPageLimit+=MEAL_BATCH;renderResults();e.preventDefault()}
   else if(t.dataset.loadMore!==undefined){dishPageLimit=Infinity;renderResults();e.preventDefault()}
@@ -3606,7 +3597,7 @@ function recipeCookingGuide(st){
   return "<div class='recipe-guidance' data-localized lang='en'><p><b>While cooking:</b> "+guidance+"</p><p class='note'>"+tip+"</p></div>";
 }
 // Opt-in pilot supplies only exact-parity recipe details; all other runtime state stays bundled.
-var hatriLiveRecipeDetails=null,recipeViewServes=0,recipeCookStep=-1;
+var hatriLiveRecipeDetails=null,recipeViewServes=0;
 function recipePanel(m,expanded){
   var name=m.n,sl=slug(name),details=typeof HATRI_RECIPE_DETAILS==="undefined"?null:HATRI_RECIPE_DETAILS[name];
   var method=details?.steps||STEPS[name],measured=details||MEASURED_RECIPES[name];
@@ -3631,22 +3622,18 @@ function recipePanel(m,expanded){
     recipeIngredientList(m.ing.map(function(id){return nmx(id.replace(/\?$/,""))||id.replace(/\?$/,'')}),name,m.ing);
   var ingredientTitle="Ingredients",methodTitle="Method";
   var coverage=m.h&&m.x?"<div class='recipe-availability' role='status'><strong>"+(m.x.length?"Ingredients to get":"Ready to cook")+(m.x.length?" <span>"+m.x.length+"</span>":"")+"</strong><span>"+m.h.length+" / "+m.tot+"</span><progress max='"+Math.max(1,m.tot)+"' value='"+m.h.length+"' aria-label='Ingredient availability'></progress></div>":"";
-  var useFirst=expanded&&m.h?.some(function(id){return !isDefaultStaple(id)&&NAME[id]})?"<label class='recipe-use-first'>Use this ingredient first <select data-recipe-use-first><option value=''>Choose ingredient</option>"+m.h.filter(function(id){return !isDefaultStaple(id)&&NAME[id]}).map(function(id){return "<option value='"+escapeHTML(id)+"'>"+escapeHTML(NAME[id])+"</option>"}).join("")+"</select></label>":"";
   var report=expanded?"<a class='recipe-report' href='mailto:Bowssie@gmail.com?subject="+encodeURIComponent("Hatri recipe issue: "+name)+"'>Report recipe issue</a>":"";
   var fasting=isV(m)?"<p class='note'>"+("Use sendha namak and ingredients permitted by your household’s fasting practice.")+"</p>":"";
   var safety=recipeSafety(m);
   var handling=m.ing.some(function(id){return /^(chicken|fish|prawn|mutton|eggs)\??$/.test(id)})?
     "<p class='note'>Keep raw meat, fish and eggs away from ready-to-eat ingredients; wash hands, utensils and boards after handling.</p>":"";
-  var stepIndex=expanded&&recipeCookStep>=0?Math.min(recipeCookStep,st.length-1):-1;
-  var stepper=expanded&&st.length?"<div class='recipe-stepper'><button class='btn sm' type='button' data-recipe-cook='toggle'>"+(stepIndex<0?"Start cooking":"Show all steps")+"</button>"+
-    (stepIndex>=0?"<span>"+(stepIndex+1)+" / "+st.length+"</span><button class='btn sm' type='button' data-recipe-cook='prev'"+(stepIndex===0?" disabled":"")+">Previous</button><button class='btn sm' type='button' data-recipe-cook='next'"+(stepIndex+1===st.length?" disabled":"")+">Next</button>":"")+"</div>":"";
-  var steps=st.length?stepper+"<div data-localized lang='en'>"+(stepIndex<0?recipeList("ol",st):"<ol start='"+(stepIndex+1)+"'><li>"+escapeHTML(st[stepIndex])+"</li></ol>")+
+  var steps=st.length?"<div data-localized lang='en'>"+recipeList("ol",st)+
     "<p class='note' data-translation-fallback hidden>Some instructions are in English while Hindi translation is unavailable.</p></div>":
     "<p class='note'>"+("The method is currently unavailable.")+"</p>";
   var otherLanguage=LANG==="hi"?"en":"hi";
   var switcher="<button type='button' class='btn sm recipe-language' translate='no' lang='"+otherLanguage+"' data-recipe-language='"+otherLanguage+"'>"+languageName(otherLanguage)+"</button>";
   return watch+(expanded?"<div class='recipe-controls'>"+switcher:"")+"<details class='steps' data-sl='"+sl+"'"+(expanded||openR[sl]?" open":"")+"><summary>📖 Recipe</summary>"+
-    coverage+"<p class='recipe-section'><b>"+ingredientTitle+"</b></p>"+ingredients+useFirst+fasting+
+    coverage+"<p class='recipe-section'><b>"+ingredientTitle+"</b></p>"+ingredients+fasting+
     "<p class='recipe-section'><b>"+methodTitle+"</b></p>"+recipeCookingGuide(st)+steps+handling+
     (safety?"<p class='note'>"+safety+"</p>":"")+rateRow(m)+report+"</details>"+(expanded&&!nativeCommunityDisabled()?"<section class='dish-comments' data-recipe-comments='"+escapeHTML(encodeURIComponent(name))+"' aria-label='Public comments for "+escapeHTML(name)+"'><h3>Comments</h3><p class='note'>Loading comments…</p></section>":"")+(expanded?"</div>":"");
 }
@@ -5024,14 +5011,13 @@ try{var standalone=(window.navigator&&navigator.standalone)||(window.matchMedia&
 var REG=["North Indian","Punjabi","Rajasthani","Uttar Pradesh","Delhi","Chandigarh","Haryanvi","Pahadi","Uttarakhand","Himachal Pradesh","Kashmiri","Ladakhi","South Indian","Andhra Pradesh","Telangana","Karnataka","Tamil Nadu","Kerala","Puducherry","West Indian","Gujarati","Maharashtrian","Goan & Konkan","Sindhi","East Indian","Bengali","Bihari","Odia","Jharkhandi","Central Indian","Madhya Pradesh","Chhattisgarhi","Northeast Indian","Assam & NE","Pan-Indian"],WLD=["Indo-Chinese","Chinese","Italian"];function isReg(c){return REG.indexOf(c)>-1||WLD.indexOf(c)>-1}function regOn(){return REG.concat(WLD).filter(function(c){return cuis[c]}).length}
 
 $("rq").addEventListener("input",function(){
- smartUseFirstIngredient=null;
  if(this.value.trim()&&!smartSearchActive){smartSearchActive=true;smartSearchScope=$("homePantryExplorer").open?"ingredients":"all"}
  if(this.value.trim()&&(document.body.dataset.v!=="recipes"||/(^| )sh-/.test(document.body.className)))setView("recipes");
  renderResults();
 });
 document.addEventListener("click",function(e){
  var s=e.target.closest("[data-smart-scope]");
- if(s){smartSearchScope=s.dataset.smartScope;smartUseFirstIngredient=null;renderResults();return}
+ if(s){smartSearchScope=s.dataset.smartScope;renderResults();return}
 
 });
 var regOpen=false;
@@ -5591,7 +5577,7 @@ function showDishDetails(trigger,recipe){
     $("dish-detail-body").replaceChildren();
     renderedHTML.delete($("dish-detail-body"));
   }
-  if(openDish!==recipe){recipeViewServes=0;recipeCookStep=-1;}
+  if(openDish!==recipe){recipeViewServes=0;}
   openDish=recipe;
   detailPhoto=trigger.dataset.detailPhoto||null;
   renderDishDetails();
@@ -5605,7 +5591,7 @@ dishDialog.addEventListener("click",function(e){if(e.target===dishDialog)dishDia
 dishDialog.addEventListener("close",function(){
   if(dishDialog.open)return;
   if(dishTrigger&&dishTrigger.isConnected)dishTrigger.focus({preventScroll:true});
-  openDish=dishTrigger=detailPhoto=null;recipeViewServes=0;recipeCookStep=-1;
+  openDish=dishTrigger=detailPhoto=null;recipeViewServes=0;
 });
 document.addEventListener("click",function(e){
   if(e.target.closest&&e.target.closest("[data-save-recipe]"))return;
@@ -5617,13 +5603,6 @@ document.addEventListener("click",function(e){
   e.stopPropagation();
   showDishDetails(trigger,recipe);
 },true);
-document.addEventListener("change",function(e){
-  var input=e.target.closest("[data-recipe-use-first]");if(!input||!NAME[input.value])return;
-  var id=input.value;
-  setView("recipes");
-  $("rq").value=NAME[id];smartSearchScope="recipes";smartSearchActive=true;smartUseFirstIngredient=id;
-  renderResults();
-});
 var _rr2=renderResults;renderResults=function(){
   var r=_rr2.apply(this,arguments);
   if(dishDialog.open)renderDishDetails();

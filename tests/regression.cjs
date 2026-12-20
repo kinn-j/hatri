@@ -3579,14 +3579,11 @@ test('recipe requirement quality: raw components, shortcuts, availability and re
     await area.locator('[data-recipe-serves="1"]').click();
     assert.equal(Number(await area.locator('.recipe-servings strong').innerText()),servings+1);
     assert.match(await area.locator('.recipe-ingredient-list').innerText(),/0\.75 cup atta/);
-    await area.locator('[data-recipe-cook="toggle"]').click();
-    assert.equal(await area.locator('ol li').count(),1);
-    await area.locator('[data-recipe-cook="next"]').click();
-    assert.equal(await area.locator('ol').getAttribute('start'),'2');
-    await area.locator('[data-recipe-cook="toggle"]').click();
-    assert.ok(await area.locator('ol li').count()>1);
+    const method = area.locator('ol li');
+    const fullMethod = await method.allTextContents();
+    assert.ok(fullMethod.length > 1, 'all cooking steps are visible together');
+    assert.equal(await area.locator('[data-recipe-cook], .recipe-stepper, [data-recipe-use-first], .recipe-use-first').count(), 0);
     assert.match(await area.locator('.recipe-report').getAttribute('href'),/^mailto:.*Paneer%20Wrap/);
-    assert.ok(await area.locator('[data-recipe-use-first] option[value="atta"]').count());
     assert.equal(await page.evaluate(()=>CATS.length),before.groups);
     const audit=await page.evaluate(()=>{
       const results={};
@@ -3602,12 +3599,15 @@ test('recipe requirement quality: raw components, shortcuts, availability and re
     for(const name of ['Samosa Chutney Sandwich','Amritsari Chole Samosa Chaat']){
       assert.ok(audit[name].includes('maida')&&!audit[name].includes('samosa'));
     }
-    await area.locator('[data-recipe-use-first]').selectOption('atta');
+    await area.locator('[data-recipe-serves="-1"]').click();
+    assert.deepEqual(await method.allTextContents(), fullMethod, 'serving adjustments retain the complete method');
+    await page.locator('#dish-detail-close').click();
     await area.waitFor({state:'hidden'});
-    assert.ok(await page.locator('#results [data-recipe]').count()>0);
-    assert.equal(await page.evaluate(()=>Array.from(document.querySelectorAll('#results [data-recipe]')).every(tile=>{
-      const recipe=MEALS.find(m=>m[0]===decodeURIComponent(tile.dataset.recipe));
-      return recipe&&recipeRequirements(recipe).some(row=>row.ids.includes('atta'));
-    })),true);
+    await page.evaluate(() => showDishDetails(document.body, MEALS.find(m=>m[0]==='Paneer Wrap')));
+    assert.deepEqual(await method.allTextContents(), fullMethod, 'reopening preserves the full method');
+    await area.locator('[data-recipe-language="hi"]').click();
+    await page.waitForFunction(() => /\p{Script=Devanagari}/u.test(document.querySelector('#dtray .steps ol')?.textContent||''));
+    assert.equal(await method.count(), fullMethod.length, 'Hindi retains every method step');
+    assert.equal(await area.locator('[data-recipe-cook], [data-recipe-use-first]').count(), 0);
   } finally { await context.close(); }
 });
