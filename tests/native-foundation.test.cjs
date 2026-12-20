@@ -74,10 +74,30 @@ test('approved Android store art is the exact launcher and splash source',()=>{
   }
   assert.match(read('android/app/src/main/res/values/styles.xml'),/windowSplashScreenAnimatedIcon/);
   assert.match(read('android/app/src/main/java/app/hatri/mobile/MainActivity.java'),/SplashScreen.installSplashScreen/);
-  assert.match(read('android/app/src/main/res/values-hi/strings.xml'),/हटरी/);
+  assert.match(read('android/app/src/main/res/values-hi/strings.xml'),/<string name="app_name">Hatri<\/string>/);
+  assert.match(read('android/app/src/main/res/values-hi/strings.xml'),/<string name="title_activity_main">Hatri<\/string>/);
   const listing=read('mobile/android/PLAY_STORE_LISTING.md');
   assert.match(listing,/Find recipes you can cook with ingredients already in your kitchen\./);
   assert.match(listing,/https:\/\/hatri\.app\/privacy\.html#delete-account/);
+});
+
+test('iOS launcher and centered splash preserve the approved final artwork',()=>{
+  const hashes = {
+    'AppIcon.appiconset/AppIcon-512@2x.png':[1024,'0764a7c204a1246d6610240567c6d305eee0b820f8fb9e4811c9051f8f6d9bae'],
+    'Splash.imageset/HatriSplash.png':[400,'d9e536586bc0b1acd6c5f6c419a25e4faa5b18fc45c9646b88496113d06b6f1d',160]
+  };
+  for(const [file,[size,digest,height=size]] of Object.entries(hashes)){
+    const bytes=fs.readFileSync(path.join(root,'ios/App/App/Assets.xcassets',file));
+    assert.equal(bytes.readUInt32BE(16),size);
+    assert.equal(bytes.readUInt32BE(20),height);
+    assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),digest);
+  }
+  const splash=JSON.parse(read('ios/App/App/Assets.xcassets/Splash.imageset/Contents.json'));
+  assert.equal(splash.images[0].filename,'HatriSplash.png');
+  const story=read('ios/App/App/Base.lproj/LaunchScreen.storyboard');
+  assert.match(story,/contentMode="scaleAspectFit" image="Splash"/);
+  assert.match(story,/firstAttribute="centerX"/);
+  assert.match(story,/firstAttribute="centerY"/);
 });
 
 test('native preview excludes community code and navigation without affecting the web bundle',()=>{
@@ -89,6 +109,7 @@ test('native preview excludes community code and navigation without affecting th
       execFileSync(process.execPath,['scripts/stage-site.cjs',dest],{cwd:root,stdio:'pipe',timeout:120000,env:{...process.env,HATRI_RELEASE_MODE:'cloudflare',HATRI_R2_IMAGE_DELIVERY:'1',HATRI_CATALOGUE_CDN_ORIGIN:'',HATRI_APP_CHECK_SITE_KEY:'',HATRI_NATIVE_PREVIEW:native?'1':'0'}});
       const html=fs.readFileSync(path.join(dest,'index.html'),'utf8'),bundle=fs.readFileSync(path.join(dest,'auth.js'),'utf8');
       assert.equal(html.includes('name="hatri-native-app" content="1"'),native);
+      assert.deepEqual(fs.readFileSync(path.join(dest,'icons/hatri-wordmark.png')),fs.readFileSync(path.join(root,'icons/hatri-wordmark.png')));
       assert.equal(html.includes('data-view="reels"'),!native);
       for(const endpoint of ['/community/comments','/community/explore'])assert.equal(bundle.includes(endpoint),!native,endpoint);
       for(const name of ['recipes','order','table'])assert.ok(html.includes('data-view="'+name+'"'),name);
