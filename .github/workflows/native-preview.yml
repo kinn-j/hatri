@@ -27,6 +27,7 @@ on:
       - 'tests/mobile-store-compliance.test.cjs'
       - 'tests/android-preview-package.py'
       - 'tests/native-foundation.test.cjs'
+      - 'tests/ios-launch-integrations.test.cjs'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/native-preview.yml'
@@ -45,8 +46,14 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/build.gradle', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/variables.gradle', 'package-lock.json') }}
       - run: npm ci
-      - run: node --test tests/native-foundation.test.cjs tests/mobile-store-compliance.test.cjs
+      - run: node --test tests/native-foundation.test.cjs tests/mobile-store-compliance.test.cjs tests/ios-launch-integrations.test.cjs
       - run: python3 tests/android-preview-package.py
       - run: npm run mobile:build
       - run: npx --no-install cap sync android
@@ -116,7 +123,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: node --test tests/native-foundation.test.cjs tests/mobile-store-compliance.test.cjs
+      - run: node --test tests/native-foundation.test.cjs tests/mobile-store-compliance.test.cjs tests/ios-launch-integrations.test.cjs
       - run: npm run mobile:build
       - run: npx --no-install cap sync ios
       - name: Compile iOS Simulator preview (no signing or release)

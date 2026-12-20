@@ -477,6 +477,11 @@ function card(item,priority){
   menu.append(button(t('Edit','बदलें'),'',()=>{options.open=false;openForm(item);}));
   menu.append(button(t('Remove','हटाएँ'),'',async()=>{options.open=false;if(!requireUser()||!window.confirm(t('Remove this public photo?','यह सार्वजनिक फोटो हटाएँ?')))return;try{await post({action:'delete',id:item.id});await load(true);}catch(e){window.toast?.(explain(e));}}));
  }else menu.append(button(t('Report','रिपोर्ट करें'),'',async()=>{options.open=false;if(!requireUser())return;const reason=window.prompt(t('Reason: spam, harmful, privacy, copyright, other','कारण: spam, harmful, privacy, copyright, other'),'other');if(!['spam','harmful','privacy','copyright','other'].includes(reason))return;try{await post({action:'report',id:item.id,reason});window.toast?.(t('Report sent.','रिपोर्ट भेजी गई।'));}catch(e){window.toast?.(explain(e));}}));
+ if(!item.owner&&item.blocking===true)menu.append(button(t('Block user','यूज़र ब्लॉक करें'),'',async()=>{
+  options.open=false;if(!requireUser()||!window.confirm(t('Block this account and hide its posts and comments?','इस खाते की पोस्ट और टिप्पणियाँ छिपाएँ?')))return;
+  try{const result=await post({action:'block',id:item.id});if(result.blocked!==true)throw Error('block_not_confirmed');await load(true);}
+  catch(e){window.toast?.(explain(e));}
+ }));
  options.append(summary,menu);by.append(avatar,author,like,options);
  const cardBody=node('div','explore-card-body');cardBody.append(by);article.append(photo,cardBody);
  if(item.caption){const caption=node('p','explore-caption',item.caption);caption.translate=false;cardBody.append(caption);}
@@ -498,7 +503,7 @@ async function load(reset){
   if(generation!==version)return;
   for(const item of result.items||[]){
    if(!ID.test(item.id)||shown.has(item.id)||typeof item.recipeName!=='string'||typeof item.username!=='string'||!Number.isInteger(item.width)||!Number.isInteger(item.height)||item.width<1||item.height<1)continue;
-   const tile=card(item,shown.size);
+   const tile=card({...item,blocking:result.blocking===true},shown.size);
    if(!own&&!shown.size)featured.append(tile);
    else{
     const col=heights[0]<=heights[1]?0:1;(col?right:left).append(tile);

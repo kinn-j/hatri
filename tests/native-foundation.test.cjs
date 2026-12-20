@@ -127,7 +127,7 @@ test('native preview excludes community code and navigation without affecting th
 test('unsupported native platform cannot fall back to legacy Firestore routing',async()=>{
   const {runInNewContext}=require('node:vm'),source=read('src/account/auth.js');
   const code=source.slice(source.indexOf('async function primaryDiscovery('),source.indexOf('function hydratePrimary('));
-  const run=(nativeApp,androidNative)=>runInNewContext(code+'\nprimaryDiscovery({})',{nativeApp,androidNative,location:{origin:'capacitor://android.hatri.app'}});
+  const run=(nativeApp,androidNative)=>runInNewContext(code+'\nprimaryDiscovery({})',{nativeApp,androidNative,iosNative:false,location:{origin:'capacitor://android.hatri.app'}});
   await assert.rejects(run(true,false),/native_backend_not_ready/);
   assert.equal((await run(false,false)).backend,'firebase');
 });
@@ -154,7 +154,10 @@ test('iOS exact native sharing bridge does not enable unsupported authentication
   assert.match(swift,/registerPluginInstance\(HatriNativePlugin\(\)\)/);
   assert.match(swift,/UIActivityViewController/);
   assert.match(swift,/popover\.sourceRect/);
-  assert.doesNotMatch(swift,/googleSignIn|appleSignIn/);
+  assert.match(swift,/googleSignIn/);
+  assert.match(swift,/appleSignIn/);
+  assert.match(swift,/SecRandomCopyBytes/);
+  assert.match(swift,/SHA256.hash/);
   assert.match(source,/if \(androidNative \|\| iosNative\)/);
   assert.match(source,/if \(androidNative\) \{\s*window\.HatriNativeBack/);
 });

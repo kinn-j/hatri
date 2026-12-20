@@ -17,7 +17,7 @@ globalThis.HatriTranslation = (() => {
   // JSON. Keep essential navigation, filters and pantry labels usable without it.
   // English remains the canonical source; these are authored Hindi translations.
   const offline = new Map(Object.entries({
-    "Share recipe":"रेसिपी साझा करें", "Sharing is unavailable. Please try again.":"साझा नहीं कर सके। फिर कोशिश करें।",
+    "Share recipe":"रेसिपी साझा करें", "iOS sign-in is not configured yet. Continue as a guest.":"iOS साइन-इन अभी सेट नहीं है। अतिथि के रूप में जारी रखें।", "iOS account sync is not available yet. Continue as a guest.":"iOS खाते का सिंक अभी उपलब्ध नहीं है। अतिथि के रूप में जारी रखें।", "Sharing is unavailable. Please try again.":"साझा नहीं कर सके। फिर कोशिश करें।",
     "Android sign-in is not configured yet. Continue as a guest.":"Android साइन-इन अभी सेट नहीं है। अतिथि के रूप में जारी रखें।",
     "Android account sync is not available yet. Continue as a guest.":"Android खाते का सिंक अभी उपलब्ध नहीं है। अतिथि के रूप में जारी रखें।",
     "Sign-in was cancelled. Please try again.":"साइन-इन रद्द हुआ। फिर कोशिश करें।",
