@@ -44,6 +44,41 @@ The Android icon and splash use the approved purple Hatri store artwork. Actual 
 3. For an upload-signed **internal test** candidate, keep the upload key outside the repository and set `HATRI_ANDROID_KEYSTORE`, `HATRI_ANDROID_STORE_PASSWORD`, `HATRI_ANDROID_KEY_ALIAS`, and `HATRI_ANDROID_KEY_PASSWORD` securely in the local environment. Run `npm run mobile:sync` then from `android/` use `./gradlew :app:bundleRelease -PhatriUploadSigning=true -PhatriVersionCode=2 -PhatriVersionName=1.0.1`. Use a strictly increasing code for every Play upload. The default preview workflow remains unsigned; do not add signing credentials to it. Verify with `jarsigner -verify` and compare the certificate fingerprint; test on a real device. Signing alone does not authorize submission.
 4. Account deletion, community review/blocking and signed-device acceptance remain launch blockers. Do not submit a signed preview to production or enable erasure based on a static build.
 
+## iOS operator configuration (not a store upload)
+
+1. Enroll in the Apple Developer Program. In India use the Apple Developer
+   app on a supported Apple device. Confirm the legal seller name; an
+   individual membership does not display a separate company name.
+2. In Certificates, Identifiers & Profiles register the existing bundle ID
+   `app.hatri.mobile` on the owner's team and enable Sign in with Apple for
+   the future authenticated build. Register the corresponding iOS app in
+   the existing Firebase project. Configure native Apple credentials and
+   Google OAuth for that bundle; do not use the embedded web popup. Apple
+   login needs a secure nonce and provider credential exchange, with account
+   link/reauthentication and token revocation for deletion. Keep private
+   keys out of the repository and use the same Firebase project.
+3. The native iOS account origin is not authorized yet. Verify exact WKWebView
+   origin handling, signed-device native auth and D1 readiness before changing
+   Worker CORS. Never enable wildcard or null origins, legacy fallback,
+   unverified erasure or community access.
+4. On a Mac with Xcode 26 or later, build with `npm ci`, `npm run mobile:build`,
+   `npx --no-install cap sync ios` and open `ios/App/App.xcodeproj`. Select the
+   enrolled team, automatic signing and the existing bundle identifier.
+   The CI workflow checks both unsigned simulator and device builds including
+   the packaged assets and privacy manifest; these are not release artifacts.
+   The current guest build supports the system share sheet (including iPad)
+   without extra permissions. Test on actual devices.
+5. After native login, verified account deletion, community safety and all
+   review gates are complete, set the version and a unique increasing build
+   number in Xcode; create a Release archive for a generic iOS device.
+   Validate the archive, review its privacy report and SDK requirements, and
+   distribute to App Store Connect via Xcode Organizer. Run TestFlight
+   acceptance before submission. Do not sign or upload the current preview
+   as a production candidate.
+6. Complete the [App Store listing working copy](ios/APP_STORE_LISTING.md),
+   actual screenshots, age rating, App Privacy, agreements and export
+   compliance questionnaire. Provide reviewer access if needed.
+
 ## Store URLs after the web release is verified
 
 - Privacy and support: https://hatri.app/privacy.html

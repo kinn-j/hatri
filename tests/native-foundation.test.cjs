@@ -131,3 +131,42 @@ test('unsupported native platform cannot fall back to legacy Firestore routing',
   await assert.rejects(run(true,false),/native_backend_not_ready/);
   assert.equal((await run(false,false)).backend,'firebase');
 });
+
+test('iOS exact native sharing bridge does not enable unsupported authentication or Android back behavior',()=>{
+  const {runInNewContext}=require('node:vm');
+  const source=read('src/account/auth.js');
+  const code=source.slice(source.indexOf('const nativeApp ='),source.indexOf('let nativeSignInPending'));
+  for(const [platform,protocol,hostname,origin,expected] of [
+    ['ios','capacitor:','android.hatri.app','null',true],
+    ['ios','https:','android.hatri.app','https://android.hatri.app',false],
+    ['ios','capacitor:','other.hatri.app','null',false],
+    ['android','https:','android.hatri.app','https://android.hatri.app',true]
+  ]){
+    const plugin={shareHatri(){}}, result=runInNewContext(code+';({share:nativeShareBridge(),auth:nativeBridge()})',{
+      document:{querySelector:()=>({content:'1'})},
+      location:{protocol,hostname,origin},
+      window:{Capacitor:{getPlatform:()=>platform,Plugins:{HatriNative:plugin}}}
+    });
+    assert.equal(result.share,expected?plugin:null);
+    assert.equal(result.auth,platform==='android'?plugin:null);
+  }
+  const swift=read('ios/App/App/SceneDelegate.swift');
+  assert.match(swift,/registerPluginInstance\(HatriNativePlugin\(\)\)/);
+  assert.match(swift,/UIActivityViewController/);
+  assert.match(swift,/popover\.sourceRect/);
+  assert.doesNotMatch(swift,/googleSignIn|appleSignIn/);
+  assert.match(source,/if \(androidNative \|\| iosNative\)/);
+  assert.match(source,/if \(androidNative\) \{\s*window\.HatriNativeBack/);
+});
+
+test('the iOS build embeds and verifies the guest privacy manifest and device package',()=>{
+  const project=read('ios/App/App.xcodeproj/project.pbxproj');
+  assert.match(project,/PrivacyInfo\.xcprivacy in Resources/);
+  assert.match(project,/path = PrivacyInfo\.xcprivacy;/);
+  assert.equal(read('ios/App/App/PrivacyInfo.xcprivacy'),read('mobile/ios/PrivacyInfo.xcprivacy'));
+  const workflow=read('.github/workflows/native-preview.yml');
+  assert.match(workflow,/generic\/platform=iOS' .*CODE_SIGNING_ALLOWED=NO build/);
+  assert.match(workflow,/verify-ios-preview\.py .*iPhoneSimulator/);
+  assert.match(workflow,/verify-ios-preview\.py .*iPhoneOS/);
+  assert.match(read('mobile/ios/APP_STORE_LISTING.md'),/NOT FOR SUBMISSION/);
+});
