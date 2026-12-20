@@ -206,7 +206,8 @@ test('four-tab pill navigation excludes Kitchen and keeps it available through P
       assert.deepEqual(nav.views,['recipes','reels','order','table']);
       assert.deepEqual(nav.labels,['Cook','Reels','Shopping list','Table']);
       assert.ok(nav.radius>=30,`${width}: floating pill corners`);
-      assert.notEqual(nav.surface,'rgba(0, 0, 0, 0)',`${width}: floating navigator has a solid dark surface`);
+      assert.equal(nav.surface,'rgb(255, 254, 250)',`${width}: floating navigator has an ivory surface`);
+      assert.equal(await page.locator('.tabbar button.on').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(146, 86, 156)');
       assert.ok(nav.iconDirections.every(direction=>direction==='row'),`${width}: horizontal icon and label`);
       assert.ok(nav.left>=0&&nav.right<=nav.viewport+1,`${width}: navigator fits the viewport`);
       assert.equal(await page.locator('.tabbar [aria-current="page"]').getAttribute('data-view'),'recipes');
@@ -222,6 +223,23 @@ test('four-tab pill navigation excludes Kitchen and keeps it available through P
       assert.equal(await page.locator('.tabbar [aria-current="page"]').getAttribute('data-view'),'order');
     } finally {await context.close()}
   }
+});
+
+test('approved sage and orchid colours apply without replacing the logo or dark mode', async () => {
+  const {page,context}=await open();
+  try {
+    const color=(selector,property='backgroundColor')=>page.locator(selector).first().evaluate((el,prop)=>getComputedStyle(el)[prop],property);
+    assert.equal(await color('body'),'rgb(250, 248, 244)');
+    assert.equal(await color('.home-pantry-card'),'rgb(229, 236, 223)');
+    assert.equal(await color('.home-pantry-add'),'rgb(146, 86, 156)');
+    assert.equal(await color('.header-search .voice-btn'),'rgb(240, 229, 243)');
+    assert.equal(await color('.shuffle-fab'),'rgb(229, 236, 223)');
+    assert.equal(await page.locator('.nav .brand-wordmark').getAttribute('alt'),'Hatri');
+    await page.evaluate(()=>document.documentElement.dataset.theme='dark');
+    assert.equal(await color('.tabbar'),'rgb(32, 39, 36)');
+    assert.equal(await color('.tabbar button.on'),'rgb(52, 60, 54)');
+    assert.equal(await color('body'),'rgb(20, 33, 27)');
+  } finally {await context.close()}
 });
 
 test('app boots with bounded results and usable mobile layouts', async () => {
