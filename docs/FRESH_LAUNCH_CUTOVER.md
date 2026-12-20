@@ -80,7 +80,7 @@ set `PRODUCTION_LEGACY_RETIRED=1` and `PRODUCTION_KITCHEN_ERASURE=1` on the
 Worker. Run `npm run launch:check -- cloudflare-erasure`. Only then review a
 release PR changing mode to `cloudflare-erasure` and incrementing the shell
 cache. The Worker independently requires all four service flags, the R2
-binding, required schema objects and legacy-retirement attestation. The
+binding, required schema objects (including `schema.explore=true`, the Explore post, report, like, profile and cleanup tables/triggers), and legacy-retirement attestation. A missing Explore erasure dependency blocks both the erasure status gate and DELETE before an irreversible tombstone can be inserted. The
 attestation is an operator assertion, not an external audit. R2 physical
 cleanup remains asynchronous and must be monitored.
 
