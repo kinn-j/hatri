@@ -66,7 +66,21 @@ jobs:
           test -f "$sdk_root/platforms/android-36/android.jar"
           test -x "$sdk_root/build-tools/36.0.0/aapt2"
           cd android
-          ./gradlew --no-daemon :app:assembleDebug :app:bundleRelease
+          # Retry only transient dependency-server failures; never mask compilation errors.
+          for attempt in 1 2 3 4; do
+            log="$RUNNER_TEMP/hatri-gradle-$attempt.log"
+            if ./gradlew --no-daemon :app:assembleDebug :app:bundleRelease > "$log" 2>&1; then
+              cat "$log"
+              break
+            else
+              status=$?
+              cat "$log"
+              if [[ "$attempt" == 4 ]] || ! grep -Eq 'Received status code (429|502|503|504) from server' "$log"; then
+                exit "$status"
+              fi
+              sleep "$((30 * attempt))"
+            fi
+          done
           apk="app/build/outputs/apk/debug/app-debug.apk"
           aab="app/build/outputs/bundle/release/app-release.aab"
           test -s "$apk"
