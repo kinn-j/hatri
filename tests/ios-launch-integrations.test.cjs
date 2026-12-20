@@ -160,3 +160,15 @@ test('live iOS release check requires every exact-origin CORS contract',async()=
  await assert.rejects(verifyIOSRelease(async()=>Response.json({enabled:{iosAuth:true}},{headers:{'Access-Control-Allow-Origin':origin}})),/release gate/);
  await assert.rejects(verifyIOSRelease(async(url,options)=>options.method==='GET'?fetcher(url,options):new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':'*'}})),/preflight/);
 });
+
+test('iOS candidate plist and distribution signing settings are isolated to the App target',()=>{
+ const project=read('ios/App/App.xcodeproj/project.pbxproj');
+ for(const [setting,hatri] of [['INFOPLIST_FILE','HATRI_INFOPLIST_FILE'],['CODE_SIGN_ENTITLEMENTS','HATRI_SIGN_ENTITLEMENTS'],['CODE_SIGN_STYLE','HATRI_SIGN_STYLE'],['DEVELOPMENT_TEAM','HATRI_SIGN_TEAM'],['PROVISIONING_PROFILE_SPECIFIER','HATRI_SIGN_PROFILE']]){
+  assert.equal(project.split(setting+' = "$('+hatri+')"').length-1,2,setting);
+ }
+ const archive=read('scripts/archive-ios-candidate.sh'),workflow=read('.github/workflows/native-preview.yml');
+ assert.match(workflow,/ HATRI_INFOPLIST_FILE=App\/Info.Candidate.plist/);
+ assert.doesNotMatch(workflow,/ INFOPLIST_FILE=/);
+ for(const key of ['INFOPLIST_FILE','CODE_SIGN_STYLE','CODE_SIGN_IDENTITY','CODE_SIGN_ENTITLEMENTS','DEVELOPMENT_TEAM','PROVISIONING_PROFILE_SPECIFIER'])assert.ok(!archive.includes(' '+key+'='),key);
+ assert.match(archive,/ HATRI_SIGN_ENTITLEMENTS=App\/Hatri.entitlements/);
+});

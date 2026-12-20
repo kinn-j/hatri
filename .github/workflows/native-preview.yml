@@ -155,8 +155,8 @@ jobs:
           npm run mobile:build -- --ios-candidate
           python3 scripts/prepare-ios-candidate.py
           npx --no-install cap sync ios
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/hatri-ios-candidate" INFOPLIST_FILE=App/Info.Candidate.plist CODE_SIGNING_ALLOWED=NO build
-          python3 scripts/verify-ios-preview.py "$RUNNER_TEMP/hatri-ios-candidate/Build/Products/Release-iphoneos/App.app" .native-dist iPhoneOS ios/App/App/PrivacyInfo.xcprivacy --candidate
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/hatri-ios-device" HATRI_INFOPLIST_FILE=App/Info.Candidate.plist CODE_SIGNING_ALLOWED=NO build
+          python3 scripts/verify-ios-preview.py "$RUNNER_TEMP/hatri-ios-device/Build/Products/Release-iphoneos/App.app" .native-dist iPhoneOS ios/App/App/PrivacyInfo.xcprivacy --candidate
   ios-release:
     if: github.event_name == 'workflow_dispatch' && inputs.platform == 'ios-release' && github.ref == 'refs/heads/main'
     runs-on: macos-26

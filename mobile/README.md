@@ -59,7 +59,7 @@ The Android icon and splash use the approved purple Hatri store artwork. Actual 
    keys out of the repository and use the same Firebase project.
 3. Configure the signed iOS target's build settings: HATRI_APPLE_AUTH_ENABLED=YES,
    HATRI_GOOGLE_IOS_CLIENT_ID and HATRI_GOOGLE_IOS_REVERSED_CLIENT_ID from the registered
-   iOS OAuth client, and CODE_SIGN_ENTITLEMENTS=App/Hatri.entitlements. Enable
+   iOS OAuth client, and HATRI_SIGN_ENTITLEMENTS=App/Hatri.entitlements. Enable
    Sign in with Apple on the bundle identifier and in Firebase. Store APPLE_PRIVATE_KEY,
    APPLE_KEY_ID, APPLE_TEAM_ID and APPLE_CLIENT_ID (app.hatri.mobile) in the
    Worker environment; never commit signing or Apple private keys. On staging,
@@ -81,7 +81,9 @@ The Android icon and splash use the approved purple Hatri store artwork. Actual 
    Migration 0017 also records a short-lived Apple revocation receipt for deletion.
 4. On a Mac with Xcode 26 or later, build with `npm ci`, `npm run mobile:build -- --ios-candidate`,
    `python3 scripts/prepare-ios-candidate.py`, `npx --no-install cap sync ios` and open `ios/App/App.xcodeproj`. Select the
-   enrolled team, automatic signing and the existing bundle identifier.
+   enrolled team, automatic signing and the existing bundle identifier. Set the
+   app target HATRI_INFOPLIST_FILE to App/Info.Candidate.plist for the candidate.
+   Do not pass global INFOPLIST_FILE or signing overrides to Swift package targets.
    The CI workflow checks both unsigned simulator and device builds including
    the packaged assets and privacy manifest; these are not release artifacts.
    The current guest build supports the system share sheet (including iPad)

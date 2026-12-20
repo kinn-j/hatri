@@ -29,9 +29,10 @@ print(uuid)
 PY
 )
 [[ "$uuid" =~ ^[0-9A-Fa-f-]{36}$ ]]
-mkdir -p "$profile_dir"; profile_installed="$profile_dir/$uuid.mobileprovision"
-test ! -e "$profile_installed"
-cp "$work/profile.mobileprovision" "$profile_installed"
+mkdir -p "$profile_dir"; profile_path="$profile_dir/$uuid.mobileprovision"
+test ! -e "$profile_path"
+cp "$work/profile.mobileprovision" "$profile_path"
+profile_installed="$profile_path"
 password="$(openssl rand -hex 32)"
 security create-keychain -p "$password" "$keychain"
 security set-keychain-settings -lut 3600 "$keychain"
@@ -42,7 +43,7 @@ security list-keychains -d user -s "$keychain"
 security find-identity -v -p codesigning "$keychain" | grep -q 'Apple Distribution'
 reverse="com.googleusercontent.apps.${HATRI_GOOGLE_IOS_CLIENT_ID%.apps.googleusercontent.com}"
 archive="$RUNNER_TEMP/hatri-ios.xcarchive"
-xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$archive"  INFOPLIST_FILE=App/Info.Candidate.plist CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" DEVELOPMENT_TEAM="$HATRI_IOS_TEAM" PROVISIONING_PROFILE_SPECIFIER="$uuid" CODE_SIGN_ENTITLEMENTS=App/Hatri.entitlements HATRI_APPLE_AUTH_ENABLED=YES HATRI_GOOGLE_IOS_CLIENT_ID="$HATRI_GOOGLE_IOS_CLIENT_ID" HATRI_GOOGLE_IOS_REVERSED_CLIENT_ID="$reverse" MARKETING_VERSION="$HATRI_IOS_VERSION" CURRENT_PROJECT_VERSION="$HATRI_IOS_BUILD" archive
+xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$archive"  HATRI_INFOPLIST_FILE=App/Info.Candidate.plist HATRI_SIGN_STYLE=Manual HATRI_SIGN_IDENTITY="Apple Distribution" HATRI_SIGN_TEAM="$HATRI_IOS_TEAM" HATRI_SIGN_PROFILE="$uuid" HATRI_SIGN_ENTITLEMENTS=App/Hatri.entitlements HATRI_APPLE_AUTH_ENABLED=YES HATRI_GOOGLE_IOS_CLIENT_ID="$HATRI_GOOGLE_IOS_CLIENT_ID" HATRI_GOOGLE_IOS_REVERSED_CLIENT_ID="$reverse" HATRI_MARKETING_VERSION="$HATRI_IOS_VERSION" HATRI_BUILD_VERSION="$HATRI_IOS_BUILD" archive
 app="$archive/Products/Applications/App.app"
 python3 scripts/verify-ios-preview.py "$app" .native-dist iPhoneOS ios/App/App/PrivacyInfo.xcprivacy --candidate
 codesign --verify --deep --strict "$app"
