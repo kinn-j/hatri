@@ -2047,6 +2047,7 @@ test('mobile recipe shows a compact comment section without profile details or r
     assert.equal(await comments.getByText('Your message will be public.',{exact:true}).count(),0,'signed-in composer must omit the redundant public warning');
     const composer=comments.getByRole('textbox',{name:'Join the conversation…'});
     assert.equal(await comments.locator('.dish-comment-compose textarea').count(),1);
+    assert.equal(await comments.locator('.dish-comment-compose input[type=checkbox]').count(),0,'public identity checkbox is removed');
     assert.ok(await composer.evaluate(el=>el.getBoundingClientRect().height<=40),'compact one-line composer');
     assert.equal(await comments.locator('.dish-comment-heading h3').evaluate(el=>getComputedStyle(el).textTransform),'none');
     assert.ok(await comments.locator('.dish-comment-compose .dish-comment-avatar').isVisible());

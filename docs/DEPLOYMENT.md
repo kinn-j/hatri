@@ -88,6 +88,6 @@ this release does not move images, data or the API itself.
    release; do not erase D1 or R2.
 
 ## Discussion profile rollout
-Existing comments remain anonymous. The new UI can be deployed against the previous Worker, with public profile opt-in disabled. For public profile photos, apply migration 0015_discussion_public_profiles.sql once through the recorded D1 migration procedure, then deploy the reviewed Worker with its existing bindings. Verify GET /community/comments?recipe=Dal returns profileSharing:true. Verify a consented new post from a second signed-out browser; never backfill prior comments. Follow the existing exact-main release gate and rollback policy. The frontend only offers public identity when the API reports capability.
+The current comment composer no longer offers public profile sharing. New comments and replies from the current app are anonymous to other readers; previously opted-in D1 identities and the legacy server contract remain compatible. No new D1 migration or Worker deployment is required for this UI change. Verify a new comment and reply from a second signed-out browser. Follow the existing exact-main release gate and rollback policy.
 
 The automatic Pages planner exempts only the reviewed image Worker and its manifests from the private backend gate; catalogue SQL and new Cloudflare catalogue modules require separately verified backend deployment. Admin Studio runs its owner-authorization, editorial and moderation tests before provisioning or deploying production resources.
