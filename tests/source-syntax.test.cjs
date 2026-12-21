@@ -53,3 +53,73 @@ test('full browser Firebase auth fixtures expose every account module import', a
     assert.deepEqual(missing,[], 'Firebase fixture at tests/regression.cjs:'+line+' must match account imports');
   }
 });
+
+test('welcome controller keeps guest access independent of authentication and remembers choices',()=>{
+  const html=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8');
+  const source=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]).find(x=>x.includes('window.HatriWelcome={'));
+  assert.ok(source);
+  function open({stored={},blocked=false}={}){
+    const nodes=new Map(),events=new Map(),session=new Map();
+    const node=id=>{
+      if(!nodes.has(id)){
+        const listeners=new Map();
+        nodes.set(id,{open:false,hidden:false,disabled:false,textContent:'',showModal(){this.open=true},close(){this.open=false},
+          addEventListener(name,callback){listeners.set(name,callback)},emit(name){listeners.get(name)?.({preventDefault(){}})}});
+      }
+      return nodes.get(id);
+    };
+    const localStorage={getItem(k){if(blocked)throw Error('storage');return stored[k]||null},setItem(k,v){if(blocked)throw Error('storage');stored[k]=v}};
+    const sessionStorage={getItem:k=>session.get(k),setItem:(k,v)=>session.set(k,v)};
+    const window={};
+    vm.runInNewContext(source,{window,localStorage,sessionStorage,document:{getElementById:node,addEventListener:(name,callback)=>events.set(name,callback)},setTimeout(){},requestAnimationFrame:callback=>callback()});
+    return {window,node,ready:()=>events.get('hatri:ready')(),stored,session};
+  }
+  const first=open();first.ready();
+  assert.equal(first.node('hatriWelcome').open,true);
+  // Initially the provider controls are disabled by markup; a working auth
+  // session enables only the providers appropriate for the platform.
+  first.window.HatriWelcome.authReady(false,false);
+  assert.equal(first.node('hatriWelcomeApple').hidden,true);
+  first.window.HatriWelcome.pending(true);
+  assert.equal(first.node('hatriWelcomeGoogle').disabled,true);
+  first.window.HatriWelcome.error('Sign-in cancelled.');
+  first.window.HatriWelcome.pending(false);
+  assert.equal(first.node('hatriWelcomeStatus').textContent,'Sign-in cancelled.');
+  assert.equal(first.node('hatriWelcome').open,true);
+  first.window.HatriWelcome.authUnavailable();
+  assert.equal(first.node('hatriWelcomeGuest').disabled,false);
+  first.node('hatriWelcomeGuest').emit('click');
+  assert.equal(first.node('hatriWelcome').open,false);
+  assert.equal(first.stored['hatri-welcome-v1'],'guest');
+  assert.equal(first.window.HatriWelcome.wasGuest(),true);
+  const returning=open({stored:first.stored});returning.ready();
+  assert.equal(returning.node('hatriWelcome').open,false);
+  const interrupted=open({stored:{'hatri-welcome-v1':'pending','pantry-proto-v1':'{}'}});interrupted.ready();
+  assert.equal(interrupted.node('hatriWelcome').open,true,'unanswered first launch remains pending');
+  const existing=open({stored:{'pantry-proto-v1':'{}'}});existing.ready();
+  assert.equal(existing.node('hatriWelcome').open,false);
+  const signed=open();signed.window.HatriWelcome.authReady(true,true);signed.ready();
+  assert.equal(signed.node('hatriWelcome').open,false);
+  assert.equal(signed.stored['hatri-welcome-v1'],'account');
+  const apple=open();apple.ready();apple.window.HatriWelcome.authReady(false,true);
+  assert.equal(apple.node('hatriWelcomeApple').hidden,false);
+  assert.equal(apple.node('hatriWelcomeApple').disabled,false);
+  const storageDenied=open({blocked:true});storageDenied.ready();
+  storageDenied.node('hatriWelcomeGuest').emit('click');
+  assert.equal(storageDenied.node('hatriWelcome').open,false);
+  assert.equal(storageDenied.session.get('hatri-welcome-v1'),'guest');
+});
+
+test('guest kitchen import preserves existing account preferences and deduplicates shopping quantities',()=>{
+  const context=vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../src/state/preferences.js'),'utf8'),context);
+  const account={core:{have:{onion:1},cart:{milk:3,rice:1},cartMeals:[{name:'Lunch',ingredients:['rice']}],savedRecipes:{Dal:true}},filters:{veg:true}};
+  const guest={have:{tomato:1},cart:{milk:1,atta:2},cartMeals:[{name:'Lunch',ingredients:['rice']},{name:'Dinner',ingredients:['atta']}],savedRecipes:{Other:true}};
+  const imported=JSON.parse(JSON.stringify(context.HatriPreferences.importGuestKitchen(account,guest)));
+  assert.deepEqual(imported.core.have,{onion:1,tomato:1});
+  assert.deepEqual(imported.core.cart,{milk:3,rice:1,atta:2});
+  assert.equal(imported.core.cartMeals.length,2);
+  assert.deepEqual(imported.core.savedRecipes,{Dal:true});
+  assert.deepEqual(imported.filters,{veg:true});
+  assert.deepEqual(account.core.have,{onion:1});
+});

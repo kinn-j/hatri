@@ -37,6 +37,25 @@ globalThis.HatriPreferences = (() => {
     return copy(changed);
   }
 
+  // Copy only the explicitly chosen guest's pantry and shopping list. Never
+  // replace an existing account kitchen, change settings or sum duplicates.
+  function importGuestKitchen(account, guest) {
+    const target=copy(account);
+    if(!isMap(target?.core)||!isMap(guest))return target;
+    const pantry=values(guest.have,value=>value===1||value===true);
+    const cart=values(guest.cart,value=>Number.isSafeInteger(value)&&value>0);
+    target.core.have={...target.core.have,...pantry};
+    target.core.cart={...target.core.cart};
+    for(const [id,quantity] of Object.entries(cart)){
+      target.core.cart[id]=Math.max(Number(target.core.cart[id])||0,quantity);
+    }
+    if(Array.isArray(guest.cartMeals)&&Array.isArray(target.core.cartMeals)){
+      // Existing account entries win when meal identities overlap.
+      target.core.cartMeals=merge([],target.core.cartMeals,guest.cartMeals,'cartMeals');
+    }
+    return target;
+  }
+
   function values(value, check) {
     return Object.fromEntries(Object.entries(isMap(value) ? value : {}).filter(([key, entry]) =>
       safeKey(key) && key.length > 0 && key.length <= 160 && check(entry)));
@@ -356,5 +375,5 @@ globalThis.HatriPreferences = (() => {
     }
     return {read,sync,seed,recoveryCheck,erase};
   }
-  return {copy, equal, isMap, merge, values, runPrivatePilot, createPrivateBackupQueue, runPrimaryRehearsal, primarySnapshot, parsePrimaryJournal, primaryRoute, acquirePrimaryLease, createPrimaryClient};
+  return {copy, equal, isMap, merge, values, importGuestKitchen, runPrivatePilot, createPrivateBackupQueue, runPrimaryRehearsal, primarySnapshot, parsePrimaryJournal, primaryRoute, acquirePrimaryLease, createPrimaryClient};
 })();

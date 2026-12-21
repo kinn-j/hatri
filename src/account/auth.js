@@ -33,6 +33,7 @@ const iosAuthBridge = () => iosNative ? window.Capacitor?.Plugins?.HatriNative :
 let iosAccountReady = false;
 const nativeShareBridge = () => (androidNative || iosNative) ? window.Capacitor?.Plugins?.HatriNative : null;
 let nativeSignInPending = false;
+let guestUpgradePending = false;
 // The candidate never grants community access on a preview or Android. The
 // live API must attest the complete release before the hidden navigation opens.
 const iosCandidate=iosNative&&document.querySelector('meta[name="hatri-ios-candidate"]')?.content==='1';
@@ -822,6 +823,7 @@ function hydratePrimary(state,row,cached){
     target=HatriPreferences.merge(HatriPreferences.primarySnapshot(legacy.base),HatriPreferences.primarySnapshot(legacy.target),target);
   }
   target=HatriPreferences.primarySnapshot(HatriPreferences.merge(state.start,during,target));
+  if(state.guestKitchen)target=HatriPreferences.primarySnapshot(HatriPreferences.importGuestKitchen(target,state.guestKitchen));
   restoreCloudView(row.preferences);
   state.base=localSnapshot();state.primaryRevision=row.revision;state.primaryNextAt=state.primaryJustSeeded?Date.now()+5000:0;
   state.primaryJustSeeded=false;
@@ -830,6 +832,7 @@ function hydratePrimary(state,row,cached){
   // Remove legacy pending edits only after their replacement is durable.
   if(legacy?.target)(state.primaryStore||localStorage).removeItem(state.key);
   state.primaryNeedsSeed=false;
+  state.guestKitchen=null;
   syncReady=state.ready=true;
   status(HatriPreferences.equal(state.base,localSnapshot())?'✓ D1 kitchen ready · Revision '+row.revision:'D1 changes pending on this device.');
 }
@@ -965,12 +968,14 @@ async function loadPreferences(state) {
       restoreCloudView(snapshot.data());
       state.base = localSnapshot();
       const recovered = journal?.target ? HatriPreferences.merge(journal.base || state.start, journal.target, state.base) : state.base;
-      const merged = HatriPreferences.merge(state.start, duringLoad, recovered);
+      let merged = HatriPreferences.merge(state.start, duringLoad, recovered);
+      if(state.guestKitchen)merged=HatriPreferences.importGuestKitchen(merged,state.guestKitchen);
       if (!HatriPreferences.equal(merged, state.base)) restoreCloudView(merged);
       status('✓ Your saved kitchen is ready');
     } else {
       status('Creating your private kitchen…');
     }
+    state.guestKitchen=null;
     syncReady = state.ready = true;
     window.renderResults();
     window.renderKitchen();
@@ -1183,6 +1188,13 @@ document.addEventListener('click', async event => {
   if (!button || !auth) return;
   event.preventDefault();
   const action = button.dataset.rrAuth;
+  const welcomeButton=button.id==='hatriWelcomeGoogle'||button.id==='hatriWelcomeApple';
+  const signInAction=action==='google'||action==='apple';
+  if(signInAction&&!currentUser&&!window.preferenceOwner&&window.HatriWelcome?.wasGuest())guestUpgradePending=true;
+  if(welcomeButton){
+    if(button.disabled)return;
+    window.HatriWelcome?.pending(true);
+  }
   try {
     if (action === 'delete') {
       await deleteProductionAccount(syncState);
@@ -1210,7 +1222,7 @@ document.addEventListener('click', async event => {
         try{await iosNativeSignIn('apple');}finally{nativeSignInPending=false;button.disabled=false;}
         return;
       }
-      if(!window.confirm('Apple account deletion currently requires Hatri on iOS or a verified privacy request. Continue with Apple?'))return;
+      if(!window.confirm('Apple account deletion currently requires Hatri on iOS or a verified privacy request. Continue with Apple?')){guestUpgradePending=false;if(welcomeButton)window.HatriWelcome?.error('');return;}
       const provider = new OAuthProvider('apple.com');
       provider.addScope('email');
       provider.addScope('name');
@@ -1226,7 +1238,12 @@ document.addEventListener('click', async event => {
       if(iosNative){communityTermsUser=null;iosAccountReady=false;await iosAuthBridge()?.clearGoogleSession().catch(()=>{});}
     }
   } catch (error) {
-    status(humanError(error, action));
+    if(signInAction)guestUpgradePending=false;
+    const message=humanError(error, action);
+    status(message);
+    if(welcomeButton)window.HatriWelcome?.error(message);
+  } finally {
+    if(welcomeButton)window.HatriWelcome?.pending(false);
   }
 });
 
@@ -1263,6 +1280,9 @@ if (!isClaude && configured) {
       // Anonymous accounts identify guest likes only. They must not turn a
       // visitor into a signed-in cook or sync/replace their local kitchen.
       const newUser = firebaseUser?.isAnonymous ? null : firebaseUser;
+      const importGuestKitchen=!!newUser&&guestUpgradePending&&!loadedUid&&!window.preferenceOwner;
+      if(newUser)guestUpgradePending=false;
+      window.HatriWelcome?.authReady(!!newUser,!nativeApp||iosNative);
       if(newUser)void checkAppleCredential();
       activity.setUser(newUser?.uid ?? null);
       // Refreshing the same user must not overwrite in-progress local edits.
@@ -1300,10 +1320,11 @@ if (!isClaude && configured) {
       window.renderSavedRecipes?.();
       const uid = newUser.uid;
       const start = localSnapshot();
-      const state = syncState = {uid, start, base:null, ready:false, key:'hatri-pending-preferences:' + uid};
+      const state = syncState = {uid, start, base:null, ready:false, guestKitchen:importGuestKitchen?start.core:null, key:'hatri-pending-preferences:' + uid};
       await loadPreferences(state);
     });
   } catch (error) {
+    window.HatriWelcome?.authUnavailable();
     status('Account setup error. Please check your Firebase configuration.');
     console.warn('Hatri Firebase setup failed', error.code || error.message);
   }

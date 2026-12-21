@@ -66,6 +66,7 @@ test.afterEach(() => { disconnectOrigin = false; });
 
 async function open(viewport = { width: 390, height: 844 }, device = {}, translationRequests) {
   const context = await browser.newContext({ viewport, reducedMotion: 'reduce', serviceWorkers: 'block', ...device });
+  await context.addInitScript(() => { try { localStorage.setItem("hatri-welcome-v1","account"); } catch {} });
   // Deterministic offline-image fallback; external auth/provider connectivity is not under test.
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort());
   await mockGoogleTranslate(context, translationRequests);
@@ -179,7 +180,18 @@ test('slow startup displays the centered message and moving spinner until app be
     await navigation;
     await page.waitForFunction(() => window.MFREADY === true);
     await loader.waitFor({state:'hidden'});
-    assert.ok(await page.locator('#pantrySlides .pantry-grid').count(), 'app is interactive after loader leaves');
+    const welcome=page.locator('#hatriWelcome');
+    await welcome.waitFor({state:'visible'});
+    assert.equal(await welcome.locator('.welcome-logo').getAttribute('src'),'./icons/icon-512x512.png');
+    await page.waitForFunction(()=>document.querySelector('.welcome-logo')?.naturalWidth===512);
+    assert.equal(await welcome.locator('#hatriWelcomeGuest').isEnabled(),true);
+    await welcome.locator('#hatriWelcomeGuest').click();
+    await welcome.waitFor({state:'hidden'});
+    assert.equal(await page.evaluate(()=>localStorage.getItem('hatri-welcome-v1')),'guest');
+    assert.ok(await page.locator('#pantrySlides .pantry-grid').count(), 'app is interactive after guest choice');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>window.MFREADY===true);
+    assert.equal(await welcome.isVisible(),false,'guest choice survives reload');
     await page.waitForFunction(()=>document.querySelector('.nav .brand-wordmark')?.naturalWidth===400);
     assert.equal(await page.locator('.nav .brand-wordmark').getAttribute('alt'),'Hatri');
     assert.equal(await page.locator('.nav .logo').textContent(),'');
@@ -1497,6 +1509,7 @@ test('meal tray closes without moving Suggestions and does not turn Table into a
 
 test('meal photos and expanded dishes work without a photo index on mobile', async () => {
   const context = await browser.newContext({viewport:{width:390,height:844}});
+  await context.addInitScript(() => { try { localStorage.setItem("hatri-welcome-v1","account"); } catch {} });
   try {
     await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort());
     await context.route('**/images/photos.json', route => route.fulfill({status:503,body:'Unavailable'}));
@@ -1520,6 +1533,7 @@ test('meal photos and expanded dishes work without a photo index on mobile', asy
 
 test('meal photos are visible on first render with all full-size photos blocked', async () => {
   const context = await browser.newContext({viewport:{width:390,height:844}, serviceWorkers:'block'});
+  await context.addInitScript(() => { try { localStorage.setItem("hatri-welcome-v1","account"); } catch {} });
   try {
     await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort());
     const isPreviewAtlas = url =>
@@ -1557,6 +1571,7 @@ test('meal photos are visible on first render with all full-size photos blocked'
 
 test('a visible meal photo recovers from an interrupted request while still online', async () => {
   const context = await browser.newContext({viewport:{width:390,height:844}, serviceWorkers:'block'});
+  await context.addInitScript(() => { try { localStorage.setItem("hatri-welcome-v1","account"); } catch {} });
   try {
     await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort());
     const page = await context.newPage();
@@ -1755,6 +1770,7 @@ test('offline service worker installs and controls subsequent navigation', async
     await new Promise((resolve,reject)=>{releaseServer.once('error',reject);releaseServer.listen(0,'127.0.0.1',resolve);});
     const releaseOrigin='http://127.0.0.1:'+releaseServer.address().port;
     context=await engine.launchPersistentContext(profile,{...device,reducedMotion:'reduce',headless:true,serviceWorkers:'allow',executablePath:process.env.HATRI_BROWSER_PATH||undefined});
+    await context.addInitScript(() => { try { localStorage.setItem("hatri-welcome-v1","account"); } catch {} });
     await context.route(/^https?:\/\/(?!127\.0\.0\.1)/,route=>route.abort());
     page=context.pages()[0]||await context.newPage();
     page.setDefaultTimeout(15_000);
@@ -1915,6 +1931,7 @@ test('the published mobile build loads its stylesheet and self-contained account
       ...device, headless:true, serviceWorkers:'allow',
       executablePath:process.env.HATRI_BROWSER_PATH || undefined,
     });
+    await context.addInitScript(() => { try { localStorage.setItem('hatri-welcome-v1','account'); } catch {} });
     // Keep interception unchanged during both navigations. The font fixture
     // stops responding when offline, without changing browser routing state.
     await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort());
@@ -2121,6 +2138,7 @@ test('recipe tray has live pantry markers and no Google photo, reference or dupl
 
 test('mobile recipe shows a compact comment section without profile details or recipe credits', async () => {
   const context = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+  await context.addInitScript(() => { try { localStorage.setItem("hatri-welcome-v1","account"); } catch {} });
   const modules = {
     'firebase-app.js':'export const getApp=()=>({});',
     'firebase-auth.js':`
@@ -2271,6 +2289,7 @@ test('selected tomato covers three tomatoes and unavailable recipe carts toggle 
 
 test('community video code loads once when opening Reels', async () => {
   const context = await browser.newContext({ serviceWorkers: 'block' });
+  await context.addInitScript(() => { try { localStorage.setItem("hatri-welcome-v1","account"); } catch {} });
   try {
     await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort());
     let loads = 0;
@@ -2296,6 +2315,7 @@ test('community video code loads once when opening Reels', async () => {
 
 test('each Reel links to a complete recipe tray and remains navigable after closing', {timeout:45_000}, async () => {
   const context = await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+  await context.addInitScript(() => { try { localStorage.setItem("hatri-welcome-v1","account"); } catch {} });
   const modules = {
     'firebase-app.js':'export const initializeApp=()=>({}),getApp=()=>({});',
     'firebase-auth.js':`
@@ -2383,6 +2403,7 @@ test('each Reel links to a complete recipe tray and remains navigable after clos
 // A fresh browser context per scenario; no fake page clock in the real XHR test.
 async function openReelUploadFixture({camera=false}={}){
   const context = await browser.newContext({viewport:{width:320,height:700},serviceWorkers:'block'});
+  await context.addInitScript(() => { try { localStorage.setItem("hatri-welcome-v1","account"); } catch {} });
   let releaseTransfer, transferStarted, transferSettled;
   const pending = new Promise(resolve => { releaseTransfer=resolve; });
   const started = new Promise(resolve => { transferStarted=resolve; });
@@ -3439,6 +3460,7 @@ test('winter collection registers 64 unique recipes with working images and pant
 
 test('activity writes are opt-in, scoped to the signed-in account and omit search text', async () => {
   const context = await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block'});
+  await context.addInitScript(() => { try { localStorage.setItem("hatri-welcome-v1","account"); } catch {} });
   try {
     await context.route(/^https?:\/\/(?!127\.0\.0\.1)/,route=>route.abort());
     // Exercise auth.js and activity.js together with a local Firebase transport.
@@ -3594,6 +3616,7 @@ test('R2-only production browse renders a bounded first page and expands without
     stagedSite=dir;
     phase='create isolated browser context';
     context=await browser.newContext({viewport:{width:390,height:700},serviceWorkers:'block',reducedMotion:'reduce'});
+    await context.addInitScript(() => { try { localStorage.setItem("hatri-welcome-v1","account"); } catch {} });
     await context.route(/^https?:\/\/(?!127\.0\.0\.1)/,route=>route.abort());
     // Serve verified catalogue fixtures through the production cross-origin
     // URLs; the actual published package contains no photo binaries.
