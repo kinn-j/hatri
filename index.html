@@ -168,7 +168,8 @@ a.btn{display:inline-block;text-decoration:none}
 .hero-cta{display:inline-block;text-decoration:none}
 .hero-cta.winter-title{margin:0;color:inherit;background:transparent}
 .hero-cta::after{content:"";position:absolute;inset:0}
-body.collection-open :is(.nav,#top,.sect,.fab,.tabbar,.install,#features,#kitchen,.foot),
+body.collection-open :is(.nav,#top,.sect,.fab,.install,#features,#kitchen,.foot),
+body.collection-open:not(.sh-order) .tabbar,
 body.collection-open:not(.sh-order) #planner,
 body.collection-open.sh-order #planner > :not([data-vs="order"]){display:none!important}
 .recipe-collection{display:block;max-width:920px;margin:auto;padding:20px 16px 44px}
@@ -312,7 +313,7 @@ body[data-v="recipes"]:not(.sh-pantry,.sh-plan,.sh-order) .suggestions-up:not([h
  body.sh-pantry [data-vs="pantry"],body.sh-plan [data-vs="plan"],body.sh-order [data-vs="order"]{display:block;position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:12px 12px calc(86px + env(safe-area-inset-bottom,0px));margin:0}
  body[class*="sh-"] .sx{display:inline-flex;float:right;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);align-items:center;justify-content:center;font-size:15px;color:var(--text);cursor:pointer}
  body[class*="sh-"] .nextbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:61;margin:0}
- body[class*="sh-"] .fab,body[class*="sh-"] .tabbar{display:none}
+ body[class*="sh-"] .fab,body:is(.sh-pantry,.sh-plan) .tabbar{display:none}
 }
 </style>
 <style>[hidden]{display:none!important}</style>
@@ -739,9 +740,9 @@ body[data-v="table"] [data-vs="table"]{display:block}
     <div class="nextbar"><button class="btn primary" data-view="recipes"><span class="en">Show recipes</span></button></div>
   </section>
   <section data-vs="plan"><div class="card" id="cuis"></div><div class="nextbar"><button class="btn primary" data-view="recipes"><span class="en">Show recipes</span></button></div></section>
-  <section data-vs="order">
+  <section data-vs="order" aria-labelledby="shopping-list-title">
     <div class="card cart" id="cartCard">
-      <h2>Shopping list <span class="sub" id="cartCount"></span><button class="sx" data-view="recipes" aria-label="Close">✕</button></h2>
+      <h2 id="shopping-list-title">Shopping list <span class="sub" id="cartCount"></span><button class="sx" data-view="recipes" aria-label="Close">✕</button></h2>
       <div id="cart"></div>
     </div>
   </section>
@@ -4942,11 +4943,11 @@ function setView(v){if(v==="reels"&&nativeCommunityDisabled())v="recipes";if(v==
     if(B.dataset.v==="kitchen"||B.dataset.v==="reels")B.dataset.v="recipes";
     B.classList.add("sh-"+v);B.style.overflow="hidden";
     var e=document.querySelector('[data-vs="'+v+'"]');
-    if(e){e.scrollTop=0;e.setAttribute("role","dialog");e.setAttribute("aria-modal","true");e.setAttribute("tabindex","-1");e.focus({preventScroll:true})}
+    if(e){e.scrollTop=0;e.setAttribute("role","dialog");if(v!=="order")e.setAttribute("aria-modal","true");e.setAttribute("tabindex","-1");e.focus({preventScroll:true})}
     return;
   }
   B.style.overflow="";B.dataset.v=v;
-  if(wasSheet&&sheetReturnFocus&&sheetReturnFocus.isConnected){sheetReturnFocus.focus({preventScroll:true});sheetReturnFocus=null}
+  if(wasSheet){if(!document.activeElement?.closest(".tabbar")&&sheetReturnFocus?.isConnected)sheetReturnFocus.focus({preventScroll:true});sheetReturnFocus=null}
   if(isMob()&&window.scrollTo)window.scrollTo(0,0)}
 document.addEventListener("keydown",function(e){
   var match=document.body.className.match(/\bsh-(pantry|plan|order)\b/);
@@ -4954,8 +4955,10 @@ document.addEventListener("keydown",function(e){
   if(e.key==="Escape"){e.preventDefault();setView("recipes");return}
   if(e.key!=="Tab")return;
   var active=document.querySelector('[data-vs="'+match[1]+'"]'),items=active&&Array.from(active.querySelectorAll("button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled])")).filter(function(x){return x.getClientRects().length>0});
+  if(match[1]==="order"&&items)items.push(...Array.from(document.querySelectorAll(".tabbar button:not([disabled])")).filter(function(x){return x.getClientRects().length>0&&getComputedStyle(x).visibility==="visible"}));
   if(!items||!items.length)return;
   var first=items[0],last=items[items.length-1];
+  if(match[1]==="order"){var pos=items.indexOf(document.activeElement);e.preventDefault();items[pos<0?(e.shiftKey?items.length-1:0):(pos+(e.shiftKey?-1:1)+items.length)%items.length].focus();return}
   if(e.shiftKey&&(document.activeElement===first||document.activeElement===active)){e.preventDefault();last.focus()}
   else if(!e.shiftKey&&(document.activeElement===last||document.activeElement===active)){e.preventDefault();first.focus()}
 });
@@ -8385,13 +8388,14 @@ body.searching .sh,body.searching [data-shuffle]{display:none!important}
 }
 </style>
 <style id="hatri-pill-navigation">
-/* The shared four-destination navigator floats above the safe area. */
+/* The shared navigator floats above the safe area. Shopping ends above it. */
+:root{--tabbar-control-height:44px;--tabbar-gap:10px;--tabbar-padding:4px;--tabbar-reserve:calc(var(--tabbar-control-height) + 2 * var(--tabbar-padding) + 2px + var(--tabbar-gap) + 6px + env(safe-area-inset-bottom,0px))}
 @media(min-width:0px){
-  body{padding-bottom:calc(102px + env(safe-area-inset-bottom,0px))}
+  body{padding-bottom:calc(var(--tabbar-reserve) + 12px)}
   .tabbar{
-    box-sizing:border-box;left:50%;right:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));
+    box-sizing:border-box;left:50%;right:auto;bottom:calc(var(--tabbar-gap) + env(safe-area-inset-bottom,0px));
     transform:translateX(-50%);width:min(calc(100% - 20px),620px);
-    gap:3px;justify-content:stretch;padding:5px;
+    gap:3px;justify-content:stretch;padding:var(--tabbar-padding);
     border:2px solid #464341;border-radius:999px;
     background:linear-gradient(110deg,#242222,#0e0e0f 65%,#1c1b1b);
     box-shadow:0 8px 24px #0005,inset 0 2px 4px #ffffff10;
@@ -8399,13 +8403,13 @@ body.searching .sh,body.searching [data-shuffle]{display:none!important}
   }
   .tabbar button{
     display:flex;flex:1 1 0;flex-direction:row;align-items:center;justify-content:center;
-    min-width:0;min-height:54px;gap:6px;padding:8px 5px;
+    min-width:0;min-height:var(--tabbar-control-height);gap:5px;padding:4px 4px;
     border-radius:999px;background:transparent;color:#f5f3f0;
-    font-size:clamp(12px,3.2vw,15px);font-weight:550;line-height:1.15;
+    font-size:clamp(12px,3.2vw,13px);font-weight:550;line-height:1.15;
     white-space:nowrap;touch-action:manipulation;transition:background .16s ease,color .16s ease;
   }
   .tabbar>button{flex:1 1 0!important}
-  .tabbar button svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .tabbar button svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
   .tabbar button.on{
     color:#fff;font-weight:700;background:linear-gradient(135deg,#3d393a,#292728);
     box-shadow:inset 0 1px 2px #ffffff17,0 2px 7px #0006;
@@ -8413,9 +8417,9 @@ body.searching .sh,body.searching [data-shuffle]{display:none!important}
   .tabbar button.on svg{color:#4be39a;filter:drop-shadow(0 0 3px #29d78144)}
   .tabbar button:focus-visible{outline:3px solid #79eab1;outline-offset:-3px}
   .tabbar #cbadge:not(:empty),.tabbar #tbadge:not(:empty){top:2px;right:5px;left:auto;line-height:16px;background:#42c785;color:#092515}
-  .fab,.suggestions-up{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+  .fab,.suggestions-up{bottom:calc(var(--tabbar-reserve) + 12px)}
 }
-@media(max-width:360px){.tabbar{gap:0;padding:4px}.tabbar button{gap:4px;padding:7px 2px;min-height:52px}.tabbar button svg{width:20px;height:20px}}
+@media(max-width:360px){.tabbar{gap:0;padding:4px}.tabbar button{gap:4px;padding:4px 2px;min-height:var(--tabbar-control-height)}.tabbar button svg{width:20px;height:20px}}
 @media(prefers-reduced-motion:reduce){.tabbar button{transition:none}}
 </style>
 <style id="hatri-calm-refresh">
@@ -8441,7 +8445,7 @@ body.searching .sh,body.searching [data-shuffle]{display:none!important}
   --nav-surface:#202724;--nav-line:#373c3a;--nav-active:#343c36;--nav-ink:#f2f5f0;--nav-active-ink:#fff;
 }
 html,body{background:var(--page-paper)!important;color:var(--text)}
-body{font-size:16px;line-height:1.45}
+body{font-size:14px;line-height:1.45}
 .nav{
   position:sticky!important;top:0!important;z-index:50;box-sizing:border-box;
   max-width:none;min-height:62px!important;padding:calc(10px + var(--safe-top)) max(20px,var(--safe-left)) 10px max(20px,var(--safe-right))!important;
@@ -8603,7 +8607,7 @@ body.searching .home-pantry-card,body.searching .home-pantry-explorer{display:no
   #results .tgrid>.tile .tx b{font-size:14px}
   #results .tgrid>.tile .ti{aspect-ratio:1.12/1}
   .tabbar{width:calc(100% - 24px)}
-  .tabbar button{gap:5px;padding:7px 3px;font-size:12px;min-height:52px}
+  .tabbar button{gap:4px;padding:4px 3px;font-size:12px;min-height:var(--tabbar-control-height)}
   .tabbar button svg{width:21px;height:21px}
 }
 @media(max-width:355px){
@@ -8719,9 +8723,19 @@ body[data-v="saved"] .home-intro,body[data-v="saved"] .hero,body[data-v="saved"]
 @media(max-width:355px){
   .tgrid>.tile[data-recipe] .tx>b,#results .tgrid>.tile[data-recipe] .tx>b{--dish-title-size:12px}
 }
+/* Shopping's scroller ends above the shared controls; the backdrop stays below them. */
+body.sh-order>.tabbar{display:flex!important;z-index:62}
+body.sh-order [data-vs="order"]{
+  bottom:var(--tabbar-reserve);height:min(86vh,calc(100vh - var(--tabbar-reserve) - var(--safe-top) - 8px));
+  height:min(86dvh,calc(100dvh - var(--tabbar-reserve) - var(--safe-top) - 8px));
+  padding-bottom:14px;overscroll-behavior:contain;border-radius:24px 24px 12px 12px;
+}
+body.sh-order.keyboard-open [data-vs="order"]{bottom:0}
+@media(prefers-reduced-motion:reduce){body.sh-order [data-vs="order"]{animation:none}}
+:root:lang(hi) .tabbar button{white-space:normal}
 /* A software keyboard covers the normal bottom edge, rather than carrying navigation upward. */
 body.keyboard-open>.tabbar{visibility:hidden;pointer-events:none}
-.shuffle-fab{display:none;position:fixed;right:max(14px,calc(50% - 490px + 14px));bottom:calc(104px + env(safe-area-inset-bottom,0px));width:52px;height:52px;cursor:pointer;touch-action:manipulation}
+.shuffle-fab{display:none;position:fixed;right:max(14px,calc(50% - 490px + 14px));bottom:calc(var(--tabbar-reserve) + 12px);width:52px;height:52px;cursor:pointer;touch-action:manipulation}
 body[data-v="recipes"]:not(.sh-pantry,.sh-plan,.sh-order,.searching,.keyboard-open,.collection-open) .shuffle-fab{display:flex}
 body:is(.searching,.keyboard-open,.collection-open,[class*="sh-"]) .shuffle-fab{display:none!important}
 .shuffle-fab{background:var(--sage-bg);color:var(--sage-strong)}
@@ -9136,5 +9150,36 @@ body:has(#homePantryExplorer[open]):not(.searching) .shuffle-fab{display:none}
  document.addEventListener('click',function(ev){if(blocked&&Date.now()<until&&ev.target.closest('.pantry-photo')===blocked){ev.preventDefault();ev.stopImmediatePropagation();blocked=null}},true);
 })();
 </script>
+<style id="hatri-compact-type">
+/* Compact readable type: reduce prominent UI text by 2 CSS pixels, retain small
+   metadata, three-column titles, icons and 16px editable controls. */
+h1{font-size:22px}
+h2{font-size:14px}
+.home-greeting h1{font-size:clamp(24px,calc(4.3vw - 2px),36px)}
+.home-greeting p{font-size:13px}
+.home-pantry-copy strong{font-size:17px}
+.hero h1,.hero h2{font-size:clamp(22px,calc(4.2vw - 2px),42px)}
+#results .sec h2{font-size:clamp(16px,calc(3.5vw - 2px),20px)}
+.slh h3,.smart-ingredients-head h2{font-size:15px}
+#results .mtile .mtx,.cart-suggestion h3,.cart-selected h3,.cart-loose h3{font-size:14px}
+body[class*="sh-"] [data-vs] .card>h2:first-child{font-size:15px}
+.dt-h h2,.mf-head h2,.fh h2{font-size:18px}
+.meal-tray-header h2,#ingredient-preview h2{font-size:16px}
+.rr-drawer-head h2{font-size:20px}
+.rr-profile-card strong,.mf-group-head h3,#rr-auth-panel h3{font-size:14px}
+.table-page-head h1{font-size:clamp(21px,calc(4vw - 2px),28px)}
+.table-selection h2{font-size:15px}
+.table-empty h2{font-size:17px}
+#table-list .table-group>h2{font-size:14px}
+.table-stats strong{font-size:22px}
+.collection-grid h3{font-size:14px}
+.recipe-collection h1{font-size:clamp(28px,calc(5vw - 2px),44px)}
+.explore-intro h2{font-size:clamp(28px,calc(7.4vw - 2px),52px)}
+@media(max-width:480px){
+  .home-greeting h1{font-size:25px}
+  .home-pantry-copy strong{font-size:16px}
+  .hero h1,.hero h2{font-size:15px}
+}
+</style>
 </body>
 </html>

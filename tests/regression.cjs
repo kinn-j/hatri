@@ -222,6 +222,34 @@ test('four-tab pill navigation excludes Kitchen and keeps it available through P
       await page.locator('.tabbar [data-view="order"]').click();
       assert.match(await page.locator('body').getAttribute('class'),/sh-order/);
       assert.equal(await page.locator('.tabbar [aria-current="page"]').getAttribute('data-view'),'order');
+      const bar=page.locator('.tabbar'), sheet=page.locator('body.sh-order [data-vs="order"]');
+      assert.equal(await bar.isVisible(),true,`${width}: Shopping keeps the navigator visible`);
+      assert.equal(await sheet.getAttribute('aria-modal'),null,'navigation stays outside a non-modal shopping dialog');
+      const geometry=await page.evaluate(()=>{
+        const bar=document.querySelector('.tabbar'), sheet=document.querySelector('[data-vs="order"]');
+        const bounds=bar.getBoundingClientRect(), panel=sheet.getBoundingClientRect();
+        sheet.scrollTop=sheet.scrollHeight;
+        return {height:bounds.height,top:bounds.top,bottom:panel.bottom,
+          taps:[...bar.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height),
+          canScroll:sheet.scrollHeight<=sheet.clientHeight||sheet.scrollTop>0,
+          bodyFont:getComputedStyle(document.body).fontSize,
+          fieldFont:getComputedStyle(document.querySelector('#rq')).fontSize,
+          titleFont:getComputedStyle(sheet.querySelector('h2')).fontSize};
+      });
+      assert.ok(geometry.height<=56&&geometry.taps.every(h=>h>=44),JSON.stringify(geometry));
+      assert.ok(geometry.bottom<=geometry.top&&geometry.canScroll,JSON.stringify(geometry));
+      assert.equal(geometry.bodyFont,'14px');
+      assert.equal(geometry.fieldFont,'16px');
+      assert.equal(geometry.titleFont,'15px');
+      await bar.locator('[data-view="recipes"]').focus();
+      await page.keyboard.press('Tab');
+      assert.equal(await page.evaluate(()=>document.activeElement.dataset.view),'reels','keyboard can traverse navigation while Shopping is open');
+      await bar.locator('[data-view="table"]').click();
+      assert.equal(await sheet.isVisible(),false);
+      assert.equal(await bar.locator('[aria-current="page"]').getAttribute('data-view'),'table');
+      await bar.locator('[data-view="order"]').click();
+      await page.keyboard.press('Escape');
+      assert.equal(await bar.locator('[aria-current="page"]').getAttribute('data-view'),'recipes');
     } finally {await context.close()}
   }
 });
@@ -3133,6 +3161,7 @@ test('the home carousel rotates, supports manual navigation and opens Christmas 
     await page.locator('#dish-detail-close').tap();
     await collection.getByRole('button', {name:'Shopping list'}).tap();
     await page.locator('[data-vs="order"][role="dialog"]').waitFor();
+    assert.equal(await page.locator('.tabbar').isVisible(), true, 'seasonal shopping also exposes the navigator');
     await page.keyboard.press('Escape');
     await page.reload();
     await collection.waitFor();
