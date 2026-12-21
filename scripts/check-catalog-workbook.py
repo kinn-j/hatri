@@ -77,9 +77,9 @@ def main():
         issues.append(f"Missing from Excel ({len(missing)}): {missing[:12]}")
     if extra:
         issues.append(f"Only in Excel ({len(extra)}): {extra[:12]}")
-    invalid = [(name, sorted(cats)) for name, cats in book.items() if not cats]
+    invalid = [(name, sorted(cats)) for name, cats in book.items() if len(cats) != 1]
     if invalid:
-        issues.append(f"No Excel category ({len(invalid)}): {invalid[:12]}")
+        issues.append(f"Excel category count is not one ({len(invalid)}): {invalid[:12]}")
     mismatches = [(name, sorted(actual[name]), sorted(book[name]))
                   for name in actual.keys() & book.keys() if actual[name] != book[name]]
     if mismatches:

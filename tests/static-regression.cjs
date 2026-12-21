@@ -100,22 +100,20 @@ test('Indian state and cuisine tags inherit their parent region, including multi
   assert.ok(multiple.includes('Punjabi')&&multiple.includes('Rajasthani')&&multiple.includes('North Indian'));
 });
 
-test('curd and coffee overlap existing types, excluding incidental dairy and tea', () => {
-  const c=fn('function catsRaw(', 'function buildCats(',{
-    CATX:{},recipeLabels:m=>[m[6]],course:n=>/cake/i.test(n)?'Baked':
-    /kadhi/i.test(n)?'Main':/raita/i.test(n)?'Side':
-    /coffee|frappe|espresso|lassi|chaas|latte/i.test(n)?'Drink':'Snack',isNoCook:()=>false,
-  });
-  const cats=(name,ingredients=[])=>Array.from(c.catsRaw({0:name,5:ingredients,6:'Everyday'}));
-  assert.ok(cats('Cucumber Raita',['curd']).includes('Curd'));
-  assert.ok(cats('Gujarati Kadhi',['curd','besan']).includes('Curd'));
-  assert.ok(cats('Masala Chaas',['curd']).includes('Curd'));
-  assert.ok(cats('Coffee Frappe',['coffee','milk']).includes('Coffee'));
-  assert.ok(cats('Espresso Shot',['coffee']).includes('Coffee'));
-  assert.ok(!cats('Vanilla Cake',['curd','flour']).includes('Curd'));
-  assert.ok(!cats('Paneer Tikka',['paneer','curd?']).includes('Curd'));
-  assert.ok(!cats('Coffee Walnut Cake',['coffee']).includes('Coffee'));
-  assert.ok(!cats('Kashmiri Pink Tea Latte',['greentea','milk']).includes('Coffee'));
+test('reviewed exclusive category map prevents street labels and other overlapping types from leaking', () => {
+  const context=fn('var CLX=', 'function buildCats(', {course:()=> 'Snack'});
+  const cases={'Instant Dosa Batter':'Snack','Puri':'Bread','Samosa':'Snack','Masala Idli Chaat':'Chaat',
+    'Pani Puri (Golgappa)':'Chaat','Cucumber Raita':'Curd','Gujarati Kadhi':'Curd','Masala Chaas':'Drink',
+    'Coffee Frappe':'Coffee','Kashmiri Pink Tea Latte':'Coffee','Orange Tea Cake':'Baked','Mango Lassi':'Drink',
+    'Gehun ki Bikaneri Khichdi':'Complete','Chana Dal aur Gur Chawal':'Rice'};
+  for(const [name,category] of Object.entries(cases))
+    assert.deepEqual(Array.from(context.catsRaw([name,1,0,0,0,[],'Street & chaat'])),[category],name);
+  assert.equal(vm.runInContext('REVIEWED_DISH_TYPES.size',context),1712);
+  // Stale remote category tags must not revive overlap on existing recipes.
+  context.hatriVerifiedCatalogue={recipes:new Map([['Puri',{categories:['Bread','Chaat']} ]])};
+  assert.deepEqual(Array.from(context.catsRaw(['Puri'])),['Bread']);
+  context.MEASURED_RECIPES={'New dish':{browseCategory:'Coffee'}};
+  assert.deepEqual(Array.from(context.catsRaw(['New dish'])),['Coffee']);
 });
 
 test('startup loader is self-contained, accessible and released after first render', () => {
@@ -605,7 +603,7 @@ test('whole meals reallocate scarce region-compatible rice to maximize complete 
 
 test('diet, search, unlimited shopping suggestions and clear-all code guards are present', () => {
   assert.match(src, /NV=\[[^\]]*"chickenstock"/);
-  assert.match(src, /return sel\.all\?matchesModes\(m\):matchesFilters\(m,false\);/);
+  assert.match(src, /return sel\.all\?matchesModes\(m\):matchesFilters\(m,false\)&&\(crs==="meal"\|\|inSel\(m\)\);/);
   assert.match(src, /body\.classList\.toggle\("searching",!!rq\)/);
   assert.match(src, /cartDishes\(Infinity\)/);
   assert.match(src, /L\.slice\(0,visible\)/);

@@ -58,6 +58,7 @@ test('search, details and drafts use the pinned catalogue and optimistic revisio
  assert.equal((await s.put(worker,id,1)).status,409);
  assert.equal((await s.put(worker,'missing',0)).status,404);
  assert.equal((await s.put(worker,draftId,0,{...recipe,categories:[]})).status,400);
+ assert.equal((await s.put(worker,draftId,0,{...recipe,categories:['Main','Chaat']})).status,400);
  assert.equal((await s.put(worker,draftId,0,{...recipe,name:'New draft'})).status,200);
  const current=await (await s.send(worker,'/api/drafts/'+id)).json();assert.equal(current.revision,2);assert.equal(current.recipe.name,'Edited dal');
  assert.equal((await (await s.send(worker,'/api/recipes/'+id)).json()).recipe.name,'Test dal');

@@ -40,7 +40,7 @@ const strings=(v,max=200)=>Array.isArray(v)&&v.length<=max&&v.every(x=>typeof x=
 const nameOk=v=>typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=160;
 function stageKey(id,key){return typeof key==='string'&&key.startsWith('admin-drafts/'+id+'/')&&/^[a-f0-9]{64}\.webp$/.test(key.slice(('admin-drafts/'+id+'/').length));}
 export function validRecipe(recipe,id){
- return isObject(recipe)&&safeJson(recipe)&&nameOk(recipe.name)&&nameOk(recipe.nameHi)&&['vegetarian','nonvegetarian'].includes(recipe.diet)&&strings(recipe.categories,30)&&recipe.categories.length>0&&strings(recipe.regions,30)&&recipe.regions.length>0&&strings(recipe.pantry)&&strings(recipe.required)&&strings(recipe.amounts)&&strings(recipe.amountsHi)&&strings(recipe.steps)&&strings(recipe.stepsHi)&&recipe.steps.length>0&&recipe.steps.length===recipe.stepsHi.length&&recipe.amounts.length===recipe.amountsHi.length&&(recipe.image==null||typeof recipe.image==='string'&&(logicalImage.test(recipe.image)||stageKey(id,recipe.image)));
+ return isObject(recipe)&&safeJson(recipe)&&nameOk(recipe.name)&&nameOk(recipe.nameHi)&&['vegetarian','nonvegetarian'].includes(recipe.diet)&&strings(recipe.categories,30)&&recipe.categories.length===1&&strings(recipe.regions,30)&&recipe.regions.length>0&&strings(recipe.pantry)&&strings(recipe.required)&&strings(recipe.amounts)&&strings(recipe.amountsHi)&&strings(recipe.steps)&&strings(recipe.stepsHi)&&recipe.steps.length>0&&recipe.steps.length===recipe.stepsHi.length&&recipe.amounts.length===recipe.amountsHi.length&&(recipe.image==null||typeof recipe.image==='string'&&(logicalImage.test(recipe.image)||stageKey(id,recipe.image)));
 }
 export async function readBounded(request,max){
  const declared=request.headers.get('Content-Length');

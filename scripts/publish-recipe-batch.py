@@ -177,13 +177,13 @@ def validate(batch, baseline, photos, archive, source_dir, *, edits=None, photo_
         names.add(identity(n)); slugs.add(slug(n)); hindi_names.add(identity(r["nameHi"]))
         aliases.update(identity(a) for a in r["aliases"])
         require(r["course"] in CATEGORIES | {"Side"} and r["diet"] in {"vegetarian","nonvegetarian"}, "Invalid course/diet: " + n)
-        require(isinstance(r["categories"],list) and r["categories"] and len(set(r["categories"]))==len(r["categories"]) and set(r["categories"])<=CATEGORIES, "Invalid categories: " + n)
+        require(isinstance(r["categories"],list) and len(r["categories"])==1 and set(r["categories"])<=CATEGORIES, "Invalid categories: " + n)
         require(isinstance(r["groups"],list) and len(r["groups"])==len(r["categories"]) and all(string(g) for g in r["groups"]), "Specify subcategory per category: " + n)
         if "Main" in r["categories"]:
             require(r["groups"][r["categories"].index("Main")] in MAIN_GROUPS, "Invalid Main subcategory: " + n)
         require(string(r["region"]) and isinstance(r["regions"],list) and r["regions"] and set(r["regions"])<=set(baseline["regions"]), "Invalid regions: " + n)
         if "extraCategories" in r:
-            require(isinstance(r["extraCategories"],list) and set(r["extraCategories"])<=CATEGORIES, "Unknown extra category: "+n)
+            require(r["extraCategories"] == [], "Extra browse categories are not allowed: "+n)
         if "extraRegions" in r:
             require(isinstance(r["extraRegions"],list) and set(r["extraRegions"])<=set(baseline["regions"]), "Unknown extra region: "+n)
         if "season" in r: require(r["season"] != "Winter", "Featured winter collection has a separately curated fixed inventory; use ordinary occasion tags instead")
@@ -215,7 +215,7 @@ def authored(batch):
     for r in batch["recipes"]:
         pantry = [i["id"]+("?" if i["optional"] else "") for i in r["ingredients"]]
         row = {k:r[k] for k in ("name","course","prep","cook","soak","serves","region","source")}
-        row.update(batchId=batch["batchId"], review=r["review"], keywords=r["aliases"][:], nonveg=r["diet"]=="nonvegetarian",
+        row.update(browseCategory=r["categories"][0], batchId=batch["batchId"], review=r["review"], keywords=r["aliases"][:], nonveg=r["diet"]=="nonvegetarian",
                    pantry=pantry, photo=slug(r["name"])+".webp",
                    amounts={"en":[i["en"] for i in r["ingredients"]]}, steps={"en":r["steps"]})
         for k in ("occasion","season","appliances","extraRegions","extraCategories","origin","soakIngredient"):
