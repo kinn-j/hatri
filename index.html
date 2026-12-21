@@ -47,6 +47,35 @@ button,input,select,textarea{font-family:inherit}
 .startup-delay{margin:24px 0 0;color:#d1d4d2;font-size:14px}
 .startup-retry{margin:12px auto 0;padding:9px 20px;border:1px solid #d092dd;border-radius:999px;background:transparent;color:#e7b9ef;font:inherit;cursor:pointer}
 .startup-retry:focus-visible{outline:3px solid #e7b9ef;outline-offset:3px}
+/* Shared, first-launch welcome screen for web and both native wrappers. */
+#hatriWelcome{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:var(--bg);color:var(--text);overflow:auto;overscroll-behavior:contain}
+#hatriWelcome::backdrop{background:var(--bg)}
+.welcome-content{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:100%;width:min(100%,440px);margin:auto;padding:calc(24px + var(--safe-top)) calc(24px + var(--safe-right)) calc(24px + env(safe-area-inset-bottom,0px)) calc(24px + var(--safe-left));text-align:center}
+.welcome-logo{width:104px;height:104px;object-fit:contain}
+.welcome-content h1{font:700 clamp(23px,5vw,30px)/1.2 var(--font-display);margin:0;letter-spacing:-.02em}
+.welcome-intro{margin:0;color:var(--muted);font-size:15px}
+.welcome-photo{width:100%;height:clamp(100px,23vh,190px);background:#e5ecdf url("./images/hatri-pantry-header.webp") center/cover no-repeat;border-radius:18px}
+.welcome-actions{display:grid;width:100%;gap:10px}
+.welcome-actions button{min-height:48px;width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--surface);color:var(--text);font:600 15px var(--font-body);cursor:pointer}
+/* Every account-provider action shares the same dimensions and visual weight.
+   Local, unmodified provider artwork keeps the logo available offline. */
+button[data-rr-auth="google"],button[data-rr-auth="apple"]{display:flex;align-items:center;justify-content:center;gap:0;width:100%;min-height:48px;border-radius:8px;padding:0 14px;box-shadow:none;font:600 14px/20px -apple-system,BlinkMacSystemFont,"Google Sans",Arial,sans-serif;cursor:pointer}
+button[data-rr-auth="google"]{background:#131314;color:#e3e3e3;border:1px solid #8e918f}
+button[data-rr-auth="apple"]{background:#000;color:#fff;border:1px solid #000}
+button[data-rr-auth="google"]::before,button[data-rr-auth="apple"]::before{content:"";display:block;flex:0 0 34px;width:34px;height:48px;background-position:center;background-repeat:no-repeat}
+button[data-rr-auth="google"]::before{background-image:url("./icons/sign-in-google.png"),linear-gradient(#fff,#fff);background-size:18px 18px,24px 24px}
+button[data-rr-auth="apple"]::before{background-image:url("./icons/sign-in-apple-white.png");background-size:auto 100%}
+button[data-rr-auth="google"]:disabled,button[data-rr-auth="apple"]:disabled{opacity:.6;cursor:default}
+button[data-rr-auth="google"]:focus-visible,button[data-rr-auth="apple"]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+:root[data-theme="dark"] button[data-rr-auth="google"]{background:#fff;color:#1f1f1f;border-color:#747775}
+:root[data-theme="dark"] button[data-rr-auth="apple"]{background:#fff;color:#000;border-color:#fff}
+:root[data-theme="dark"] button[data-rr-auth="apple"]::before{background-image:url("./icons/sign-in-apple-black.png")}
+.welcome-actions button:disabled{opacity:.6;cursor:default}
+.welcome-actions #hatriWelcomeGuest{border:none;background:transparent;color:var(--accent);font-weight:700}
+.welcome-actions button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#hatriWelcomeStatus{font-size:13px;color:var(--muted);margin:0}
+#hatriWelcomeStatus:empty{display:none}
+@media(max-height:580px){.welcome-content{gap:10px}.welcome-photo{display:none}.welcome-logo{width:80px;height:80px}}
 @keyframes startup-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.startup-spinner{animation:none}}
 header{padding:20px 16px 8px;max-width:1100px;margin:auto}
@@ -650,6 +679,68 @@ body[data-v="table"] [data-vs="table"]{display:block}
   },{once:true});
 })();
 </script>
+<dialog id="hatriWelcome" aria-labelledby="hatriWelcomeTitle">
+  <div class="welcome-content">
+    <img class="welcome-logo" src="./icons/icon-512x512.png" alt="Hatri" width="104" height="104" translate="no">
+    <h1 id="hatriWelcomeTitle">What's cooking today?</h1>
+    <p class="welcome-intro">Discover what you can cook with what you already have.</p>
+    <div class="welcome-photo" aria-hidden="true"></div>
+    <div class="welcome-actions">
+      <button type="button" data-rr-auth="google" id="hatriWelcomeGoogle" disabled>Sign in with Google</button>
+      <button type="button" data-rr-auth="apple" id="hatriWelcomeApple" hidden disabled>Sign in with Apple</button>
+      <button type="button" id="hatriWelcomeGuest" autofocus>Continue as guest</button>
+    </div>
+    <p id="hatriWelcomeStatus" role="status" aria-live="polite">Sign-in is getting ready. You can continue as a guest.</p>
+    <a class="note" href="./privacy.html">Privacy policy</a>
+  </div>
+</dialog>
+<script>
+(function(){
+  var dialog=document.getElementById("hatriWelcome"),guest=document.getElementById("hatriWelcomeGuest");
+  var google=document.getElementById("hatriWelcomeGoogle"),apple=document.getElementById("hatriWelcomeApple"),status=document.getElementById("hatriWelcomeStatus");
+  var key="hatri-welcome-v1",seen=false,ready=false,registered=false,busy=false;
+  function readChoice(){
+    try{var saved=localStorage.getItem(key);if(saved)return saved}catch(e){}
+    try{return sessionStorage.getItem(key)}catch(e){return null}
+  }
+  function remember(choice){
+    try{localStorage.setItem(key,choice)}catch(e){}
+    try{sessionStorage.setItem(key,choice)}catch(e){}
+  }
+  // Read before initialization writes a default kitchen. An interrupted first
+  // launch remains pending even if the app has since written its defaults.
+  var choice=readChoice();
+  if(!choice){
+    try{if(localStorage.getItem("pantry-proto-v1"))choice="returning"}catch(e){}
+    remember(choice||"pending");
+  }
+  seen=!!choice&&choice!=="pending";
+  function finish(choice){
+    seen=true;remember(choice);
+    if(dialog.open)dialog.close();
+  }
+  function buttons(){google.disabled=!ready||busy;apple.disabled=!ready||busy;guest.disabled=busy}
+  function setStatus(message){status.textContent=message||""}
+  window.HatriWelcome={
+    wasGuest:function(){return readChoice()==="guest"},
+    authReady:function(isRegistered,appleAvailable){
+      ready=true;registered=isRegistered;apple.hidden=!appleAvailable;buttons();setStatus("");
+      if(registered)finish("account");
+    },
+    authUnavailable:function(){ready=false;buttons();setStatus("Sign-in is unavailable right now. Continue as a guest or try again later.")},
+    pending:function(value){busy=value;buttons();if(value)setStatus("Opening sign-in…")},
+    error:function(message){setStatus(message)}
+  };
+  guest.addEventListener("click",function(){if(!busy)finish("guest")});
+  dialog.addEventListener("cancel",function(event){event.preventDefault();if(!busy)finish("guest")});
+  document.addEventListener("hatri:ready",function(){
+    requestAnimationFrame(function(){if(!seen&&!registered)dialog.showModal()});
+    var script=document.getElementById("authScript");
+    if(script)script.addEventListener("error",function(){window.HatriWelcome.authUnavailable()},{once:true});
+    setTimeout(function(){if(!ready)window.HatriWelcome.authUnavailable()},10000);
+  },{once:true});
+})();
+</script>
 <nav class="nav"><a class="logo" href="#top" translate="no" lang="en"><img class="brand-wordmark" src="./icons/hatri-wordmark.png" alt="Hatri" width="105" height="42"></a><div class="links"><a href="#planner">Planner</a><a href="#kitchen">My Kitchen</a><a href="#features">Features</a></div>
   <button class="btn sm" id="acctBtn" data-view="kitchen" aria-label="Account and sync">☁️ <span id="acctLbl">Account</span></button><button class="btn sm" id="langBtn" aria-label="Language">Hindi</button>
   <div class="rr-top-account" id="navAccount">
@@ -880,7 +971,7 @@ body[data-v="table"] [data-vs="table"]{display:block}
     <div id="rr-profile-content" hidden></div>
     <p id="rr-drawer-status" class="note" aria-live="polite"></p>
     <button class="btn" id="rr-drawer-signin" type="button" data-rr-auth="google" disabled><span class="en">Sign in with Google</span></button>
-    <button class="btn" id="rr-drawer-apple" type="button" data-rr-auth="apple" disabled><span class="en">Sign in with Apple</span><img hidden alt="" width="320" height="44" decoding="async" referrerpolicy="no-referrer"></button>
+    <button class="btn" id="rr-drawer-apple" type="button" data-rr-auth="apple" disabled><span class="en">Sign in with Apple</span></button>
     <button class="btn rr-danger" id="rr-drawer-delete" type="button" data-rr-auth="delete" hidden>Delete my account</button>
     <button class="btn rr-danger" id="rr-drawer-guest-delete" type="button" data-rr-auth="delete-guest" hidden>Delete guest account and reactions</button>
     <button class="btn" id="rr-drawer-saved" type="button" data-view="saved" hidden>♡ Saved recipes <span id="rr-saved-count"></span></button>
@@ -4635,7 +4726,7 @@ function renderSavedRecipes(){
     "<p class='saved-count'>"+recipes.length+" "+savedText(recipes.length===1?"saved recipe":"saved recipes")+"</p><div class='tgrid saved-recipe-grid'>"+
       recipes.map(function(recipe){return tileHTML(dishState(recipe),true)}).join("")+"</div>":
     "<div class='card empty saved-empty'><h2>"+savedText("Nothing saved yet")+"</h2><p>"+savedText("Tap the bookmark on any recipe photo to keep it here.")+"</p><button type='button' class='btn primary' data-view='recipes'>"+savedText("Explore recipes")+"</button></div>"):
-    "<div class='card empty saved-empty'><h2>"+savedText("Sign in to see your saved recipes")+"</h2><p>"+savedText("Bookmarks are private to your Hatri account.")+"</p><button type='button' class='btn primary' data-rr-auth='google'>"+savedText("Sign in with Google")+"</button></div>";
+    "<div class='card empty saved-empty'><h2>"+savedText("Sign in to see your saved recipes")+"</h2><p>"+savedText("Bookmarks are private to your Hatri account.")+"</p><button type='button' class='btn' data-rr-auth='google'>"+savedText("Sign in with Google")+"</button></div>";
   renderHTML(target,html);
 }
 function cartDishKey(name,ingredients){return name+"|"+requiredCartIngredients(ingredients).sort().join("|")}
@@ -8075,9 +8166,8 @@ html:has(.rr-profile-drawer[open]){overflow:hidden}
 .rr-profile-card strong{display:block;font-size:16px}.rr-profile-card span{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .rr-drawer-section{border-top:1px solid var(--line);padding-top:18px;margin-top:18px}.rr-drawer-section h3{margin:0 0 10px;text-transform:none;font-size:15px;color:var(--text)}
 .rr-profile-drawer .btn{width:100%;margin-top:10px;min-height:44px}
+.rr-profile-drawer button[data-rr-auth="google"],.rr-profile-drawer button[data-rr-auth="apple"]{min-height:48px}
 .rr-profile-drawer a{color:var(--accent);text-underline-offset:3px}
-.rr-profile-drawer #rr-drawer-apple img{width:auto;height:44px;max-width:100%;object-fit:contain;margin:auto}
-.rr-profile-drawer #rr-drawer-apple{background:#000;color:#fff;border-color:#000;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif}
 .rr-profile-drawer .rr-danger{color:#a23c45;border-color:#a23c45}
 #rr-profile-content:empty{display:none}
 .nav{position:fixed;top:0;left:0;right:0;width:100%;z-index:50;min-height:var(--nav-bottom);padding-top:calc(8px + var(--safe-top));background:#b8d8c8!important;border-bottom:1px solid rgba(15,61,40,.16)!important;box-shadow:0 3px 14px rgba(15,61,40,.08)}

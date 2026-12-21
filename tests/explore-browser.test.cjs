@@ -26,6 +26,7 @@ test('Cloudflare Explore opens directly and survives a reload of the exact publi
   const origin='http://127.0.0.1:'+server.address().port;
   browser=await (process.env.HATRI_BROWSER==='webkit'?webkit:chromium).launch({headless:true,executablePath:process.env.HATRI_BROWSER_PATH||undefined});
   context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
+  await context.addInitScript(()=>{try{localStorage.setItem("hatri-welcome-v1","account")}catch{}});
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/,route=>route.abort());
   let reads=0;
   await context.route('https://hatri-api.kinjangid09.workers.dev/community/explore',route=>{
@@ -244,6 +245,7 @@ test('native packaged preview rejects community deep links and retains guest coo
   const origin='http://127.0.0.1:'+server.address().port;
   browser=await (process.env.HATRI_BROWSER==='webkit'?webkit:chromium).launch({headless:true,executablePath:process.env.HATRI_BROWSER_PATH||undefined});
   const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
+  await context.addInitScript(()=>{try{localStorage.setItem("hatri-welcome-v1","account")}catch{}});
   let communityRequests=0;
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/,route=>{
    if(route.request().url().includes('/community/'))communityRequests++;
