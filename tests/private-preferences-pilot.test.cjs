@@ -524,7 +524,7 @@ test('terminal kitchen erasure clears only the intended account journals and pre
 
 test('account deletion is release gated and never deletes identity before a verified storage response',async()=>{
  const source=fs.readFileSync(path.join(__dirname,'../src/account/auth.js'),'utf8');
- const start=source.indexOf('async function deleteProductionAccount(state)'),end=source.indexOf('function humanError(error)',start);
+ const start=source.indexOf('async function deleteProductionAccount(state)'),end=source.indexOf('function humanError(',start);
  assert.ok(start>=0&&end>start);
  const state={productionKitchen:true},events=[];
  let release=false,fail=true,confirmation=true;
