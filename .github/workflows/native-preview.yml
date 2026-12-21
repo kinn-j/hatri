@@ -217,6 +217,7 @@ jobs:
           trap 'rm -f "$key"' EXIT
           printf '%s\n' "$HATRI_ASC_PRIVATE_KEY" > "$key"
           ipa=("$RUNNER_TEMP"/hatri-ios-export/*.ipa)
-          test "${#ipa[@]}" -eq 1 && test -f "${ipa[0]}"
+          test "${#ipa[@]}" -eq 1
+          test -f "${ipa[0]}"
           xcrun altool --validate-app -f "${ipa[0]}" -t ios --apiKey "$HATRI_ASC_KEY_ID" --apiIssuer "$HATRI_ASC_ISSUER_ID"
           xcrun altool --upload-app -f "${ipa[0]}" -t ios --apiKey "$HATRI_ASC_KEY_ID" --apiIssuer "$HATRI_ASC_ISSUER_ID"

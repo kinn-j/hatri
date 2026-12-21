@@ -154,9 +154,10 @@ test('live iOS release check requires every exact-origin CORS contract',async()=
  const fetcher=async(url,options)=>{
   calls.push(url);assert.equal(options.headers.Origin,origin);
   if(options.method==='GET')return Response.json({enabled:{iosAuth:true,iosCommunity:true,erasure:true},legacy:{retired:true}},{headers:{'Access-Control-Allow-Origin':origin}});
-  return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':options.headers['Access-Control-Request-Headers']}});
+  return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':options.headers['Access-Control-Request-Headers'],'Access-Control-Allow-Methods':options.headers['Access-Control-Request-Method']}});
  };
  assert.equal(await verifyIOSRelease(fetcher),true);assert.equal(calls.length,7);
+ await assert.rejects(verifyIOSRelease(async(url,options)=>options.method==='GET'?fetcher(url,options):new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':options.headers['Access-Control-Request-Headers'],'Access-Control-Allow-Methods':'GET'}})),/preflight/);
  await assert.rejects(verifyIOSRelease(async()=>Response.json({enabled:{iosAuth:true}},{headers:{'Access-Control-Allow-Origin':origin}})),/release gate/);
  await assert.rejects(verifyIOSRelease(async(url,options)=>options.method==='GET'?fetcher(url,options):new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':'*'}})),/preflight/);
 });
@@ -171,4 +172,38 @@ test('iOS candidate plist and distribution signing settings are isolated to the 
  assert.doesNotMatch(workflow,/ INFOPLIST_FILE=/);
  for(const key of ['INFOPLIST_FILE','CODE_SIGN_STYLE','CODE_SIGN_IDENTITY','CODE_SIGN_ENTITLEMENTS','DEVELOPMENT_TEAM','PROVISIONING_PROFILE_SPECIFIER'])assert.ok(!archive.includes(' '+key+'='),key);
  assert.match(archive,/ HATRI_SIGN_ENTITLEMENTS=App\/Hatri.entitlements/);
+});
+
+test('disabled Apple Firebase provider gives actionable guest fallback without changing the provider',()=>{
+ const source=read('src/account/auth.js');
+ const fn=source.slice(source.indexOf('function humanError('),source.indexOf("document.addEventListener('click', async event",source.indexOf('function humanError(')));
+ const context=vm.createContext({safeText:String});
+ vm.runInContext(fn,context);
+ assert.match(vm.runInContext("humanError({code:'auth/operation-not-allowed'},'apple')",context),/Apple sign-in is not enabled yet/);
+ assert.match(vm.runInContext("humanError({code:'auth/operation-not-allowed'},'google')",context),/This sign-in method/);
+ assert.doesNotMatch(vm.runInContext("humanError({code:'auth/account-exists-with-different-credential'},'apple')",context),/Google/);
+ assert.match(source,/status\(humanError\(error, action\)\)/);
+});
+
+test('signed candidate validates exact version, provider callback and release entitlements',()=>{
+ const result=execFileSync('python3',['-c',`
+import runpy
+check=runpy.run_path('scripts/verify-ios-preview.py')['verify_signed_configuration']
+team='A123456789'; client='123-test.apps.googleusercontent.com'
+info={'CFBundleShortVersionString':'1.0.0','CFBundleVersion':'7','HatriAppleAuthEnabled':'YES','GIDClientID':client,'CFBundleURLTypes':[{'CFBundleURLSchemes':['com.googleusercontent.apps.123-test']}]}
+ent={'application-identifier':team+'.app.hatri.mobile','com.apple.developer.team-identifier':team,'com.apple.developer.applesignin':['Default'],'get-task-allow':False}
+check(info,ent,team,client,'1.0.0','7')
+for key,value in [('CFBundleShortVersionString','2.0'),('CFBundleVersion','8'),('HatriAppleAuthEnabled','NO'),('GIDClientID','wrong'),('CFBundleURLTypes',[])]:
+ try: check(dict(info,**{key:value}),ent,team,client,'1.0.0','7')
+ except SystemExit: pass
+ else: raise AssertionError(key)
+for key,value in [('application-identifier','wrong'),('com.apple.developer.team-identifier','wrong'),('com.apple.developer.applesignin',[]),('get-task-allow',True)]:
+ try: check(info,dict(ent,**{key:value}),team,client,'1.0.0','7')
+ except SystemExit: pass
+ else: raise AssertionError(key)
+print('ok')
+`],{cwd:root,encoding:'utf8'});
+ assert.equal(result.trim(),'ok');
+ const script=read('scripts/archive-ios-candidate.sh');
+ assert.ok(script.indexOf('verify_signed_app "${apps[0]}"')>script.indexOf('xcodebuild -exportArchive'));
 });

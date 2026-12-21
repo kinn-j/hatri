@@ -15,7 +15,8 @@ async function verifyIOSRelease(fetcher=fetch){
  ]){
   const result=await request(path,{method:'OPTIONS',headers:{'Access-Control-Request-Method':method,'Access-Control-Request-Headers':headers}});
   const allowed=result.headers.get('access-control-allow-headers')?.toLowerCase().split(',').map(x=>x.trim())||[];
-  if(result.status!==204||result.headers.get('access-control-allow-origin')!==ORIGIN||headers.split(',').some(h=>!allowed.includes(h)))throw Error('iOS preflight failed: '+path);
+  const methods=result.headers.get('access-control-allow-methods')?.toUpperCase().split(',').map(x=>x.trim())||[];
+  if(!methods.includes(method)||result.status!==204||result.headers.get('access-control-allow-origin')!==ORIGIN||headers.split(',').some(h=>!allowed.includes(h)))throw Error('iOS preflight failed: '+path);
  }
  return true;
 }
