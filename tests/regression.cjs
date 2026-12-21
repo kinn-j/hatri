@@ -185,6 +185,27 @@ test('slow startup displays the centered message and moving spinner until app be
     assert.equal(await welcome.locator('.welcome-logo').getAttribute('src'),'./icons/icon-512x512.png');
     await page.waitForFunction(()=>document.querySelector('.welcome-logo')?.naturalWidth===512);
     assert.equal(await welcome.locator('#hatriWelcomeGuest').isEnabled(),true);
+    // Model a supported provider pair without making any OAuth calls.
+    const providerStyle=await page.evaluate(()=>{
+      window.HatriWelcome.authReady(false,true);
+      const google=document.getElementById('hatriWelcomeGoogle');
+      const apple=document.getElementById('hatriWelcomeApple');
+      const measure=el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,radius:getComputedStyle(el).borderRadius,logo:getComputedStyle(el,'::before').backgroundImage});
+      const light={google:measure(google),apple:measure(apple)};
+      const prior=document.documentElement.getAttribute('data-theme');
+      document.documentElement.dataset.theme='dark';
+      const dark={google:measure(google),apple:measure(apple)};
+      if(prior===null)document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=prior;
+      return {light,dark};
+    });
+    for(const mode of ['light','dark']){
+      assert.equal(providerStyle[mode].google.width,providerStyle[mode].apple.width);
+      assert.equal(providerStyle[mode].google.height,providerStyle[mode].apple.height);
+      assert.equal(providerStyle[mode].google.radius,providerStyle[mode].apple.radius);
+      assert.match(providerStyle[mode].google.logo,/sign-in-google\.png/);
+    }
+    assert.match(providerStyle.light.apple.logo,/sign-in-apple-white\.png/);
+    assert.match(providerStyle.dark.apple.logo,/sign-in-apple-black\.png/);
     await welcome.locator('#hatriWelcomeGuest').click();
     await welcome.waitFor({state:'hidden'});
     assert.equal(await page.evaluate(()=>localStorage.getItem('hatri-welcome-v1')),'guest');

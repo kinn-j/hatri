@@ -123,3 +123,23 @@ test('guest kitchen import preserves existing account preferences and deduplicat
   assert.deepEqual(imported.filters,{veg:true});
   assert.deepEqual(account.core.have,{onion:1});
 });
+
+test('provider sign-in actions use matching shapes and locally bundled official artwork',()=>{
+  const root=path.resolve(__dirname,'..');
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const worker=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+  const crypto=require('node:crypto');
+  const logos={
+    'sign-in-google.png':'d1ce9c2af0b10a7333abc99bc706f9a6a199e5b65bf3e3009624f076b8638e6a',
+    'sign-in-apple-white.png':'b547faae457d5513d740cf31f677029e9dc01d4e98fa71b8131954b10b9cdd95',
+    'sign-in-apple-black.png':'2e188ce3061c80cdb829918b17f523bd0ac1082de67901159b4ff6f574b5f77a'
+  };
+  for(const [name,digest] of Object.entries(logos)){
+    assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'icons',name))).digest('hex'),digest);
+    assert.ok(html.includes('./icons/'+name),'logo is used: '+name);
+    assert.ok(worker.includes("'./icons/"+name+"'"),'logo is cached: '+name);
+  }
+  assert.match(html,/button\[data-rr-auth="google"\],button\[data-rr-auth="apple"\]\{[^}]*min-height:48px;border-radius:8px/);
+  assert.match(html,/id="hatriWelcomeGuest" autofocus>Continue as guest<\/button>/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root,'src/account/auth.js'),'utf8'),/appleid\.cdn-apple\.com\/appleid\/button/);
+});

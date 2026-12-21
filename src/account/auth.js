@@ -247,13 +247,6 @@ function notifyPrivateBackup(state){
   if(state===syncState&&auth?.currentUser?.uid===state.uid)state.privateQueue?.request();
 }
 
-// Use Apple's official button image without loading a third-party script.
-document.querySelector('[data-rr-profile-open]')?.addEventListener('click',()=>{
-  const button=document.getElementById('rr-drawer-apple'),img=button?.querySelector('img');
-  if(!img||img.hasAttribute('src')||button.hidden)return;
-  img.addEventListener('load',()=>{img.hidden=false;button.querySelector('span').hidden=true;button.setAttribute('aria-label','Sign in with Apple');},{once:true});
-  img.src='https://appleid.cdn-apple.com/appleid/button?height=44&width=320&color=black&border=false&border_radius=8&scale=2&locale=en_US';
-});
 function renderProfileDrawer() {
   const trigger = document.querySelector('[data-rr-profile-open]');
   const content = document.getElementById('rr-profile-content');
@@ -539,7 +532,7 @@ function renderAccount() {
     '<h3>🔐 ' + (currentUser ? 'Your account' : 'Sign in to save your kitchen') + '</h3>' +
     '<p id="rr-user-identity" class="sub"></p>' +
     '<p class="note" id="rr-auth-status" aria-live="polite"></p>' +
-    (!currentUser ? '<button type="button" class="btn primary" data-rr-auth="google">Continue with Google</button>' + (nativeApp&&!iosNative?'':'<button type="button" class="btn" data-rr-auth="apple">Continue with Apple</button>') : '') +
+    (!currentUser ? '<button type="button" class="btn" data-rr-auth="google">Continue with Google</button>' + (nativeApp&&!iosNative?'':'<button type="button" class="btn" data-rr-auth="apple">Continue with Apple</button>') : '') +
     (currentUser ? '<button type="button" class="btn sm" data-rr-auth="logout">Sign out</button>' : '') +
     '<p class="note">Your saved pantry, shopping list, recipe bookmarks, filters and ratings are private to your Google account.</p>';
   const identity = panel.querySelector('#rr-user-identity');
