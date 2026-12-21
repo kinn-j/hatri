@@ -190,6 +190,14 @@ function renderActiveCollection() {
       }
     });
   }
+  // A bottom tab selected from the shopping sheet leaves the seasonal collection.
+  // Closing the sheet itself still returns to the collection.
+  document.querySelector(".tabbar").addEventListener("click", event => {
+    const tab = event.target.closest("button[data-view]");
+    if (!active || !tab || tab.dataset.view === "order") return;
+    history.replaceState(null, "", location.pathname + location.search);
+    route();
+  });
   diet.addEventListener("change", renderActiveCollection);
   window.addEventListener("hashchange", route);
   route();
