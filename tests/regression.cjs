@@ -1261,8 +1261,23 @@ test('the planner starts when browser storage is denied', async () => {
     });
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.MFREADY===true && !!document.querySelector('#results .meal-sets'));
+    // With localStorage inaccessible there is no known prior welcome choice.
+    // Exercise the real guest path, rather than trying to click through a modal.
+    const welcome=page.locator('#hatriWelcome');
+    await welcome.waitFor({state:'visible'});
+    const guest=welcome.locator('#hatriWelcomeGuest');
+    assert.equal(await guest.isEnabled(),true,'guest remains available without localStorage or Firebase');
+    await guest.click();
+    await welcome.waitFor({state:'hidden'});
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('hatri-welcome-v1')),'guest');
     await page.locator('.tabbar [data-view="table"]').click();
     await page.locator('#table-list .table-empty').waitFor({state:'visible'});
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>window.MFREADY===true);
+    await page.locator('#startupLoader').waitFor({state:'hidden'});
+    await page.locator('.tabbar [data-view="table"]').click();
+    await page.locator('#table-list .table-empty').waitFor({state:'visible'});
+    assert.equal(await welcome.isVisible(),false,'session fallback preserves guest entry on reload');
   } finally { await context.close(); }
 });
 

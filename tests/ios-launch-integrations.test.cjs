@@ -174,7 +174,7 @@ test('iOS candidate plist and distribution signing settings are isolated to the 
  assert.match(archive,/ HATRI_SIGN_ENTITLEMENTS=App\/Hatri.entitlements/);
 });
 
-test('disabled Apple Firebase provider gives actionable guest fallback without changing the provider',()=>{
+test('disabled Apple Firebase provider gives actionable guest fallback without changing the provider',async()=>{
  const source=read('src/account/auth.js');
  const fn=source.slice(source.indexOf('function humanError('),source.indexOf("document.addEventListener('click', async event",source.indexOf('function humanError(')));
  const context=vm.createContext({safeText:String});
@@ -182,7 +182,40 @@ test('disabled Apple Firebase provider gives actionable guest fallback without c
  assert.match(vm.runInContext("humanError({code:'auth/operation-not-allowed'},'apple')",context),/Apple sign-in is not enabled yet/);
  assert.match(vm.runInContext("humanError({code:'auth/operation-not-allowed'},'google')",context),/This sign-in method/);
  assert.doesNotMatch(vm.runInContext("humanError({code:'auth/account-exists-with-different-credential'},'apple')",context),/Google/);
- assert.match(source,/status\(humanError\(error, action\)\)/);
+ // Run the actual delegated sign-in handler instead of binding this test to
+ // the spelling of its error-reporting expression. Both account surfaces
+ // must receive the same actionable error; a failed sign-in cannot import
+ // guest data or leave the provider buttons busy.
+ const handlerStart=source.indexOf("document.addEventListener('click', async event",source.indexOf('function humanError('));
+ const handlerEnd=source.indexOf('if (!isClaude && configured)',handlerStart);
+ assert.ok(handlerStart>=0&&handlerEnd>handlerStart);
+ const calls=[],statuses=[],welcomeErrors=[],pending=[];
+ let handler;
+ const sandbox=vm.createContext({
+   safeText:String,auth:{currentUser:null},currentUser:null,nativeApp:false,
+   guestUpgradePending:false,browserPopupRedirectResolver:{},
+   document:{addEventListener:(name,callback)=>{assert.equal(name,'click');handler=callback}},
+   window:{confirm:()=>true,HatriWelcome:{wasGuest:()=>true,pending:value=>pending.push(value),error:value=>welcomeErrors.push(value)}},
+   OAuthProvider:class {constructor(id){this.id=id}addScope(){}},
+   GoogleAuthProvider:class {constructor(){this.id='google.com'}},
+   signInWithPopup:async(_auth,provider)=>{calls.push(provider.id);throw Object.assign(Error('Provider disabled'),{code:'auth/operation-not-allowed'})},
+   status:message=>statuses.push(message)
+ });
+ vm.runInContext(fn+source.slice(handlerStart,handlerEnd),sandbox);
+ for(const [provider,id] of [['apple','hatriWelcomeApple'],['google','hatriWelcomeGoogle']]){
+   const button={id,dataset:{rrAuth:provider},disabled:false};
+   await handler({target:{closest:()=>button},preventDefault(){}});
+   assert.equal(sandbox.guestUpgradePending,false);
+   assert.equal(welcomeErrors.at(-1),statuses.at(-1));
+   assert.match(welcomeErrors.at(-1),/continue as a guest/i);
+   assert.deepEqual(pending.slice(-2),[true,false]);
+ }
+ assert.deepEqual(calls,['apple.com','google.com']);
+ // The profile drawer continues to report the same provider-specific error.
+ await handler({target:{closest:()=>({id:'rr-drawer-apple',dataset:{rrAuth:'apple'},disabled:false})},preventDefault(){}});
+ assert.match(statuses.at(-1),/Apple sign-in is not enabled yet/);
+ assert.equal(welcomeErrors.length,2);
+ assert.deepEqual(calls,['apple.com','google.com','apple.com']);
 });
 
 test('signed candidate validates exact version, provider callback and release entitlements',()=>{
