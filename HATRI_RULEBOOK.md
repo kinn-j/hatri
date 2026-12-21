@@ -2,6 +2,8 @@
 
 ## Pantry ingredient classification
 
+Idli/dosa batter is a pantry ingredient, not a standalone dish. Archive the former Instant Dosa Batter dish while preserving the selectable batter ingredient and cooked idli, dosa and uttapam recipes.
+
 Keep the existing category rail, subcategory pills, photographic ingredient tiles, spacing, and selection behavior. Organize ingredient IDs under the grocery-style categories Vegetables & Fruits; Atta, Rice & Dal; Oil, Ghee & Masala; Dairy & Bread; Dry Fruits & Cereals; Sauces & Spreads; Bakery & Snacks; Drinks & Specialty; and Meat & Fish (visible only with Veg Mode off). In non-vegetarian mode, dairy may be labeled Dairy, Bread & Eggs. Eggs and animal-derived meat, fish and stock must never appear in the vegetarian pantry selector, including its drawer or search results.
 
 The Vegetables & Fruits category has exactly four subcategory views, in this order: Fresh Vegetables, Fresh Fruits, Coriander & Others, and Exotics. Do not add a separate Seasonal view: seasonal vegetables are already in Fresh Vegetables, and seasonal fruits in Fresh Fruits. Do not restore the older roots/gourds/leafy/peas subdivisions, Freshly Cut & Sprouts, Trusted Organics, or Flowers & Leaves. Every produce ID must appear in exactly one view. Arrange related produce next to each other within their subcategory; onion, pearl onion and spring onion must be consecutive.

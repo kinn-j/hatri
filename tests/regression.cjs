@@ -730,6 +730,25 @@ test('dish subcategories narrow results, restore choices and preserve exclusive 
   } finally {await context.close()}
 });
 
+test('archived dosa batter never appears as a dish but still supplies cooked recipes', async () => {
+  const {page,context}=await open();
+  try {
+    const result=await page.evaluate(()=>{
+      resetCategories('all');
+      const pantry=CATS.flatMap(g=>g[1]);
+      const recipe=MEALS.find(m=>m[0]==='Masala Dosa');
+      const ingredient=recipeRequiredIds(recipe).find(id=>id==='batter'||id==='fermentedricebatter');
+      have=Object.fromEntries(recipeRequiredIds(recipe).map(id=>[id,1]));
+      const ready=dishState(recipe).x.length===0;
+      delete have[ingredient];
+      return {archived:!MEALS.some(m=>m[0]==='Instant Dosa Batter')&&!score(true).some(d=>d.n==='Instant Dosa Batter'),
+        pantry:pantry.some(([id,label])=>id==='batter'&&label==='Idli/dosa batter'),
+        required:ingredient,ready,missing:dishState(recipe).x.includes(ingredient)};
+    });
+    assert.ok(result.archived&&result.pantry&&result.required&&result.ready&&result.missing,JSON.stringify(result));
+  } finally {await context.close()}
+});
+
 test('each selected dish type strictly scopes suggestions across every readiness state and shuffle', async () => {
   const {page,context}=await open();
   try {

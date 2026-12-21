@@ -102,18 +102,30 @@ test('Indian state and cuisine tags inherit their parent region, including multi
 
 test('reviewed exclusive category map prevents street labels and other overlapping types from leaking', () => {
   const context=fn('var CLX=', 'function buildCats(', {course:()=> 'Snack'});
-  const cases={'Instant Dosa Batter':'Snack','Puri':'Bread','Samosa':'Snack','Masala Idli Chaat':'Chaat',
+  const cases={'Instant Rava Dosa':'Snack','Puri':'Bread','Samosa':'Snack','Masala Idli Chaat':'Chaat',
     'Pani Puri (Golgappa)':'Chaat','Cucumber Raita':'Curd','Gujarati Kadhi':'Curd','Masala Chaas':'Drink',
     'Coffee Frappe':'Coffee','Kashmiri Pink Tea Latte':'Coffee','Orange Tea Cake':'Baked','Mango Lassi':'Drink',
     'Gehun ki Bikaneri Khichdi':'Complete','Chana Dal aur Gur Chawal':'Rice'};
   for(const [name,category] of Object.entries(cases))
     assert.deepEqual(Array.from(context.catsRaw([name,1,0,0,0,[],'Street & chaat'])),[category],name);
-  assert.equal(vm.runInContext('REVIEWED_DISH_TYPES.size',context),1712);
+  assert.equal(vm.runInContext('REVIEWED_DISH_TYPES.size',context),1711);
   // Stale remote category tags must not revive overlap on existing recipes.
   context.hatriVerifiedCatalogue={recipes:new Map([['Puri',{categories:['Bread','Chaat']} ]])};
   assert.deepEqual(Array.from(context.catsRaw(['Puri'])),['Bread']);
   context.MEASURED_RECIPES={'New dish':{browseCategory:'Coffee'}};
   assert.deepEqual(Array.from(context.catsRaw(['New dish'])),['Coffee']);
+});
+
+test('idli/dosa batter is a selectable pantry ingredient, never a live dish', () => {
+  const catalogue=vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/catalogue/north-india-recipes.js'),'utf8'),catalogue);
+  const archive=vm.runInContext('HATRI_ADMIN_RECIPE_CHANGES',catalogue);
+  assert.ok(archive.some(r=>r.name==='Instant Dosa Batter'&&r.operation==='archive'));
+  const ctx=fn('if(typeof HATRI_ADMIN_RECIPE_CHANGES!=="undefined"){','// Keep badges and other features',{
+    HATRI_ADMIN_RECIPE_CHANGES:archive,MEALS:[['Instant Dosa Batter'],['Masala Dosa'],['Idli with Coconut Chutney']],CATC:null,MBY:null
+  });
+  assert.deepEqual(ctx.MEALS.map(m=>m[0]),['Masala Dosa','Idli with Coconut Chutney']);
+  assert.match(src,/\["batter","Idli\/dosa batter"\]/);
 });
 
 test('startup loader is self-contained, accessible and released after first render', () => {
