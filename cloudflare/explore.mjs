@@ -1,4 +1,4 @@
-import {communityBlockingEnabled,communityReviewEnabled,communityTermsAccepted,blockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
+import {communityBlockingEnabled,communityReviewEnabled,communityTermsAccepted,blockCommunityAuthor,listCommunityBlocks,unblockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
 import {isHatriCommunityOrigin,IOS_ORIGIN} from './site-origins.mjs';
 // Public recipe photographs; immutable private R2 objects gated by D1.
 export const EXPLORE_PATH='/community/explore';
@@ -119,7 +119,19 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
   }
   if(photo){
    if(!['GET','HEAD'].includes(request.method)||url.search)return reply({error:'invalid_request'},400);
-   const row=await get(photo[1]);if(!row?.published_at||!row.etag||(review&&row.reviewed!==1))return reply({error:'not_found'},404);
+   const row=await get(photo[1]);if(!row?.published_at||!row.etag)return reply({error:'not_found'},404);
+   if(review&&row.reviewed!==1){
+    // Authorized owner preview is never served from the shared image cache.
+    const token=/^Bearer ([A-Za-z0-9_.-]+)$/i.exec(request.headers.get('Authorization')||'')?.[1];
+    if(!token)return reply({error:'not_found'},404);
+    let owner;try{owner=await verifyToken(token);}catch{return reply({error:'not_found'},404);}
+    if(owner.provider==='anonymous'||owner.uid!==row.uid||await accountCheck(token,owner.uid,claimsFor(token).auth_time,env.FIREBASE_WEB_API_KEY)!==true)return reply({error:'not_found'},404);
+    const object=await env.MEDIA.get(key(row.id),{onlyIf:{etagMatches:row.etag}});
+    if(!object||object.etag!==row.etag||object.size!==row.size_bytes||!object.body)return reply({error:'not_found'},404);
+    const bytes=await new Response(object.body).arrayBuffer();
+    if(bytes.byteLength!==row.size_bytes)return reply({error:'photo_unavailable'},503);
+    return new Response(request.method==='HEAD'?null:bytes,{headers:{...headers,'Content-Type':'image/jpeg','Content-Length':String(row.size_bytes),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+   }
    // The database publication gate runs BEFORE any edge-cache lookup or 304.
    // Cache bytes only, never the authorization/visibility decision or the feed.
    const etag='"'+encodeURIComponent(row.etag)+'"';
@@ -171,6 +183,11 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
    const row=await stmt('SELECT custom_name,display_name FROM hatri_explore_profiles WHERE uid=?',uid).first();
    return {name:row?.display_name||googleName(),customName:row?.custom_name||''};
   };
+  if(request.method==='GET'&&q.has('blocks')){
+   if(!keys(['blocks'])||q.get('blocks')!=='1'||!uid||!communityBlockingEnabled(env))return reply({error:'forbidden'},403);
+   if(await accountCheck(token,uid,claimsFor(token).auth_time,env.FIREBASE_WEB_API_KEY)!==true)return reply({error:'account_check_failed'},403);
+   return reply({blocks:await listCommunityBlocks(env,uid)});
+  }
   if(request.method==='GET'){
    if(!keys(['after','mine'])||(q.has('mine')&&(q.get('mine')!=='1'||!uid)))return reply({error:'invalid_query'},400);
    const after=q.get('after'),cursor=after&&/^(\d{1,16}):([0-9a-f-]{36})$/.exec(after);
@@ -231,6 +248,10 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
   }
   if(url.search)return reply({error:'invalid_query'},400);
   let body;try{body=await boundedJson(request);}catch{return reply({error:'invalid_body'},400);}
+  if(body?.action==='unblock'){
+   if(!exact(body,'action,handle')||typeof body.handle!=='string'||!/^[a-f0-9]{64}$/.test(body.handle)||!communityBlockingEnabled(env))return reply({error:'invalid_body'},400);
+   return reply({unblocked:await unblockCommunityAuthor(env,uid,body.handle)});
+  }
   if(body?.action==='profile'){
    if(!exact(body,'action,name')||typeof body.name!=='string'||(body.name!==''&&(!validText(body.name,40)||/@[^\s]+\.[^\s]+/.test(body.name))))return reply({error:'invalid_profile_name'},400);
    const name=body.name||googleName();

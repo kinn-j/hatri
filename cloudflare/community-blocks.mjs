@@ -22,3 +22,25 @@ export const COMMUNITY_TERMS_VERSION='2026-12-20';
 export function communityTermsAccepted(request){
  return request.headers.get('X-Hatri-Community-Terms')===COMMUNITY_TERMS_VERSION;
 }
+
+// Only the blocker can list or remove their own relationships. Return an opaque
+// per-blocker handle, never an account UID.
+async function blockHandle(viewer,target){
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([viewer,target])));
+ return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function ownBlocks(env,viewer){
+ if(!communityBlockingEnabled(env)||!viewer)throw Error('community_block_denied');
+ const {results=[]}=await env.DB.prepare("SELECT b.blocked,b.created_at,COALESCE(p.display_name,'Hatri cook') AS name FROM hatri_community_blocks b LEFT JOIN hatri_explore_profiles p ON p.uid=b.blocked WHERE b.blocker=? ORDER BY b.created_at DESC,b.blocked LIMIT 100").bind(viewer).all();
+ return Promise.all(results.map(async row=>({...row,handle:await blockHandle(viewer,row.blocked)})));
+}
+export async function listCommunityBlocks(env,viewer){
+ return (await ownBlocks(env,viewer)).map(({handle,name,created_at})=>({handle,name,createdAt:created_at}));
+}
+export async function unblockCommunityAuthor(env,viewer,handle){
+ if(typeof handle!=='string'||!(/^[0-9a-f]{64}$/).test(handle))throw Error('invalid_block');
+ const row=(await ownBlocks(env,viewer)).find(item=>item.handle===handle);
+ if(!row)return false;
+ await env.DB.prepare('DELETE FROM hatri_community_blocks WHERE blocker=? AND blocked=?').bind(viewer,row.blocked).run();
+ return true;
+}

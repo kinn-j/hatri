@@ -645,7 +645,7 @@ test('pantry mapping places essential groceries correctly and preserves unique i
     ['Herbs, chillies & aromatics', [['coriander','Coriander']]],
     ['Grains & flours', [['bajra','Bajra flour'], ['rice','Rice'], ['bread','Bread']]],
     ['Dairy', [['milk','Milk'], ['eggs','Eggs'], ['ghee','Ghee']]],
-    ['Kitchen basics & spices', [['greenchutney','Green chutney'], ['cumin','Cumin'],
+    ['Kitchen basics & spices', [['greenchutney','Green chutney'], ['cumin','Ground cumin'],
       ['bakingpowder','Baking powder'], ['cornflour','Cornflour'], ['water','Water']]],
     ['Specialty & other', [['mishri','Rock sugar'], ['datejaggery','Date palm jaggery']]],
     ['Non-veg — eggs, meat & fish', [['chicken','Chicken'], ['fish','Fish']]]

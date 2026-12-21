@@ -4,7 +4,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {
   initializeAuth, browserLocalPersistence, setPersistence, onAuthStateChanged, browserPopupRedirectResolver,
-  GoogleAuthProvider, OAuthProvider, signInWithPopup, signInWithCredential, reauthenticateWithCredential, signOut, connectAuthEmulator
+  GoogleAuthProvider, OAuthProvider, signInWithPopup, signInWithCredential, reauthenticateWithCredential, updateProfile, signOut, connectAuthEmulator
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, getDocFromServer, setDoc, runTransaction, serverTimestamp, connectFirestoreEmulator
@@ -95,7 +95,7 @@ async function iosProviderCredential(provider){
   if(provider==='apple'){
     const result=await plugin.appleSignIn();
     if(typeof result?.idToken!=='string'||!result.idToken||typeof result.rawNonce!=='string'||!result.rawNonce||typeof result.authorizationCode!=='string'||!result.authorizationCode)throw Error('Missing Apple credential.');
-    return {credential:new OAuthProvider('apple.com').credential({idToken:result.idToken,rawNonce:result.rawNonce}),authorizationCode:result.authorizationCode};
+    return {credential:new OAuthProvider('apple.com').credential({idToken:result.idToken,rawNonce:result.rawNonce}),authorizationCode:result.authorizationCode,displayName:typeof result.displayName==='string'?result.displayName.trim().slice(0,80):''};
   }
   const result=await plugin.googleSignIn();
   if(typeof result?.idToken!=='string'||!result.idToken)throw Error('Missing Google credential.');
@@ -103,17 +103,36 @@ async function iosProviderCredential(provider){
 }
 async function iosNativeSignIn(provider){
   await iosAccountAdmission();
-  const {credential}=await iosProviderCredential(provider);
-  await signInWithCredential(auth,credential);
+  const {credential,displayName}=await iosProviderCredential(provider);
+  const signed=await signInWithCredential(auth,credential);
+  if(provider==='apple'&&displayName&&signed?.user&&!signed.user.displayName){
+    try{await updateProfile(signed.user,{displayName});if(auth.currentUser===signed.user)renderAccount();}catch{}
+  }
 }
-async function iosPrepareDeletion(user,stillCurrent){
+// Check a persisted Apple session on foreground; transient errors must not
+// sign out a legitimate user or erase any data.
+let appleStatusPending=false;
+async function checkAppleCredential(){
+  if(!iosNative||appleStatusPending||syncState?.deletionRunning)return;
+  const user=auth?.currentUser,subject=user?.providerData?.find(p=>p.providerId==='apple.com')?.uid;
+  if(!subject)return;
+  appleStatusPending=true;
+  try{
+    const result=await iosAuthBridge().appleCredentialStatus({subject});
+    if(result?.state==='revoked'&&auth.currentUser===user&&!syncState?.deletionRunning){
+      await signOut(auth);status('Apple authorization was revoked. Sign in again.');
+    }
+  }catch{}finally{appleStatusPending=false;}
+}
+
+async function iosPrepareDeletion(user,stillCurrent,alreadyErased=false){
   await iosAccountAdmission();
   const apple=user.providerData.some(provider=>provider.providerId==='apple.com');
   const {credential,authorizationCode}=await iosProviderCredential(apple?'apple':'google');
   if(!stillCurrent())throw Error('account_changed');
   await reauthenticateWithCredential(user,credential);
   if(!stillCurrent())throw Error('account_changed');
-  if(apple){
+  if(apple&&!alreadyErased){
     const token=await user.getIdToken(true);
     if(!stillCurrent())throw Error('account_changed');
     const response=await fetch('https://hatri-api.kinjangid09.workers.dev/private/apple/revoke',{
@@ -227,6 +246,13 @@ function notifyPrivateBackup(state){
   if(state===syncState&&auth?.currentUser?.uid===state.uid)state.privateQueue?.request();
 }
 
+// Use Apple's official button image without loading a third-party script.
+document.querySelector('[data-rr-profile-open]')?.addEventListener('click',()=>{
+  const button=document.getElementById('rr-drawer-apple'),img=button?.querySelector('img');
+  if(!img||img.hasAttribute('src')||button.hidden)return;
+  img.addEventListener('load',()=>{img.hidden=false;button.querySelector('span').hidden=true;button.setAttribute('aria-label','Sign in with Apple');},{once:true});
+  img.src='https://appleid.cdn-apple.com/appleid/button?height=44&width=320&color=black&border=false&border_radius=8&scale=2&locale=en_US';
+});
 function renderProfileDrawer() {
   const trigger = document.querySelector('[data-rr-profile-open]');
   const content = document.getElementById('rr-profile-content');
@@ -240,10 +266,14 @@ function renderProfileDrawer() {
   content.hidden = !currentUser;
   signin.hidden = !!currentUser;
   signin.disabled = !auth;
-  if (apple) { apple.disabled = !auth || (nativeApp && !iosNative); if (nativeApp) apple.hidden = !iosNative || !!currentUser; }
+  if (apple) { apple.disabled = !auth || (nativeApp && !iosNative); apple.hidden = !!currentUser || (nativeApp && !iosNative); }
   logout.hidden = !currentUser;
   if (saved) saved.hidden = !currentUser;
 
+  const deletion=document.getElementById('rr-drawer-delete');
+  if(deletion){deletion.hidden=!(currentUser&&syncState?.productionKitchen&&accountDeletionReleased());deletion.disabled=!!syncState?.deletionRunning;}
+  const guestDeletion=document.getElementById('rr-drawer-guest-delete');
+  if(guestDeletion)guestDeletion.hidden=!(auth?.currentUser?.isAnonymous&&document.querySelector('meta[name="hatri-account-deletion"]')?.content==='d1-v1');
   if (!currentUser) {
     const icon = document.createElement('span');
     icon.setAttribute('aria-hidden', 'true');
@@ -282,6 +312,7 @@ function renderProfileDrawer() {
   card.append(identity);
   content.append(card);
   if((!nativeApp||window.HatriIOSCommunityReady===true)&&document.querySelector('meta[name="hatri-media-backend"][content="r2-v1"]')&&window.HatriLoadReels){
+    const blocked=document.createElement('button');blocked.type='button';blocked.className='btn';blocked.textContent='Blocked users';blocked.addEventListener('click',async()=>{try{const module=await window.HatriLoadReels();await module.manageBlockedUsers();}catch{window.toast?.('Blocked-user settings unavailable.');}});content.append(blocked);
     const edit=document.createElement('button');edit.type='button';edit.className='btn';edit.textContent=document.documentElement.lang==='hi'?'प्रोफ़ाइल और मेरी तस्वीरें':'Edit profile & my photos';
     edit.addEventListener('click',async()=>{const account=currentUser;try{const module=await window.HatriLoadReels();if(currentUser!==account||auth?.currentUser!==account||!account||account.isAnonymous)return;document.getElementById('rr-profile-drawer').close();window.setView('reels');module.openProfile();}catch{window.toast?.('Could not open profile. Please retry.');}});content.append(edit);
   }
@@ -967,7 +998,7 @@ window.addEventListener('online', () => {
 window.addEventListener('focus',()=>syncState?.privateQueue?.resume());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncState?.privateQueue?.resume();});
 window.addEventListener('focus',resumePrimary);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')resumePrimary();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){resumePrimary();void checkAppleCredential();}});
 // The in-place pantry opens without navigation or a window focus event.
 // Refresh only on a genuine open, at most once per 30 seconds for clean
 // kitchens; dirty edits still go through the ordinary five-second fence.
@@ -1103,7 +1134,7 @@ async function deleteProductionAccount(state){
     // Finish any already-started write. No new writes may start during deletion.
     if(state.writing)await state.writing;
     if(!stillCurrent())return;
-    if(typeof iosNative!=='undefined'&&iosNative)await iosPrepareDeletion(user,stillCurrent);
+    if(typeof iosNative!=='undefined'&&iosNative)await iosPrepareDeletion(user,stillCurrent,state.primaryErased);
     if(!stillCurrent())return;
     const client=HatriPreferences.createPrimaryClient({production:true,getToken:()=>user.getIdToken(true),stillCurrent,fetcher:(...args)=>fetch(...args)});
     await client.erase();
@@ -1153,7 +1184,17 @@ document.addEventListener('click', async event => {
   event.preventDefault();
   const action = button.dataset.rrAuth;
   try {
-    if (action === 'google') {
+    if (action === 'delete') {
+      await deleteProductionAccount(syncState);
+    } else if(action==='delete-guest'){
+      const guest=auth.currentUser;
+      if(!guest?.isAnonymous||!window.confirm('Delete your guest reactions and anonymous account?'))return;
+      const token=await guest.getIdToken(true);
+      if(auth.currentUser!==guest)return;
+      const result=await fetch('https://hatri-api.kinjangid09.workers.dev/private/kitchen',{method:'DELETE',headers:{Authorization:'Bearer '+token},credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+      if(!result.ok||(await result.json()).erased!==true)throw Error('Guest data deletion not confirmed. Try again.');
+      if(auth.currentUser===guest)await guest.delete();
+    } else if (action === 'google') {
       if (nativeApp) {
         if (nativeSignInPending) return;
         nativeSignInPending = true;
@@ -1162,12 +1203,14 @@ document.addEventListener('click', async event => {
         finally { nativeSignInPending=false; button.disabled=false; }
       } else await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
     } else if (action === 'apple') {
+      if(auth.currentUser&&!auth.currentUser.isAnonymous)return;
       if(nativeApp){
         if(!iosNative||nativeSignInPending)return;
         nativeSignInPending=true;button.disabled=true;
         try{await iosNativeSignIn('apple');}finally{nativeSignInPending=false;button.disabled=false;}
         return;
       }
+      if(!window.confirm('Apple account deletion currently requires Hatri on iOS or a verified privacy request. Continue with Apple?'))return;
       const provider = new OAuthProvider('apple.com');
       provider.addScope('email');
       provider.addScope('name');
@@ -1220,6 +1263,7 @@ if (!isClaude && configured) {
       // Anonymous accounts identify guest likes only. They must not turn a
       // visitor into a signed-in cook or sync/replace their local kitchen.
       const newUser = firebaseUser?.isAnonymous ? null : firebaseUser;
+      if(newUser)void checkAppleCredential();
       activity.setUser(newUser?.uid ?? null);
       // Refreshing the same user must not overwrite in-progress local edits.
       if (newUser && loadedUid === newUser.uid && syncReady) {
@@ -1244,7 +1288,7 @@ if (!isClaude && configured) {
         clearPreviousAccount();
       }
       if (!newUser) {
-        status('Sign in with Google to sync your saved kitchen.');
+        status('Sign in to sync your saved kitchen.');
         renderAccount();
         window.renderSavedRecipes?.();
         return;
