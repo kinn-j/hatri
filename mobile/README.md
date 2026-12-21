@@ -118,7 +118,16 @@ profile with Sign in with Apple capability), HATRI_ASC_PRIVATE_KEY (raw Apple
 App Store Connect API p8). Limit the upload key to the necessary App Store Connect
 role. Keep these separate from the Worker Apple identity revocation key; never
 commit or paste them into a chat. Register the app record before the upload.
-Use an increasing build number each run. CI stores no signing files or IPA artifact.
+Use an increasing build number each upload. CI stores no signing files or IPA artifact.
+Before attempting a signed archive, manually dispatch **Native preview builds**
+on main with `ios-preflight`. The protected job checks exact-main regression,
+all signing/upload variable and secret formats (reporting field names only),
+and the live native admission/CORS gate. It does not archive, upload or
+change the backend. A preflight pass is NOT proof of the certificate/profile
+pair, Apple API authorization, provider login, or device acceptance; the signed
+release job repeats the checks and verifies the actual archive and exported IPA.
+Failure is a blocker; supply the missing configuration through the protected
+environment and rerun rather than bypassing the gate.
 The owner still needs to verify Apple processing, run TestFlight on real devices,
 complete metadata/privacy labels, and authorize final App Review submission.
 

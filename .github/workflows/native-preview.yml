@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       platform:
-        description: 'Preview or protected signed iOS TestFlight upload'
+        description: 'Preview, protected iOS readiness check, or signed TestFlight upload'
         type: choice
-        options: [android, ios, both, ios-release]
+        options: [android, ios, both, ios-preflight, ios-release]
         default: android
       ios_version:
         description: 'Marketing version for signed iOS candidate (e.g. 1.0.0)'
@@ -158,7 +158,7 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/hatri-ios-device" HATRI_INFOPLIST_FILE=App/Info.Candidate.plist CODE_SIGNING_ALLOWED=NO build
           python3 scripts/verify-ios-preview.py "$RUNNER_TEMP/hatri-ios-device/Build/Products/Release-iphoneos/App.app" .native-dist iPhoneOS ios/App/App/PrivacyInfo.xcprivacy --candidate
   ios-release:
-    if: github.event_name == 'workflow_dispatch' && inputs.platform == 'ios-release' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && (inputs.platform == 'ios-preflight' || inputs.platform == 'ios-release') && github.ref == 'refs/heads/main'
     runs-on: macos-26
     timeout-minutes: 45
     environment: ios-release
@@ -181,14 +181,29 @@ jobs:
         run: |
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/workflows/regression.yml/runs?head_sha=$GITHUB_SHA&event=push&branch=main&per_page=100" | node scripts/verified-release-gate.cjs "$GITHUB_SHA" push
+      - name: Check protected signing and upload inputs (no secret output)
+        env:
+          HATRI_IOS_TEAM: ${{ vars.HATRI_IOS_TEAM }}
+          HATRI_GOOGLE_IOS_CLIENT_ID: ${{ vars.HATRI_GOOGLE_IOS_CLIENT_ID }}
+          HATRI_IOS_CERTIFICATE: ${{ secrets.HATRI_IOS_CERTIFICATE }}
+          HATRI_IOS_CERTIFICATE_PASSWORD: ${{ secrets.HATRI_IOS_CERTIFICATE_PASSWORD }}
+          HATRI_IOS_PROFILE: ${{ secrets.HATRI_IOS_PROFILE }}
+          HATRI_IOS_VERSION: ${{ inputs.ios_version }}
+          HATRI_IOS_BUILD: ${{ inputs.ios_build }}
+          HATRI_ASC_KEY_ID: ${{ vars.HATRI_ASC_KEY_ID }}
+          HATRI_ASC_ISSUER_ID: ${{ vars.HATRI_ASC_ISSUER_ID }}
+          HATRI_ASC_PRIVATE_KEY: ${{ secrets.HATRI_ASC_PRIVATE_KEY }}
+        run: node scripts/verify-ios-release.cjs --configuration
       - name: Verify production native and community admission
         run: node scripts/verify-ios-release.cjs
       - name: Prepare the exact main candidate
+        if: inputs.platform == 'ios-release'
         run: |
           npm run mobile:build -- --ios-candidate
           python3 scripts/prepare-ios-candidate.py
           npx --no-install cap sync ios
       - name: Sign and export App Store distribution candidate
+        if: inputs.platform == 'ios-release'
         env:
           HATRI_IOS_TEAM: ${{ vars.HATRI_IOS_TEAM }}
           HATRI_GOOGLE_IOS_CLIENT_ID: ${{ vars.HATRI_GOOGLE_IOS_CLIENT_ID }}
@@ -199,6 +214,7 @@ jobs:
           HATRI_IOS_BUILD: ${{ inputs.ios_build }}
         run: bash scripts/archive-ios-candidate.sh
       - name: Validate and upload to App Store Connect for TestFlight
+        if: inputs.platform == 'ios-release'
         env:
           GH_TOKEN: ${{ github.token }}
           HATRI_ASC_KEY_ID: ${{ vars.HATRI_ASC_KEY_ID }}

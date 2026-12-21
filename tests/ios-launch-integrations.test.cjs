@@ -140,7 +140,7 @@ test('candidate includes gated community while default native previews remain ex
   for(const endpoint of ['/community/comments','/community/explore','/launch/status','/private/apple/revoke'])assert.ok(bundle.includes(endpoint),endpoint);
   const workflow=read('.github/workflows/native-preview.yml');
   assert.match(workflow,/environment: ios-release/);
-  assert.match(workflow,/github.event_name == 'workflow_dispatch' && inputs.platform == 'ios-release' && github.ref == 'refs\/heads\/main'/);
+  assert.match(workflow,/github.event_name == 'workflow_dispatch' && \(inputs.platform == 'ios-preflight' \|\| inputs.platform == 'ios-release'\) && github.ref == 'refs\/heads\/main'/);
   assert.match(workflow,/verified-release-gate\.cjs/);
   assert.match(workflow,/altool --validate-app/);
   assert.match(workflow,/altool --upload-app/);
@@ -206,4 +206,33 @@ print('ok')
  assert.equal(result.trim(),'ok');
  const script=read('scripts/archive-ios-candidate.sh');
  assert.ok(script.indexOf('verify_signed_app "${apps[0]}"')>script.indexOf('xcodebuild -exportArchive'));
+});
+
+test('protected iOS preflight validates all release settings without logging secret values',()=>{
+ const {verifyIOSConfiguration}=require('../scripts/verify-ios-release.cjs');
+ const {generateKeyPairSync}=require('node:crypto');
+ const p8=generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({type:'pkcs8',format:'pem'});
+ const env={HATRI_IOS_TEAM:'A123456789',HATRI_GOOGLE_IOS_CLIENT_ID:'123-test.apps.googleusercontent.com',
+  HATRI_IOS_CERTIFICATE:'YWJj',HATRI_IOS_CERTIFICATE_PASSWORD:'private-test-value',HATRI_IOS_PROFILE:'YWJj',
+  HATRI_IOS_VERSION:'1.0.0',HATRI_IOS_BUILD:'7',HATRI_ASC_KEY_ID:'B123456789',
+  HATRI_ASC_ISSUER_ID:'12345678-1234-1234-1234-123456789012',HATRI_ASC_PRIVATE_KEY:p8};
+ assert.equal(verifyIOSConfiguration(env),true);
+ for(const name of Object.keys(env)){
+  assert.throws(()=>verifyIOSConfiguration({...env,[name]:''}),new RegExp('Missing: '+name));
+ }
+ for(const name of Object.keys(env).filter(key=>key!=='HATRI_IOS_CERTIFICATE_PASSWORD')){
+  assert.throws(()=>verifyIOSConfiguration({...env,[name]:'!do-not-print-this!'}),error=>{
+   assert.match(error.message,new RegExp('Invalid format: '+name));
+   assert.doesNotMatch(error.message,/do-not-print-this/);
+   return true;
+  });
+ }
+ const w=read('.github/workflows/native-preview.yml');
+ const job=w.slice(w.indexOf('  ios-release:'));
+ assert.match(job,/environment: ios-release/);
+ assert.match(job,/node scripts\/verify-ios-release.cjs --configuration/);
+ for(const name of ['Prepare the exact main candidate','Sign and export App Store distribution candidate','Validate and upload to App Store Connect for TestFlight']){
+  assert.ok(job.includes('- name: '+name+"\n        if: inputs.platform == 'ios-release'"),name);
+ }
+ assert.ok(job.indexOf('--configuration')<job.indexOf('Sign and export App Store distribution candidate'));
 });
