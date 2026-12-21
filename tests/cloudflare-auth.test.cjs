@@ -549,7 +549,8 @@ test('fresh-launch kitchen erasure is gated, authenticated, recent and account-s
  assert.equal(erased.size,0,'missing Explore schema must not create a terminal erasure fence');
  missingExplore=false;
  assert.equal((await worker.fetch(new Request('https://example.test/private/kitchen',{method:'DELETE'}),enabled)).status,401);
- assert.equal((await worker.fetch(req('DELETE',{firebase:{sign_in_provider:'anonymous'}}),enabled)).status,403);
+ assert.equal((await worker.fetch(req('DELETE',{sub:'guest-only',firebase:{sign_in_provider:'anonymous'}}),enabled)).status,200);
+ assert.equal(erased.has('guest-only'),true);erased.delete('guest-only');
  assert.equal((await worker.fetch(req('DELETE',{auth_time:now-600}),enabled)).status,403);
  assert.equal((await worker.fetch(req('DELETE',{sub:'revoked'}),enabled)).status,403);
  assert.equal((await worker.fetch(req('DELETE',{}, {uid:'other'}),enabled)).status,400);

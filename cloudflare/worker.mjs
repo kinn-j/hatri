@@ -532,6 +532,7 @@ async function primaryPreferences(request,env,url,headers,lookup,accountCheck,re
 // Fresh-launch API: no Firestore marker, legacy migration or test UID needed.
 const KITCHEN_PATH="/private/kitchen";
 const KITCHEN_DAILY_BUDGET=5000;
+function kitchenDailyBudget(env){const n=Number(env?.PRODUCTION_KITCHEN_DAILY_BUDGET);return Number.isSafeInteger(n)&&n>=5000&&n<=100000?n:KITCHEN_DAILY_BUDGET;}
 
 function legacyRetired(env){
   // Operator attestation, not a remote Firebase audit. Refuse erasure while
@@ -580,10 +581,10 @@ async function productionKitchen(request,env,url,headers,lookup,accountCheck){
   const token=/^Bearer ([A-Za-z0-9_.-]+)$/i.exec(request.headers.get("Authorization")||"")?.[1];
   let identity,authTime;
   try{identity=await verifyFirebaseToken(token,lookup);authTime=json(token.split(".")[1]).auth_time;}catch{return reply({error:"unauthorized"},401);}
-  if(identity.provider==="anonymous")return reply({error:"forbidden"},403);
+  if(identity.provider==="anonymous"&&request.method!=="DELETE")return reply({error:"forbidden"},403);
   const uid=identity.uid;
   if(env.PRODUCTION_KITCHEN_MODE==="read"&&request.method!=="GET")return reply({error:"primary_read_only"},503);
-  if(request.method==="DELETE"&&Math.floor(Date.now()/1000)-authTime>300)return reply({error:"recent_sign_in_required"},403);
+  if(request.method==="DELETE"&&identity.provider!=="anonymous"&&Math.floor(Date.now()/1000)-authTime>300)return reply({error:"recent_sign_in_required"},403);
   let body;
   if(request.method==="PUT"){
     try{body=await boundedJson(request);}catch(e){return reply({error:"invalid_body"},e.message==="too_large"?413:400);}
@@ -600,7 +601,7 @@ async function productionKitchen(request,env,url,headers,lookup,accountCheck){
     // Admission is capped globally, before account lookup, to bound provider
     // work. This is a conservative launch limit, not a promise of free usage.
     const day=Math.floor(Date.now()/86400000);
-    const admitted=await env.DB.prepare("INSERT INTO hatri_kitchen_daily_budget(id,day,used) VALUES(1,?,1) ON CONFLICT(id) DO UPDATE SET day=excluded.day,used=CASE WHEN hatri_kitchen_daily_budget.day<excluded.day THEN 1 ELSE hatri_kitchen_daily_budget.used+1 END WHERE hatri_kitchen_daily_budget.day<excluded.day OR (hatri_kitchen_daily_budget.day=excluded.day AND hatri_kitchen_daily_budget.used<?)").bind(day,KITCHEN_DAILY_BUDGET).run();
+    const admitted=await env.DB.prepare("INSERT INTO hatri_kitchen_daily_budget(id,day,used) VALUES(1,?,1) ON CONFLICT(id) DO UPDATE SET day=excluded.day,used=CASE WHEN hatri_kitchen_daily_budget.day<excluded.day THEN 1 ELSE hatri_kitchen_daily_budget.used+1 END WHERE hatri_kitchen_daily_budget.day<excluded.day OR (hatri_kitchen_daily_budget.day=excluded.day AND hatri_kitchen_daily_budget.used<?)").bind(day,kitchenDailyBudget(env)).run();
     if(admitted.meta?.changes!==1)return reply({error:"primary_daily_budget"},429);
     try{if(await accountCheck(token,uid,authTime,env.FIREBASE_WEB_API_KEY)!==true)return reply({error:"account_check_failed"},403);}catch{return reply({error:"account_check_failed"},403);}
     if(request.method==="DELETE"){
@@ -894,6 +895,8 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
           if(!allLaunchSchema(await launchCapabilities(env),true))return respond({error:"revocation_unavailable"},503);
           const alreadyErased=await env.DB.prepare("SELECT 1 AS erased FROM hatri_kitchen_erasure WHERE uid=?").bind(identity.uid).first();
           if(alreadyErased)return respond({revoked:true},200);
+          const receipt=await env.DB.prepare("SELECT revoked_at FROM hatri_apple_revocations WHERE uid=? AND subject=?").bind(identity.uid,subject).first();
+          if(receipt&&Date.now()-receipt.revoked_at<=300000&&receipt.revoked_at>=claims.auth_time*1000)return respond({revoked:true},200);
           await revokeNativeAppleCode(env,body.authorizationCode,subject);
           await env.DB.prepare("INSERT INTO hatri_apple_revocations(uid,subject,revoked_at) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET subject=excluded.subject,revoked_at=excluded.revoked_at").bind(identity.uid,subject,Date.now()).run();
           return respond({revoked:true},200);

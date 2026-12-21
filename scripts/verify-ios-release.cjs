@@ -44,6 +44,8 @@ async function verifyIOSRelease(fetcher=fetch){
  const value=await status.json();
  if(value?.enabled?.iosAuth!==true||value?.enabled?.iosCommunity!==true||value?.enabled?.erasure!==true||value?.legacy?.retired!==true)throw Error('Native authentication, erasure or community release gate is not ready');
  for(const [path,method,headers] of [
+  ['/private/kitchen','GET','authorization'],['/private/kitchen','POST','authorization'],
+  ['/community/comments','GET','authorization'],['/community/explore','GET','authorization'],
   ['/private/kitchen','PUT','authorization,content-type'],['/private/kitchen','DELETE','authorization'],
   ['/private/apple/revoke','POST','authorization,content-type'],['/private/activity','POST','authorization,content-type'],
   ['/community/comments','POST','authorization,content-type,x-hatri-community-terms'],['/community/explore','POST','authorization,content-type,x-hatri-community-terms']

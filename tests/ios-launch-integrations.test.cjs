@@ -140,7 +140,7 @@ test('candidate includes gated community while default native previews remain ex
   for(const endpoint of ['/community/comments','/community/explore','/launch/status','/private/apple/revoke'])assert.ok(bundle.includes(endpoint),endpoint);
   const workflow=read('.github/workflows/native-preview.yml');
   assert.match(workflow,/environment: ios-release/);
-  assert.match(workflow,/github.event_name == 'workflow_dispatch' && \(inputs.platform == 'ios-preflight' \|\| inputs.platform == 'ios-release'\) && github.ref == 'refs\/heads\/main'/);
+  assert.match(workflow,/github.event_name == 'workflow_dispatch' && \(inputs.platform == 'ios-preflight' \|\| inputs.platform == 'ios-release' \|\| inputs.platform == 'ios-internal'\) && github.ref == 'refs\/heads\/main'/);
   assert.match(workflow,/verified-release-gate\.cjs/);
   assert.match(workflow,/altool --validate-app/);
   assert.match(workflow,/altool --upload-app/);
@@ -156,7 +156,7 @@ test('live iOS release check requires every exact-origin CORS contract',async()=
   if(options.method==='GET')return Response.json({enabled:{iosAuth:true,iosCommunity:true,erasure:true},legacy:{retired:true}},{headers:{'Access-Control-Allow-Origin':origin}});
   return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':options.headers['Access-Control-Request-Headers'],'Access-Control-Allow-Methods':options.headers['Access-Control-Request-Method']}});
  };
- assert.equal(await verifyIOSRelease(fetcher),true);assert.equal(calls.length,7);
+ assert.equal(await verifyIOSRelease(fetcher),true);assert.equal(calls.length,11);
  await assert.rejects(verifyIOSRelease(async(url,options)=>options.method==='GET'?fetcher(url,options):new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':options.headers['Access-Control-Request-Headers'],'Access-Control-Allow-Methods':'GET'}})),/preflight/);
  await assert.rejects(verifyIOSRelease(async()=>Response.json({enabled:{iosAuth:true}},{headers:{'Access-Control-Allow-Origin':origin}})),/release gate/);
  await assert.rejects(verifyIOSRelease(async(url,options)=>options.method==='GET'?fetcher(url,options):new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':'*'}})),/preflight/);
@@ -232,7 +232,15 @@ test('protected iOS preflight validates all release settings without logging sec
  assert.match(job,/environment: ios-release/);
  assert.match(job,/node scripts\/verify-ios-release.cjs --configuration/);
  for(const name of ['Prepare the exact main candidate','Sign and export App Store distribution candidate','Validate and upload to App Store Connect for TestFlight']){
-  assert.ok(job.includes('- name: '+name+"\n        if: inputs.platform == 'ios-release'"),name);
+  assert.ok(job.includes('- name: '+name+"\n        if: inputs.platform == 'ios-release' || inputs.platform == 'ios-internal'"),name);
  }
  assert.ok(job.indexOf('--configuration')<job.indexOf('Sign and export App Store distribution candidate'));
+});
+
+test('internal TestFlight export cannot be submitted to public App Store review; public admission remains required',()=>{
+ const workflow=read('.github/workflows/native-preview.yml'),archive=read('scripts/archive-ios-candidate.sh');
+ assert.match(workflow,/Verify production native and community admission\n        if: inputs.platform != 'ios-internal'/);
+ assert.match(workflow,/grep -q testFlightInternalTestingOnly/);
+ assert.match(archive,/if internal=='1': options\['testFlightInternalTestingOnly'\]=True/);
+ assert.match(workflow,/HATRI_IOS_INTERNAL: .*inputs.platform == 'ios-internal'/);
 });

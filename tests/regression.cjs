@@ -2208,7 +2208,7 @@ test('each Reel links to a complete recipe tray and remains navigable after clos
     'firebase-auth.js':`
       const auth={currentUser:{uid:'cook'}};
       export const getAuth=()=>auth,initializeAuth=()=>auth,browserPopupRedirectResolver={},browserLocalPersistence={},setPersistence=async()=>{};
-      export const GoogleAuthProvider=class {},OAuthProvider=class {addScope(){}},signInWithPopup=async()=>{},signInWithCredential=async()=>{},reauthenticateWithCredential=async()=>{throw Error("Unexpected native reauthentication in web Reel fixture");},signOut=async()=>{},connectAuthEmulator=()=>{};
+      export const GoogleAuthProvider=class {},OAuthProvider=class {addScope(){}},signInWithPopup=async()=>{},signInWithCredential=async()=>{},updateProfile=async()=>{},reauthenticateWithCredential=async()=>{throw Error("Unexpected native reauthentication in web Reel fixture");},signOut=async()=>{},connectAuthEmulator=()=>{};
       export const onAuthStateChanged=(_,callback)=>{queueMicrotask(()=>callback(auth.currentUser));return ()=>{};};
     `,
     'firebase-firestore.js':`
@@ -2299,7 +2299,7 @@ async function openReelUploadFixture({camera=false}={}){
     'firebase-auth.js':`
       const auth={currentUser:{uid:'cook'}};
       export const getAuth=()=>auth,initializeAuth=()=>auth,browserPopupRedirectResolver={},browserLocalPersistence={},setPersistence=async()=>{};
-      export const GoogleAuthProvider=class {},OAuthProvider=class {addScope(){}},signInWithPopup=async()=>{},signInWithCredential=async()=>{},reauthenticateWithCredential=async()=>{throw Error("Unexpected native reauthentication in web Reel fixture");},signOut=async()=>{},connectAuthEmulator=()=>{};
+      export const GoogleAuthProvider=class {},OAuthProvider=class {addScope(){}},signInWithPopup=async()=>{},signInWithCredential=async()=>{},updateProfile=async()=>{},reauthenticateWithCredential=async()=>{throw Error("Unexpected native reauthentication in web Reel fixture");},signOut=async()=>{},connectAuthEmulator=()=>{};
       export const onAuthStateChanged=(value,callback)=>queueMicrotask(()=>callback(value.currentUser));
     `,
     'firebase-firestore.js':`
@@ -3353,7 +3353,7 @@ test('activity writes are opt-in, scoped to the signed-in account and omit searc
       'firebase-auth.js': `
         const auth = { currentUser: { uid: "test-one" } };
         export const getAuth = () => auth, initializeAuth = () => auth, browserPopupRedirectResolver = {}, browserLocalPersistence = {}, setPersistence = async () => {};
-        export const GoogleAuthProvider = class {}, OAuthProvider = class { addScope() {} }, signInWithPopup = async () => {}, signInWithCredential = async () => {}, reauthenticateWithCredential = async () => { throw Error("Unexpected native reauthentication in web activity fixture"); }, connectAuthEmulator = () => {};
+        export const GoogleAuthProvider = class {}, OAuthProvider = class { addScope() {} }, signInWithPopup = async () => {}, signInWithCredential = async () => {}, updateProfile = async () => {}, reauthenticateWithCredential = async () => { throw Error("Unexpected native reauthentication in web activity fixture"); }, connectAuthEmulator = () => {};
         export function onAuthStateChanged(auth, callback) {
           window.testAuth = uid => { auth.currentUser = uid ? { uid } : null; return callback(auth.currentUser); };
           window.testAuth(auth.currentUser.uid);

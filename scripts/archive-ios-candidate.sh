@@ -24,7 +24,11 @@ assert 'ProvisionedDevices' not in p and not p.get('ProvisionsAllDevices')
 assert p['ExpirationDate']>datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
 uuid=p['UUID']
 with open(os.environ['EXPORT_PLIST'],'wb') as f:
- plistlib.dump({'method':'app-store-connect','signingStyle':'manual','teamID':team,'signingCertificate':'Apple Distribution','provisioningProfiles':{'app.hatri.mobile':uuid},'manageAppVersionAndBuildNumber':False},f)
+ options={'method':'app-store-connect','signingStyle':'manual','teamID':team,'signingCertificate':'Apple Distribution','provisioningProfiles':{'app.hatri.mobile':uuid},'manageAppVersionAndBuildNumber':False}
+ internal=os.environ.get('HATRI_IOS_INTERNAL','0')
+ assert internal in ('0','1')
+ if internal=='1': options['testFlightInternalTestingOnly']=True
+ plistlib.dump(options,f)
 print(uuid)
 PY
 )

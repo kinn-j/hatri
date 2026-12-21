@@ -263,7 +263,7 @@ function showStage(value,focus){
  dialog.scrollTop=0;
  focus?.focus();
 }
-function profile(){window.toast?.(t('Sign in with Google to continue.','जारी रखने के लिए Google से साइन इन करें।'));document.querySelector('[data-rr-profile-open]')?.click();}
+function profile(){window.toast?.(t('Sign in to continue.','जारी रखने के लिए साइन इन करें।'));document.querySelector('[data-rr-profile-open]')?.click();}
 function requireUser(){if(user&&!user.isAnonymous&&auth.currentUser===user)return true;profile();return false;}
 function openForm(item=null){
  if(busy||!requireUser())return;
@@ -276,7 +276,7 @@ function openForm(item=null){
  if(item){
   const mapped=item.mapped!==false,label=mapped?dishLabel(item.recipeName):item.recipeName;
   selectedDish={name:item.recipeName,label,mapped};recipe.value=label;
-  existingPhoto.src=API+'/'+item.id+'/photo';
+  if(item.reviewed===0)void ownerPreview(item,existingPhoto);else existingPhoto.src=API+'/'+item.id+'/photo';
   caption.value=item.caption||'';tags.value=(item.tags||[]).join(', ');
  }
  updateMatches();showStage(item?'post':'source');
@@ -431,6 +431,33 @@ function openPhotoDetail(item,photoURL,trigger){
  detail.addEventListener('click',event=>{if(event.target===detail)detail.close();});
  detail.showModal();
 }
+async function ownerPreview(item,image){
+ const account=user;
+ try{
+  if(!item.owner||!account||account.isAnonymous)return;
+  const token=await account.getIdToken();
+  const response=await fetch(API+'/'+item.id+'/photo',{headers:{Authorization:'Bearer '+token},credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+  if(!response.ok||response.headers.get('Content-Type')!=='image/jpeg')throw Error('photo_unavailable');
+  const blob=await response.blob();
+  if(blob.size>MAX||user!==account||auth.currentUser!==account||!image.isConnected||image===existingPhoto&&editing!==item)return;
+  const url=URL.createObjectURL(blob);
+  const release=()=>URL.revokeObjectURL(url);
+  image.addEventListener('load',release,{once:true});image.addEventListener('error',release,{once:true});
+  image.src=url;
+ }catch{if(image.isConnected&&user===account)image.alt=t('Preview unavailable','पूर्वावलोकन उपलब्ध नहीं');}
+}
+function reportReason(){
+ return new Promise(resolve=>{
+  const d=node('dialog','explore-dialog'),title=node('h2','',t('Why are you reporting this?','आप इसकी रिपोर्ट क्यों कर रहे हैं?'));
+  d.append(title);
+  for(const [value,en,hindi] of [['spam','Spam','स्पैम'],['harmful','Harmful content','हानिकारक सामग्री'],['privacy','Privacy violation','गोपनीयता उल्लंघन'],['copyright','Copyright','कॉपीराइट'],['other','Other','अन्य']]){
+   d.append(button(t(en,hindi),'btn',()=>d.close(value)));
+  }
+  d.append(button(t('Cancel','रद्द करें'),'btn',()=>d.close()));
+  d.addEventListener('close',()=>{const value=d.returnValue;d.remove();resolve(value||null);},{once:true});
+  document.body.append(d);d.showModal();
+ });
+}
 function card(item,priority){
  const article=node('article','explore-card'),photo=node('div','explore-photo'),img=node('img');
  const mapped=item.mapped!==false,displayName=item.recipeName;
@@ -470,7 +497,7 @@ function card(item,priority){
  }
  recipeHeading.translate=mapped;
  const photoOpen=button('','explore-photo-open',()=>openPhotoDetail(item,photoURL,photoOpen));photoOpen.setAttribute('aria-label',t('View photo details: ','फोटो का विवरण: ')+displayName);photoOpen.setAttribute('aria-haspopup','dialog');
- if(item.reviewed===0){photo.append(recipeHeading);like.hidden=true;}else photo.append(img,photoOpen,retry,recipeHeading);
+ if(item.reviewed===0){if(item.owner){photo.append(img,recipeHeading);queueMicrotask(()=>void ownerPreview(item,img));}else photo.append(recipeHeading);like.hidden=true;}else photo.append(img,photoOpen,retry,recipeHeading);
  const by=node('div','explore-byline'),author=node('span','explore-author','@'+item.username);
  author.title=author.textContent;author.translate=false;
  const initials=item.username.trim().split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]).join('').toLocaleUpperCase();
@@ -478,9 +505,9 @@ function card(item,priority){
  const options=node('details','explore-options'),summary=node('summary','','⋯');summary.setAttribute('aria-label',t('Photo options','फोटो विकल्प'));
  const menu=node('div','explore-menu');
  if(item.owner){
-  if(item.reviewed!==0)menu.append(button(t('Edit','बदलें'),'',()=>{options.open=false;openForm(item);}));
+  menu.append(button(t('Edit','बदलें'),'',()=>{options.open=false;openForm(item);}));
   menu.append(button(t('Remove','हटाएँ'),'',async()=>{options.open=false;if(!requireUser()||!window.confirm(t('Remove this public photo?','यह सार्वजनिक फोटो हटाएँ?')))return;try{await post({action:'delete',id:item.id});await load(true);}catch(e){window.toast?.(explain(e));}}));
- }else menu.append(button(t('Report','रिपोर्ट करें'),'',async()=>{options.open=false;if(!requireUser())return;const reason=window.prompt(t('Reason: spam, harmful, privacy, copyright, other','कारण: spam, harmful, privacy, copyright, other'),'other');if(!['spam','harmful','privacy','copyright','other'].includes(reason))return;try{await post({action:'report',id:item.id,reason});window.toast?.(t('Report sent.','रिपोर्ट भेजी गई।'));}catch(e){window.toast?.(explain(e));}}));
+ }else menu.append(button(t('Report','रिपोर्ट करें'),'',async()=>{options.open=false;if(!requireUser())return;const reason=await reportReason();if(!['spam','harmful','privacy','copyright','other'].includes(reason))return;try{await post({action:'report',id:item.id,reason});window.toast?.(t('Report sent.','रिपोर्ट भेजी गई।'));}catch(e){window.toast?.(explain(e));}}));
  if(!item.owner&&item.blocking===true)menu.append(button(t('Block user','यूज़र ब्लॉक करें'),'',async()=>{
   options.open=false;if(!requireUser()||!window.confirm(t('Block this account and hide its posts and comments?','इस खाते की पोस्ट और टिप्पणियाँ छिपाएँ?')))return;
   try{const result=await post({action:'block',id:item.id});if(result.blocked!==true)throw Error('block_not_confirmed');await load(true);}
@@ -536,7 +563,41 @@ function openProfile(){
  own=true;intro.hidden=true;syncHeader();feed.scrollTop=0;load(true);
 }
 mine.addEventListener('click',openProfile);
-export {openProfile};
+async function manageBlockedUsers(){
+ const user=auth?.currentUser;
+ if(!user||user.isAnonymous)return;
+ const dialog=document.createElement('dialog');dialog.className='rr-profile-drawer';
+ const title=document.createElement('h2');title.textContent='Blocked users';title.id='rr-blocks-title';dialog.setAttribute('aria-labelledby',title.id);
+ const list=document.createElement('div'),close=document.createElement('button');
+ close.type='button';close.className='btn';close.textContent='Close';close.addEventListener('click',()=>dialog.close());
+ dialog.append(title,list,close);document.body.append(dialog);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+ const api=API;
+ const request=async(body)=>{
+  const token=await user.getIdToken();
+  if(auth.currentUser!==user||!dialog.open)throw Error('account_changed');
+  const reply=await fetch(api+(body?'':'?blocks=1'),{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+  const value=await reply.json();if(!reply.ok||auth.currentUser!==user||!dialog.open)throw Error('blocks_unavailable');return value;
+ };
+ async function load(){
+  list.textContent='Loading…';
+  try{
+   const result=await request();list.replaceChildren();
+   if(!Array.isArray(result.blocks))throw Error('blocks_unavailable');
+   if(!result.blocks.length)list.textContent='No blocked users.';
+   for(const row of result.blocks){
+    const item=document.createElement('p'),name=document.createElement('span'),remove=document.createElement('button');
+    name.textContent=(typeof row.name==='string'?row.name:'')||'Hatri cook';name.translate=false;
+    remove.type='button';remove.className='btn';remove.textContent='Unblock';
+    remove.onclick=async()=>{remove.disabled=true;try{const answer=await request({action:'unblock',handle:row.handle});if(answer.unblocked!==true)throw Error('not_confirmed');await load();}catch{remove.disabled=false;window.toast?.('Could not unblock. Try again.');}};
+    item.append(name,remove);list.append(item);
+   }
+  }catch{if(dialog.open)list.textContent='Blocked-user settings are unavailable right now.';}
+ }
+ await load();
+}
+
+export {openProfile,manageBlockedUsers};
 all.addEventListener('click',()=>{if(!own&&initialized)return;showFeed();load(true);});
 if('IntersectionObserver'in window)new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)&&next&&!loading&&document.body.dataset.v==='reels')load(false);},{root:feed,rootMargin:'250px'}).observe(more);
 document.addEventListener('hatri:view-change',()=>{if(document.body.dataset.v==='reels'&&!initialized)load(true);});

@@ -44,7 +44,8 @@ final class HatriNativePlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationContr
         CAPPluginMethod(name: "googleSignIn", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "clearGoogleSession", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "appleSignIn", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "appleStatus", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "appleStatus", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "appleCredentialStatus", returnType: CAPPluginReturnPromise)
     ]
 
     private var pendingApple: CAPPluginCall?
@@ -96,6 +97,21 @@ final class HatriNativePlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationContr
         }
     }
 
+    @objc func appleCredentialStatus(_ call: CAPPluginCall) {
+        guard let subject = call.getString("subject"), !subject.isEmpty, subject.count <= 256 else {
+            call.reject("Missing Apple account", "native/invalid-account")
+            return
+        }
+        ASAuthorizationAppleIDProvider().getCredentialState(forUserID: subject) { state, error in
+            if error != nil { call.resolve(["state": "unknown"]); return }
+            switch state {
+            case .revoked, .notFound: call.resolve(["state": "revoked"])
+            case .authorized: call.resolve(["state": "authorized"])
+            default: call.resolve(["state": "unknown"])
+            }
+        }
+    }
+
     @objc func appleSignIn(_ call: CAPPluginCall) {
         DispatchQueue.main.async { [weak self] in
             guard let self = self,
@@ -142,7 +158,9 @@ final class HatriNativePlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationContr
             call.reject("Apple credential unavailable", "native/credential")
             return
         }
-        call.resolve(["idToken": token, "rawNonce": nonce, "authorizationCode": code])
+        var response: [String: Any] = ["idToken": token, "rawNonce": nonce, "authorizationCode": code]
+        if let name = credential.fullName { response["displayName"] = PersonNameComponentsFormatter().string(from: name) }
+        call.resolve(response)
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
