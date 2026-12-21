@@ -1,5 +1,6 @@
 """Verify the actual unsigned iOS app, not just the source project."""
 import json
+import os
 import plistlib
 import sys
 from pathlib import Path
@@ -49,7 +50,36 @@ def verify(app, staged, platform, manifest, candidate=False):
     print(f"Verified {platform} preview: {len(expected_files)} packaged assets, SDK {sdk}")
 
 
+def verify_signed_configuration(info, entitlements, team, client_id, version, build):
+    require(info.get("CFBundleShortVersionString") == version, "Incorrect marketing version")
+    require(info.get("CFBundleVersion") == build, "Incorrect build number")
+    require(info.get("HatriAppleAuthEnabled") == "YES", "Native Apple authentication disabled")
+    require(info.get("GIDClientID") == client_id, "Wrong native Google OAuth client")
+    reverse = "com.googleusercontent.apps." + client_id.removesuffix(".apps.googleusercontent.com")
+    schemes = [scheme for item in info.get("CFBundleURLTypes", [])
+               for scheme in item.get("CFBundleURLSchemes", [])]
+    require(schemes.count(reverse) == 1, "Missing or duplicate Google OAuth callback scheme")
+    require(entitlements.get("application-identifier") == team + ".app.hatri.mobile",
+            "Incorrect signed application identifier")
+    require(entitlements.get("com.apple.developer.team-identifier") == team,
+            "Incorrect signing team entitlement")
+    require(entitlements.get("com.apple.developer.applesignin") == ["Default"],
+            "Missing Apple sign-in entitlement")
+    require(entitlements.get("get-task-allow", False) is False, "Debug entitlement in release")
+
+
 if __name__ == "__main__":
-    if len(sys.argv) not in (5, 6) or (len(sys.argv) == 6 and sys.argv[5] != "--candidate"):
-        raise SystemExit("Usage: verify-ios-preview.py APP STAGED PLATFORM PRIVACY_MANIFEST")
-    verify(Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], Path(sys.argv[4]), len(sys.argv) == 6)
+    args = sys.argv[1:]
+    signed = len(args) == 7 and args[4:6] == ["--candidate", "--signed"]
+    candidate = signed or (len(args) == 5 and args[4] == "--candidate")
+    if not (signed or candidate or len(args) == 4):
+        raise SystemExit("Usage: verify-ios-preview.py APP STAGED PLATFORM PRIVACY_MANIFEST [--candidate [--signed ENTITLEMENTS]]")
+    app = Path(args[0])
+    verify(app, Path(args[1]), args[2], Path(args[3]), candidate)
+    if signed:
+        verify_signed_configuration(
+            plistlib.loads((app / "Info.plist").read_bytes()),
+            plistlib.loads(Path(args[6]).read_bytes()),
+            os.environ["HATRI_IOS_TEAM"], os.environ["HATRI_GOOGLE_IOS_CLIENT_ID"],
+            os.environ["HATRI_IOS_VERSION"], os.environ["HATRI_IOS_BUILD"])
+        print("Verified signed candidate configuration")

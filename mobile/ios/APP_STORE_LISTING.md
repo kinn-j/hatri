@@ -11,6 +11,8 @@ unavailable feature in the uploaded listing.
 | Bundle ID | app.hatri.mobile |
 | Primary category | Food & Drink |
 | Pricing | Free (initial release; no paid products) |
+| SKU | HATRI-IOS-001 (verify uniqueness) |
+| Initial version | 1.0.0 (proposed; match uploaded binary) |
 | Primary language | English |
 | Support URL | https://hatri.app/privacy.html#support |
 | Privacy Policy URL | https://hatri.app/privacy.html |
@@ -32,9 +34,19 @@ more ingredients, and plan what to make next.
 - Plan meals on your Table.
 - Use Hatri in English or Hindi.
 
-Add accurate copy about private account sync, saved recipes and community
-only after these features work in the submitted build. Do not promise that
-every image or function works offline unless the signed-device test proves it.
+For the full authenticated candidate, append these lines **only after the
+corresponding signed-device checks pass**:
+
+- Sign in with Apple or Google to keep your pantry and saved recipes in your
+  private account across devices.
+- Discover food photos from other cooks in Explore and share your own dishes.
+  Report content or block users when needed.
+
+Promotional text (optional): Spend less time deciding what to cook. Find meal
+ideas using ingredients you already have.
+
+Do not promise that every image or function works offline unless the
+signed-device test proves it.
 
 ## App Store Connect and review checklist
 
@@ -73,3 +85,49 @@ enabled account features. To review guest cooking, select pantry ingredients,
 open a recipe, add a missing ingredient to Shopping list and add the recipe
 to Table. Add actual login, deletion and community instructions only for the
 features present in the submitted binary.
+
+## Signed-device acceptance record
+
+Use a disposable test account for each provider; never delete the owner's real
+account. Record the exact Git commit, TestFlight version/build, device model,
+iOS version, tester, date and pass/fail evidence without account identifiers,
+tokens or private user data. A failure blocks App Review. The following cases
+must be completed for the actual submitted build, not merely inspected in source:
+
+| Scenario | Acceptance |
+| --- | --- |
+| Guest / fresh install | Pantry, recipe search, shopping list, Table, language, appearance and share work without sign-in; no unwanted permission prompts. |
+| Apple and Google | Each system sign-in flow succeeds; cancellation returns to guest; sign-out and account switching do not leak previous account data. Test Apple's Hide My Email option. |
+| Private sync | Update pantry and saved recipes using two devices; edits survive reload/upgrade and retry correctly after weak/offline connectivity. |
+| Apple deletion | Fresh Apple reauthentication succeeds, revocation is confirmed by the backend, all user-linked records and media are erased, and the old identity cannot access its erased kitchen. |
+| Google deletion | Confirm D1 and media erasure before Firebase identity removal; cancellation leaves data unchanged. |
+| Community | Read approved posts/comments; verify new/edited content waits for moderator approval, report/blocked content behavior, and blocking is bidirectional. Test camera/gallery permission denial and report removal. |
+| Accessibility and layout | Test iPhone and supported iPad portrait/landscape, dynamic text, VoiceOver, safe areas, keyboard and system sharing. |
+| Privacy and support | Open all policy/support links, test support-email receipt, inspect actual signed SDK privacy report and compare network/data handling with declared privacy labels. |
+| Upgrade and failure | Install a later build over the earlier one, inspect account state, offline recovery and failed requests; verify guest still works when native admission is closed. |
+
+## App Review preparation
+
+- After protected preflight and signed upload succeed, wait for Apple processing.
+  Assign the selected version/build to an internal TestFlight tester group; use
+  the [official procedure](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers).
+  A successful upload is not App Review approval.
+- Capture actual screenshots after device acceptance: pantry ingredients,
+  tailored suggestions, recipe details, shopping list, Table, Explore (only if
+  enabled). Remove personal account details and avoid mockups. Use the current
+  [screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications).
+- App Privacy questionnaire evidence: account name/email/user ID, private
+  kitchen/saved/activity data, community text, user photos and moderation data
+  are handled for app functionality. Reconcile linked data, third-party SDKs,
+  server logs and any analytics with the final privacy report and actual traffic
+  before entering labels; do not guess about diagnostics or tracking.
+- Provide reviewer access via App Store Connect's private review information if
+  needed, not GitHub. For an authenticated build, explain that Profile offers
+  Apple/Google sign-in and permanent deletion, and that Explore submissions
+  require moderation. Provide specific instructions for testing report/block
+  behavior and account deletion with disposable accounts.
+- Confirm country availability, legal seller identity, age-rating answers,
+  encryption/export compliance and agreements in the owner's console. Select the
+  accepted build, complete the final review fields, and obtain owner approval
+  before submitting to Apple. No automated public release is authorized by a
+  TestFlight upload.

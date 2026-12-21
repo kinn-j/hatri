@@ -1124,8 +1124,13 @@ async function deleteProductionAccount(state){
   }
 }
 
-function humanError(error) {
+function humanError(error, provider) {
   const code = error && error.code;
+  if (code === 'auth/operation-not-allowed') {
+    return provider === 'apple'
+      ? 'Apple sign-in is not enabled yet. Use Google or continue as a guest.'
+      : 'This sign-in method is not enabled yet. Continue as a guest.';
+  }
   const known = {
     'native/ios-not-configured': 'iOS sign-in is not configured yet. Continue as a guest.',
     'native/ios-not-ready': 'iOS account sync is not available yet. Continue as a guest.',
@@ -1133,7 +1138,7 @@ function humanError(error) {
     'native/not-ready': 'Android account sync is not available yet. Continue as a guest.',
     'native/cancelled': 'Sign-in was cancelled. Please try again.',
     'native/unavailable': 'Google sign-in is unavailable. Please try again.',
-    'auth/account-exists-with-different-credential': 'This Google account is already registered with another sign-in method.',
+    'auth/account-exists-with-different-credential': 'This account is already registered with another sign-in method.',
     'auth/popup-blocked': 'Allow pop-ups for Hatri, then try again.',
     'auth/popup-closed-by-user': 'Sign-in was cancelled. Please try again.',
     'auth/unauthorized-domain': 'This website must be added to Firebase Authorized domains.',
@@ -1178,7 +1183,7 @@ document.addEventListener('click', async event => {
       if(iosNative){communityTermsUser=null;iosAccountReady=false;await iosAuthBridge()?.clearGoogleSession().catch(()=>{});}
     }
   } catch (error) {
-    status(humanError(error));
+    status(humanError(error, action));
   }
 });
 

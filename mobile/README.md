@@ -104,7 +104,9 @@ The Android icon and splash use the approved purple Hatri store artwork. Actual 
 Use the existing **Native preview builds** workflow on main, selecting
 `ios-release` only after successful exact-main push regression, backend deployment,
 and verified production admission. It uses a macOS runner, validates the Apple
-distribution archive and uploads a build to App Store Connect (not public review).
+distribution archive and exported IPA (including exact version/build, native OAuth
+configuration, signing team, release entitlements and bundled privacy manifest),
+then uploads a build to App Store Connect (not public review).
 The normal PR and preview jobs never receive signing credentials.
 
 Create the `ios-release` GitHub environment restricted to main, with owner
@@ -116,14 +118,32 @@ profile with Sign in with Apple capability), HATRI_ASC_PRIVATE_KEY (raw Apple
 App Store Connect API p8). Limit the upload key to the necessary App Store Connect
 role. Keep these separate from the Worker Apple identity revocation key; never
 commit or paste them into a chat. Register the app record before the upload.
-Use an increasing build number each run. CI stores no signing files or IPA artifact.
+Use an increasing build number each upload. CI stores no signing files or IPA artifact.
+Before attempting a signed archive, manually dispatch **Native preview builds**
+on main with `ios-preflight`. The protected job checks exact-main regression,
+all signing/upload variable and secret formats (reporting field names only),
+and the live native admission/CORS gate. It does not archive, upload or
+change the backend. A preflight pass is NOT proof of the certificate/profile
+pair, Apple API authorization, provider login, or device acceptance; the signed
+release job repeats the checks and verifies the actual archive and exported IPA.
+Failure is a blocker; supply the missing configuration through the protected
+environment and rerun rather than bypassing the gate.
 The owner still needs to verify Apple processing, run TestFlight on real devices,
 complete metadata/privacy labels, and authorize final App Review submission.
 
 For the live gate use `node scripts/verify-ios-release.cjs` after the operator has
 deployed the Worker, applied reviewed migrations and separately verified legacy
 retirement and test-user deletion. It checks exact iOS CORS and live capabilities,
-not real credential exchange. Keep signed candidate functionality gated until
+not real credential exchange. Confirm the Apple provider is enabled in Firebase
+Authentication and configure the web Services ID separately if offering browser
+Apple sign-in. The return URL is
+`https://hatri-5b44d.firebaseapp.com/__/auth/handler`; follow the [Firebase Apple
+web setup](https://firebase.google.com/docs/auth/web/apple) and verify the
+configured auth domain in the actual deployed app. Do not enable browser Apple
+login for public use until Apple-linked account deletion is available on a real
+iOS device and the documented deletion request path is operational. A Firebase
+`auth/operation-not-allowed` response means the sign-in method is not enabled;
+a code or Pages deployment alone will not resolve it. Keep signed candidate functionality gated until
 device acceptance. The production erasure gate and Pages release mode must be
 coordinated using the existing fresh-launch cutover documentation.
 

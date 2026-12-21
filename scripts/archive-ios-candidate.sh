@@ -44,15 +44,20 @@ security find-identity -v -p codesigning "$keychain" | grep -q 'Apple Distributi
 reverse="com.googleusercontent.apps.${HATRI_GOOGLE_IOS_CLIENT_ID%.apps.googleusercontent.com}"
 archive="$RUNNER_TEMP/hatri-ios.xcarchive"
 xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$archive"  HATRI_INFOPLIST_FILE=App/Info.Candidate.plist HATRI_SIGN_STYLE=Manual HATRI_SIGN_IDENTITY="Apple Distribution" HATRI_SIGN_TEAM="$HATRI_IOS_TEAM" HATRI_SIGN_PROFILE="$uuid" HATRI_SIGN_ENTITLEMENTS=App/Hatri.entitlements HATRI_APPLE_AUTH_ENABLED=YES HATRI_GOOGLE_IOS_CLIENT_ID="$HATRI_GOOGLE_IOS_CLIENT_ID" HATRI_GOOGLE_IOS_REVERSED_CLIENT_ID="$reverse" HATRI_MARKETING_VERSION="$HATRI_IOS_VERSION" HATRI_BUILD_VERSION="$HATRI_IOS_BUILD" archive
-app="$archive/Products/Applications/App.app"
-python3 scripts/verify-ios-preview.py "$app" .native-dist iPhoneOS ios/App/App/PrivacyInfo.xcprivacy --candidate
-codesign --verify --deep --strict "$app"
-codesign -d --entitlements :- "$app" > "$work/signed-entitlements.plist" 2>/dev/null
-python3 - "$work/signed-entitlements.plist" <<'PY_SIGNED'
-import os,plistlib,sys
-with open(sys.argv[1],'rb') as f: ent=plistlib.load(f)
-assert ent.get('application-identifier') == os.environ['HATRI_IOS_TEAM']+'.app.hatri.mobile'
-assert ent.get('com.apple.developer.applesignin') == ['Default']
-assert not ent.get('get-task-allow')
-PY_SIGNED
+verify_signed_app(){
+  local app="$1"
+  codesign --verify --deep --strict "$app"
+  codesign -d --entitlements :- "$app" > "$work/signed-entitlements.plist" 2>/dev/null
+  python3 scripts/verify-ios-preview.py "$app" .native-dist iPhoneOS ios/App/App/PrivacyInfo.xcprivacy --candidate --signed "$work/signed-entitlements.plist"
+}
+verify_signed_app "$archive/Products/Applications/App.app"
 xcodebuild -exportArchive -archivePath "$archive" -exportPath "$RUNNER_TEMP/hatri-ios-export" -exportOptionsPlist "$work/export.plist"
+# Export may re-sign or alter the bundle. Verify what will actually be uploaded.
+ipa=("$RUNNER_TEMP"/hatri-ios-export/*.ipa)
+test "${#ipa[@]}" -eq 1
+test -f "${ipa[0]}"
+ditto -x -k "${ipa[0]}" "$work/exported"
+apps=("$work"/exported/Payload/*.app)
+test "${#apps[@]}" -eq 1
+test -d "${apps[0]}"
+verify_signed_app "${apps[0]}"

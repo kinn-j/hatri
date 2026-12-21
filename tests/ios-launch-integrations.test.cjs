@@ -140,7 +140,7 @@ test('candidate includes gated community while default native previews remain ex
   for(const endpoint of ['/community/comments','/community/explore','/launch/status','/private/apple/revoke'])assert.ok(bundle.includes(endpoint),endpoint);
   const workflow=read('.github/workflows/native-preview.yml');
   assert.match(workflow,/environment: ios-release/);
-  assert.match(workflow,/github.event_name == 'workflow_dispatch' && inputs.platform == 'ios-release' && github.ref == 'refs\/heads\/main'/);
+  assert.match(workflow,/github.event_name == 'workflow_dispatch' && \(inputs.platform == 'ios-preflight' \|\| inputs.platform == 'ios-release'\) && github.ref == 'refs\/heads\/main'/);
   assert.match(workflow,/verified-release-gate\.cjs/);
   assert.match(workflow,/altool --validate-app/);
   assert.match(workflow,/altool --upload-app/);
@@ -154,9 +154,10 @@ test('live iOS release check requires every exact-origin CORS contract',async()=
  const fetcher=async(url,options)=>{
   calls.push(url);assert.equal(options.headers.Origin,origin);
   if(options.method==='GET')return Response.json({enabled:{iosAuth:true,iosCommunity:true,erasure:true},legacy:{retired:true}},{headers:{'Access-Control-Allow-Origin':origin}});
-  return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':options.headers['Access-Control-Request-Headers']}});
+  return new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':options.headers['Access-Control-Request-Headers'],'Access-Control-Allow-Methods':options.headers['Access-Control-Request-Method']}});
  };
  assert.equal(await verifyIOSRelease(fetcher),true);assert.equal(calls.length,7);
+ await assert.rejects(verifyIOSRelease(async(url,options)=>options.method==='GET'?fetcher(url,options):new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':options.headers['Access-Control-Request-Headers'],'Access-Control-Allow-Methods':'GET'}})),/preflight/);
  await assert.rejects(verifyIOSRelease(async()=>Response.json({enabled:{iosAuth:true}},{headers:{'Access-Control-Allow-Origin':origin}})),/release gate/);
  await assert.rejects(verifyIOSRelease(async(url,options)=>options.method==='GET'?fetcher(url,options):new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':'*'}})),/preflight/);
 });
@@ -171,4 +172,67 @@ test('iOS candidate plist and distribution signing settings are isolated to the 
  assert.doesNotMatch(workflow,/ INFOPLIST_FILE=/);
  for(const key of ['INFOPLIST_FILE','CODE_SIGN_STYLE','CODE_SIGN_IDENTITY','CODE_SIGN_ENTITLEMENTS','DEVELOPMENT_TEAM','PROVISIONING_PROFILE_SPECIFIER'])assert.ok(!archive.includes(' '+key+'='),key);
  assert.match(archive,/ HATRI_SIGN_ENTITLEMENTS=App\/Hatri.entitlements/);
+});
+
+test('disabled Apple Firebase provider gives actionable guest fallback without changing the provider',()=>{
+ const source=read('src/account/auth.js');
+ const fn=source.slice(source.indexOf('function humanError('),source.indexOf("document.addEventListener('click', async event",source.indexOf('function humanError(')));
+ const context=vm.createContext({safeText:String});
+ vm.runInContext(fn,context);
+ assert.match(vm.runInContext("humanError({code:'auth/operation-not-allowed'},'apple')",context),/Apple sign-in is not enabled yet/);
+ assert.match(vm.runInContext("humanError({code:'auth/operation-not-allowed'},'google')",context),/This sign-in method/);
+ assert.doesNotMatch(vm.runInContext("humanError({code:'auth/account-exists-with-different-credential'},'apple')",context),/Google/);
+ assert.match(source,/status\(humanError\(error, action\)\)/);
+});
+
+test('signed candidate validates exact version, provider callback and release entitlements',()=>{
+ const result=execFileSync('python3',['-c',`
+import runpy
+check=runpy.run_path('scripts/verify-ios-preview.py')['verify_signed_configuration']
+team='A123456789'; client='123-test.apps.googleusercontent.com'
+info={'CFBundleShortVersionString':'1.0.0','CFBundleVersion':'7','HatriAppleAuthEnabled':'YES','GIDClientID':client,'CFBundleURLTypes':[{'CFBundleURLSchemes':['com.googleusercontent.apps.123-test']}]}
+ent={'application-identifier':team+'.app.hatri.mobile','com.apple.developer.team-identifier':team,'com.apple.developer.applesignin':['Default'],'get-task-allow':False}
+check(info,ent,team,client,'1.0.0','7')
+for key,value in [('CFBundleShortVersionString','2.0'),('CFBundleVersion','8'),('HatriAppleAuthEnabled','NO'),('GIDClientID','wrong'),('CFBundleURLTypes',[])]:
+ try: check(dict(info,**{key:value}),ent,team,client,'1.0.0','7')
+ except SystemExit: pass
+ else: raise AssertionError(key)
+for key,value in [('application-identifier','wrong'),('com.apple.developer.team-identifier','wrong'),('com.apple.developer.applesignin',[]),('get-task-allow',True)]:
+ try: check(info,dict(ent,**{key:value}),team,client,'1.0.0','7')
+ except SystemExit: pass
+ else: raise AssertionError(key)
+print('ok')
+`],{cwd:root,encoding:'utf8'});
+ assert.equal(result.trim(),'ok');
+ const script=read('scripts/archive-ios-candidate.sh');
+ assert.ok(script.indexOf('verify_signed_app "${apps[0]}"')>script.indexOf('xcodebuild -exportArchive'));
+});
+
+test('protected iOS preflight validates all release settings without logging secret values',()=>{
+ const {verifyIOSConfiguration}=require('../scripts/verify-ios-release.cjs');
+ const {generateKeyPairSync}=require('node:crypto');
+ const p8=generateKeyPairSync('ec',{namedCurve:'prime256v1'}).privateKey.export({type:'pkcs8',format:'pem'});
+ const env={HATRI_IOS_TEAM:'A123456789',HATRI_GOOGLE_IOS_CLIENT_ID:'123-test.apps.googleusercontent.com',
+  HATRI_IOS_CERTIFICATE:'YWJj',HATRI_IOS_CERTIFICATE_PASSWORD:'private-test-value',HATRI_IOS_PROFILE:'YWJj',
+  HATRI_IOS_VERSION:'1.0.0',HATRI_IOS_BUILD:'7',HATRI_ASC_KEY_ID:'B123456789',
+  HATRI_ASC_ISSUER_ID:'12345678-1234-1234-1234-123456789012',HATRI_ASC_PRIVATE_KEY:p8};
+ assert.equal(verifyIOSConfiguration(env),true);
+ for(const name of Object.keys(env)){
+  assert.throws(()=>verifyIOSConfiguration({...env,[name]:''}),new RegExp('Missing: '+name));
+ }
+ for(const name of Object.keys(env).filter(key=>key!=='HATRI_IOS_CERTIFICATE_PASSWORD')){
+  assert.throws(()=>verifyIOSConfiguration({...env,[name]:'!do-not-print-this!'}),error=>{
+   assert.match(error.message,new RegExp('Invalid format: '+name));
+   assert.doesNotMatch(error.message,/do-not-print-this/);
+   return true;
+  });
+ }
+ const w=read('.github/workflows/native-preview.yml');
+ const job=w.slice(w.indexOf('  ios-release:'));
+ assert.match(job,/environment: ios-release/);
+ assert.match(job,/node scripts\/verify-ios-release.cjs --configuration/);
+ for(const name of ['Prepare the exact main candidate','Sign and export App Store distribution candidate','Validate and upload to App Store Connect for TestFlight']){
+  assert.ok(job.includes('- name: '+name+"\n        if: inputs.platform == 'ios-release'"),name);
+ }
+ assert.ok(job.indexOf('--configuration')<job.indexOf('Sign and export App Store distribution candidate'));
 });
