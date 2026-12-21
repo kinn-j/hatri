@@ -368,6 +368,7 @@ globalThis.HatriTranslation = (() => {
     "Chikki & gajak": "चिक्की और गजक",
     "Chocolate": "चॉकलेट",
     "Chutney": "चटनी",
+    "Tea / coffee": "चाय / कॉफ़ी",
     "Coffee": "कॉफ़ी",
     "Cold coffee": "कोल्ड कॉफ़ी",
     "Cookies": "कुकीज़",

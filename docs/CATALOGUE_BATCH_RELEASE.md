@@ -60,9 +60,7 @@ Example only (illustrative, **not** a reviewed release; replace every field
 with the actual reviewed recipe, not an invented cooking test). Use UTF-8
 JSON. `categories`, `groups` and `regions` must be in the same order as
 Hatri's runtime. The command reports any classification mismatch instead of
-silently altering it. `course` is the primary whole-meal role; additional
-categories can be specified as `extraCategories` and extra filter tags as
-`extraRegions`. Main group is explicitly reviewed. For optional ingredients
+silently altering it. Each recipe must have exactly one reviewed `categories` entry and one matching `groups` entry. `course` is the independent primary whole-meal role; extra region filter tags may be specified as `extraRegions`. The internal Coffee ID includes tea as well as coffee. Main group is explicitly reviewed. For optional ingredients
 include the word “optional” in the English measured line and an accurate Hindi
 equivalent. One measured line per canonical pantry ID; salt and water are
 always available. Use identical existing translations for identical English
@@ -106,7 +104,7 @@ taxonomies. Each new ingredient must be used by a recipe and supplied with a
 dedicated photo. Only add genuinely new ingredients; raw purchases, not
 preparation states. Optional recipe fields: `occasion`, `season` (the curated
 Winter collection needs its own review), `appliances`, `origin`,
-`extraRegions`, `extraCategories`, `soakIngredient`. Document actual tested
+`extraRegions`, `soakIngredient`. Document actual tested
 cooking verification as `cooked: ...` or a matching independently tested
 recipe source as `tested-source: ...`; do not falsely claim a cooking test.
 Keep unverified recipes in draft. Up to 100 recipes per batch. Each recipe

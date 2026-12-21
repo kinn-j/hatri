@@ -594,18 +594,20 @@ test('all 1096+ recipes have categories, match Excel, and have no total browsing
       const catalog = MEALS.map(m => ({name:m[0],categories:cats(m),regions:regionTags(m)}));
       return {
         catalog, count:categoryCounts().all, enabled:MEALS.filter(matchesModes).length,
-        invalid:catalog.filter(r => !r.categories.length || !r.regions.length || r.categories.some(c => !valid.has(c))),
+        unreviewed:MEALS.filter(m=>!REVIEWED_DISH_TYPES.has(m[0])&&!Object.hasOwn(CLX,MEASURED_RECIPES[m[0]]?.browseCategory)).map(m=>m[0]),
+        invalid:catalog.filter(r => r.categories.length !== 1 || !r.regions.length || r.categories.some(c => !valid.has(c))),
       };
     });
     assert.ok(audit.catalog.length >= 1096);
-    assert.deepEqual(audit.invalid,[], 'each recipe is assigned to a real category');
+    assert.deepEqual(audit.invalid,[], 'each recipe is assigned to exactly one real category');
+    assert.deepEqual(audit.unreviewed,[], 'all catalogue identities require a reviewed browse category');
     assert.equal(audit.count,audit.enabled,'All dishes category shows every dish allowed by Veg/Hostel Mode');
     const maheri = audit.catalog.find(recipe=>recipe.name==='Bundelkhandi Maheri');
     assert.deepEqual(maheri?.regions,['Uttar Pradesh','Madhya Pradesh','North Indian','Central Indian']);
     assert.deepEqual(audit.catalog.find(recipe=>recipe.name==='Gehun ki Bikaneri Khichdi')?.categories,
-      ['Complete','Main'],'whole-wheat khichdi belongs in One-pot and Curry/dal');
+      ['Complete'],'whole-wheat khichdi belongs only in One-pot');
     assert.deepEqual(audit.catalog.find(recipe=>recipe.name==='Chana Dal aur Gur Chawal')?.categories,
-      ['Complete','Rice'],'the dal and jaggery rice combination appears in Rice as well as One-pot');
+      ['Rice'],'the dal and jaggery rice combination belongs only in Rice');
 
     const python=process.platform==='win32'?'python':'python3';
     const checker=spawnSync(python,[path.join(root,'scripts/check-catalog-workbook.py')],{
@@ -728,7 +730,53 @@ test('dish subcategories narrow results, restore choices and preserve exclusive 
   } finally {await context.close()}
 });
 
-test('regional filter matches parent states and curd/coffee categories overlap', async () => {
+test('archived dosa batter never appears as a dish but still supplies cooked recipes', async () => {
+  const {page,context}=await open();
+  try {
+    const result=await page.evaluate(()=>{
+      resetCategories('all');
+      const pantry=CATS.flatMap(g=>g[1]);
+      const recipe=MEALS.find(m=>m[0]==='Masala Dosa');
+      const ingredient=recipeRequiredIds(recipe).find(id=>id==='batter'||id==='fermentedricebatter');
+      have=Object.fromEntries(recipeRequiredIds(recipe).map(id=>[id,1]));
+      const ready=dishState(recipe).x.length===0;
+      delete have[ingredient];
+      return {archived:!MEALS.some(m=>m[0]==='Instant Dosa Batter')&&!score(true).some(d=>d.n==='Instant Dosa Batter'),
+        pantry:pantry.some(([id,label])=>id==='batter'&&label==='Idli/dosa batter'),
+        required:ingredient,ready,missing:dishState(recipe).x.includes(ingredient)};
+    });
+    assert.ok(result.archived&&result.pantry&&result.required&&result.ready&&result.missing,JSON.stringify(result));
+  } finally {await context.close()}
+});
+
+test('each selected dish type strictly scopes suggestions across every readiness state and shuffle', async () => {
+  const {page,context}=await open();
+  try {
+    const audit=await page.evaluate(()=>{
+      nonveg=true;hostel=false;defaults();
+      const types=Object.keys(CLX), failures=[];
+      for(const type of types){
+        resetCategories(type);
+        const actual=score(true),expected=MEALS.filter(m=>matchesFilters(m,false)&&cats(m)[0]===type);
+        if(actual.length!==expected.length||actual.some(d=>cats(d.recipe).join()!==type))failures.push(type);
+      }
+      resetCategories('Chaat');
+      const sample=MEALS.find(m=>m[0]==='Pani Puri (Golgappa)');
+      have=Object.fromEntries(recipeRequiredIds(sample).map(id=>[id,1]));
+      renderResults();
+      const ready=score(true).filter(d=>!d.x.length).length;
+      const missing=score(true).filter(d=>d.x.length).length;
+      const displayed=()=>Array.from(document.querySelectorAll('#results .tile > summary[data-open-dish]')).every(el=>cats(MEALS[Number(el.dataset.openDish)])[0]==='Chaat');
+      const normal=displayed();rollSuggestions();const shuffled=displayed();
+      return {failures,ready,missing,normal,shuffled};
+    });
+    assert.deepEqual(audit.failures,[]);
+    assert.ok(audit.ready>0&&audit.missing>0);
+    assert.ok(audit.normal&&audit.shuffled);
+  } finally {await context.close()}
+});
+
+test('regional filter matches parent states and tea/coffee and curd categories are exclusive', async () => {
   const {page,context}=await open({width:390,height:844});
   try {
     const audit=await page.evaluate(() => {
@@ -1127,7 +1175,14 @@ test('live pantry labels and elapsed soak time agree with recipe suggestions', a
       'individual missing pantry ingredients can be added through their orange cart icons');
     await page.locator('#dish-detail-close').click();
     await page.locator('#rq').fill('Moong Dal Chilla');
-    assert.match(await page.locator('#results [data-recipe="Moong%20Dal%20Chilla"] .tm').first().textContent(),/142 min/);
+    // Compact search cards render their elapsed time in the visible metadata row.
+    // The former photo-overlay .tm badge is intentionally absent on these cards.
+    const chilla=page.locator('#results [data-recipe="Moong%20Dal%20Chilla"]');
+    const elapsed=chilla.locator('summary .dish-card-meta > span').first();
+    await elapsed.waitFor({state:'visible'});
+    assert.match(await elapsed.textContent(),/142 min/);
+    assert.equal(await chilla.locator('summary .ti .tm').count(),0,
+      'compact search cards avoid duplicate time overlays');
     await page.locator('#rq').fill('');
     await page.locator('.suggestions-actions [data-mf-open]').click();
     await page.locator('#moreFiltersDialog [data-mf-option="t|t2"]').click();
