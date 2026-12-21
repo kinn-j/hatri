@@ -19,6 +19,39 @@ function fn(start, end, globals = {}) {
   return ctx;
 }
 
+test('filtered results omit introductory meal and category summaries without losing cards or filter access',()=>{
+  const meals=[6,5,4].map(n=>({items:Array(n).fill(null),miss:n===6?[]:['onion'],n:'meal-'+n}));
+  const dishes=[{n:'dish',x:[]}];
+  let rendered='';
+  const c=fn('function renderResults(){','function all(){',{
+    $:id=>id==='results'?{querySelectorAll:()=>[]}:null,
+    document:{body:{classList:{toggle:()=>{}}}},renderTop:()=>{},
+    browseSuggestions:()=>({key:'filter',meals,dishes}),vratOnly:()=>false,
+    HATRI_PROGRESSIVE_BROWSE:false,mealPageKey:'',MEAL_BATCH:20,
+    shuffleActive:false,sel:{meal:1},crs:'meal',tablePersonalize:x=>x,sortSuggestedDishes:x=>x,
+    have:{salt:1},dishSortMode:'recommended',TS:{},OS:{},RS:{},nonveg:false,hostel:false,app:{},
+    dishPage:()=>20,dishPageFooter:()=>'',mealPageFooter:()=>'',observeMoreDishes:()=>{},observeMoreMeals:()=>{},
+    dishFilterAction:()=>'<button>Filters</button>',isLong:()=>false,
+    mealTileHTML:m=>'<article>'+m.n+'</article>',tileHTML:m=>'<article>'+m.n+'</article>',
+    renderHTML:(_,html)=>{rendered=html},shuffledMeals:x=>x.slice().reverse(),shuffledSuggestions:x=>x
+  });
+  const verify=()=>{
+    assert.doesNotMatch(rendered,/complete sets|meal-sizes|meal-summary|Region filter active|dish meals ·|Rice omitted|Rice and curd omitted|>Meal dishes<|>Vrat dishes</);
+    assert.equal((rendered.match(/>Filters<\/button>/g)||[]).length,1);
+    assert.match(rendered,/<article>dish<\/article>/);
+  };
+  c.renderResults();verify();
+  assert.match(rendered,/data-meal-size='6'[\s\S]*meal-6[\s\S]*data-meal-size='5'[\s\S]*meal-5[\s\S]*data-meal-size='4'[\s\S]*meal-4/);
+  assert.match(rendered,/Meals you can cook right now/);
+  c.RS={Punjabi:1};c.renderResults();verify();
+  c.shuffleActive=true;c.renderResults();verify();
+  assert.match(rendered,/shuffled-meals[\s\S]*meal-4[\s\S]*meal-5[\s\S]*meal-6/);
+  assert.doesNotMatch(rendered,/Shuffled meals|Random complete meals/);
+  c.shuffleActive=false;c.sel={Main:1};c.crs='Main';c.vratOnly=()=>true;
+  c.renderResults();verify();
+  assert.doesNotMatch(rendered,/meal-sets/);
+});
+
 test('sage and orchid theme retains readable contrast and distinct readiness colours', () => {
   const theme=src.match(/<style id="hatri-calm-refresh">([\s\S]*?)<\/style>/)[1];
   const light=theme.match(/:root\{([^}]+)\}/)[1];

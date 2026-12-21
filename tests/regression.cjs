@@ -143,6 +143,7 @@ test('floating dice shuffles entire meal cards and preserves their contents', as
     assert.ok(before.length>1);
     await dice.click();
     const shuffled=page.locator('.shuffled-meals [data-mk]');
+    assert.equal(await page.locator('.meal-sets > h2, .meal-summary, .meal-sizes, .shuffled-meals > .sec').count(),0);
     const first=await shuffled.evaluateAll(els=>els.map(el=>el.dataset.mk));
     assert.deepEqual(first.slice().sort(),before.slice().sort());
     await page.evaluate(()=>renderResults());
@@ -1323,14 +1324,18 @@ test('whole meals show themed six-, five- and four-dish sets and clearly separat
       assert.ok(total >= 25);
       assert.equal(await cards.count(), total,'do not cap the rendered complete meal list');
       assert.equal(await section.getAttribute('data-total-meals'),String(total));
-      assert.match(await section.locator(':scope > h2').innerText(),new RegExp(`${total} complete sets`));
+      assert.equal(await section.locator(':scope > h2, .meal-sizes, .meal-summary, .meal-size-group > h3, .meal-size-group > p').count(),0,'no introductory meal summary or size headings');
       const sizes=await page.evaluate(() => [6,5,4].map(n=>Object.values(MEALK).filter(m=>m.items.length===n).length));
       assert.equal(sizes.reduce((sum,n)=>sum+n,0),total);
       assert.ok(sizes[0]>=25,'six-dish suggestions remain available first');
       assert.ok(sizes[1]>0&&sizes[2]>0,'exhausted rice and curd courses fall back to five and four dishes');
-      assert.match(await section.locator('.meal-sizes').innerText(),new RegExp(`${sizes[0]} 6-dish.*${sizes[1]} 5-dish.*${sizes[2]} 4-dish`));
+      assert.deepEqual(await section.locator('.meal-size-group').evaluateAll(groups=>groups.map(group=>Number(group.dataset.mealSize))),[6,5,4]);
+      for (const [i,n] of [6,5,4].entries()) {
+        assert.equal(await section.locator(`[data-meal-size="${n}"] details.mtile`).count(),sizes[i]);
+      }
       const ready=await page.evaluate(() => Object.values(MEALK).filter(meal=>meal.miss.length===0).length);
-      assert.match(await section.locator('.meal-summary').innerText(),new RegExp(`${ready} ready with your pantry`));
+      assert.equal(await section.locator('.meal-ready').count(),ready);
+      assert.equal(await section.locator('.meal-size-group [id="group-meal-meals-you-can-cook-right-now"] details.mtile').count(),ready);
       const audit = await page.evaluate(() => Object.values(MEALK).every(({items,theme}) =>
         items.length >= 4 && items.length <= 6 && new Set(items.map(d => d.n)).size === items.length &&
         items.slice(0, 2).every(d => mealTheme(d) === theme && course(d.n) === 'Main') &&
@@ -1362,6 +1367,11 @@ test('whole meals show themed six-, five- and four-dish sets and clearly separat
       }), true, 'recipe bookmark buttons must not overlap the meal tray close button');
       await tray.locator('#meal-tray-close').click();
       assert.equal(await tray.isVisible(),false);
+      await page.locator('#results [data-mf-open]').click();
+      await page.locator('[data-mf-option="r|Punjabi"]').click();
+      await page.locator('[data-mf-apply]').click();
+      assert.equal(await section.locator(':scope > h2, .meal-sizes, .meal-summary, .meal-size-group > h3, .meal-size-group > p').count(),0);
+      assert.equal(await page.locator('#results [data-mf-open]').count(),1);
     } finally {
       await context.close();
     }
