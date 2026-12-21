@@ -30,6 +30,10 @@ test('every catalog pantry label has a packaged Hindi equivalent', () => {
   assert.deepEqual(Array.from(missing), [], 'no ingredient relies on Google Translate for Hindi');
   assert.equal(labels['Fresh coriander leaves (hara dhaniya)'], 'हरा धनिया (ताज़ी पत्तियाँ)');
   assert.equal(labels['Tulsi leaves'], 'तुलसी के पत्ते');
+  assert.equal(audit.catalogEntries.find(([id]) => id === 'cumin')?.[1], 'Ground cumin');
+  assert.equal(labels['Ground cumin'], 'जीरा पाउडर');
+  assert.equal(labels['Cumin seeds (jeera)'], 'जीरा');
+  assert.notEqual(labels['Ground cumin'], labels['Cumin seeds (jeera)'], 'ground cumin and whole seeds remain distinct');
 });
 
 test('the final pantry selector has coriander and one tulsi but no samosa tiles', () => {

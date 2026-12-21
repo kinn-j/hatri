@@ -84,7 +84,7 @@ if(typeof HATRI_HINDI_CATALOG!=="undefined"){
     "Chicken stock":"चिकन का शोरबा"
   });
   Object.assign(HATRI_HINDI_CATALOG.ingredients,{
-    "Mustard seeds":"राई के दाने","Cumin":"जीरा पाउडर",
+    "Mustard seeds":"राई के दाने","Cumin":"जीरा पाउडर","Ground cumin":"जीरा पाउडर",
     "Jeeravan masala":"जीरावन मसाला","Garadu (yam)":"गराडू (रतालू)",
     "Cloves":"लौंग","Ajwain":"अजवाइन","Garam masala":"गरम मसाला",
     "Ginger garlic paste":"अदरक-लहसुन का पेस्ट","Rabri":"रबड़ी",
