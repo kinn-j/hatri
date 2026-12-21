@@ -1175,7 +1175,14 @@ test('live pantry labels and elapsed soak time agree with recipe suggestions', a
       'individual missing pantry ingredients can be added through their orange cart icons');
     await page.locator('#dish-detail-close').click();
     await page.locator('#rq').fill('Moong Dal Chilla');
-    assert.match(await page.locator('#results [data-recipe="Moong%20Dal%20Chilla"] .tm').first().textContent(),/142 min/);
+    // Compact search cards render their elapsed time in the visible metadata row.
+    // The former photo-overlay .tm badge is intentionally absent on these cards.
+    const chilla=page.locator('#results [data-recipe="Moong%20Dal%20Chilla"]');
+    const elapsed=chilla.locator('summary .dish-card-meta > span').first();
+    await elapsed.waitFor({state:'visible'});
+    assert.match(await elapsed.textContent(),/142 min/);
+    assert.equal(await chilla.locator('summary .ti .tm').count(),0,
+      'compact search cards avoid duplicate time overlays');
     await page.locator('#rq').fill('');
     await page.locator('.suggestions-actions [data-mf-open]').click();
     await page.locator('#moreFiltersDialog [data-mf-option="t|t2"]').click();
