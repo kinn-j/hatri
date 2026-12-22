@@ -226,7 +226,7 @@ test('Explore photo composer exports edits and posts mapped or custom dishes in 
  }finally{await browser.close();if(server)await new Promise(resolve=>server.close(resolve));}
 });
 
-test('native packaged preview rejects community deep links and retains guest cooking',{timeout:120000},async()=>{
+test('native packaged preview exposes community deep links but denies unsupported-origin API access and retains guest cooking',{timeout:120000},async()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-native-browser-'));
  let server,browser;
  try{
@@ -245,28 +245,99 @@ test('native packaged preview rejects community deep links and retains guest coo
   const origin='http://127.0.0.1:'+server.address().port;
   browser=await (process.env.HATRI_BROWSER==='webkit'?webkit:chromium).launch({headless:true,executablePath:process.env.HATRI_BROWSER_PATH||undefined});
   const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
-  await context.addInitScript(()=>{try{localStorage.setItem("hatri-welcome-v1","account")}catch{}});
-  let communityRequests=0;
+  await context.addInitScript(()=>{try{localStorage.setItem("hatri-welcome-v1","guest")}catch{}});
+  let communityRequests=0,admissionRequests=0;
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/,route=>{
    if(route.request().url().includes('/community/'))communityRequests++;
+   if(route.request().url().includes('/launch/status'))admissionRequests++;
    return route.abort();
   });
   const page=await context.newPage();
   await page.goto(origin+'/?reels=1',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>window.MFREADY===true&&typeof window.HatriLoadReels==='function'&&typeof window.HatriRefreshCommunity==='function');
+  await page.locator('#startupLoader').waitFor({state:'hidden'});
+  assert.equal(new URL(page.url()).searchParams.get('reels'),'1');
+  assert.equal(await page.locator('body').getAttribute('data-v'),'reels');
+  assert.deepEqual(await page.locator('.tabbar button').evaluateAll(els=>els.map(el=>el.dataset.view)),['recipes','reels','order','table']);
+  assert.equal(await page.locator('#reels-title').textContent(),'Explore');
+  const unavailable=page.getByText('Explore is temporarily unavailable. Please retry.',{exact:true});
+  await unavailable.waitFor({state:'visible'});
+  assert.equal(await page.locator('#reels-upload-open').isDisabled(),true);
+  assert.equal(await page.evaluate(()=>window.HatriNativeCommunityReady),false);
+  await page.locator('#reels-feed').getByRole('button',{name:'Retry',exact:true}).click();
+  await unavailable.waitFor({state:'visible'});
+  assert.equal(await page.evaluate(()=>window.HatriRefreshCommunity()),false,'a localhost package cannot gain native admission');
+  assert.equal(await page.locator('#reels-upload-open').isDisabled(),true);
+  // The guest may continue using ordinary cooking and see the comments section,
+  // but the unsupported origin cannot fall back to legacy community storage.
+  await page.locator('.tabbar button[data-view="recipes"]').click();
   assert.equal(new URL(page.url()).searchParams.has('reels'),false);
-  assert.equal(await page.locator('body').getAttribute('data-v'),'recipes');
-  assert.equal(await page.locator('.tabbar button[data-view="reels"]').count(),0);
-  await page.evaluate(()=>setView('reels'));
   assert.equal(await page.locator('body').getAttribute('data-v'),'recipes');
   await page.evaluate(()=>showDishDetails(document.body,MEALS.find(recipe=>recipe[0]==='Aloo Paratha')));
   await page.locator('#dtray[open]').waitFor();
   assert.ok(await page.locator('#dish-detail-body .steps li').count()>0);
-  assert.equal(await page.locator('[data-recipe-comments]').count(),0);
-  assert.equal(await page.evaluate(()=>typeof window.HatriLoadReels),'undefined');
-  assert.equal(communityRequests,0);
+  const comments=page.locator('#dtray[open] [data-recipe-comments]');
+  await comments.waitFor({state:'attached'});
+  const retry=comments.locator('[data-community-retry]');
+  await retry.waitFor({state:'visible'});
+  await retry.click();
+  await retry.waitFor({state:'visible'});
+  assert.equal(await page.evaluate(()=>window.HatriNativeCommunityReady),false);
+  assert.equal(admissionRequests,0,'an unsupported origin cannot request native admission');
+  assert.equal(communityRequests,0,'unadmitted guests cannot read or write community data');
  }finally{
   if(browser)await browser.close();
   if(server)await new Promise(resolve=>server.close(resolve));
   fs.rmSync(dir,{recursive:true,force:true});
  }
+});
+
+test('Android packaged guest UI keeps Explore, retries admission, and uses the native voice bridge',{timeout:120000},async()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-native-parity-'));
+ let browser,context;
+ try{
+  execFileSync(process.execPath,['scripts/stage-site.cjs',dir],{env:{...process.env,HATRI_RELEASE_MODE:'cloudflare',HATRI_NATIVE_PREVIEW:'1',HATRI_R2_IMAGE_DELIVERY:'1',HATRI_CATALOGUE_CDN_ORIGIN:'',HATRI_APP_CHECK_SITE_KEY:''},stdio:'pipe'});
+  browser=await (process.env.HATRI_BROWSER==='webkit'?webkit:chromium).launch({headless:true,executablePath:process.env.HATRI_BROWSER_PATH||undefined});
+  context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
+  await context.addInitScript(()=>{
+   window.Capacitor={isNativePlatform:()=>true,getPlatform:()=> 'android',Plugins:{HatriNative:{recognizeSpeech:async({language})=>{window.testSpeechLanguage=language;return {transcript:'Aloo Paratha'};}}}};
+   localStorage.setItem('hatri-welcome-v1','guest');
+  });
+  await context.route('**/*',route=>route.abort());
+  await context.route('https://android.hatri.app/**',async route=>{
+   const u=new URL(route.request().url()),file=path.resolve(dir,u.pathname==='/'?'index.html':u.pathname.slice(1));
+   if(!file.startsWith(dir+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.fulfill({status:404,body:''});
+   return route.fulfill({path:file,contentType:{'.html':'text/html','.js':'text/javascript','.webp':'image/webp','.png':'image/png','.json':'application/json','.webmanifest':'application/manifest+json'}[path.extname(file)]||'application/octet-stream'});
+  });
+  let ready=false,admissions=0,reads=0;
+  const cors={'Access-Control-Allow-Origin':'https://android.hatri.app','Access-Control-Allow-Headers':'authorization, content-type, x-hatri-community-terms'};
+  await context.route('https://hatri-api.kinjangid09.workers.dev/launch/status',route=>{
+   admissions++;return route.fulfill({json:{enabled:{androidCommunity:ready}},headers:cors});
+  });
+  await context.route('https://hatri-api.kinjangid09.workers.dev/community/explore',route=>{
+   reads++;return route.fulfill({json:{items:[],next:null},headers:cors});
+  });
+  const page=await context.newPage();page.setDefaultTimeout(20000);
+  await page.goto('https://android.hatri.app/',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>window.MFREADY===true&&typeof window.HatriRefreshCommunity==='function');
+  await page.locator('#startupLoader').waitFor({state:'hidden'});
+  assert.deepEqual(await page.locator('.tabbar button').evaluateAll(els=>els.map(el=>el.dataset.view)),['recipes','reels','order','table']);
+  assert.equal(await page.locator('#hatriWelcomeApple').isVisible(),false);
+  await page.locator('[data-rr-profile-open]').click();
+  assert.equal(await page.locator('#rr-drawer-apple').isVisible(),false);
+  await page.locator('.rr-drawer-close').click();
+  await page.locator('#rrVoiceBtn').click();
+  await page.waitForFunction(()=>document.getElementById('rq').value==='Aloo Paratha');
+  assert.equal(await page.evaluate(()=>window.testSpeechLanguage),'en-IN');
+  await page.locator("#rq").evaluate(el=>el.blur());
+  await page.locator('.tabbar [data-view="reels"]').click();
+  await page.getByText('Explore is temporarily unavailable. Please retry.',{exact:true}).waitFor();
+  assert.equal(reads,0,'no Explore request before live admission');
+  assert.equal(await page.locator('#reels-upload-open').isEnabled(),false);
+  ready=true;
+  await page.locator('#reels-feed button').filter({hasText:'Retry'}).click();
+  await page.getByText('No photos yet. Share something you cooked!',{exact:true}).waitFor();
+  assert.ok(admissions>=2&&reads>=1);
+  assert.equal(await page.locator('#reels-upload-open').isEnabled(),true);
+ }finally{await context?.close();await browser?.close();fs.rmSync(dir,{recursive:true,force:true});}
 });

@@ -29,8 +29,12 @@ def verify_package(package, staged, *, prefix, manifest, unsigned):
                 raise ValueError(f'{package}: missing Cloudflare preview flag: {flag}')
         if 'name="hatri-native-app" content="1"' not in html:
             raise ValueError(f'{package}: native OAuth popup prevention marker missing')
-        if 'data-view="reels"' in html:
-            raise ValueError(f'{package}: native community tab must remain absent')
+        for tab in ('recipes', 'reels', 'order', 'table'):
+            if f'data-view="{tab}"' not in html:
+                raise ValueError(f'{package}: missing shared navigation: {tab}')
+        bundle = archive.read(prefix + 'auth.js').decode('utf-8')
+        if not all(endpoint in bundle for endpoint in ('/community/explore', '/community/comments', '/launch/status')):
+            raise ValueError(f'{package}: missing shared community code')
         for flag in ('hatri-account-deletion', 'hatri-app-check'):
             if f'name="{flag}"' in html:
                 raise ValueError(f'{package}: unsupported production flag: {flag}')

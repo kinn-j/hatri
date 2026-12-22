@@ -101,6 +101,7 @@ must be completed for the actual submitted build, not merely inspected in source
 | Private sync | Update pantry and saved recipes using two devices; edits survive reload/upgrade and retry correctly after weak/offline connectivity. |
 | Apple deletion | Fresh Apple reauthentication succeeds, revocation is confirmed by the backend, all user-linked records and media are erased, and the old identity cannot access its erased kitchen. |
 | Google deletion | Confirm D1 and media erasure before Firebase identity removal; cancellation leaves data unchanged. |
+| Voice search | Confirm English/Hindi on-device recognition, microphone/speech consent and denial, no off-device audio, and typing fallback when the locale is unavailable. |
 | Community | Read approved posts/comments; verify new/edited content waits for moderator approval, report/blocked content behavior, and blocking is bidirectional. Test camera/gallery permission denial and report removal. |
 | Accessibility and layout | Test iPhone and supported iPad portrait/landscape, dynamic text, VoiceOver, safe areas, keyboard and system sharing. |
 | Privacy and support | Open all policy/support links, test support-email receipt, inspect actual signed SDK privacy report and compare network/data handling with declared privacy labels. |

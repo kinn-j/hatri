@@ -4,6 +4,8 @@ import AuthenticationServices
 import CryptoKit
 import Security
 import GoogleSignIn
+import Speech
+import AVFoundation
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -45,13 +47,118 @@ final class HatriNativePlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationContr
         CAPPluginMethod(name: "clearGoogleSession", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "appleSignIn", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "appleStatus", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "appleCredentialStatus", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "appleCredentialStatus", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "recognizeSpeech", returnType: CAPPluginReturnPromise)
     ]
 
     private var pendingApple: CAPPluginCall?
     private var appleNonce: String?
     private var appleController: ASAuthorizationController?
     private var googleBusy = false
+    private var speechCall: CAPPluginCall?
+    private var speechEngine: AVAudioEngine?
+    private var speechTask: SFSpeechRecognitionTask?
+    private var speechRequest: SFSpeechAudioBufferRecognitionRequest?
+    private var speechTimeout: DispatchWorkItem?
+    private var speechTapInstalled = false
+    private var speechSessionActive = false
+
+    // The microphone is requested only for the explicit voice-search action;
+    // audio stays on the device and an unsupported locale fails closed.
+    @objc func recognizeSpeech(_ call: CAPPluginCall) {
+        guard let language = call.getString("language"), ["hi-IN", "en-IN"].contains(language) else {
+            call.reject("Unsupported language"); return
+        }
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, self.speechCall == nil,
+                  let recognizer = SFSpeechRecognizer(locale: Locale(identifier: language)),
+                  recognizer.supportsOnDeviceRecognition, recognizer.isAvailable else {
+                call.reject("On-device recognition unavailable"); return
+            }
+            self.speechCall = call
+            SFSpeechRecognizer.requestAuthorization { status in
+                DispatchQueue.main.async {
+                    guard self.speechCall === call else { return }
+                    guard status == .authorized else { self.finishSpeech(nil); return }
+                    AVAudioSession.sharedInstance().requestRecordPermission { granted in
+                        DispatchQueue.main.async {
+                            guard self.speechCall === call else { return }
+                            guard granted, UIApplication.shared.applicationState == .active else { self.finishSpeech(nil); return }
+                            self.startSpeech(recognizer, call)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func startSpeech(_ recognizer: SFSpeechRecognizer, _ call: CAPPluginCall) {
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.record, mode: .measurement, options: [])
+            try session.setActive(true)
+            speechSessionActive = true
+            let engine = AVAudioEngine()
+            let request = SFSpeechAudioBufferRecognitionRequest()
+            request.requiresOnDeviceRecognition = true
+            request.shouldReportPartialResults = false
+            speechEngine = engine
+            speechRequest = request
+            let input = engine.inputNode
+            let format = input.outputFormat(forBus: 0)
+            guard format.sampleRate > 0, format.channelCount > 0 else { finishSpeech(nil); return }
+            input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+                request.append(buffer)
+            }
+            speechTapInstalled = true
+            speechTask = recognizer.recognitionTask(with: request) { [weak self] result, error in
+                DispatchQueue.main.async {
+                    guard let self = self, self.speechCall === call else { return }
+                    if let result = result, result.isFinal { self.finishSpeech(result.bestTranscription.formattedString) }
+                    else if error != nil { self.finishSpeech(nil) }
+                }
+            }
+            engine.prepare()
+            try engine.start()
+            let timeout = DispatchWorkItem { [weak self] in
+                guard let self = self, self.speechCall === call else { return }
+                self.speechEngine?.stop()
+                self.speechRequest?.endAudio()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+                    guard let self = self, self.speechCall === call else { return }
+                    self.finishSpeech(nil)
+                }
+            }
+            speechTimeout = timeout
+            DispatchQueue.main.asyncAfter(deadline: .now() + 12, execute: timeout)
+            NotificationCenter.default.addObserver(self, selector: #selector(cancelSpeechOnBackground), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        } catch { finishSpeech(nil) }
+    }
+
+    @objc private func cancelSpeechOnBackground() { finishSpeech(nil) }
+
+    private func finishSpeech(_ transcript: String?) {
+        let call = speechCall
+        speechCall = nil
+        speechTimeout?.cancel()
+        speechTimeout = nil
+        speechEngine?.stop()
+        if speechTapInstalled { speechEngine?.inputNode.removeTap(onBus: 0) }
+        speechTapInstalled = false
+        speechEngine = nil
+        speechRequest?.endAudio()
+        speechRequest = nil
+        speechTask?.cancel()
+        speechTask = nil
+        NotificationCenter.default.removeObserver(self, name: UIApplication.didEnterBackgroundNotification, object: nil)
+        if speechSessionActive { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
+        speechSessionActive = false
+        guard let call = call else { return }
+        if let transcript = transcript, !transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            call.resolve(["transcript": transcript])
+        } else { call.reject("On-device recognition unavailable or no speech") }
+    }
+
 
     private var googleConfigured: Bool {
         guard let client = Bundle.main.object(forInfoDictionaryKey: "GIDClientID") as? String,

@@ -264,7 +264,7 @@ function showStage(value,focus){
  focus?.focus();
 }
 function profile(){window.toast?.(t('Sign in to continue.','जारी रखने के लिए साइन इन करें।'));document.querySelector('[data-rr-profile-open]')?.click();}
-function requireUser(){if(user&&!user.isAnonymous&&auth.currentUser===user)return true;profile();return false;}
+function requireUser(){if(!nativeCommunityAvailable()){void window.HatriRefreshCommunity?.();return false;}if(user&&!user.isAnonymous&&auth.currentUser===user)return true;profile();return false;}
 function openForm(item=null){
  if(busy||!requireUser())return;
  editing=item;form.reset();photoImage=null;selectedDish=null;
@@ -312,7 +312,9 @@ dialog.addEventListener('close',()=>{
  form.reset();editing=null;stage='';recipe.setCustomValidity('');tags.setCustomValidity('');
 });
 upload.addEventListener('click',()=>openForm());
+const nativeCommunityAvailable=()=>!document.querySelector('meta[name="hatri-native-app"]')||window.HatriNativeCommunityReady===true;
 async function request(method,suffix='',body,contentType){
+ if(!nativeCommunityAvailable())throw Error('community_unavailable');
  const current=user;const registered=current&&!current.isAnonymous;
  if(method==='POST'&&!registered)throw Error('sign_in');
  const token=registered?await current.getIdToken():null;
@@ -526,6 +528,13 @@ function card(item,priority){
 }
 let heights=[0,0],shown=new Set();
 async function load(reset){
+ if(!nativeCommunityAvailable()){
+  version++;loading=false;initialized=false;next=null;shown.clear();heights=[0,0];featured.replaceChildren();left.replaceChildren();right.replaceChildren();
+  upload.disabled=true;more.textContent=t('Retry','फिर प्रयास करें');more.hidden=false;
+  status.textContent=t('Explore is temporarily unavailable. Please retry.','समुदाय अभी उपलब्ध नहीं है। दोबारा प्रयास करें।');
+  return;
+ }
+ upload.disabled=false;
  if(reset){version++;loading=false;next=null;shown=new Set();heights=[0,0];featured.replaceChildren();left.replaceChildren();right.replaceChildren();}
  if(loading||(!reset&&!next))return;
  const generation=version;loading=true;initialized=true;more.hidden=true;status.textContent=t('Loading photos…','फोटो लोड हो रही हैं…');
@@ -553,7 +562,7 @@ async function load(reset){
   more.hidden=false;more.textContent=t('Retry','फिर प्रयास करें');if(!next)initialized=false;
  }finally{if(generation===version)loading=false;}
 }
-more.addEventListener('click',()=>{if(!next&&!loading)load(true);});
+more.addEventListener('click',async()=>{if(!nativeCommunityAvailable())await window.HatriRefreshCommunity?.();if(!next&&!loading)load(true);});
 function showFeed(){
  own=false;intro.hidden=false;syncHeader();feed.scrollTop=0;
 }
@@ -565,7 +574,7 @@ function openProfile(){
 mine.addEventListener('click',openProfile);
 async function manageBlockedUsers(){
  const user=auth?.currentUser;
- if(!user||user.isAnonymous)return;
+ if(!nativeCommunityAvailable()||!user||user.isAnonymous)return;
  const dialog=document.createElement('dialog');dialog.className='rr-profile-drawer';
  const title=document.createElement('h2');title.textContent='Blocked users';title.id='rr-blocks-title';dialog.setAttribute('aria-labelledby',title.id);
  const list=document.createElement('div'),close=document.createElement('button');
@@ -601,6 +610,7 @@ export {openProfile,manageBlockedUsers};
 all.addEventListener('click',()=>{if(!own&&initialized)return;showFeed();load(true);});
 if('IntersectionObserver'in window)new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)&&next&&!loading&&document.body.dataset.v==='reels')load(false);},{root:feed,rootMargin:'250px'}).observe(more);
 document.addEventListener('hatri:view-change',()=>{if(document.body.dataset.v==='reels'&&!initialized)load(true);});
+document.addEventListener('hatri:community-readiness',()=>{if(document.body.dataset.v==='reels')load(true);else initialized=false;});
 onAuthStateChanged(auth,value=>{
  if(value===user&&own)return;
  user=value;showFeed();

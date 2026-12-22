@@ -853,11 +853,16 @@ test('new branded origins preserve the exact CORS boundary for every browser API
     for(const flag of [undefined,'0','1']){
       for(const origin of ['https://android.hatri.app','https://android.hatri.app.evil.test','https://localhost','capacitor://android.hatri.app']){
         const r=await worker.fetch(new Request('https://example.test'+path,{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':method,'Access-Control-Request-Headers':headers}}),{...env,ANDROID_NATIVE_ENABLED:flag,ANDROID_NATIVE_COMMUNITY_ENABLED:'1'});
-        const allowed=flag==='1'&&origin==='https://android.hatri.app';
+        const allowed=flag==='1'&&origin==='https://android.hatri.app'&&!path.startsWith('/community/');
         assert.equal(r.status,allowed?204:403,path+' '+origin+' '+flag);
         assert.equal(r.headers.get('Access-Control-Allow-Origin'),allowed?origin:null);
       }
     }
+  }
+  const nativeCommunityEnv={...env,PRIVATE_PREFERENCES_PILOT:'0',ANDROID_NATIVE_ENABLED:'1',ANDROID_NATIVE_COMMUNITY_ENABLED:'1',PRODUCTION_COMMUNITY_BLOCKING:'1',PRODUCTION_COMMUNITY_REVIEW:'1',PRODUCTION_KITCHEN_ERASURE:'1',PRODUCTION_LEGACY_RETIRED:'1'};
+  for(const path of ['/community/comments','/community/explore','/community/reels']){
+    const response=await worker.fetch(new Request('https://example.test'+path,{method:'OPTIONS',headers:{Origin:'https://android.hatri.app','Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,content-type,x-hatri-community-terms'}}),nativeCommunityEnv);
+    assert.equal(response.status,path.endsWith('/reels')?403:204,path);
   }
   for(const path of ['/community/comments','/community/reels','/community/explore']){
     const preview=await worker.fetch(new Request('https://example.test'+path,{headers:{Origin:'https://android.hatri.app'}}),{...env,ANDROID_NATIVE_ENABLED:'1'});

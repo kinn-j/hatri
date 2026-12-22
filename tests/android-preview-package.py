@@ -17,8 +17,9 @@ class PreviewPackageTest(unittest.TestCase):
             staged = root / 'staged'
             staged.mkdir()
             html = '<meta name="hatri-native-app" content="1">' + ''.join(f'<meta name="{name}">' for name in ('hatri-kitchen-backend', 'hatri-discussions-backend', 'hatri-activity-backend', 'hatri-media-backend'))
+            html += ''.join(f'<button data-view="{tab}"></button>' for tab in ('recipes','reels','order','table'))
             for name in ('index.html', 'auth.js', 'privacy.html', 'preferences.js', 'sw.js'):
-                (staged / name).write_text(html if name == 'index.html' else name)
+                (staged / name).write_text(html if name == 'index.html' else '/community/explore /community/comments /launch/status' if name == 'auth.js' else name)
             for prefix, manifest, unsigned in [('assets/public/', 'AndroidManifest.xml', False), ('base/assets/public/', 'base/manifest/AndroidManifest.xml', True)]:
                 package = root / 'test.zip'
                 def build(*, changed=False, signed=False, missing=False):
@@ -40,9 +41,9 @@ class PreviewPackageTest(unittest.TestCase):
                 build(missing=True)
                 with self.assertRaises(KeyError):
                     verify()
-                (staged / 'index.html').write_text(html + '<button data-view="reels">Explore</button>')
+                (staged / 'index.html').write_text(html.replace('data-view="reels"', 'data-view="missing"'))
                 build()
-                with self.assertRaisesRegex(ValueError, 'community tab must remain absent'):
+                with self.assertRaisesRegex(ValueError, 'missing shared navigation'):
                     verify()
                 (staged / 'index.html').write_text(html)
                 if unsigned:
