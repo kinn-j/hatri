@@ -3732,7 +3732,7 @@ function recipePanel(m,expanded){
   return watch+(expanded?"<div class='recipe-controls'>"+switcher:"")+"<details class='steps' data-sl='"+sl+"'"+(expanded||openR[sl]?" open":"")+"><summary>📖 Recipe</summary>"+
     coverage+"<p class='recipe-section'><b>"+ingredientTitle+"</b></p>"+ingredients+fasting+
     "<p class='recipe-section'><b>"+methodTitle+"</b></p>"+recipeCookingGuide(st)+steps+handling+
-    (safety?"<p class='note'>"+safety+"</p>":"")+rateRow(m)+report+"</details>"+(expanded&&!nativeCommunityDisabled()?"<section class='dish-comments' data-recipe-comments='"+escapeHTML(encodeURIComponent(name))+"' aria-label='Public comments for "+escapeHTML(name)+"'><h3>Comments</h3><p class='note'>Loading comments…</p></section>":"")+(expanded?"</div>":"");
+    (safety?"<p class='note'>"+safety+"</p>":"")+rateRow(m)+report+"</details>"+(expanded?"<section class='dish-comments' data-recipe-comments='"+escapeHTML(encodeURIComponent(name))+"' aria-label='Public comments for "+escapeHTML(name)+"'><h3>Comments</h3><p class='note'>Loading comments…</p></section>":"")+(expanded?"</div>":"");
 }
 function renderKitchen(){var k=$("mykit");if(!k)return;
  if(!ME){k.textContent=asx?"Sign in to keep your ratings and photos.":"Sign in to keep your ratings.";return}
@@ -5023,8 +5023,7 @@ $("fileIn2").addEventListener("change",async function(){
 // All screen sizes use the same responsive recipe shell; these are overlay views.
 function isMob(){return !!(window.matchMedia&&matchMedia("(min-width:0px)").matches)}
 var sheetReturnFocus=null;
-function nativeCommunityDisabled(){return document.querySelector('meta[name="hatri-native-app"]')?.content==="1"&&window.HatriIOSCommunityReady!==true}
-function setView(v){if(v==="reels"&&nativeCommunityDisabled())v="recipes";if(v==="order")renderCart();var B=document.body,sheet=v==="pantry"||v==="plan"||v==="order",wasSheet=/\bsh-(pantry|plan|order)\b/.test(B.className);
+function setView(v){if(v==="order")renderCart();var B=document.body,sheet=v==="pantry"||v==="plan"||v==="order",wasSheet=/\bsh-(pantry|plan|order)\b/.test(B.className);
   if(v==="table")renderTable();
   if(v==="saved")renderSavedRecipes();
   B.classList.remove("sh-pantry","sh-plan","sh-order");
@@ -5096,7 +5095,7 @@ document.addEventListener("toggle",function(event){
 },true);
 document.body.dataset.v="recipes";setView("recipes");
 try{var standalone=(window.navigator&&navigator.standalone)||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
- if(standalone||localStorage.getItem("rr-inst"))$("install").classList.add("hide");
+ if(standalone||document.querySelector('meta[name="hatri-native-app"]')||localStorage.getItem("rr-inst"))$("install").classList.add("hide");
  $("instX").addEventListener("click",function(){$("install").classList.add("hide");try{localStorage.setItem("rr-inst","1")}catch(e){}})}catch(e){}
 
 var REG=["North Indian","Punjabi","Rajasthani","Uttar Pradesh","Delhi","Chandigarh","Haryanvi","Pahadi","Uttarakhand","Himachal Pradesh","Kashmiri","Ladakhi","South Indian","Andhra Pradesh","Telangana","Karnataka","Tamil Nadu","Kerala","Puducherry","West Indian","Gujarati","Maharashtrian","Goan & Konkan","Sindhi","East Indian","Bengali","Bihari","Odia","Jharkhandi","Central Indian","Madhya Pradesh","Chhattisgarhi","Northeast Indian","Assam & NE","Pan-Indian"],WLD=["Indo-Chinese","Chinese","Italian"];function isReg(c){return REG.indexOf(c)>-1||WLD.indexOf(c)>-1}function regOn(){return REG.concat(WLD).filter(function(c){return cuis[c]}).length}
@@ -8855,6 +8854,20 @@ body:is(.searching,.keyboard-open,.collection-open,[class*="sh-"]) .shuffle-fab{
   document.addEventListener("hatri:view-change",syncThemeMeta);
   new MutationObserver(syncThemeMeta).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
   button.addEventListener("click",async function(){
+    if(document.querySelector('meta[name="hatri-native-app"]')){
+      if(button.classList.contains("listening"))return;
+      var plugin=window.Capacitor?.Plugins?.HatriNative;
+      if(!plugin?.recognizeSpeech){search.focus();toast("On-device voice search is unavailable here. Please type your recipe.");return}
+      button.classList.add("listening");button.setAttribute("aria-busy","true");
+      try{
+        var result=await plugin.recognizeSpeech({language:LANG==="hi"?"hi-IN":"en-IN"});
+        if(typeof result?.transcript==="string"&&result.transcript.trim()){
+          search.value=result.transcript;search.dispatchEvent(new Event("input",{bubbles:true}));search.focus();
+        }
+      }catch(e){search.focus();toast(savedText("On-device voice search is unavailable. Please type your recipe."))}
+      finally{button.classList.remove("listening");button.removeAttribute("aria-busy")}
+      return;
+    }
     var Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!Speech||typeof Speech.available!=="function"||!("processLocally" in Speech.prototype)){
       search.focus();toast("On-device voice search is unavailable here. Please type your recipe.");return;
@@ -8885,13 +8898,6 @@ body:is(.searching,.keyboard-open,.collection-open,[class*="sh-"]) .shuffle-fab{
 <script type="module" src="./src/account/recipe-comments.js"></script>
 <script>
 (function(){
-  if(nativeCommunityDisabled()&&!document.querySelector('meta[name="hatri-ios-candidate"]')){
-    var disabledUrl=new URL(location.href);
-    if(disabledUrl.searchParams.has("reels")||disabledUrl.searchParams.has("reel")){
-      disabledUrl.searchParams.delete("reels");disabledUrl.searchParams.delete("reel");history.replaceState(null,"",disabledUrl);
-    }
-    return;
-  }
   var authScript=$("authScript");
   var authReady=new Promise(function(resolve){
     authScript.addEventListener("load",resolve,{once:true});
@@ -8914,13 +8920,23 @@ body:is(.searching,.keyboard-open,.collection-open,[class*="sh-"]) .shuffle-fab{
     }
     if(reelsLoad)return;
     var feed=$("reels-feed"),upload=$("reels-upload-open");
+    var native=!!document.querySelector('meta[name="hatri-native-app"]');
+    if(native&&window.HatriNativeCommunityReady!==true){
+      upload.disabled=true;
+      var notice=document.createElement("p"),retry=document.createElement("button");
+      notice.setAttribute("role","status");notice.textContent=savedText("Explore is temporarily unavailable. Please retry.");
+      retry.type="button";retry.className="btn";retry.textContent=savedText("Retry");
+      retry.onclick=async function(){retry.disabled=true;await window.HatriRefreshCommunity?.();loadReels();retry.disabled=false};
+      feed.replaceChildren(notice,retry);
+      return;
+    }
     var loading=document.createElement("div"),copy=document.createElement("div"),feedback=document.createElement("p");
     loading.className="reels-empty";feedback.setAttribute("role","status");
     feedback.textContent="Loading community videos…";
     copy.append(feedback);loading.append(copy);feed.replaceChildren(loading);
     upload.disabled=true;
     reelsLoad=authReady.then(function(){return import("./src/account/recipe-reels.js")}).then(function(){
-      upload.disabled=false;
+      upload.disabled=native&&window.HatriNativeCommunityReady!==true;
     }).catch(function(){
       feedback.textContent="Could not load community videos.";
       var retry=document.createElement("button");
@@ -8931,6 +8947,7 @@ body:is(.searching,.keyboard-open,.collection-open,[class*="sh-"]) .shuffle-fab{
     });
   }
   document.addEventListener("hatri:view-change",loadReels);
+  document.addEventListener("hatri:community-readiness",loadReels);
   $("reels-back").addEventListener("click",function(){setView("recipes")});
   window.addEventListener("popstate",function(){
     if(reelRoute(new URL(location.href)))setView("reels");

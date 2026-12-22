@@ -33,33 +33,44 @@ const iosAuthBridge = () => iosNative ? window.Capacitor?.Plugins?.HatriNative :
 let iosAccountReady = false;
 let androidDeletionReady = false;
 const nativeShareBridge = () => (androidNative || iosNative) ? window.Capacitor?.Plugins?.HatriNative : null;
+
 let nativeSignInPending = false;
 let guestUpgradePending = false;
-// The candidate never grants community access on a preview or Android. The
-// live API must attest the complete release before the hidden navigation opens.
-const iosCandidate=iosNative&&document.querySelector('meta[name="hatri-ios-candidate"]')?.content==='1';
+// Both native packages include Explore. Actual API access requires the exact
+// native origin and live reviewed-publication/erasure admission. Keep the UI
+// visible and provide an explicit retry when admission or connectivity fails.
 let communityTermsUser=null;
-function updateIOSCommunity(ready){
-  if(!iosCandidate)return;
-  window.HatriIOSCommunityReady=ready===true;
-  const tab=document.querySelector('button[data-view="reels"]');
-  if(tab){tab.hidden=!ready;tab.style.display=ready?'':'none';}
-  if(!ready&&document.body.dataset.v==='reels')window.setView('recipes');
+let communityRefresh=null;
+function updateNativeCommunity(ready){
+  const previous=window.HatriNativeCommunityReady;
+  window.HatriNativeCommunityReady=ready===true;
+  if(previous===window.HatriNativeCommunityReady)return;
+  document.dispatchEvent(new Event('hatri:community-readiness'));
+  if(typeof renderProfileDrawer==='function'&&document.getElementById('rr-profile-content'))renderProfileDrawer();
 }
-if(iosCandidate){
-  updateIOSCommunity(false);
-  const refresh=async()=>{
-    try{
-      const res=await fetch('https://hatri-api.kinjangid09.workers.dev/launch/status',{credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
-      updateIOSCommunity(res.ok&&(await res.json()).enabled?.iosCommunity===true);
-    }catch{updateIOSCommunity(false);}
+if(nativeApp){
+  window.HatriNativeCommunityReady=false;
+  window.HatriRefreshCommunity=()=>{
+    if(communityRefresh)return communityRefresh;
+    communityRefresh=(async()=>{
+      let ready=false;
+      try{
+        if(androidNative||iosNative){
+          const res=await fetch('https://hatri-api.kinjangid09.workers.dev/launch/status',{credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
+          ready=res.ok&&(await res.json()).enabled?.[iosNative?'iosCommunity':'androidCommunity']===true;
+        }
+      }catch{/* Fail closed; the visible screen offers retry. */}
+      updateNativeCommunity(ready);
+      return ready;
+    })().finally(()=>{communityRefresh=null;});
+    return communityRefresh;
   };
-  void refresh();
-  window.addEventListener('online',refresh);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refresh();});
+  void window.HatriRefreshCommunity();
+  window.addEventListener('online',window.HatriRefreshCommunity);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void window.HatriRefreshCommunity();});
   window.HatriCommunityTermsHeader=()=>{
     const user=auth?.currentUser;
-    if(!user||user.isAnonymous||!window.HatriIOSCommunityReady)throw Error('community_unavailable');
+    if(!user||user.isAnonymous||!window.HatriNativeCommunityReady)throw Error('community_unavailable');
     if(communityTermsUser!==user){
       const hi=document.documentElement.lang==='hi';
       if(!window.confirm(hi?'समुदाय के नियम स्वीकार करें: केवल भोजन की सुरक्षित तस्वीरें और टिप्पणियाँ साझा करें। उत्पीड़न, नफ़रत, हिंसा, यौन सामग्री, निजी जानकारी, स्पैम और कॉपीराइट उल्लंघन की अनुमति नहीं है। सामग्री समीक्षा के बाद प्रकाशित होगी। अस्वीकार करने पर आप सामग्री पोस्ट नहीं कर सकते।':'Accept Hatri community rules: share safe food-related photos and comments only. No harassment, hate, violence, sexual content, private information, spam or copyright infringement. Submissions are reviewed before publication. Declining prevents posting.'))throw Error('community_terms_required');
@@ -169,17 +180,22 @@ async function iosPrepareDeletion(user,stillCurrent,alreadyErased=false){
 }
 // Android uses the platform share sheet, not a private or localhost URL.
 // iOS sharing uses the same bridge; authentication requires separate admission.
-if (androidNative || iosNative) {
+if (androidNative || iosNative || !nativeApp) {
   document.addEventListener('hatri:recipe-open',()=>{
     const header=document.querySelector('#dtray .dt-h');
     if (!header || header.querySelector('[data-native-share]')) return;
     const share=document.createElement('button');
     share.type='button'; share.className='btn sm';share.dataset.nativeShare='1';
-    share.textContent='Share recipe';share.setAttribute('aria-label','Share recipe');
+    share.textContent=document.documentElement.lang==='hi'?'रेसिपी साझा करें':'Share recipe';share.setAttribute('aria-label',share.textContent);
     share.addEventListener('click',async()=>{
       const text=document.getElementById('dish-title')?.textContent?.trim();
       if(!text)return;
-      try { await nativeShareBridge().shareHatri({text:text+' — Hatri\nhttps://hatri.app/'}); }
+      try {
+        const content=text+' — Hatri\nhttps://hatri.app/';
+        if(nativeApp)await nativeShareBridge().shareHatri({text:content});
+        else if(typeof navigator.share==='function')await navigator.share({text:content});
+        else {await navigator.clipboard.writeText(content);window.toast?.('Recipe link copied');}
+      }
       catch { status('Sharing is unavailable. Please try again.'); }
     });
     header.insertBefore(share,header.querySelector('#dish-detail-close'));
@@ -284,14 +300,14 @@ function renderProfileDrawer() {
   content.hidden = !currentUser;
   signin.hidden = !!currentUser;
   signin.disabled = !auth;
-  if (apple) { apple.disabled = !auth || (nativeApp && !iosNative); apple.hidden = !!currentUser || (nativeApp && !iosNative); }
+  if (apple) { apple.disabled = !auth || !iosNative; apple.hidden = !!currentUser || !iosNative; }
   logout.hidden = !currentUser;
   if (saved) saved.hidden = !currentUser;
 
   const deletion=document.getElementById('rr-drawer-delete');
   if(deletion){deletion.hidden=!(currentUser&&syncState?.productionKitchen&&accountDeletionReleased());deletion.disabled=!!syncState?.deletionRunning;}
   const guestDeletion=document.getElementById('rr-drawer-guest-delete');
-  if(guestDeletion)guestDeletion.hidden=!(auth?.currentUser?.isAnonymous&&document.querySelector('meta[name="hatri-account-deletion"]')?.content==='d1-v1');
+  if(guestDeletion)guestDeletion.hidden=!(auth?.currentUser?.isAnonymous&&(nativeApp?window.HatriNativeCommunityReady===true:document.querySelector('meta[name="hatri-account-deletion"]')?.content==='d1-v1'));
   if (!currentUser) {
     const icon = document.createElement('span');
     icon.setAttribute('aria-hidden', 'true');
@@ -329,10 +345,10 @@ function renderProfileDrawer() {
   identity.append(name, email);
   card.append(identity);
   content.append(card);
-  if((!nativeApp||window.HatriIOSCommunityReady===true)&&document.querySelector('meta[name="hatri-media-backend"][content="r2-v1"]')&&window.HatriLoadReels){
-    const blocked=document.createElement('button');blocked.type='button';blocked.className='btn';blocked.textContent='Blocked users';blocked.addEventListener('click',async()=>{try{const module=await window.HatriLoadReels();await module.manageBlockedUsers();}catch{window.toast?.('Blocked-user settings unavailable.');}});content.append(blocked);
+  if(document.querySelector('meta[name="hatri-media-backend"][content="r2-v1"]')&&window.HatriLoadReels){
+    const blocked=document.createElement('button');blocked.type='button';blocked.className='btn';blocked.textContent='Blocked users';blocked.addEventListener('click',async()=>{try{if(nativeApp&&!window.HatriNativeCommunityReady){window.toast?.('Community is temporarily unavailable.');void window.HatriRefreshCommunity?.();return;}const module=await window.HatriLoadReels();await module.manageBlockedUsers();}catch{window.toast?.('Blocked-user settings unavailable.');}});content.append(blocked);
     const edit=document.createElement('button');edit.type='button';edit.className='btn';edit.textContent=document.documentElement.lang==='hi'?'प्रोफ़ाइल और मेरी तस्वीरें':'Edit profile & my photos';
-    edit.addEventListener('click',async()=>{const account=currentUser;try{const module=await window.HatriLoadReels();if(currentUser!==account||auth?.currentUser!==account||!account||account.isAnonymous)return;document.getElementById('rr-profile-drawer').close();window.setView('reels');module.openProfile();}catch{window.toast?.('Could not open profile. Please retry.');}});content.append(edit);
+    edit.addEventListener('click',async()=>{const account=currentUser;try{if(nativeApp&&!window.HatriNativeCommunityReady){document.getElementById('rr-profile-drawer').close();window.setView('reels');void window.HatriRefreshCommunity?.();return;}const module=await window.HatriLoadReels();if(currentUser!==account||auth?.currentUser!==account||!account||account.isAnonymous)return;document.getElementById('rr-profile-drawer').close();window.setView('reels');module.openProfile();}catch{window.toast?.('Could not open profile. Please retry.');}});content.append(edit);
   }
   // Explicit, query-gated migration pilot; no D1-to-UI hydration.
   if (['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin) &&
@@ -556,7 +572,7 @@ function renderAccount() {
     '<h3>🔐 ' + (currentUser ? 'Your account' : 'Sign in to save your kitchen') + '</h3>' +
     '<p id="rr-user-identity" class="sub"></p>' +
     '<p class="note" id="rr-auth-status" aria-live="polite"></p>' +
-    (!currentUser ? '<button type="button" class="btn" data-rr-auth="google">Continue with Google</button>' + (nativeApp&&!iosNative?'':'<button type="button" class="btn" data-rr-auth="apple">Continue with Apple</button>') : '') +
+    (!currentUser ? '<button type="button" class="btn" data-rr-auth="google">Continue with Google</button>' + (iosNative?'<button type="button" class="btn" data-rr-auth="apple">Continue with Apple</button>':'') : '') +
     (currentUser ? '<button type="button" class="btn sm" data-rr-auth="logout">Sign out</button>' : '') +
     '<p class="note">Your saved pantry, shopping list, recipe bookmarks, filters and ratings are private to your Google account.</p>';
   const identity = panel.querySelector('#rr-user-identity');
@@ -1209,6 +1225,7 @@ document.addEventListener('click', async event => {
   if (!button || !auth) return;
   event.preventDefault();
   const action = button.dataset.rrAuth;
+  if(action==='apple'&&!iosNative)return; // iOS native only, including synthetic/stale actions.
   const welcomeButton=button.id==='hatriWelcomeGoogle'||button.id==='hatriWelcomeApple';
   const signInAction=action==='google'||action==='apple';
   if(signInAction&&!currentUser&&!window.preferenceOwner&&window.HatriWelcome?.wasGuest())guestUpgradePending=true;
@@ -1237,19 +1254,9 @@ document.addEventListener('click', async event => {
       } else await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
     } else if (action === 'apple') {
       if(auth.currentUser&&!auth.currentUser.isAnonymous)return;
-      if(nativeApp){
-        if(!iosNative||nativeSignInPending)return;
-        nativeSignInPending=true;button.disabled=true;
-        try{await iosNativeSignIn('apple');}finally{nativeSignInPending=false;button.disabled=false;}
-        return;
-      }
-      // Start the Firebase OAuth popup directly from the user's click. A
-      // blocking confirmation can lose transient browser user activation.
-      // Apple-specific deletion requirements are documented in privacy.html.
-      const provider = new OAuthProvider('apple.com');
-      provider.addScope('email');
-      provider.addScope('name');
-      await signInWithPopup(auth, provider, browserPopupRedirectResolver);
+      if(nativeSignInPending)return;
+      nativeSignInPending=true;button.disabled=true;
+      try{await iosNativeSignIn('apple');}finally{nativeSignInPending=false;button.disabled=false;}
     } else if (action === 'logout') {
       // Stop scheduling before sign-out, even if Firebase is slow.
       syncState?.privateQueue?.stop();
@@ -1257,7 +1264,7 @@ document.addEventListener('click', async event => {
       await Promise.race([flushPreferences(), new Promise(resolve => { deadline = setTimeout(resolve, 4000); })]);
       clearTimeout(deadline);
       await signOut(auth);
-      if (androidNative) {androidDeletionReady=false;await nativeBridge()?.clearGoogleSession().catch(()=>{});}
+      if (androidNative) {communityTermsUser=null;androidDeletionReady=false;await nativeBridge()?.clearGoogleSession().catch(()=>{});}
       if(iosNative){communityTermsUser=null;iosAccountReady=false;await iosAuthBridge()?.clearGoogleSession().catch(()=>{});}
     }
   } catch (error) {
@@ -1305,7 +1312,7 @@ if (!isClaude && configured) {
       const newUser = firebaseUser?.isAnonymous ? null : firebaseUser;
       const importGuestKitchen=!!newUser&&guestUpgradePending&&!loadedUid&&!window.preferenceOwner;
       if(newUser)guestUpgradePending=false;
-      window.HatriWelcome?.authReady(!!newUser,!nativeApp||iosNative);
+      window.HatriWelcome?.authReady(!!newUser,iosNative);
       if(newUser)void checkAppleCredential();
       activity.setUser(newUser?.uid ?? null);
       // Refreshing the same user must not overwrite in-progress local edits.

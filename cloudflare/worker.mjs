@@ -1,6 +1,6 @@
 import {communityBlockingEnabled,COMMUNITY_BLOCK_SCHEMA,communityReviewEnabled,COMMUNITY_REVIEW_SCHEMA,APPLE_REVOCATION_SCHEMA,communityTermsAccepted,blockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
 import {appleRevocationConfigured,revokeNativeAppleCode} from './apple-revocation.mjs';
-import {isHatriOrigin,isHatriCommunityOrigin,IOS_ORIGIN,iosOriginEnabled,iosCommunityEnabled} from './site-origins.mjs';
+import {isHatriOrigin,isHatriCommunityOrigin,IOS_ORIGIN,ANDROID_ORIGIN,isNativeOrigin,iosOriginEnabled,iosCommunityEnabled,androidCommunityEnabled} from './site-origins.mjs';
 import {catalogueImageResponse} from './catalogue-images.mjs';
 import {MEDIA_PATH,mediaResponse,cleanupMedia} from './media.mjs';
 import {EXPLORE_PATH,EXPLORE_SCHEMA_NAMES,exploreResponse,cleanupExplore} from './explore.mjs';
@@ -721,7 +721,7 @@ async function discussionResponse(request,env,url,headers,lookup,accountCheck){
     const actions={create:"action,id,parent,recipe,text",edit:"action,id,recipe,text",delete:"action,id,recipe",like:"action,id,liked,recipe",report:"action,id,reason,recipe",block:"action,id,recipe"};
     if(!preferenceMap(body)||typeof body.action!=="string"||!Object.hasOwn(actions,body.action)||(Object.keys(body).sort().join(",")!==actions[body.action]&&!(body.action==="create"&&body.shareProfile===true&&Object.keys(body).sort().join(",")==="action,id,parent,recipe,shareProfile,text"))||!discussionRecipe(body.recipe)||!discussionId(body.id))return reply({error:"invalid_body"},400);
     const {action,id,recipe}=body;
-    if(origin===IOS_ORIGIN&&["create","edit"].includes(action)&&!communityTermsAccepted(request))return reply({error:"community_terms_required"},403);
+    if(isNativeOrigin(origin)&&["create","edit"].includes(action)&&!communityTermsAccepted(request))return reply({error:"community_terms_required"},403);
     if(identity.provider==="anonymous"&&action!=="like")return reply({error:"registered_account_required"},403);
     if((action==="create"||action==="edit")&&!discussionText(body.text))return reply({error:"invalid_body"},400);
     if(action==="create"&&body.parent!==null&&!discussionId(body.parent))return reply({error:"invalid_body"},400);
@@ -871,6 +871,7 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
             status.enabled.iosAuth=iosOriginEnabled(env)&&appleRevocationConfigured(env)&&erasureConfigured(env)&&allLaunchSchema(status,true);
             status.enabled.iosCommunity=status.enabled.iosAuth&&iosCommunityEnabled(env);
           }
+          if(origin===ANDROID_ORIGIN)status.enabled.androidCommunity=androidCommunityEnabled(env)&&erasureConfigured(env)&&allLaunchSchema(status,true);
           return respond(status,allLaunchSchema(status,erasureConfigured(env))?200:503);
         }catch{return respond({error:"launch_schema_unavailable"},503);}
       }
@@ -911,7 +912,7 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
         return respond({storage:"d1-kitchen-v1",enabled:["read","write"].includes(env?.PRODUCTION_KITCHEN_MODE)},200);
       }
       if(url.pathname===EXPLORE_PATH||url.pathname.startsWith(EXPLORE_PATH+'/'))return exploreResponse(request,env,url,headers,{verifyToken:token=>verifyFirebaseToken(token,lookup),accountCheck,boundedJson,claimsFor:token=>json(token.split('.')[1]),ctx});
-      if((url.pathname===MEDIA_PATH||url.pathname.startsWith(MEDIA_PATH+'/'))&&origin===IOS_ORIGIN)return new Response(JSON.stringify({error:"forbidden"}),{status:403,headers});
+      if((url.pathname===MEDIA_PATH||url.pathname.startsWith(MEDIA_PATH+'/'))&&isNativeOrigin(origin))return new Response(JSON.stringify({error:"forbidden"}),{status:403,headers});
       if(url.pathname===MEDIA_PATH||url.pathname.startsWith(MEDIA_PATH+'/'))return mediaResponse(request,env,url,headers,{verifyToken:token=>verifyFirebaseToken(token,lookup),accountCheck,boundedJson,claimsFor:token=>json(token.split('.')[1])});
       if(url.pathname===ACTIVITY_PATH)return activityResponse(request,env,url,headers,lookup,accountCheck);
       if(url.pathname===DISCUSSION_PATH)return discussionResponse(request,env,url,headers,lookup,accountCheck);

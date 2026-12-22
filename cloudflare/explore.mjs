@@ -1,5 +1,5 @@
 import {communityBlockingEnabled,communityReviewEnabled,communityTermsAccepted,blockCommunityAuthor,listCommunityBlocks,unblockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
-import {isHatriCommunityOrigin,IOS_ORIGIN} from './site-origins.mjs';
+import {isHatriCommunityOrigin,isNativeOrigin} from './site-origins.mjs';
 // Public recipe photographs; immutable private R2 objects gated by D1.
 export const EXPLORE_PATH='/community/explore';
 export const MAX_PHOTO=512*1024;
@@ -209,7 +209,7 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
   const recipeExists=async name=>validText(name,140)&&!!(await stmt('SELECT name FROM catalog_v_recipes WHERE snapshot=? AND name=?',await activeSnapshot(env),name).first());
   const contentType=request.headers.get('Content-Type')||'';
   if(contentType==='image/jpeg'||contentType.startsWith('multipart/form-data;')){
-   if(origin===IOS_ORIGIN&&!communityTermsAccepted(request))return reply({error:'community_terms_required'},403);
+   if(isNativeOrigin(origin)&&!communityTermsAccepted(request))return reply({error:'community_terms_required'},403);
    let details,image;
    if(contentType==='image/jpeg'){
     if(!keys(['recipe','username'])||!(await recipeExists(q.get('recipe'))))return reply({error:'invalid_recipe_or_username'},400);
@@ -283,7 +283,7 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
    await stmt('DELETE FROM hatri_explore_posts WHERE id=?',row.id).run();return reply({removed:true});
   }
   if(body.action==='edit'){
-   if(origin===IOS_ORIGIN&&!communityTermsAccepted(request))return reply({error:'community_terms_required'},403);
+   if(isNativeOrigin(origin)&&!communityTermsAccepted(request))return reply({error:'community_terms_required'},403);
    const name=(await readProfile()).name;
    let result;
    if(exact(body,'action,caption,dishName,id,mapped,tags')&&validDetails(body)){

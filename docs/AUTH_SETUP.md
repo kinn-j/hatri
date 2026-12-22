@@ -45,25 +45,9 @@ Moderators can inspect `reelReports/{postId}/reports` using project IAM and
 hide a post through the `manageReel` callable with the `reelModerator` custom
 claim. Set and review billing alerts and operational quotas separately.
 
-## Web Sign in with Apple
+## Native iOS Sign in with Apple
 
-The Apple button calls Firebase's Apple OAuth provider directly on a user click.
-The provider must also be configured in the live consoles; publishing the web
-bundle alone does not enable it.
-
-- With an enrolled Apple Developer Program team, configure a Sign in with Apple
-  primary App ID, associated Services ID, and the website domain `hatri.app`.
-  Register the exact Firebase return URL
-  `https://hatri-5b44d.firebaseapp.com/__/auth/handler`.
-- In Firebase Authentication → Sign-in method → Apple, supply the Services ID,
-  Team ID, Key ID and Sign in with Apple private key in the OAuth code flow
-  configuration and enable the provider. Do not commit the private key.
-- Retain the existing authorized domains and verify Apple sign-in on a real
-  iPhone browser and desktop, including cancellation, Hide My Email, returning
-  account sign-in, guest pantry transfer and sign-out. Native iOS admission and
-  Apple-linked account deletion/revocation are separate gates.
-
-See [Firebase's Apple web setup](https://firebase.google.com/docs/auth/web/apple).
+Apple sign-in is available only in the iOS app. Web/PWA and Android use Google or guest mode. Do not disable the Firebase Apple provider globally; the native iOS app needs it. Keep existing Apple-linked accounts intact and direct Apple-only account access/revocation to the native iOS app or verified support. See the native iOS operator checklist in [Mobile launch](../mobile/README.md) for the exact bundle entitlement, nonce, provider configuration and revocation requirements.
 
 ## Migrate existing community videos
 

@@ -19,12 +19,17 @@ test('native projects bundle Hatri, not a remote URL or cleartext shell',()=>{
   assert.match(read('android/variables.gradle'),/targetSdkVersion = 36/);
   assert.match(read('ios/App/App.xcodeproj/project.pbxproj'),/PRODUCT_BUNDLE_IDENTIFIER = app\.hatri\.mobile;/);
 });
-test('native preview has no camera, microphone, storage, or backup permission',()=>{
+test('native voice permission is minimal and camera/gallery remain system-mediated',()=>{
   const manifest=read('android/app/src/main/AndroidManifest.xml');
-  assert.deepEqual([...manifest.matchAll(/<uses-permission android:name="([^"]+)"/g)].map(m=>m[1]),['android.permission.INTERNET']);
+  assert.deepEqual([...manifest.matchAll(/<uses-permission android:name="([^"]+)"/g)].map(m=>m[1]),['android.permission.INTERNET','android.permission.RECORD_AUDIO']);
   assert.match(manifest,/android:allowBackup="false"/);
   assert.match(manifest,/android:usesCleartextTraffic="false"/);
-  assert.doesNotMatch(read('ios/App/App/Info.plist'),/NS(Camera|Microphone|PhotoLibrary)UsageDescription/);
+  for(const key of ['NSCameraUsageDescription','NSPhotoLibraryUsageDescription','NSMicrophoneUsageDescription','NSSpeechRecognitionUsageDescription'])assert.ok(read('ios/App/App/Info.plist').includes(key));
+  const android=read('android/app/src/main/java/app/hatri/mobile/HatriNativePlugin.java'),ios=read('ios/App/App/SceneDelegate.swift');
+  assert.match(android,/SpeechRecognizer.createOnDeviceSpeechRecognizer/);
+  assert.doesNotMatch(android,/SpeechRecognizer.createSpeechRecognizer\(/);
+  assert.match(ios,/requiresOnDeviceRecognition = true/);
+  assert.match(ios,/supportsOnDeviceRecognition/);
 });
 test('mobile dependency versions are exact and locked',()=>{
   const pkg=JSON.parse(read('package.json')), lock=JSON.parse(read('package-lock.json'));
@@ -109,7 +114,7 @@ test('iOS launcher and centered splash preserve the approved final artwork',()=>
   assert.match(story,/firstAttribute="centerY"/);
 });
 
-test('native preview excludes community code and navigation without affecting the web bundle',()=>{
+test('native and web packages include identical community navigation and modules',()=>{
   const os=require('node:os'),{execFileSync}=require('node:child_process');
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-native-gates-'));
   try{
@@ -119,8 +124,8 @@ test('native preview excludes community code and navigation without affecting th
       const html=fs.readFileSync(path.join(dest,'index.html'),'utf8'),bundle=fs.readFileSync(path.join(dest,'auth.js'),'utf8');
       assert.equal(html.includes('name="hatri-native-app" content="1"'),native);
       assert.deepEqual(fs.readFileSync(path.join(dest,'icons/hatri-wordmark.png')),fs.readFileSync(path.join(root,'icons/hatri-wordmark.png')));
-      assert.equal(html.includes('data-view="reels"'),!native);
-      for(const endpoint of ['/community/comments','/community/explore'])assert.equal(bundle.includes(endpoint),!native,endpoint);
+      assert.ok(html.includes('data-view="reels"'));
+      for(const endpoint of ['/community/comments','/community/explore'])assert.ok(bundle.includes(endpoint),endpoint);
       for(const name of ['recipes','order','table'])assert.ok(html.includes('data-view="'+name+'"'),name);
       assert.match(html,/href="\.\/privacy\.html#delete-account"/);
       assert.doesNotMatch(html,/name="hatri-account-deletion"/);
@@ -162,7 +167,7 @@ test('iOS exact native sharing bridge does not enable unsupported authentication
   assert.match(swift,/appleSignIn/);
   assert.match(swift,/SecRandomCopyBytes/);
   assert.match(swift,/SHA256.hash/);
-  assert.match(source,/if \(androidNative \|\| iosNative\)/);
+  assert.match(source,/if \(androidNative \|\| iosNative \|\| !nativeApp\)/);
   assert.match(source,/if \(androidNative\) \{\s*window\.HatriNativeBack/);
 });
 
@@ -194,4 +199,50 @@ test('Android deletion uses live capability not a packaged flag and freshly reau
   ready=true;current=false;await assert.rejects(runInContext('androidPrepareDeletion(user,stillCurrent)',context),/account_changed/);assert.deepEqual(calls,['chooser','reauth']);
   current=true;credential=false;await assert.rejects(runInContext('androidPrepareDeletion(user,stillCurrent)',context),{code:'native/credential'});assert.deepEqual(calls,['chooser','reauth','chooser']);
   context.androidNative=false;assert.equal(runInContext('accountDeletionReleased()',context),false,'ordinary web at the reserved hostname cannot claim native admission');
+});
+
+test('both exact native clients retry live community admission and require registered terms acceptance',async()=>{
+  const {createContext,runInContext}=require('node:vm');
+  const source=read('src/account/auth.js');
+  const code=source.slice(source.indexOf('// Both native packages include Explore.'),source.indexOf('// The packaged Android shell'));
+  for(const iosNative of [false,true]){
+    let ready=false,confirmed=false,confirmations=0;
+    const events=[],calls=[];
+    const user={isAnonymous:false};
+    const window={addEventListener(){},confirm(){confirmations++;return confirmed;}};
+    const context=createContext({nativeApp:true,androidNative:!iosNative,iosNative,window,Event,AbortSignal,auth:{currentUser:user},
+      document:{hidden:false,documentElement:{lang:'en'},addEventListener(){},dispatchEvent:e=>events.push(e.type),getElementById:()=>null},
+      fetch:async(_url,options)=>{calls.push(options);return {ok:true,json:async()=>({enabled:{[iosNative?'iosCommunity':'androidCommunity']:ready,[iosNative?'androidCommunity':'iosCommunity']:true}})};}
+    });
+    runInContext(code,context);
+    await window.HatriRefreshCommunity();
+    assert.equal(window.HatriNativeCommunityReady,false,'other platform readiness is not sufficient');
+    assert.throws(()=>window.HatriCommunityTermsHeader(),/community_unavailable/);
+    ready=true;assert.equal(await window.HatriRefreshCommunity(),true);
+    assert.deepEqual(events,['hatri:community-readiness']);
+    assert.throws(()=>window.HatriCommunityTermsHeader(),/community_terms_required/);
+    confirmed=true;
+    assert.equal(window.HatriCommunityTermsHeader()['X-Hatri-Community-Terms'],'2026-12-20');
+    assert.equal(window.HatriCommunityTermsHeader()['X-Hatri-Community-Terms'],'2026-12-20');
+    assert.equal(confirmations,2,'terms are remembered for the current account only');
+    context.auth.currentUser={isAnonymous:true};
+    assert.throws(()=>window.HatriCommunityTermsHeader(),/community_unavailable/);
+    ready=false;await window.HatriRefreshCommunity();
+    assert.equal(window.HatriNativeCommunityReady,false);
+    assert.equal(events.length,2);
+    assert.ok(calls.every(options=>options.credentials==='omit'&&options.cache==='no-store'&&options.redirect==='error'));
+  }
+});
+
+test('Android live community requires the same review/blocking/erasure controls as iOS',async()=>{
+  const {isHatriCommunityOrigin,ANDROID_ORIGIN,IOS_ORIGIN}=await import('../cloudflare/site-origins.mjs');
+  const flags={ANDROID_NATIVE_ENABLED:'1',ANDROID_NATIVE_COMMUNITY_ENABLED:'1',PRODUCTION_COMMUNITY_BLOCKING:'1',PRODUCTION_COMMUNITY_REVIEW:'1',PRODUCTION_KITCHEN_ERASURE:'1',PRODUCTION_LEGACY_RETIRED:'1'};
+  assert.equal(isHatriCommunityOrigin(ANDROID_ORIGIN,flags),true);
+  for(const flag of Object.keys(flags))assert.equal(isHatriCommunityOrigin(ANDROID_ORIGIN,{...flags,[flag]:'0'}),false,flag);
+  assert.equal(isHatriCommunityOrigin(ANDROID_ORIGIN,{...flags,PRIVATE_PREFERENCES_PILOT:'1'}),false);
+  assert.equal(isHatriCommunityOrigin(IOS_ORIGIN,flags),false);
+  assert.equal(isHatriCommunityOrigin('https://android.hatri.app.evil.test',flags),false);
+  assert.equal(isHatriCommunityOrigin('https://hatri.app',flags),true);
+  assert.match(read('cloudflare/worker.mjs'),/isNativeOrigin\(origin\)&&\["create","edit"\].includes\(action\)&&!communityTermsAccepted\(request\)/);
+  assert.equal((read('cloudflare/explore.mjs').match(/isNativeOrigin\(origin\)&&!communityTermsAccepted\(request\)/g)||[]).length,2);
 });

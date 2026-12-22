@@ -431,7 +431,6 @@ async function attachLike(ref,actions,state){
     like.disabled=true;
     try{
       await auth.authStateReady();
-      if(!auth.currentUser&&window.HatriIOSCommunityReady===true){document.querySelector('[data-rr-profile-open]')?.click();return;}
       const user=auth.currentUser||(await signInAnonymously(auth)).user;
       const ref=doc(likes,user.uid);
       if((await getDoc(ref)).exists())await deleteDoc(ref);
@@ -669,7 +668,20 @@ function scan(){
       active.delete(element);
     }
   }
-  document.querySelectorAll('[data-recipe-comments]').forEach(mount);
+  const native=!!document.querySelector('meta[name="hatri-native-app"]');
+  const admitted=!native||(useD1&&window.HatriNativeCommunityReady===true);
+  document.querySelectorAll('[data-recipe-comments]').forEach(section=>{
+    if(admitted){mount(section);return;}
+    // Preserve the public Comments section without a legacy Firebase fallback.
+    if(!section.querySelector('[data-community-retry]')){
+      const state=active.get(section);
+      if(state){state.unsubscribe?.();for(const thread of state.threads.values())thread.unsubscribe?.();active.delete(section);}
+      const title=el('h3','',t('title')),notice=el('p','dish-comment-hint',t('loadError'));
+      const retry=button(document.documentElement.lang==='hi'?'फिर प्रयास करें':'Retry','btn',async()=>{await window.HatriRefreshCommunity?.();scan();});
+      retry.dataset.communityRetry='1';
+      section.replaceChildren(title,notice,retry);
+    }
+  });
 }
 onAuthStateChanged(auth,user=>{
   viewer=user?.isAnonymous?null:user;
@@ -684,6 +696,7 @@ onAuthStateChanged(auth,user=>{
   }
   for(const state of active.values()){state.authStatus();state.subscribe();}
 });
+document.addEventListener('hatri:community-readiness',scan);
 new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
 new MutationObserver(()=>{for(const state of active.values())state.applyLocale();})
   .observe(document.documentElement,{attributes:true,attributeFilter:['lang']});

@@ -12,7 +12,7 @@ than a remote-URL-only wrapper. Preserve production web origin rules; Android us
 | Public privacy and support | This change supplies the bilingual public policy, contact and independent email deletion-request route; verify the deployed URLs, test the mailbox and review all statements against the actual production SDKs, data handling and retention. |
 | Store accounts | Owner must enroll in both programs, complete identity verification and accept agreements. Set up individual or organization publishing as appropriate. |
 | End-to-end deletion | Existing D1 erasure is release-gated. Verify every account-linked record including Explore and comments, Firebase identity, activity, local journals and R2 cleanup; handle Apple credential revocation if Apple login is enabled. Follow the existing fresh-launch cutover runbook. Do not enable it until staging evidence and legacy retirement are verified. For email requests verify ownership, communicate a completion timeframe, process via the verified deletion path and confirm completion, including applicable retention. Never request a password or publish account identifiers. |
-| Community compliance | Explore and comments support reporting and owner removal; public community standards are provided in the policy. The Admin Studio now includes an owner-only reported-content queue and permanent removal (including existing R2 cleanup). Native community endpoints are independently disabled unless `ANDROID_NATIVE_COMMUNITY_ENABLED=1`; do not enable this flag until acceptance before participation, user blocking, objectionable-content filtering and timely operator handling are implemented and tested. Test both photo and comment surfaces and protect all public data and reports. |
+| Community compliance | Explore and comments support reporting and owner removal; public community standards are provided in the policy. The Admin Studio now includes an owner-only reported-content queue and permanent removal (including existing R2 cleanup). Both native origins require their respective community enablement flag plus reviewed publication, blocking, verified erasure and retired legacy storage. Do not enable the flags until terms acceptance, user blocking, objectionable-content review and timely operator handling are tested. Test both photo and comment surfaces and protect all public data and reports. |
 | Mobile binaries | The repository includes generated Android and iOS projects with the exact Capacitor 8 toolchain locked in npm. The separate Native preview builds workflow compiles an Android debug APK, unsigned Android AAB and unsigned iOS Simulator build. These are development-only until native sign-in, data access, device testing, and all remaining launch gates pass. Build with Xcode 26 or later and the iOS 26 SDK, and Android target API 36 or later. Android release must be an upload-signed AAB; iOS must be a distribution-signed archive. |
 | Native auth and data | Android implements Credential Manager and direct Firebase credential exchange; its exact origin is operator-gated. The preview has no Android Firebase config; iOS implements native Google and Apple credential exchange; both remain disabled until configured and the exact-origin backend release gate passes. Verify real-device authentication and cross-platform pantry/saved state before release. |
 | Native experience | Bundle the app, validate native back navigation, safe areas, keyboard, accessibility and permission denials; use platform photo selection and sharing, minimize permissions, and verify local/offline feature value. Do not ship the legacy camera/microphone permissions automatically. Review actual SDK privacy manifests and required-reason APIs; existing templates are not proof of compliance. |
@@ -25,7 +25,7 @@ than a remote-URL-only wrapper. Preserve production web origin rules; Android us
 Use Node 22+, then `npm ci` and `npm run mobile:sync`.
 The build stages the existing Hatri catalogue/UI locally in `.native-dist`,
 uses Cloudflare release flags and R2 images, and explicitly does not enable
-erasure or legacy fallback. The native app has no remote server URL. Both native previews omit Explore, public recipe comments and community profile actions entirely until the separate community release gate is satisfied; Cook, Shopping and Table remain available. The web/PWA retains its community functions.
+erasure or legacy fallback. The native app has no remote server URL. Both native previews include all four tabs, Explore, comments, profile actions and the shared cooking experience. Explore/comment requests require verified exact-origin live admission; until then the visible screens show a retry state, without silently removing features. The iOS-only Apple provider is the sole sign-in exception.
 Run `npx cap open android` in Android Studio or `npx cap open ios` on a Mac.
 The Native preview builds workflow compiles both projects without store
 credentials; a manual run can select Android, iOS or both (Android by default).
@@ -35,14 +35,14 @@ artifacts on PR and manual builds. The AAB is for package inspection only and mu
 to Play Console. It does not deploy the website or the backend.
 
 These are **not store-ready builds**. Native Android login fails closed without the Firebase app configuration and enabled Worker origin; use guest UI for ordinary preview testing.
-The Android icon and splash use the approved purple Hatri store artwork. Actual device screenshot and store review are still required. No extra media permissions have been enabled. See [Play Store listing working copy](android/PLAY_STORE_LISTING.md).
+The Android icon and splash use the approved purple Hatri store artwork. Actual device screenshot and store review are still required. No broad storage or Android camera permissions are added. Voice search uses native on-device recognition with explicit microphone consent and a typing fallback. See [Play Store listing working copy](android/PLAY_STORE_LISTING.md).
 
 ## Android operator configuration (not a Play upload)
 
 1. Register `app.hatri.mobile` in existing Firebase project `hatri-5b44d`. Add SHA-1 and SHA-256 for the test/build signing certificate and later the Play app-signing certificate. Download that app's current `google-services.json` to `android/app/` (ignored by Git).
 2. Reserve the owned `android.hatri.app` hostname exclusively for the bundled app origin; do not host public scripts there. The Worker accepts it only when `ANDROID_NATIVE_ENABLED=1` is explicitly configured by the operator. Deploy and verify the reviewed Worker using existing bindings; never relax token checks or enable localhost/wildcards. Verify guest catalogue, sign-in, sign-out, private pantry, saved recipes and activity. Android sign-in and the in-app deletion control require the exact native-origin live readiness response to confirm kitchen, erasure and legacy retirement; the packaged shell does not embed an erasure flag. Test native Google reauthentication and confirmed deletion with disposable accounts after legacy retirement, including signed-out and restored sessions. Do not enable a readiness flag merely to make the sign-in button work.
 3. For an upload-signed **internal test** candidate, keep the upload key outside the repository and set `HATRI_ANDROID_KEYSTORE`, `HATRI_ANDROID_STORE_PASSWORD`, `HATRI_ANDROID_KEY_ALIAS`, and `HATRI_ANDROID_KEY_PASSWORD` securely in the local environment. Run `npm run mobile:sync` then from `android/` use `./gradlew :app:bundleRelease -PhatriUploadSigning=true -PhatriVersionCode=2 -PhatriVersionName=1.0.1`. Use a strictly increasing code for every Play upload. The default preview workflow remains unsigned; do not add signing credentials to it. Verify with `jarsigner -verify` and compare the certificate fingerprint; test on a real device. Signing alone does not authorize submission.
-4. Account deletion, community review/blocking and signed-device acceptance remain launch blockers. Do not submit a signed preview to production or enable erasure based on a static build.
+4. Apply and verify migrations 0016/0017 and the existing Explore schema, review existing community content, and verify both comment/photo moderation and terms acceptance. Enable `ANDROID_NATIVE_COMMUNITY_ENABLED=1` only after `PRODUCTION_COMMUNITY_BLOCKING`, `PRODUCTION_COMMUNITY_REVIEW`, erasure and legacy retirement are verified; the exact-origin launch status must return `enabled.androidCommunity: true`. Account deletion, community review/blocking and signed-device acceptance remain launch blockers. Do not submit a signed preview to production or enable erasure based on a static build.
 
 ## iOS operator configuration (not a store upload)
 
@@ -68,8 +68,7 @@ The Android icon and splash use the approved purple Hatri store artwork. Actual 
    IOS_NATIVE_RELEASE_VERIFIED (both 1). Verify both logins, pantry and saved
    state across devices, fresh reauthentication, Apple revocation and deletion.
    Repeat in production only after signed-device acceptance. No null or wildcard
-   origin or legacy fallback. The iOS release candidate bundles Explore and comments, but navigation and
-   API access stay disabled until migration 0016/0017, moderation operator
+   origin or legacy fallback. Both native packages bundle Explore and comments; iOS API access requires migration 0016/0017, moderation operator
    acceptance, erasure readiness, and all of IOS_NATIVE_COMMUNITY_ENABLED,
    PRODUCTION_COMMUNITY_BLOCKING and PRODUCTION_COMMUNITY_REVIEW are 1.
    Do not enable the global review flag until existing content is reviewed.
@@ -135,15 +134,7 @@ For the live gate use `node scripts/verify-ios-release.cjs` after the operator h
 deployed the Worker, applied reviewed migrations and separately verified legacy
 retirement and test-user deletion. It checks exact iOS CORS and live capabilities,
 not real credential exchange. Confirm the Apple provider is enabled in Firebase
-Authentication and configure the web Services ID separately if offering browser
-Apple sign-in. The return URL is
-`https://hatri-5b44d.firebaseapp.com/__/auth/handler`; follow the [Firebase Apple
-web setup](https://firebase.google.com/docs/auth/web/apple) and verify the
-configured auth domain in the actual deployed app. Do not enable browser Apple
-login for public use until Apple-linked account deletion is available on a real
-iOS device and the documented deletion request path is operational. A Firebase
-`auth/operation-not-allowed` response means the sign-in method is not enabled;
-a code or Pages deployment alone will not resolve it. Keep signed candidate functionality gated until
+Authentication for the native iOS integration. Apple sign-in is now native iOS only: do not add a browser Services ID flow or disable the Firebase Apple provider used by iOS. Existing Apple-linked accounts remain intact; direct Apple-only account recovery and revocation to Hatri on iOS, and retain the independent support route. Keep signed candidate functionality gated until
 device acceptance. The production erasure gate and Pages release mode must be
 coordinated using the existing fresh-launch cutover documentation.
 

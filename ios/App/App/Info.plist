@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+  <key>NSCameraUsageDescription</key><string>Take a food photo to share in Hatri Explore.</string>
+  <key>NSPhotoLibraryUsageDescription</key><string>Choose a food photo to share in Hatri Explore.</string>
+  <key>NSMicrophoneUsageDescription</key><string>Search for recipes by voice when you tap the microphone.</string>
+  <key>NSSpeechRecognitionUsageDescription</key><string>Recognize your recipe search on this device.</string>
   <key>GIDClientID</key>
   <string>$(HATRI_GOOGLE_IOS_CLIENT_ID)</string>
   <key>CFBundleURLTypes</key>

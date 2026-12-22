@@ -1,4 +1,4 @@
-"""Prepare the candidate Info.plist; normal previews keep the original plist."""
+"""Prepare the candidate Info.plist; all packages retain the shared feature declarations."""
 import plistlib
 from pathlib import Path
 

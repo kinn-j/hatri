@@ -33,7 +33,7 @@ Hatri is designed for everyday home cooking. Some features require internet acce
 
 ## Screenshots and feature graphic
 
-Capture actual signed Android build on a real phone/emulator after UI review: Cook/ingredient suggestions, pantry chooser, recipe and availability, shopping list, Table, and only if available, Explore. Use approved Hatri branding. Do not use website screenshots, fake device screenshots or mock functionality to represent the Android release. Prepare 1024 × 500 feature graphic separately and review it before submission.
+Capture actual signed Android build on a real phone/emulator after UI review: Cook/ingredient suggestions, pantry chooser, recipe and availability, shopping list, Table, and Explore. Use approved Hatri branding. Do not use website screenshots, fake device screenshots or mock functionality to represent the Android release. Prepare 1024 × 500 feature graphic separately and review it before submission.
 
 ## Data safety review (not final answers)
 
@@ -44,10 +44,11 @@ Audit the exact binary and live service settings, including transitive Android C
 | Account identity | Google/Firebase sign-in, name, email, account identifier and credential handling. Never collect passwords in Hatri. |
 | Pantry and saved recipes | D1 authenticated pantry, shopping list, preferences, ratings and table selections; guest-only state stored locally. |
 | Photos and other user content | If enabled, R2 photos, D1 captions/tags/comments/reports and public display names; confirm metadata stripping and cleanup. |
+| Voice search | On-device English/Hindi recognition after explicit microphone permission; only the transcript is used for recipe search. Verify device denial and model availability. |
 | App activity | Optional activity consent, bounded events and retention; inspect actual enabled configuration. |
 | Security | TLS/HTTPS, authenticated private routes, no production debug logs; independently verify deletion and retention, including Firebase identity and D1/R2. |
 | Third-party libraries | Review Firebase, Google Credential Manager, Capacitor and all transitive dependencies; confirm ads/analytics/diagnostics behavior from actual request inspection. |
 
 ## Review and publication gates
 
-Complete Play identity/device verification, content rating, target audience, ads disclosure, app access instructions, data safety, privacy and account deletion. Use a reviewer-access method that does not share the owner's credentials. Keep production community content disabled until terms acceptance, user blocking, moderation/report handling and safety review are implemented and tested. Verify all data erasure and support mailbox handling. Run 12+ opted-in testers continuously for 14 days, gather real feedback, fix issues and apply for production access. Google makes the final review decision.
+Complete Play identity/device verification, content rating, target audience, ads disclosure, app access instructions, data safety, privacy and account deletion. Use a reviewer-access method that does not share the owner's credentials. The app includes Explore and comments; live community admission must verify terms acceptance, blocking, moderation/report handling and safety review before production. Verify all data erasure and support mailbox handling. Run 12+ opted-in testers continuously for 14 days, gather real feedback, fix issues and apply for production access. Google makes the final review decision.

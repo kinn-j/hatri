@@ -129,13 +129,13 @@ test('moderation migration preserves existing records, invalidates approvals on 
  }finally{db.close();}
 });
 
-test('candidate includes gated community while default native previews remain excluded',()=>{
+test('candidate includes complete community UI without an embedded production gate',()=>{
  const os=require('node:os'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-ios-candidate-'));
  try{
   execFileSync(process.execPath,['scripts/stage-site.cjs',dir],{cwd:root,stdio:'pipe',timeout:120000,env:{...process.env,HATRI_RELEASE_MODE:'cloudflare',HATRI_R2_IMAGE_DELIVERY:'1',HATRI_NATIVE_PREVIEW:'1',HATRI_IOS_CANDIDATE:'1',HATRI_CATALOGUE_CDN_ORIGIN:'',HATRI_APP_CHECK_SITE_KEY:''}});
   const html=fs.readFileSync(path.join(dir,'index.html'),'utf8'),bundle=fs.readFileSync(path.join(dir,'auth.js'),'utf8');
   assert.match(html,/name="hatri-ios-candidate" content="1"/);
-  assert.match(html,/hidden style="display:none" type="button" data-view="reels"/);
+  assert.match(html,/<button type="button" data-view="reels" aria-label="Explore"/);
   assert.doesNotMatch(html,/name="hatri-account-deletion"/);
   for(const endpoint of ['/community/comments','/community/explore','/launch/status','/private/apple/revoke'])assert.ok(bundle.includes(endpoint),endpoint);
   const workflow=read('.github/workflows/native-preview.yml');
@@ -174,7 +174,7 @@ test('iOS candidate plist and distribution signing settings are isolated to the 
  assert.match(archive,/ HATRI_SIGN_ENTITLEMENTS=App\/Hatri.entitlements/);
 });
 
-test('disabled Apple Firebase provider gives actionable guest fallback without changing the provider',async()=>{
+test('Apple sign-in is iOS-only; Google and native Apple failures preserve guest fallback',async()=>{
  const source=read('src/account/auth.js');
  const fn=source.slice(source.indexOf('function humanError('),source.indexOf("document.addEventListener('click', async event",source.indexOf('function humanError(')));
  const context=vm.createContext({safeText:String});
@@ -189,57 +189,44 @@ test('disabled Apple Firebase provider gives actionable guest fallback without c
  const handlerStart=source.indexOf("document.addEventListener('click', async event",source.indexOf('function humanError('));
  const handlerEnd=source.indexOf('if (!isClaude && configured)',handlerStart);
  assert.ok(handlerStart>=0&&handlerEnd>handlerStart);
- const calls=[],scopes=[],statuses=[],welcomeErrors=[],pending=[];
+ const calls=[],statuses=[],welcomeErrors=[],pending=[];
  let handler,confirmations=0,popupError='auth/operation-not-allowed';
  const sandbox=vm.createContext({
-   safeText:String,auth:{currentUser:null},currentUser:null,nativeApp:false,
+   safeText:String,auth:{currentUser:null},currentUser:null,nativeApp:false,iosNative:false,nativeSignInPending:false,
    guestUpgradePending:false,browserPopupRedirectResolver:{},
    document:{addEventListener:(name,callback)=>{assert.equal(name,'click');handler=callback}},
    window:{confirm:()=>{confirmations++;throw Error('Unexpected sign-in confirmation')},HatriWelcome:{wasGuest:()=>true,pending:value=>pending.push(value),error:value=>welcomeErrors.push(value)}},
-   OAuthProvider:class {constructor(id){this.id=id}addScope(scope){scopes.push(scope)}},
    GoogleAuthProvider:class {constructor(){this.id='google.com'}},
-   signInWithPopup:async(_auth,provider,resolver)=>{calls.push(provider.id);assert.equal(resolver,sandbox.browserPopupRedirectResolver);if(popupError)throw Object.assign(Error('Provider error'),{code:popupError});return {user:{uid:'apple-user'}}},
+   signInWithPopup:async(_auth,provider,resolver)=>{calls.push(provider.id);assert.equal(resolver,sandbox.browserPopupRedirectResolver);if(popupError)throw Object.assign(Error('Provider error'),{code:popupError});},
+   iosNativeSignIn:async provider=>{calls.push('ios:'+provider);if(popupError)throw Object.assign(Error('Provider error'),{code:popupError});},
    status:message=>statuses.push(message)
  });
  vm.runInContext(fn+source.slice(handlerStart,handlerEnd),sandbox);
- for(const [provider,id] of [['apple','hatriWelcomeApple'],['google','hatriWelcomeGoogle']]){
-   const button={id,dataset:{rrAuth:provider},disabled:false};
-   const attempt=handler({target:{closest:()=>button},preventDefault(){}});
-   // The popup call must occur synchronously in the click, before any await
-   // or blocking confirmation can lose the browser's transient activation.
-   assert.equal(calls.at(-1),provider+'.com');
-   await attempt;
+ const click=(id,provider)=>handler({target:{closest:()=>({id,dataset:{rrAuth:provider},disabled:false})},preventDefault(){}});
+ for(const nativeApp of [false,true]){
+   sandbox.nativeApp=nativeApp;
+   await click('hatriWelcomeApple','apple');
+   await click('rr-drawer-apple','apple');
+   assert.deepEqual(calls,[],'web and Android cannot initiate Apple OAuth');
    assert.equal(sandbox.guestUpgradePending,false);
-   assert.equal(welcomeErrors.at(-1),statuses.at(-1));
-   assert.match(welcomeErrors.at(-1),/continue as a guest/i);
-   assert.deepEqual(pending.slice(-2),[true,false]);
  }
- assert.deepEqual(calls,['apple.com','google.com']);
- // The profile drawer continues to report the same provider-specific error.
- await handler({target:{closest:()=>({id:'rr-drawer-apple',dataset:{rrAuth:'apple'},disabled:false})},preventDefault(){}});
- assert.match(statuses.at(-1),/Apple sign-in is not enabled yet/);
- assert.equal(welcomeErrors.length,2);
- assert.deepEqual(calls,['apple.com','google.com','apple.com']);
- assert.deepEqual(scopes,['email','name','email','name']);
- const welcomeApple={id:'hatriWelcomeApple',dataset:{rrAuth:'apple'},disabled:false};
- const clickApple=()=>handler({target:{closest:()=>welcomeApple},preventDefault(){}});
- for(const [code,message] of [
-   ['auth/popup-blocked',/Allow pop-ups/],
-   ['auth/popup-closed-by-user',/cancelled/],
-   ['auth/web-storage-unsupported',/regular browser tab/]
- ]){
-   popupError=code;
-   await clickApple();
-   assert.match(welcomeErrors.at(-1),message);
-   assert.equal(sandbox.guestUpgradePending,false);
-   assert.deepEqual(pending.slice(-2),[true,false]);
- }
- popupError=null;
- const success=clickApple();
- assert.equal(calls.at(-1),'apple.com');
- await success;
- assert.equal(sandbox.guestUpgradePending,true); // auth observer consumes this only on confirmed authentication
+ sandbox.nativeApp=false;
+ const attempt=click('hatriWelcomeGoogle','google');
+ assert.deepEqual(calls,['google.com'],'web Google popup begins directly from click');
+ await attempt;
+ assert.equal(sandbox.guestUpgradePending,false);
+ assert.equal(welcomeErrors.at(-1),statuses.at(-1));
+ sandbox.nativeApp=true;sandbox.iosNative=true;
+ await click('hatriWelcomeApple','apple');
+ assert.deepEqual(calls,['google.com','ios:apple']);
+ assert.match(welcomeErrors.at(-1),/Apple sign-in is not enabled yet/i);
  assert.deepEqual(pending.slice(-2),[true,false]);
+ assert.equal(sandbox.nativeSignInPending,false);
+ assert.equal(sandbox.guestUpgradePending,false);
+ popupError=null;
+ await click('hatriWelcomeApple','apple');
+ assert.equal(calls.at(-1),'ios:apple');
+ assert.equal(sandbox.guestUpgradePending,true);
  assert.equal(confirmations,0);
  assert.match(read('privacy.html'),/For accounts linked to Apple, in-app deletion currently requires Hatri on iOS/);
 });

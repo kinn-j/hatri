@@ -16,7 +16,7 @@ try {
   if (result.status !== 0) throw Error('Native web package failed');
   const html = fs.readFileSync(path.join(temp,'index.html'),'utf8');
   // A packaged app must never fall through to the embedded web OAuth popup.
-  if (!html.includes('name="hatri-native-app" content="1"') || html.includes('data-view="reels"')!==iosCandidate) throw Error('Unsafe native preview shell');
+  if (!html.includes('name="hatri-native-app" content="1"') || !html.includes('data-view="reels"')) throw Error('Unsafe native preview shell');
   for (const flag of ['hatri-kitchen-backend','hatri-discussions-backend','hatri-activity-backend','hatri-media-backend']) {
     if (!html.includes('name="'+flag+'"')) throw Error('Native package missing '+flag);
   }
@@ -26,7 +26,7 @@ try {
   fs.rmSync(path.join(temp,'.nojekyll'),{force:true});
   fs.rmSync(target, {recursive:true,force:true});
   fs.renameSync(temp,target);
-  console.log(iosCandidate?'iOS candidate bundled. Live community remains gated; signing and acceptance still required.':'Native preview bundled locally. Authentication and store release are not enabled by this build.');
+  console.log(iosCandidate?'iOS candidate bundled. Live community remains gated; signing and acceptance still required.':'Native preview bundled locally with full shared UI. Live account and community access require verified backend admission.');
 } finally {
   fs.rmSync(temp,{recursive:true,force:true});
 }

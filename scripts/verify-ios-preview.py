@@ -21,9 +21,9 @@ def verify(app, staged, platform, manifest, candidate=False):
     version = sdk.removeprefix(prefix).split(".")[0]
     require(sdk.startswith(prefix) and version.isdigit() and int(version) >= 26,
             "Expected iOS 26 or later SDK: " + sdk)
-    require("NSMicrophoneUsageDescription" not in info, "Microphone permission not needed")
-    for key in ("NSCameraUsageDescription", "NSPhotoLibraryUsageDescription"):
-        require(bool(info.get(key)) == candidate, "Unexpected permission: " + key)
+    for key in ("NSCameraUsageDescription", "NSPhotoLibraryUsageDescription",
+                "NSMicrophoneUsageDescription", "NSSpeechRecognitionUsageDescription"):
+        require(bool(info.get(key)), "Missing shared feature usage description: " + key)
     require((app / "PrivacyInfo.xcprivacy").read_bytes() == manifest.read_bytes(),
             "Target privacy manifest missing or changed")
     config = json.loads((app / "capacitor.config.json").read_text())
@@ -43,10 +43,11 @@ def verify(app, staged, platform, manifest, candidate=False):
     require('name="hatri-account-deletion"' not in html, "Static erasure flag forbidden")
     require(('name="hatri-ios-candidate" content="1"' in html) == candidate,
             "Candidate marker mismatch")
-    require(('data-view="reels"' in html) == candidate, "Candidate navigation mismatch")
-    if candidate:
-        require('hidden style="display:none" type="button" data-view="reels"' in html,
-                "Community navigation must start hidden")
+    for tab in ("recipes", "reels", "order", "table"):
+        require(f'data-view="{tab}"' in html, "Missing shared navigation: " + tab)
+    bundle = (app / "public/auth.js").read_text()
+    require(all(endpoint in bundle for endpoint in ("/community/explore", "/community/comments", "/launch/status")),
+            "Missing shared community code")
     print(f"Verified {platform} preview: {len(expected_files)} packaged assets, SDK {sdk}")
 
 
