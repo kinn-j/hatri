@@ -147,7 +147,7 @@ if (!nativePreview) {
     '<meta name="twitter:card" content="summary">'
   ].join('\n'));
   write('robots.txt', 'User-agent: *\nAllow: /\nSitemap: https://hatri.app/sitemap.xml\n');
-  write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://hatri.app/</loc></url></urlset>\n');
+  require('./generate-seo.cjs').generateSeo(output);
 }
 write('index.html',html);
 
