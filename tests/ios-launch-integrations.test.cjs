@@ -189,22 +189,26 @@ test('disabled Apple Firebase provider gives actionable guest fallback without c
  const handlerStart=source.indexOf("document.addEventListener('click', async event",source.indexOf('function humanError('));
  const handlerEnd=source.indexOf('if (!isClaude && configured)',handlerStart);
  assert.ok(handlerStart>=0&&handlerEnd>handlerStart);
- const calls=[],statuses=[],welcomeErrors=[],pending=[];
- let handler;
+ const calls=[],scopes=[],statuses=[],welcomeErrors=[],pending=[];
+ let handler,confirmations=0,popupError='auth/operation-not-allowed';
  const sandbox=vm.createContext({
    safeText:String,auth:{currentUser:null},currentUser:null,nativeApp:false,
    guestUpgradePending:false,browserPopupRedirectResolver:{},
    document:{addEventListener:(name,callback)=>{assert.equal(name,'click');handler=callback}},
-   window:{confirm:()=>true,HatriWelcome:{wasGuest:()=>true,pending:value=>pending.push(value),error:value=>welcomeErrors.push(value)}},
-   OAuthProvider:class {constructor(id){this.id=id}addScope(){}},
+   window:{confirm:()=>{confirmations++;throw Error('Unexpected sign-in confirmation')},HatriWelcome:{wasGuest:()=>true,pending:value=>pending.push(value),error:value=>welcomeErrors.push(value)}},
+   OAuthProvider:class {constructor(id){this.id=id}addScope(scope){scopes.push(scope)}},
    GoogleAuthProvider:class {constructor(){this.id='google.com'}},
-   signInWithPopup:async(_auth,provider)=>{calls.push(provider.id);throw Object.assign(Error('Provider disabled'),{code:'auth/operation-not-allowed'})},
+   signInWithPopup:async(_auth,provider,resolver)=>{calls.push(provider.id);assert.equal(resolver,sandbox.browserPopupRedirectResolver);if(popupError)throw Object.assign(Error('Provider error'),{code:popupError});return {user:{uid:'apple-user'}}},
    status:message=>statuses.push(message)
  });
  vm.runInContext(fn+source.slice(handlerStart,handlerEnd),sandbox);
  for(const [provider,id] of [['apple','hatriWelcomeApple'],['google','hatriWelcomeGoogle']]){
    const button={id,dataset:{rrAuth:provider},disabled:false};
-   await handler({target:{closest:()=>button},preventDefault(){}});
+   const attempt=handler({target:{closest:()=>button},preventDefault(){}});
+   // The popup call must occur synchronously in the click, before any await
+   // or blocking confirmation can lose the browser's transient activation.
+   assert.equal(calls.at(-1),provider+'.com');
+   await attempt;
    assert.equal(sandbox.guestUpgradePending,false);
    assert.equal(welcomeErrors.at(-1),statuses.at(-1));
    assert.match(welcomeErrors.at(-1),/continue as a guest/i);
@@ -216,6 +220,28 @@ test('disabled Apple Firebase provider gives actionable guest fallback without c
  assert.match(statuses.at(-1),/Apple sign-in is not enabled yet/);
  assert.equal(welcomeErrors.length,2);
  assert.deepEqual(calls,['apple.com','google.com','apple.com']);
+ assert.deepEqual(scopes,['email','name','email','name']);
+ const welcomeApple={id:'hatriWelcomeApple',dataset:{rrAuth:'apple'},disabled:false};
+ const clickApple=()=>handler({target:{closest:()=>welcomeApple},preventDefault(){}});
+ for(const [code,message] of [
+   ['auth/popup-blocked',/Allow pop-ups/],
+   ['auth/popup-closed-by-user',/cancelled/],
+   ['auth/web-storage-unsupported',/regular browser tab/]
+ ]){
+   popupError=code;
+   await clickApple();
+   assert.match(welcomeErrors.at(-1),message);
+   assert.equal(sandbox.guestUpgradePending,false);
+   assert.deepEqual(pending.slice(-2),[true,false]);
+ }
+ popupError=null;
+ const success=clickApple();
+ assert.equal(calls.at(-1),'apple.com');
+ await success;
+ assert.equal(sandbox.guestUpgradePending,true); // auth observer consumes this only on confirmed authentication
+ assert.deepEqual(pending.slice(-2),[true,false]);
+ assert.equal(confirmations,0);
+ assert.match(read('privacy.html'),/For accounts linked to Apple, in-app deletion currently requires Hatri on iOS/);
 });
 
 test('signed candidate validates exact version, provider callback and release entitlements',()=>{

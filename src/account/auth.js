@@ -1169,6 +1169,7 @@ function humanError(error, provider) {
     'native/unavailable': 'Google sign-in is unavailable. Please try again.',
     'auth/account-exists-with-different-credential': 'This account is already registered with another sign-in method.',
     'auth/popup-blocked': 'Allow pop-ups for Hatri, then try again.',
+    'auth/web-storage-unsupported': 'Sign-in needs browser storage. Try opening Hatri in a regular browser tab.',
     'auth/popup-closed-by-user': 'Sign-in was cancelled. Please try again.',
     'auth/unauthorized-domain': 'This website must be added to Firebase Authorized domains.',
     'permission-denied': 'Cloud database permission denied. Ask the site owner to publish the Firestore rules.'
@@ -1215,7 +1216,9 @@ document.addEventListener('click', async event => {
         try{await iosNativeSignIn('apple');}finally{nativeSignInPending=false;button.disabled=false;}
         return;
       }
-      if(!window.confirm('Apple account deletion currently requires Hatri on iOS or a verified privacy request. Continue with Apple?')){guestUpgradePending=false;if(welcomeButton)window.HatriWelcome?.error('');return;}
+      // Start the Firebase OAuth popup directly from the user's click. A
+      // blocking confirmation can lose transient browser user activation.
+      // Apple-specific deletion requirements are documented in privacy.html.
       const provider = new OAuthProvider('apple.com');
       provider.addScope('email');
       provider.addScope('name');
