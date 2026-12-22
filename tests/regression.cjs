@@ -190,7 +190,7 @@ test('slow startup displays the centered message and moving spinner until app be
       window.HatriWelcome.authReady(false,true);
       const google=document.getElementById('hatriWelcomeGoogle');
       const apple=document.getElementById('hatriWelcomeApple');
-      const measure=el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,radius:getComputedStyle(el).borderRadius,logo:getComputedStyle(el,'::before').backgroundImage});
+      const measure=el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,radius:getComputedStyle(el).borderRadius,background:getComputedStyle(el).backgroundColor,logo:getComputedStyle(el,'::before').backgroundImage});
       const light={google:measure(google),apple:measure(apple)};
       const prior=document.documentElement.getAttribute('data-theme');
       document.documentElement.dataset.theme='dark';
@@ -203,9 +203,17 @@ test('slow startup displays the centered message and moving spinner until app be
       assert.equal(providerStyle[mode].google.height,providerStyle[mode].apple.height);
       assert.equal(providerStyle[mode].google.radius,providerStyle[mode].apple.radius);
       assert.match(providerStyle[mode].google.logo,/sign-in-google\.png/);
+      assert.match(providerStyle[mode].apple.logo,/sign-in-apple-black\.png/);
+      assert.equal(providerStyle[mode].google.background,'rgb(255, 255, 255)');
+      assert.equal(providerStyle[mode].apple.background,'rgb(255, 255, 255)');
     }
-    assert.match(providerStyle.light.apple.logo,/sign-in-apple-white\.png/);
-    assert.match(providerStyle.dark.apple.logo,/sign-in-apple-black\.png/);
+    assert.equal(await welcome.locator('.welcome-photo').count(),0);
+    assert.match(await welcome.evaluate(el=>getComputedStyle(el).backgroundImage),/hatri-welcome-sage\.webp/);
+    assert.equal(await welcome.locator('#hatriWelcomeGuest').evaluate(el=>getComputedStyle(el).borderTopWidth),'0px');
+    assert.equal(await page.evaluate(async()=>{
+      const image=new Image();image.src='./icons/hatri-welcome-sage.webp';
+      try{await image.decode();return image.naturalWidth>0}catch{return false}
+    }),true);
     await welcome.locator('#hatriWelcomeGuest').click();
     await welcome.waitFor({state:'hidden'});
     assert.equal(await page.evaluate(()=>localStorage.getItem('hatri-welcome-v1')),'guest');

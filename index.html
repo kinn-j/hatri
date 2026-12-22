@@ -48,15 +48,15 @@ button,input,select,textarea{font-family:inherit}
 .startup-retry{margin:12px auto 0;padding:9px 20px;border:1px solid #d092dd;border-radius:999px;background:transparent;color:#e7b9ef;font:inherit;cursor:pointer}
 .startup-retry:focus-visible{outline:3px solid #e7b9ef;outline-offset:3px}
 /* Shared, first-launch welcome screen for web and both native wrappers. */
-#hatriWelcome{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:var(--bg);color:var(--text);overflow:auto;overscroll-behavior:contain}
-#hatriWelcome::backdrop{background:var(--bg)}
-.welcome-content{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:100%;width:min(100%,440px);margin:auto;padding:calc(24px + var(--safe-top)) calc(24px + var(--safe-right)) calc(24px + env(safe-area-inset-bottom,0px)) calc(24px + var(--safe-left));text-align:center}
-.welcome-logo{width:104px;height:104px;object-fit:contain}
-.welcome-content h1{font:700 clamp(23px,5vw,30px)/1.2 var(--font-display);margin:0;letter-spacing:-.02em}
-.welcome-intro{margin:0;color:var(--muted);font-size:15px}
-.welcome-photo{width:100%;height:clamp(100px,23vh,190px);background:#e5ecdf url("./images/hatri-pantry-header.webp") center/cover no-repeat;border-radius:18px}
-.welcome-actions{display:grid;width:100%;gap:10px}
-.welcome-actions button{min-height:48px;width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--surface);color:var(--text);font:600 15px var(--font-body);cursor:pointer}
+#hatriWelcome{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:#e7eddf url("./icons/hatri-welcome-sage.webp") right bottom/cover no-repeat;color:#292330;color-scheme:light;overflow:auto;overscroll-behavior:contain}
+#hatriWelcome::backdrop{background:#e7eddf}
+.welcome-content{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:100%;width:min(100%,494px);margin:auto;padding:max(calc(24px + var(--safe-top)),13.5vh) max(clamp(20px,7.4vw,37px),var(--safe-right)) calc(24px + env(safe-area-inset-bottom,0px)) max(clamp(20px,7.4vw,37px),var(--safe-left));text-align:center}
+.welcome-logo{width:clamp(80px,22.5vw,112px);height:auto;aspect-ratio:1;object-fit:contain}
+.welcome-content h1{font:800 clamp(23px,7.3vw,38px)/1.18 var(--font-display);margin:clamp(28px,5.1vh,51px) 0 0;letter-spacing:-.035em;color:#292330}
+#hatriWelcomeTitle:focus{outline:none}
+.welcome-intro{margin:clamp(12px,2vh,20px) 0 0;color:#504553;font:400 clamp(16px,4.6vw,24px)/1.4 var(--font-body)}
+.welcome-actions{display:grid;width:100%;gap:clamp(12px,1.8vh,18px);margin-top:clamp(24px,5.5vh,55px)}
+.welcome-actions button{min-height:48px;width:100%;border:1px solid #8d8392;border-radius:12px;padding:11px 14px;background:#fff;color:#17151a;font:600 15px var(--font-body);cursor:pointer}
 /* Every account-provider action shares the same dimensions and visual weight.
    Local, unmodified provider artwork keeps the logo available offline. */
 button[data-rr-auth="google"],button[data-rr-auth="apple"]{display:flex;align-items:center;justify-content:center;gap:0;width:100%;min-height:48px;border-radius:8px;padding:0 14px;box-shadow:none;font:600 14px/20px -apple-system,BlinkMacSystemFont,"Google Sans",Arial,sans-serif;cursor:pointer}
@@ -70,12 +70,19 @@ button[data-rr-auth="google"]:focus-visible,button[data-rr-auth="apple"]:focus-v
 :root[data-theme="dark"] button[data-rr-auth="google"]{background:#fff;color:#1f1f1f;border-color:#747775}
 :root[data-theme="dark"] button[data-rr-auth="apple"]{background:#fff;color:#000;border-color:#fff}
 :root[data-theme="dark"] button[data-rr-auth="apple"]::before{background-image:url("./icons/sign-in-apple-black.png")}
+/* The approved sage welcome is deliberately light in either app theme. */
+#hatriWelcome button[data-rr-auth="google"],#hatriWelcome button[data-rr-auth="apple"]{background:#fff;color:#151317;border:1px solid #8d8392;border-radius:clamp(10px,3vw,16px);min-height:clamp(50px,14vw,70px);font:600 clamp(15px,4vw,20px)/1.25 var(--font-body);gap:4px}
+#hatriWelcome button[data-rr-auth="google"]::before,#hatriWelcome button[data-rr-auth="apple"]::before{flex-basis:32px;width:32px;height:clamp(45px,12vw,60px)}
+#hatriWelcome button[data-rr-auth="google"]::before{background-image:url("./icons/sign-in-google.png");background-size:clamp(22px,6.5vw,32px) auto}
+#hatriWelcome button[data-rr-auth="apple"]::before{background-image:url("./icons/sign-in-apple-black.png");background-size:auto 100%}
 .welcome-actions button:disabled{opacity:.6;cursor:default}
-.welcome-actions #hatriWelcomeGuest{border:none;background:transparent;color:var(--accent);font-weight:700}
-.welcome-actions button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-#hatriWelcomeStatus{font-size:13px;color:var(--muted);margin:0}
+#hatriWelcome #hatriWelcomeGuest{min-height:44px;border:0;box-shadow:none;background:transparent;color:#81258c;font:700 clamp(16px,4.2vw,21px)/1.25 var(--font-body)}
+#hatriWelcome button:focus-visible,#hatriWelcome a:focus-visible{outline:3px solid #81258c;outline-offset:3px}
+#hatriWelcomeStatus{font-size:13px;color:#504553;margin:10px 0 0}
 #hatriWelcomeStatus:empty{display:none}
-@media(max-height:580px){.welcome-content{gap:10px}.welcome-photo{display:none}.welcome-logo{width:80px;height:80px}}
+#hatriWelcome .note{color:#504553;font-size:clamp(13px,3.6vw,18px);margin-top:clamp(12px,2.2vh,22px);text-decoration:underline}
+@media(min-aspect-ratio:3/4){#hatriWelcome{background-size:auto 100%}}
+@media(max-height:580px){.welcome-content{padding-top:max(12px,var(--safe-top))}.welcome-logo{width:72px}.welcome-content h1{margin-top:18px}.welcome-intro{margin-top:10px}.welcome-actions{margin-top:20px;gap:8px}#hatriWelcome .note{margin-top:8px}}
 @keyframes startup-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.startup-spinner{animation:none}}
 header{padding:20px 16px 8px;max-width:1100px;margin:auto}
@@ -682,13 +689,12 @@ body[data-v="table"] [data-vs="table"]{display:block}
 <dialog id="hatriWelcome" aria-labelledby="hatriWelcomeTitle">
   <div class="welcome-content">
     <img class="welcome-logo" src="./icons/icon-512x512.png" alt="Hatri" width="104" height="104" translate="no">
-    <h1 id="hatriWelcomeTitle">What's cooking today?</h1>
+    <h1 id="hatriWelcomeTitle" tabindex="-1" autofocus>What's cooking today?</h1>
     <p class="welcome-intro">Discover what you can cook with what you already have.</p>
-    <div class="welcome-photo" aria-hidden="true"></div>
     <div class="welcome-actions">
       <button type="button" data-rr-auth="google" id="hatriWelcomeGoogle" disabled>Sign in with Google</button>
       <button type="button" data-rr-auth="apple" id="hatriWelcomeApple" hidden disabled>Sign in with Apple</button>
-      <button type="button" id="hatriWelcomeGuest" autofocus>Continue as guest</button>
+      <button type="button" id="hatriWelcomeGuest">Continue as guest</button>
     </div>
     <p id="hatriWelcomeStatus" role="status" aria-live="polite">Sign-in is getting ready. You can continue as a guest.</p>
     <a class="note" href="./privacy.html">Privacy policy</a>

@@ -140,6 +140,11 @@ test('provider sign-in actions use matching shapes and locally bundled official 
     assert.ok(worker.includes("'./icons/"+name+"'"),'logo is cached: '+name);
   }
   assert.match(html,/button\[data-rr-auth="google"\],button\[data-rr-auth="apple"\]\{[^}]*min-height:48px;border-radius:8px/);
-  assert.match(html,/id="hatriWelcomeGuest" autofocus>Continue as guest<\/button>/);
+  assert.match(html,/id="hatriWelcomeGuest">Continue as guest<\/button>/);
+  assert.match(html,/id="hatriWelcomeTitle" tabindex="-1" autofocus>/);
+  assert.doesNotMatch(html,/class="welcome-photo"/);
+  assert.match(html,/#hatriWelcome\{[^}]*hatri-welcome-sage\.webp/);
+  assert.ok(worker.includes("'./icons/hatri-welcome-sage.webp'"));
+  assert.equal(fs.readFileSync(path.join(root,'icons','hatri-welcome-sage.webp')).subarray(8,12).toString(),'WEBP');
   assert.doesNotMatch(fs.readFileSync(path.join(root,'src/account/auth.js'),'utf8'),/appleid\.cdn-apple\.com\/appleid\/button/);
 });
