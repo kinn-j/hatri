@@ -45,20 +45,24 @@ test('Android workflow builds and verifies both package formats without store si
   assert.match(workflow,/hatri-android-UNSIGNED-not-for-play-upload/);
   assert.doesNotMatch(read('android/app/build.gradle'),/signingConfig\s+signingConfigs\.debug/);
 });
-test('native Google sign-in waits for native configuration and live D1 before opening the system chooser',async()=>{
-  const {runInNewContext}=require('node:vm');
+test('native Google sign-in waits for native configuration, live D1 and complete erasure before opening the system chooser',async()=>{
+  const {createContext,runInContext}=require('node:vm');
   const source=read('src/account/auth.js');
-  const code=source.slice(source.indexOf('async function nativeGoogleSignIn()'),source.indexOf('// Android uses the platform share sheet'));
-  let configured=false,ready=false,credential={idToken:'test-google-token'};
+  const code=source.slice(source.indexOf('async function androidAccountAdmission()'),source.indexOf('// Android uses the platform share sheet'));
+  let configured=false,ready=false,erasure=false,retired=false,credential={idToken:'test-google-token'};
   const events=[];
-  const context={auth:{},AbortSignal,Error,Object,nativeBridge:()=>({googleStatus:async()=>({configured}),googleSignIn:async()=>{events.push('chooser');return credential;}}),
-    fetch:async(url,options)=>{events.push('readiness');assert.match(url,/\/launch\/status$/);assert.equal(options.credentials,'omit');assert.equal(options.redirect,'error');return {ok:ready,json:async()=>({enabled:{kitchen:ready}})};},
+  const context={androidDeletionReady:false,auth:{},AbortSignal,Error,Object,nativeBridge:()=>({googleStatus:async()=>({configured}),googleSignIn:async()=>{events.push('chooser');return credential;}}),
+    fetch:async(url,options)=>{events.push('readiness');assert.match(url,/\/launch\/status$/);assert.equal(options.credentials,'omit');assert.equal(options.redirect,'error');return {ok:ready,json:async()=>({enabled:{kitchen:ready,erasure},legacy:{retired}})};},
     GoogleAuthProvider:{credential:id=>({id})},signInWithCredential:async(_auth,value)=>{assert.equal(value.id,'test-google-token');events.push('firebase');}};
-  const run=()=>runInNewContext(code+'\nnativeGoogleSignIn()',context);
+  createContext(context);runInContext(code,context);
+  const run=()=>runInContext('nativeGoogleSignIn()',context);
   await assert.rejects(run(),{code:'native/not-configured'});assert.deepEqual(events,[]);
   configured=true;await assert.rejects(run(),{code:'native/not-ready'});assert.deepEqual(events,['readiness']);
-  ready=true;credential={};await assert.rejects(run(),{code:'native/credential'});assert.deepEqual(events.slice(-2),['readiness','chooser']);
-  credential={idToken:'test-google-token'};await run();assert.deepEqual(events.slice(-3),['readiness','chooser','firebase']);
+  ready=true;await assert.rejects(run(),{code:'native/not-ready'});assert.equal(context.androidDeletionReady,false);
+  erasure=true;await assert.rejects(run(),{code:'native/not-ready'});assert.equal(context.androidDeletionReady,false);
+  retired=true;credential={};await assert.rejects(run(),{code:'native/credential'});assert.deepEqual(events.slice(-2),['readiness','chooser']);
+  credential={idToken:'test-google-token'};await run();assert.deepEqual(events.slice(-3),['readiness','chooser','firebase']);assert.equal(context.androidDeletionReady,true);
+  erasure=false;await assert.rejects(run(),{code:'native/not-ready'});assert.equal(context.androidDeletionReady,false);
   assert.match(read('android/app/src/main/java/app/hatri/mobile/HatriNativePlugin.java'),/GetSignInWithGoogleOption\.Builder\(clientId\)/);
   assert.match(read('android/app/src/main/java/app/hatri/mobile/MainActivity.java'),/registerPlugin\(HatriNativePlugin\.class\)/);
   assert.equal(JSON.parse(read('capacitor.config.json')).loggingBehavior,'none');
@@ -172,4 +176,22 @@ test('the iOS build embeds and verifies the guest privacy manifest and device pa
   assert.match(workflow,/verify-ios-preview\.py .*iPhoneSimulator/);
   assert.match(workflow,/verify-ios-preview\.py .*iPhoneOS/);
   assert.match(read('mobile/ios/APP_STORE_LISTING.md'),/NOT FOR SUBMISSION/);
+});
+
+
+test('Android deletion uses live capability not a packaged flag and freshly reauthenticates before erase',async()=>{
+  const {createContext,runInContext}=require('node:vm'),source=read('src/account/auth.js');
+  const start=source.indexOf('async function androidAccountAdmission()'),end=source.indexOf('// Android uses the platform share sheet',start);
+  const gate=source.slice(source.indexOf('function accountDeletionReleased()'),source.indexOf('function markProductionErased('));
+  let ready=true,current=true,credential=true;
+  const calls=[],user={};
+  const context=createContext({androidNative:true,iosNative:false,androidDeletionReady:false,AbortSignal,location:{origin:'https://android.hatri.app'},document:{querySelector:()=>null},nativeBridge:()=>({googleStatus:async()=>({configured:true}),googleSignIn:async()=>{calls.push('chooser');return credential?{idToken:'token'}:{}}}),fetch:async()=>({ok:ready,json:async()=>({enabled:{kitchen:true,erasure:true},legacy:{retired:true}})}),GoogleAuthProvider:{credential:id=>id},reauthenticateWithCredential:async(u,c)=>{assert.equal(u,user);assert.equal(c,'token');calls.push('reauth')},user,stillCurrent:()=>current});
+  runInContext(source.slice(start,end)+gate,context);
+  assert.equal(runInContext('accountDeletionReleased()',context),false);
+  await runInContext('androidPrepareDeletion(user,stillCurrent)',context);
+  assert.deepEqual(calls,['chooser','reauth']);assert.equal(runInContext('accountDeletionReleased()',context),true);
+  ready=false;await assert.rejects(runInContext('androidPrepareDeletion(user,stillCurrent)',context),{code:'native/not-ready'});assert.equal(runInContext('accountDeletionReleased()',context),false);
+  ready=true;current=false;await assert.rejects(runInContext('androidPrepareDeletion(user,stillCurrent)',context),/account_changed/);assert.deepEqual(calls,['chooser','reauth']);
+  current=true;credential=false;await assert.rejects(runInContext('androidPrepareDeletion(user,stillCurrent)',context),{code:'native/credential'});assert.deepEqual(calls,['chooser','reauth','chooser']);
+  context.androidNative=false;assert.equal(runInContext('accountDeletionReleased()',context),false,'ordinary web at the reserved hostname cannot claim native admission');
 });

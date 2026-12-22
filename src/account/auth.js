@@ -31,6 +31,7 @@ const iosNative = nativeApp && location.protocol === 'capacitor:' && location.ho
 const nativeBridge = () => androidNative ? window.Capacitor?.Plugins?.HatriNative : null;
 const iosAuthBridge = () => iosNative ? window.Capacitor?.Plugins?.HatriNative : null;
 let iosAccountReady = false;
+let androidDeletionReady = false;
 const nativeShareBridge = () => (androidNative || iosNative) ? window.Capacitor?.Plugins?.HatriNative : null;
 let nativeSignInPending = false;
 let guestUpgradePending = false;
@@ -68,17 +69,40 @@ if(iosCandidate){
   };
 }
 
+// The packaged Android shell never embeds a production erasure flag. Its
+// account capability must come from the exact-origin live backend instead.
+async function androidAccountAdmission(){
+  androidDeletionReady=false;
+  const plugin=nativeBridge();
+  if(!plugin||!(await plugin.googleStatus()).configured)throw Object.assign(Error('Android sign-in is not configured yet.'),{code:'native/not-configured'});
+  const response=await fetch('https://hatri-api.kinjangid09.workers.dev/launch/status',{credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
+  const value=response.ok?await response.json():null;
+  if(value?.enabled?.kitchen!==true||value?.enabled?.erasure!==true||value?.legacy?.retired!==true)throw Object.assign(Error('Android account sync and deletion are not available yet.'),{code:'native/not-ready'});
+  androidDeletionReady=true;
+}
+async function androidGoogleCredential(){
+  const credential=await nativeBridge().googleSignIn();
+  if(typeof credential?.idToken!=='string'||!credential.idToken)throw Object.assign(Error('Missing Google credential.'),{code:'native/credential'});
+  return GoogleAuthProvider.credential(credential.idToken);
+}
 async function nativeGoogleSignIn() {
-  const plugin = nativeBridge();
-  if (!plugin || !(await plugin.googleStatus()).configured) throw Object.assign(Error('Android sign-in is not configured yet.'),{code:'native/not-configured'});
-  // Do not open the account chooser before the exact native API origin is live.
-  const response = await fetch('https://hatri-api.kinjangid09.workers.dev/launch/status',{credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
-  if (!response.ok || (await response.json()).enabled?.kitchen !== true) throw Object.assign(Error('Android account sync is not available yet.'),{code:'native/not-ready'});
-  const credential = await plugin.googleSignIn();
-  if (typeof credential?.idToken !== 'string' || !credential.idToken) throw Object.assign(Error('Missing Google credential.'),{code:'native/credential'});
-  // Firebase performs the credential exchange and establishes the existing UID.
-  // Never send Google tokens to the Worker or persist them separately.
-  await signInWithCredential(auth,GoogleAuthProvider.credential(credential.idToken));
+  await androidAccountAdmission();
+  // Firebase establishes the existing UID. Never send Google tokens to the Worker.
+  await signInWithCredential(auth,await androidGoogleCredential());
+}
+let androidAdmissionPending=false;
+async function refreshAndroidDeletion(){
+  if(!androidNative||!auth?.currentUser||auth.currentUser.isAnonymous||androidAdmissionPending||syncState?.deletionRunning)return;
+  androidAdmissionPending=true;
+  try{await androidAccountAdmission();}catch{androidDeletionReady=false;}finally{androidAdmissionPending=false;renderAccount();}
+}
+async function androidPrepareDeletion(user,stillCurrent){
+  await androidAccountAdmission();
+  if(!stillCurrent())throw Error('account_changed');
+  const credential=await androidGoogleCredential();
+  if(!stillCurrent())throw Error('account_changed');
+  await reauthenticateWithCredential(user,credential);
+  if(!stillCurrent())throw Error('account_changed');
 }
 // Android uses the platform share sheet (native credential integration follows).
 async function iosAccountAdmission(){
@@ -992,11 +1016,12 @@ window.addEventListener('online', () => {
   else if(syncState?.backend==='primary')void flushPrimary(syncState,true);
   else flushPreferences();
   syncState?.privateQueue?.wake();
+  void refreshAndroidDeletion();
 });
 window.addEventListener('focus',()=>syncState?.privateQueue?.resume());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncState?.privateQueue?.resume();});
 window.addEventListener('focus',resumePrimary);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){resumePrimary();void checkAppleCredential();}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){resumePrimary();void checkAppleCredential();void refreshAndroidDeletion();}});
 // The in-place pantry opens without navigation or a window focus event.
 // Refresh only on a genuine open, at most once per 30 seconds for clean
 // kitchens; dirty edits still go through the ordinary five-second fence.
@@ -1096,7 +1121,8 @@ async function sendProductionActivity(uid,body){
 }
 function accountDeletionReleased(){
   if(iosNative)return iosAccountReady;
-  return (['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)||location.origin==='https://android.hatri.app')&&document.querySelector('meta[name="hatri-account-deletion"]')?.content==='d1-v1';
+  if(androidNative)return androidDeletionReady;
+  return (['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin))&&document.querySelector('meta[name="hatri-account-deletion"]')?.content==='d1-v1';
 }
 function markProductionErased(state){
   if(!primaryCurrent(state)||!state.productionKitchen)return;
@@ -1133,6 +1159,7 @@ async function deleteProductionAccount(state){
     if(state.writing)await state.writing;
     if(!stillCurrent())return;
     if(typeof iosNative!=='undefined'&&iosNative)await iosPrepareDeletion(user,stillCurrent,state.primaryErased);
+    else if(typeof androidNative!=='undefined'&&androidNative)await androidPrepareDeletion(user,stillCurrent);
     if(!stillCurrent())return;
     const client=HatriPreferences.createPrimaryClient({production:true,getToken:()=>user.getIdToken(true),stillCurrent,fetcher:(...args)=>fetch(...args)});
     await client.erase();
@@ -1164,7 +1191,7 @@ function humanError(error, provider) {
     'native/ios-not-configured': 'iOS sign-in is not configured yet. Continue as a guest.',
     'native/ios-not-ready': 'iOS account sync is not available yet. Continue as a guest.',
     'native/not-configured': 'Android sign-in is not configured yet. Continue as a guest.',
-    'native/not-ready': 'Android account sync is not available yet. Continue as a guest.',
+    'native/not-ready': 'Android account sync and deletion are not available yet. Continue as a guest.',
     'native/cancelled': 'Sign-in was cancelled. Please try again.',
     'native/unavailable': 'Google sign-in is unavailable. Please try again.',
     'auth/account-exists-with-different-credential': 'This account is already registered with another sign-in method.',
@@ -1230,7 +1257,7 @@ document.addEventListener('click', async event => {
       await Promise.race([flushPreferences(), new Promise(resolve => { deadline = setTimeout(resolve, 4000); })]);
       clearTimeout(deadline);
       await signOut(auth);
-      if (androidNative) await nativeBridge()?.clearGoogleSession().catch(()=>{});
+      if (androidNative) {androidDeletionReady=false;await nativeBridge()?.clearGoogleSession().catch(()=>{});}
       if(iosNative){communityTermsUser=null;iosAccountReady=false;await iosAuthBridge()?.clearGoogleSession().catch(()=>{});}
     }
   } catch (error) {
@@ -1318,6 +1345,7 @@ if (!isClaude && configured) {
       const start = localSnapshot();
       const state = syncState = {uid, start, base:null, ready:false, guestKitchen:importGuestKitchen?start.core:null, key:'hatri-pending-preferences:' + uid};
       await loadPreferences(state);
+      if(auth.currentUser===newUser)void refreshAndroidDeletion();
     });
   } catch (error) {
     window.HatriWelcome?.authUnavailable();
