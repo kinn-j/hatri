@@ -18,7 +18,7 @@ unavailable feature in the uploaded listing.
 | Privacy Policy URL | https://hatri.app/privacy.html |
 | Marketing URL | https://hatri.app/ |
 | Copyright | 2026 Hatri (owner to confirm rights-holder name) |
-| Keywords | cooking,recipes,pantry,meal planner,shopping list,Indian food,vegetarian,Hindi |
+| Keywords | cooking,recipes,ingredients,meal planner,shopping list,Indian food,vegetarian,Hindi |
 
 ## Description
 
@@ -29,7 +29,7 @@ what you have, see what is ready to cook, discover dishes that need a few
 more ingredients, and plan what to make next.
 
 - Browse recipes and detailed cooking methods.
-- Find meals using your pantry, dietary preferences and available time.
+- Find meals using your available ingredients, dietary preferences and available time.
 - Keep a shopping list of missing ingredients.
 - Plan meals on your Table.
 - Use Hatri in English or Hindi.
