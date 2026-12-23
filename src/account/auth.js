@@ -550,7 +550,7 @@ function renderAccount() {
   if (!account) return;
   const oldDescription = account.querySelector('p.sub');
   if (oldDescription) oldDescription.textContent =
-    'Your pantry and shopping list stay on this device until you sign in. Signed-in preferences are also saved to your private cloud account.';
+    'Your ingredients and shopping list stay on this device until you sign in. Signed-in preferences are also saved to your private cloud account.';
   let panel = document.getElementById('rr-auth-panel');
   if (!panel) {
     panel = document.createElement('section');
