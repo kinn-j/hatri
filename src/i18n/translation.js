@@ -39,7 +39,7 @@ globalThis.HatriTranslation = (() => {
     'Tip: Taste dressing separately before mixing it through the whole dish.':'सुझाव: पूरी डिश में मिलाने से पहले ड्रेसिंग अलग चखें।',
     'Use the stated cooking times as a guide, but check the texture and appearance described in each step.':'दिया गया समय ध्यान में रखें, पर हर चरण में बताई बनावट और रंग भी जाँचें।',
     'Tip: Taste before serving and adjust seasoning gradually.':'सुझाव: परोसने से पहले चखें और मसाला धीरे-धीरे ठीक करें।',
-    "Hatri":"हटरी", "Hindi":"हिंदी", "English":"अंग्रेज़ी", "Language":"भाषा",
+    "Available ingredients":"उपलब्ध सामग्री", "Your Ingredients":"आपकी सामग्री", "What ingredients do you have?":"आपके पास कौन-सी सामग्री है?", "Your ingredients. Your meals.":"आपकी सामग्री, आपका खाना।", "Hatri":"हटरी", "Hindi":"हिंदी", "English":"अंग्रेज़ी", "Language":"भाषा",
     "What shall we cook today?":"आज क्या बनाएँ?", "Delicious ideas from your pantry.":"आपकी रसोई की सामग्री से स्वादिष्ट सुझाव।",
     "Your pantry":"आपकी रसोई", "ingredients selected":"सामग्री चुनी गई", "Add items":"सामग्री जोड़ें",
     "Choose ingredients on this page":"यहीं सामग्री चुनें", "What you can cook":"आप क्या बना सकते हैं",
