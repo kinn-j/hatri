@@ -1,8 +1,8 @@
-# Hatri — Pantry-first meal planner
+# Hatri — Ingredient-first Indian meal planner
 
 [Open Hatri](https://hatri.app/)
 
-Hatri is an installable Progressive Web App (PWA) for recipe suggestions, pantry-based cooking, meal planning and food-photo sharing.
+Hatri is an installable Progressive Web App (PWA) for recipe suggestions, ingredient-based cooking, meal planning and food-photo sharing.
 
 ## Repository map
 

@@ -2,8 +2,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const origin = 'https://hatri.app';
 const pages = [
- ['what-to-cook-today','What to cook today?','Start with the food you already have. Check your pantry for vegetables, grains and pulses, then use Hatri to discover dishes you can make or plan around missing ingredients.','en'],
- ['recipe-finder','Recipe finder by ingredients','Choose ingredients already in your kitchen to discover matching recipes. Use the pantry suggestions to distinguish dishes you can make now from those that need additional ingredients.','en'],
+ ['indian-meal-planner','Ingredient-first Indian meal planner','Your ingredients. Your meals. Plan Indian meals using ingredients you already have at home. Select available ingredients to discover breakfast, lunch and dinner ideas and identify missing ingredients before shopping.','en'],
+ ['what-to-cook-today','What to cook today?','Start with the food you already have. Select your available vegetables, grains and pulses, then use Hatri to discover dishes you can make or plan around missing ingredients.','en'],
+ ['recipe-finder','Recipe finder by ingredients','Choose ingredients already in your kitchen to discover matching recipes. Use ingredient-based suggestions to distinguish dishes you can make now from those that need additional ingredients.','en'],
  ['hi','आज खाने में क्या बनाएं?','घर में उपलब्ध सामग्री से खाना बनाने के विचार खोजें। हटरी में अपनी रसोई की सामग्री चुनें और देखें कि आप आज क्या बना सकते हैं।','hi']
 ];
 const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
