@@ -133,6 +133,22 @@ if (siteKey && !/^[A-Za-z0-9_-]{12,160}$/.test(siteKey)) throw Error('Invalid Ap
 html = html.replace('<head>', '<head>\n<meta http-equiv="Content-Security-Policy" content="' + policy + '">' +
   (siteKey ? '\n<meta name="hatri-app-check" content="' + siteKey + '">' : '') +
   releaseMetas(release));
+// Public web discovery only; native packages retain their existing entry point.
+if (!nativePreview) {
+  html = replaceRequired(html, '<title>Hatri — Pantry-first meal planner</title>', [
+    '<title>Hatri – What to Cook Today? Recipe Finder by Ingredients</title>',
+    '<meta name="description" content="Find Indian recipes and meal ideas using ingredients already in your kitchen. Discover what to cook today with Hatri.">',
+    '<link rel="canonical" href="https://hatri.app/">',
+    '<meta property="og:type" content="website">',
+    '<meta property="og:title" content="Hatri – What to Cook Today?">',
+    '<meta property="og:description" content="Find recipes using ingredients you already have.">',
+    '<meta property="og:url" content="https://hatri.app/">',
+    '<meta property="og:image" content="https://hatri.app/icons/apple-touch-icon.png">',
+    '<meta name="twitter:card" content="summary">'
+  ].join('\n'));
+  write('robots.txt', 'User-agent: *\nAllow: /\nSitemap: https://hatri.app/sitemap.xml\n');
+  require('./generate-seo.cjs').generateSeo(output);
+}
 write('index.html',html);
 
 const bundledModules = ['auth.js','activity.js','recipe-comments.js','recipe-reels.js','recipe-explore.js'];

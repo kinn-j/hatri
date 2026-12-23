@@ -1,0 +1,22 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const origin = 'https://hatri.app';
+const pages = [
+ ['what-to-cook-today','What to cook today?','Start with the food you already have. Check your pantry for vegetables, grains and pulses, then use Hatri to discover dishes you can make or plan around missing ingredients.','en'],
+ ['recipe-finder','Recipe finder by ingredients','Choose ingredients already in your kitchen to discover matching recipes. Use the pantry suggestions to distinguish dishes you can make now from those that need additional ingredients.','en'],
+ ['hi','आज खाने में क्या बनाएं?','घर में उपलब्ध सामग्री से खाना बनाने के विचार खोजें। हटरी में अपनी रसोई की सामग्री चुनें और देखें कि आप आज क्या बना सकते हैं।','hi']
+];
+const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function generateSeo(output) {
+ const urls = [origin+'/'];
+ for (const [slug,title,description,lang] of pages) {
+  const url = origin+'/'+slug+'/';
+  const dir = path.join(output,slug);
+  fs.mkdirSync(dir,{recursive:true});
+  const links = pages.filter(p=>p[0]!==slug && p[3]===lang).map(p=>'<li><a href="/'+p[0]+'/">'+esc(p[1])+'</a></li>').join('');
+  fs.writeFileSync(path.join(dir,'index.html'), '<!doctype html><html lang="'+lang+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+' | Hatri</title><meta name="description" content="'+esc(description)+'"><link rel="canonical" href="'+url+'"><meta property="og:title" content="'+esc(title)+' | Hatri"><meta property="og:description" content="'+esc(description)+'"><meta property="og:url" content="'+url+'"><meta property="og:type" content="website"><style>body{font:1.1rem/1.65 system-ui,sans-serif;max-width:42rem;margin:3rem auto;padding:0 1.25rem;color:#292330;background:#faf9f5}a{color:#720b7f}h1{line-height:1.2}</style></head><body><header><a href="/">Hatri</a></header><main><h1>'+esc(title)+'</h1><p>'+esc(description)+'</p><p><a href="/">'+(lang==='hi'?'हटरी खोलें':'Open Hatri recipe finder')+'</a></p>'+(links?'<ul>'+links+'</ul>':'')+'</main></body></html>');
+  urls.push(url);
+ }
+ fs.writeFileSync(path.join(output,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(url=>'<url><loc>'+esc(url)+'</loc></url>').join('')+'</urlset>\n');
+}
+module.exports = {generateSeo};
