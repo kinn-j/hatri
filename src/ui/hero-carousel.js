@@ -108,7 +108,7 @@ function renderActiveCollection() {
     const missing = dish.x.filter(id => !cartQuantity(id));
     const optional = dish.oh.concat(dish.ox);
     const added = cartDishComplete(dish.n, dish.ing, dish.x);
-    const pantry = `<p><b>${label("In your pantry")}</b> · ${ingredients(dish.h)}</p>
+    const pantry = `<p><b>${label("Available ingredients")}</b> · ${ingredients(dish.h)}</p>
       <p><b>${label("Still to add")}</b> · ${ingredients(missing)}</p>
       ${onList.length ? '<p><b>'+label("On shopping list")+'</b> · '+ingredients(onList)+'</p>' : ''}
       ${optional.length ? '<p class="sub">'+label("Optional")+' · '+ingredients(optional)+'</p>' : ''}`;
