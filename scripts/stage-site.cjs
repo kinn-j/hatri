@@ -136,12 +136,12 @@ html = html.replace('<head>', '<head>\n<meta http-equiv="Content-Security-Policy
 // Public web discovery only; native packages retain their existing entry point.
 if (!nativePreview) {
   html = replaceRequired(html, '<title>Hatri — Pantry-first meal planner</title>', [
-    '<title>Hatri – Ingredient-first Indian meal planner</title>',
-    '<meta name="description" content="Plan Indian meals using ingredients you already have at home.">',
+    '<title>Hatri – Indian Meal Planner with Your Ingredients</title>',
+    '<meta name="description" content="Plan Indian meals using ingredients you already have at home. Find recipes and breakfast, lunch and dinner ideas based on your available ingredients.">',
     '<link rel="canonical" href="https://hatri.app/">',
     '<meta property="og:type" content="website">',
-    '<meta property="og:title" content="Hatri – Ingredient-first Indian meal planner">',
-    '<meta property="og:description" content="Your ingredients. Your meals.">',
+    '<meta property="og:title" content="Hatri – Indian Meal Planner with Your Ingredients">',
+    '<meta property="og:description" content="Your ingredients. Your meals. Discover Indian meal ideas based on ingredients you already have.">',
     '<meta property="og:url" content="https://hatri.app/">',
     '<meta property="og:image" content="https://hatri.app/icons/apple-touch-icon.png">',
     '<meta name="twitter:card" content="summary">'
