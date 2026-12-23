@@ -21,7 +21,7 @@ Find recipes you can cook with ingredients already in your kitchen.
 
 What shall we cook today? Hatri helps you decide what to make using ingredients you already have at home.
 
-Choose what is in your pantry and discover recipes based on what you can cook now, or what you need to buy. Explore Indian and international dishes, use dietary and regional filters, and find inspiration for everyday meals and special occasions.
+Choose the ingredients you have and discover recipes based on what you can cook now, or what you need to buy. Explore Indian and international dishes, use dietary and regional filters, and find inspiration for everyday meals and special occasions.
 
 - Discover recipes based on your own ingredients.
 - See ingredients you have and the ones you still need.
@@ -33,7 +33,7 @@ Hatri is designed for everyday home cooking. Some features require internet acce
 
 ## Screenshots and feature graphic
 
-Capture actual signed Android build on a real phone/emulator after UI review: Cook/ingredient suggestions, pantry chooser, recipe and availability, shopping list, Table, and Explore. Use approved Hatri branding. Do not use website screenshots, fake device screenshots or mock functionality to represent the Android release. Prepare 1024 × 500 feature graphic separately and review it before submission.
+Capture actual signed Android build on a real phone/emulator after UI review: Cook/ingredient suggestions, ingredient chooser, recipe and availability, shopping list, Table, and Explore. Use approved Hatri branding. Do not use website screenshots, fake device screenshots or mock functionality to represent the Android release. Prepare 1024 × 500 feature graphic separately and review it before submission.
 
 ## Data safety review (not final answers)
 
