@@ -11,7 +11,7 @@ test('SEO pages have public canonical URLs and do not overwrite the app',()=>{
   generateSeo(dir);
   assert.equal(fs.readFileSync(path.join(dir,'index.html'),'utf8'),'existing app');
   const sitemap=fs.readFileSync(path.join(dir,'sitemap.xml'),'utf8');
-  for(const slug of ['what-to-cook-today','recipe-finder','hi']){
+  for(const slug of ['indian-meal-planner','indian-meal-planner-with-ingredients','about-hatri','what-to-cook-today','recipe-finder','hi']){
    const html=fs.readFileSync(path.join(dir,slug,'index.html'),'utf8');
    const url='https://hatri.app/'+slug+'/';
    assert.ok(sitemap.includes('<loc>'+url+'</loc>'));
@@ -19,6 +19,7 @@ test('SEO pages have public canonical URLs and do not overwrite the app',()=>{
    assert.ok(html.includes('href="/"'));
    assert.ok(!html.includes('<script'));
   }
+  assert.match(fs.readFileSync(path.join(dir,'indian-meal-planner-with-ingredients','index.html'),'utf8'),/<title>Indian meal planner with ingredients \| Hatri<\/title>/);
   assert.match(fs.readFileSync(path.join(dir,'hi','index.html'),'utf8'),/<html lang="hi">/);
  } finally {fs.rmSync(dir,{recursive:true,force:true});}
 });
