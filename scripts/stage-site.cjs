@@ -119,13 +119,13 @@ const policy = [
   "default-src 'self'",
   "base-uri 'self'",
   "object-src 'none'",
-  "script-src 'self' "+(nativePreview?"":"https://www.googletagmanager.com ")+"https://apis.google.com https://www.google.com/recaptcha/ https://www.gstatic.com " + hashes.join(' '),
+  "script-src 'self' https://apis.google.com https://www.google.com/recaptcha/ https://www.gstatic.com " + hashes.join(' ') + (nativePreview?'':' https://www.googletagmanager.com'),
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
-  "img-src 'self' data: blob: "+(nativePreview?"":"https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com ")+"https://appleid.cdn-apple.com https://*.googleusercontent.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://hatri-catalogue-images.kinjangid09.workers.dev https://hatri-api.kinjangid09.workers.dev",
+  "img-src 'self' data: blob: https://appleid.cdn-apple.com https://*.googleusercontent.com https://huggingface.co https://*.huggingface.co https://*.hf.co https://hatri-catalogue-images.kinjangid09.workers.dev https://hatri-api.kinjangid09.workers.dev" + (nativePreview?'':' https://www.google-analytics.com https://*.google-analytics.com https://www.googletagmanager.com'),
   "media-src 'self' blob: https://storage.googleapis.com https://hatri-api.kinjangid09.workers.dev",
   "frame-src https://*.firebaseapp.com https://accounts.google.com https://www.google.com/recaptcha/ https://recaptcha.google.com",
-  "connect-src 'self' "+(nativePreview?"":"https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com ")+"https://hatri-api.kinjangid09.workers.dev https://*.googleapis.com https://*.firebaseapp.com https://*.cloudfunctions.net https://*.run.app https://www.google.com/recaptcha/ https://www.gstatic.com https://huggingface.co https://hatri-catalogue-images.kinjangid09.workers.dev http://localhost:9099 http://localhost:8080 http://localhost:5001 http://127.0.0.1:9099 http://127.0.0.1:8080 http://127.0.0.1:5001",
+  "connect-src 'self' https://hatri-api.kinjangid09.workers.dev https://*.googleapis.com https://*.firebaseapp.com https://*.cloudfunctions.net https://*.run.app https://www.google.com/recaptcha/ https://www.gstatic.com https://huggingface.co https://hatri-catalogue-images.kinjangid09.workers.dev http://localhost:9099 http://localhost:8080 http://localhost:5001 http://127.0.0.1:9099 http://127.0.0.1:8080 http://127.0.0.1:5001" + (nativePreview?'':' https://www.google-analytics.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://www.googletagmanager.com'),
   "form-action 'self' https://storage.googleapis.com"
 ].map(rule=>direct&&/^(img-src|connect-src) /.test(rule)?rule+' '+direct.origin:rule).join('; ');
 const siteKey = process.env.HATRI_APP_CHECK_SITE_KEY;
@@ -221,6 +221,8 @@ for (const name of bundledModules.filter(name => name !== 'auth.js')) {
 write('sw.js',stagedWorker);
 write('manifest.webmanifest',read('manifest.webmanifest'));
 write('privacy.html',read('privacy.html'));
+// The native privacy document remains script-free; its web-only settings link opens the canonical site.
+if(nativePreview) write('privacy.html',read('privacy.html').replaceAll('href="./analytics-settings/', 'href="https://hatri.app/analytics-settings/'));
 write('.nojekyll','');
 for (const directory of ['images','icons','eggless-european']) {
   // Ingredient photographs are nested under images/ingredients and must be
