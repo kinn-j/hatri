@@ -191,7 +191,8 @@ if (androidNative || iosNative || !nativeApp) {
       const text=document.getElementById('dish-title')?.textContent?.trim();
       if(!text)return;
       try {
-        const content=text+' — Hatri\nhttps://hatri.app/';
+        const link=window.HatriDiscovery?.recipeUrl(window.openDish?.[0])||'https://hatri.app/';
+        const content=text+' — Hatri\n'+link;
         if(nativeApp)await nativeShareBridge().shareHatri({text:content});
         else if(typeof navigator.share==='function')await navigator.share({text:content});
         else {await navigator.clipboard.writeText(content);window.toast?.('Recipe link copied');}

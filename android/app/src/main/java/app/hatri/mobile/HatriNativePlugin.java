@@ -44,6 +44,21 @@ public class HatriNativePlugin extends Plugin {
     private final Runnable speechTimeout = () -> finishSpeech(null);
 
 
+    @PluginMethod
+    public void takeDiscoveryLink(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            Intent intent = getActivity().getIntent();
+            android.net.Uri uri = intent == null ? null : intent.getData();
+            JSObject result = new JSObject();
+            if (uri != null && "https".equals(uri.getScheme()) && "hatri.app".equals(uri.getHost())
+                    && uri.getPath() != null && uri.getPath().matches("/(?:hi/)?recipes/[a-z0-9-]+/|/ingredients/[a-z0-9-]+/|/ideas/(quick|hostel|no-cook|whole-meal|vrat|lunch|dinner)/")) {
+                result.put("url", uri.toString());
+                intent.setData(null);
+            }
+            call.resolve(result);
+        });
+    }
+
     private String clientId() {
         int id = getContext().getResources().getIdentifier("default_web_client_id", "string", getContext().getPackageName());
         return id == 0 ? "" : getContext().getString(id);

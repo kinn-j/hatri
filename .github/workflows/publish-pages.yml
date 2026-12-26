@@ -165,6 +165,16 @@ jobs:
           HATRI_RELEASE_MODE: ${{ vars.HATRI_RELEASE_MODE }}
           HATRI_CATALOGUE_CDN_ORIGIN: ${{ vars.HATRI_CATALOGUE_CDN_ORIGIN }}
           HATRI_CATALOGUE_CDN_MANIFEST: ${{ runner.temp }}/hatri-cdn/catalogue-image-manifest.json
+      - name: Generate discovery from exact verified catalogue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HATRI_ANDROID_APP_LINK_SHA256: ${{ vars.HATRI_ANDROID_APP_LINK_SHA256 }}
+          HATRI_IOS_APP_LINK_TEAM: ${{ vars.HATRI_IOS_APP_LINK_TEAM }}
+        run: |
+          set -euo pipefail
+          RUN_ID=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/workflows/regression.yml/runs?head_sha=$GITHUB_SHA&event=push&branch=main&per_page=100" | node scripts/verified-release-gate.cjs "$GITHUB_SHA" push --id)
+          gh run download "$RUN_ID" --name "hatri-catalogue-$GITHUB_SHA" --dir "$RUNNER_TEMP/hatri-discovery"
+          node scripts/generate-discovery.cjs dist "$RUNNER_TEMP/hatri-discovery/catalogue.json" cloudflare/catalogue-archive.json
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: dist

@@ -4,11 +4,11 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),os=r
 const root=path.resolve(__dirname,'..');
 const source=fs.readFileSync(path.join(root,'src/ui/analytics.js'),'utf8');
 const key='hatri-web-analytics-v1', id='G-V7HGBRD5DH';
-function boot({origin='https://hatri.app',pathname='/',search='?email=secret@example.com',stored=null,native=false,offline=false,blocked=false,existing=false}={}){
+function boot({origin='https://hatri.app',pathname='/',search='?email=secret@example.com',stored=null,native=false,offline=false,blocked=false,existing=false,discoveryKind=null}={}){
  const scripts=[], controls=[], events={}, winEvents={}, cookies=[];
  let value=stored;
  function node(tag){return {tag,style:{},children:[],dataset:{},setAttribute(){},addEventListener(name,fn){this[name]=fn},append(...children){this.children.push(...children);if(tag==='body')controls.push(...children);if(tag==='head')scripts.push(...children)}}}
- const document={body:node('body'),head:node('head'),documentElement:{lang:'en'},currentScript:{dataset:{}},referrer:'https://www.google.com/search?q=private-secret',querySelector(s){return native&&s.includes('native-app')?{}:null},createElement:node,getElementById(){return null},addEventListener(n,fn){events[n]=fn},get cookie(){return '_ga=123; unrelated=ok'},set cookie(v){cookies.push(v)}};
+ const document={body:node('body'),head:node('head'),documentElement:{lang:'en'},currentScript:{dataset:{}},referrer:'https://www.google.com/search?q=private-secret',querySelector(s){return native&&s.includes('native-app')?{}:discoveryKind&&s.includes('hatri-discovery')?{content:discoveryKind}:null},createElement:node,getElementById(){return null},addEventListener(n,fn){events[n]=fn},get cookie(){return '_ga=123; unrelated=ok'},set cookie(v){cookies.push(v)}};
  const window={addEventListener(n,fn){winEvents[n]=fn}};
  if(existing)window.gtag=()=>{};
  const context={document,window,location:{origin,pathname,search,hash:'#private'},navigator:{onLine:!offline},localStorage:{getItem(){if(blocked)throw Error('blocked');return value},setItem(k,v){if(blocked)throw Error('blocked');assert.equal(k,key);value=v}},MutationObserver:class{observe(){}},URL,URLSearchParams,queueMicrotask};
@@ -85,4 +85,15 @@ test('GA domains extend web CSP only, leaving existing authentication origin and
  assert.doesNotMatch(native,/googletagmanager|google-analytics|analytics\.google\.com/);
  assert.match(web,/script-src[^;]*https:\/\/www\.googletagmanager\.com/);
  assert.match(web,/connect-src[^;]*https:\/\/www\.google-analytics\.com/);
+});
+
+test('discovery analytics are opt-in and aggregate recipe and ingredient locations',()=>{
+ for(const [pathname,discoveryKind] of [['/recipes/private-recipe/','recipe'],['/hi/recipes/private-recipe/','recipe'],['/ingredients/private-ingredient/','ingredient'],['/ideas/private-idea/','idea'],['/discover/','idea']]){
+  const a=boot({pathname,discoveryKind});
+  assert.equal(a.scripts.length,0);a.allow();assert.equal(a.scripts.length,1);
+  const records=a.records();
+  assert.equal(records.find(r=>r[1]==='page_view')[2].page_location,'https://hatri.app/discover/');
+  assert.doesNotMatch(JSON.stringify(records),/private-recipe|private-ingredient|private-idea|secret@example/);
+ }
+ assert.equal(boot({pathname:'/recipes/secret/',stored:'yes'}).scripts.length,0);
 });

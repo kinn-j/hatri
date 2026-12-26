@@ -46,6 +46,7 @@ const groups = {
   "ui": [
     "hero-carousel.js",
     "analytics.js",
+    "discovery.js",
     "catalogue-preview.js",
     "ingredient-images.js"
   ],
@@ -69,3 +70,4 @@ function publicPaths(content) {
   return content;
 }
 module.exports = { sourcePaths, sourcePath, readSource, publicPaths };
+

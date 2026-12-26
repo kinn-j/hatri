@@ -151,6 +151,9 @@ jobs:
           python3 scripts/verify-d1-catalogue.py .hatri-catalogue-export
           python3 scripts/normalize-d1-catalogue.py .hatri-catalogue-export
           node scripts/test-catalogue-package.cjs .hatri-catalogue-export
+          mkdir -p "$RUNNER_TEMP/discovery-test"
+          node -e 'require("./scripts/generate-seo.cjs").generateSeo(process.argv[1])' "$RUNNER_TEMP/discovery-test"
+          node scripts/generate-discovery.cjs "$RUNNER_TEMP/discovery-test" .hatri-catalogue-export/catalogue.json cloudflare/catalogue-archive.json
           python3 scripts/rehearse-remote-verification.py .hatri-catalogue-export
           python3 scripts/test-catalogue-release.py
           python3 scripts/prepare-catalogue-release.py .hatri-catalogue-export
