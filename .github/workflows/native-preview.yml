@@ -15,6 +15,14 @@ on:
         description: 'Unique increasing build number for signed iOS candidate'
         type: string
         default: '1'
+  # Populate the reusable default-branch dependency cache after dependency or
+  # CI configuration changes. No signing or deployment occurs on push.
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'package-lock.json'
+      - '.github/workflows/native-preview.yml'
   pull_request:
     paths:
       - 'android/**'
@@ -40,6 +48,7 @@ on:
       - 'cloudflare/**'
       - 'tests/mobile-store-compliance.test.cjs'
       - 'tests/android-preview-package.py'
+      - 'tests/fixtures/android-ci-maven/**'
       - 'tests/native-foundation.test.cjs'
       - 'tests/ios-launch-integrations.test.cjs'
       - 'package.json'
@@ -50,7 +59,7 @@ permissions:
   actions: read
 jobs:
   android:
-    if: github.event_name == 'pull_request' || inputs.platform == 'android' || inputs.platform == 'both'
+    if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.platform == 'android' || inputs.platform == 'both'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -66,7 +75,9 @@ jobs:
           path: |
             ~/.gradle/caches/modules-2
             ~/.gradle/wrapper/dists
-          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/build.gradle', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/variables.gradle', 'package-lock.json') }}
+          key: gradle-central-mirror-v1-${{ runner.os }}-${{ hashFiles('android/**/*.gradle', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/gradle.properties', 'package-lock.json') }}
+          restore-keys: |
+            gradle-central-mirror-v1-${{ runner.os }}-
       - run: npm ci
       - run: node --test tests/native-foundation.test.cjs tests/mobile-store-compliance.test.cjs tests/ios-launch-integrations.test.cjs
       - run: python3 tests/android-preview-package.py
@@ -88,16 +99,20 @@ jobs:
           test -f "$sdk_root/platforms/android-36/android.jar"
           test -x "$sdk_root/build-tools/36.0.0/aapt2"
           cd android
-          # Retry only transient dependency-server failures; never mask compilation errors.
-          for attempt in 1 2 3 4; do
+          # Verify repository routing without resolving any app dependencies.
+          init_script="$GITHUB_WORKSPACE/android/ci-maven-central.init.gradle"
+          ./gradlew --no-daemon --offline --init-script "$init_script" -p "$GITHUB_WORKSPACE/tests/fixtures/android-ci-maven" verifyCentralMirror
+          # Limit concurrent dependency requests. Retry only upstream 5xx errors;
+          # an HTTP 429 is a stop signal, not permission to retry indefinitely.
+          for attempt in 1 2 3; do
             log="$RUNNER_TEMP/hatri-gradle-$attempt.log"
-            if ./gradlew --no-daemon :app:assembleDebug :app:bundleRelease > "$log" 2>&1; then
+            if ./gradlew --no-daemon --max-workers=2 --init-script "$init_script" :app:assembleDebug :app:bundleRelease > "$log" 2>&1; then
               cat "$log"
               break
             else
               status=$?
               cat "$log"
-              if [[ "$attempt" == 4 ]] || ! grep -Eq 'Received status code (429|502|503|504) from server' "$log"; then
+              if [[ "$attempt" == 3 ]] || grep -q 'Received status code 429 from server' "$log" || ! grep -Eq 'Received status code (502|503|504) from server' "$log"; then
                 exit "$status"
               fi
               sleep "$((30 * attempt))"

@@ -246,3 +246,28 @@ test('Android live community requires the same review/blocking/erasure controls 
   assert.match(read('cloudflare/worker.mjs'),/isNativeOrigin\(origin\)&&\["create","edit"\].includes\(action\)&&!communityTermsAccepted\(request\)/);
   assert.equal((read('cloudflare/explore.mjs').match(/isNativeOrigin\(origin\)&&!communityTermsAccepted\(request\)/g)||[]).length,2);
 });
+
+test('Android CI uses the documented Central mirror and a reusable cache without skipping package checks',()=>{
+  const workflow=read('.github/workflows/native-preview.yml');
+  const job=workflow.slice(workflow.indexOf('  android:'),workflow.indexOf('  ios:'));
+  const init=read('android/ci-maven-central.init.gradle');
+  assert.match(init,/https:\/\/maven-central\.storage-download\.googleapis\.com\/maven2\//);
+  assert.match(init,/repo\.url/);
+  assert.match(init,/url\.host in \['repo\.maven\.apache\.org', 'repo1\.maven\.org'\]/);
+  assert.match(init,/project\.buildscript\.repositories/);
+  assert.match(init,/project\.repositories/);
+  assert.match(init,/settings\.pluginManagement\.repositories/);
+  assert.match(init,/settings\.dependencyResolutionManagement\.repositories/);
+  assert.match(job,/restore-keys:\s*\|\s*gradle-central-mirror-v1-/);
+  assert.match(workflow,/push:\s*branches: \[main\]/);
+  assert.match(job,/github\.event_name == 'push'/);
+  assert.match(job,/--offline --init-script "\$init_script".*verifyCentralMirror/);
+  assert.match(job,/--max-workers=2 --init-script "\$init_script" :app:assembleDebug :app:bundleRelease/);
+  assert.match(job,/grep -q 'Received status code 429 from server'/);
+  assert.match(job,/grep -Eq 'Received status code \(502\|503\|504\) from server'/);
+  assert.match(job,/test -s "\$apk"/);
+  assert.match(job,/test -s "\$aab"/);
+  assert.match(job,/python3 \.\.\/scripts\/verify-android-preview\.py/);
+  assert.doesNotMatch(job,/continue-on-error/);
+  assert.doesNotMatch(read('android/build.gradle'),/maven-central\.storage-download/,'local/signing builds retain the normal repositories');
+});

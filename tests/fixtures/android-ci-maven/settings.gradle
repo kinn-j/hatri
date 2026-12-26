@@ -1,0 +1,18 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = 'hatri-ci-maven-mirror-test'
+include ':child'
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2'
+def paths = { repos -> repos.collect { it.url.toString().replaceAll('/+$', '') } }
+assert paths(pluginManagement.repositories) == ['https://plugins.gradle.org/m2', mirror]
+assert paths(dependencyResolutionManagement.repositories) == ['https://dl.google.com/dl/android/maven2', mirror]

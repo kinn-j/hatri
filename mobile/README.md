@@ -223,3 +223,16 @@ in-app permanent-deletion and backend cleanup requirements by itself.
 - [Google Play account deletion](https://support.google.com/googleplay/android-developer/answer/13327111)
 - [Google Play new personal developer testing](https://support.google.com/googleplay/android-developer/answer/14151465)
 - [Production cutover runbook](../docs/FRESH_LAUNCH_CUTOVER.md)
+
+### Android CI dependency cache
+
+The unsigned native preview job uses Google's documented hosted Maven Central
+mirror for the entire Gradle invocation, including Capacitor buildscript and
+project dependencies. Google Maven and the Gradle Plugin Portal remain unchanged.
+The CI-only init script is explicitly passed to Gradle; local and signed builds
+continue to use their normal repositories. The workflow checks repository routing
+offline, caches downloaded Gradle dependencies, and warms the shared cache on
+main when dependency or build configuration changes. HTTP 429 stops the build
+instead of repeatedly contacting a rate-limited repository; bounded retries
+remain for transient 5xx errors. Actual APK and unsigned AAB compilation and
+package verification remain mandatory.
