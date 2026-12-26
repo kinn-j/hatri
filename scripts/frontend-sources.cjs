@@ -45,6 +45,7 @@ const groups = {
   ],
   "ui": [
     "hero-carousel.js",
+    "analytics.js",
     "catalogue-preview.js",
     "ingredient-images.js"
   ],

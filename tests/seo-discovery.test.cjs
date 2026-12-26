@@ -17,7 +17,17 @@ test('SEO pages have public canonical URLs and do not overwrite the app',()=>{
    assert.ok(sitemap.includes('<loc>'+url+'</loc>'));
    assert.ok(html.includes('rel="canonical" href="'+url+'"'));
    assert.ok(html.includes('href="/"'));
-   assert.ok(!html.includes('<script'));
+   // Static discovery content must not require JavaScript. The only allowed
+   // executable entry is the exact same-origin, deferred consent controller.
+   const scripts=[...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi)].map(m=>m[0]);
+   assert.equal(scripts.length,1,'only the consent-gated analytics asset is allowed');
+   assert.match(scripts[0],/^<script defer src="\/analytics\.js"(?: data-(?:message|allow|decline|privacy|preferences)="[^"]*")*><\/script>$/);
+   const staticHtml=html.replace(scripts[0],'');
+   assert.doesNotMatch(staticHtml,/<script\b|\son[a-z]+\s*=|javascript:/i);
+   assert.match(staticHtml,/<main><h1>[^<]+<\/h1><p>[^<]+<\/p>/);
+   assert.match(staticHtml,/<meta name="description" content="[^"]+">/);
+   assert.ok(staticHtml.includes('href="/"'));
+   assert.doesNotMatch(staticHtml,/googletagmanager\.com|google-analytics\.com|analytics\.google\.com/i);
   }
   assert.match(fs.readFileSync(path.join(dir,'indian-meal-planner-with-ingredients','index.html'),'utf8'),/<title>Indian meal planner with ingredients \| Hatri<\/title>/);
   assert.match(fs.readFileSync(path.join(dir,'hi','index.html'),'utf8'),/<html lang="hi">/);
