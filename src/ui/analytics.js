@@ -6,13 +6,14 @@
   const paths = new Set(['/', '/indian-meal-planner/', '/indian-meal-planner-with-ingredients/', '/about-hatri/', '/what-to-cook-today/', '/recipe-finder/', '/hi/']);
   if (!origins.has(location.origin) || document.querySelector('meta[name="hatri-native-app"]') || window.HatriWebAnalytics) return;
   const path = location.pathname === '/index.html' ? '/' : location.pathname.replace(/\/index\.html$/, '/');
-  const privacy = path === '/privacy.html';
-  if (!privacy && !paths.has(path)) return;
+  const settings = path === '/analytics-settings/';
+  if (!settings && !paths.has(path)) return;
   window.HatriWebAnalytics = true;
   const origin = 'https://hatri.app';
   const page = origin + path;
   const title = path === '/' ? 'Hatri – Indian Meal Planner' : 'Hatri – ' + path.slice(1, -1);
   const data = document.currentScript?.dataset || {};
+  if (settings && new URLSearchParams(location.search).get('lang') === 'hi') document.documentElement.lang = 'hi';
   const label = (text, name) => document.documentElement.lang === 'hi'
     ? (window.HatriTranslation?.lookup(text) || data[name] || text) : text;
   function choice() {
@@ -37,7 +38,7 @@
     gtag('event', name, { ...params, send_to: id, page_location: page, page_referrer: referrer(), page_title: title });
   }
   function start() {
-    if (privacy || choice() !== 'yes' || navigator.onLine === false) return;
+    if (settings || choice() !== 'yes' || navigator.onLine === false) return;
     if (started) { window[disable] = false; return; }
     // Do not install a second tag if the site is configured separately.
     if (window.gtag || document.querySelector('script[src*="googletagmanager.com/gtag/js"]')) return;
@@ -72,7 +73,7 @@
   panel.id = 'hatri-web-analytics';
   panel.setAttribute('aria-label', 'Optional website analytics');
   panel.style.cssText = 'background:#faf8f4;color:#3e3441;border:1px solid #c8b8cd;border-radius:12px;padding:12px;font:14px/1.45 system-ui,sans-serif;box-sizing:border-box';
-  if (!privacy) panel.style.cssText += ';position:fixed;right:12px;left:12px;bottom:calc(' + (path === '/' ? '88px' : '12px') + ' + env(safe-area-inset-bottom,0px));max-width:420px;margin-left:auto;z-index:1000;box-shadow:0 2px 14px #0002';
+  if (!settings) panel.style.cssText += ';position:fixed;right:12px;left:12px;bottom:calc(' + (path === '/' ? '88px' : '12px') + ' + env(safe-area-inset-bottom,0px));max-width:420px;margin-left:auto;z-index:1000;box-shadow:0 2px 14px #0002';
   const message = document.createElement('p');
   message.style.margin = '0 0 8px';
   const allow = document.createElement('button'), decline = document.createElement('button'), link = document.createElement('a');
@@ -80,7 +81,7 @@
     b.type = 'button';
     b.style.cssText = 'min-height:44px;margin:0 8px 4px 0;padding:6px 12px;border:1px solid #92569c;border-radius:8px;background:#fff;color:#3e3441;cursor:pointer;font:inherit';
   }
-  link.href = '/privacy.html#website-analytics';
+  link.href = settings ? '/privacy.html#website-analytics' : '/analytics-settings/' + (document.documentElement.lang === 'hi' ? '?lang=hi' : '');
   link.style.cssText = 'color:#720b7f;text-decoration:underline';
   panel.append(message, allow, decline, link);
   function render() {
@@ -88,10 +89,11 @@
     message.textContent = label('Allow optional Google Analytics to help improve Hatri? You can change this choice in Privacy.', 'message');
     allow.textContent = label('Allow analytics', 'allow');
     decline.textContent = label('Decline analytics', 'decline');
-    link.textContent = label('Privacy policy', 'privacy');
+    link.textContent = settings ? label('Privacy policy', 'privacy') : label('Analytics preferences', 'preferences');
+    if (!settings) link.href = '/analytics-settings/' + (document.documentElement.lang === 'hi' ? '?lang=hi' : '');
     allow.setAttribute('aria-pressed', String(selected === 'yes'));
     decline.setAttribute('aria-pressed', String(selected === 'no'));
-    panel.hidden = !privacy && selected !== null;
+    panel.hidden = !settings && selected !== null;
   }
   function setChoice(value) {
     try { localStorage.setItem(key, value); } catch { return; }
