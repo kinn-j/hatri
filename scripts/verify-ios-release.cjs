@@ -35,12 +35,13 @@ function verifyIOSConfiguration(env=process.env){
  ].filter(Boolean).join('; '));
  return true;
 }
-const ORIGIN='capacitor://android.hatri.app';
-const API='https://hatri-api.kinjangid09.workers.dev';
-async function verifyIOSRelease(fetcher=fetch){
+const LIVE_ORIGIN='capacitor://android.hatri.app';
+const LIVE_API='https://hatri-api.kinjangid09.workers.dev';
+async function verifyIOSRelease(fetcher=fetch,{rehearsal=false}={}){
+ const {API,ORIGIN}=rehearsal?require("./ios-rehearsal.cjs"):{API:LIVE_API,ORIGIN:LIVE_ORIGIN};
  const request=(path,options={})=>fetcher(API+path,{method:'GET',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000),...options,headers:{Origin:ORIGIN,...options.headers}});
  const status=await request('/launch/status');
- if(!status.ok||status.headers.get('access-control-allow-origin')!==ORIGIN)throw Error('iOS launch origin unavailable');
+ if(!status.ok||status.headers.get('access-control-allow-origin')!==ORIGIN)throw Error('iOS launch origin unavailable: HTTP '+status.status+'; expected exact origin '+ORIGIN);
  const value=await status.json();
  if(value?.enabled?.iosAuth!==true||value?.enabled?.iosCommunity!==true||value?.enabled?.erasure!==true||value?.legacy?.retired!==true)throw Error('Native authentication, erasure or community release gate is not ready');
  for(const [path,method,headers] of [
@@ -61,4 +62,4 @@ module.exports={verifyIOSRelease,verifyIOSConfiguration};
 if(require.main===module&&process.argv[2]==='--configuration'){
  try{verifyIOSConfiguration();console.log('iOS credential inputs present and format-checked; not proof of Apple authorization.');}
  catch(err){console.error(err.message);process.exitCode=1;}
-}else if(require.main===module)verifyIOSRelease().then(()=>console.log('iOS live release gates verified. Signed-device acceptance still required.'),err=>{console.error(err.message);process.exitCode=1;});
+}else if(require.main===module)verifyIOSRelease(fetch,{rehearsal:process.argv[2]==='--rehearsal'}).then(()=>console.log('iOS live release gates verified. Signed-device acceptance still required.'),err=>{console.error(err.message);process.exitCode=1;});
