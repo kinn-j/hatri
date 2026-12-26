@@ -4,14 +4,14 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),os=r
 const root=path.resolve(__dirname,'..');
 const source=fs.readFileSync(path.join(root,'src/ui/analytics.js'),'utf8');
 const key='hatri-web-analytics-v1', id='G-V7HGBRD5DH';
-function boot({origin='https://hatri.app',pathname='/',stored=null,native=false,offline=false,blocked=false,existing=false}={}){
+function boot({origin='https://hatri.app',pathname='/',search='?email=secret@example.com',stored=null,native=false,offline=false,blocked=false,existing=false}={}){
  const scripts=[], controls=[], events={}, winEvents={}, cookies=[];
  let value=stored;
  function node(tag){return {tag,style:{},children:[],dataset:{},setAttribute(){},addEventListener(name,fn){this[name]=fn},append(...children){this.children.push(...children);if(tag==='body')controls.push(...children);if(tag==='head')scripts.push(...children)}}}
  const document={body:node('body'),head:node('head'),documentElement:{lang:'en'},currentScript:{dataset:{}},referrer:'https://www.google.com/search?q=private-secret',querySelector(s){return native&&s.includes('native-app')?{}:null},createElement:node,getElementById(){return null},addEventListener(n,fn){events[n]=fn},get cookie(){return '_ga=123; unrelated=ok'},set cookie(v){cookies.push(v)}};
  const window={addEventListener(n,fn){winEvents[n]=fn}};
  if(existing)window.gtag=()=>{};
- const context={document,window,location:{origin,pathname,search:'?email=secret@example.com',hash:'#private'},navigator:{onLine:!offline},localStorage:{getItem(){if(blocked)throw Error('blocked');return value},setItem(k,v){if(blocked)throw Error('blocked');assert.equal(k,key);value=v}},MutationObserver:class{observe(){}},URL,queueMicrotask};
+ const context={document,window,location:{origin,pathname,search,hash:'#private'},navigator:{onLine:!offline},localStorage:{getItem(){if(blocked)throw Error('blocked');return value},setItem(k,v){if(blocked)throw Error('blocked');assert.equal(k,key);value=v}},MutationObserver:class{observe(){}},URL,URLSearchParams,queueMicrotask};
  vm.runInNewContext(source,context);
  const records=()=>Array.from(window.dataLayer||[],v=>Array.from(v));
  return {window,document,scripts,controls,events,winEvents,cookies,records,allow:()=>controls[0].children[1].click(),decline:()=>controls[0].children[2].click(),change:v=>{value=v;winEvents.storage({key})}};
@@ -56,4 +56,33 @@ test('every generated SEO landing page uses the same consent-gated local asset; 
      assert.doesNotMatch(html,/googletagmanager\.com/);
    }
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
+});
+
+test('privacy remains script-free and separate settings allow withdrawal without tracking',()=>{
+ const policy=fs.readFileSync(path.join(root,'privacy.html'),'utf8');
+ assert.doesNotMatch(policy,/<script\b|<form\b/i);
+ assert.match(policy,/href="\.\/analytics-settings\/"/);
+ const a=boot({pathname:'/analytics-settings/',stored:'yes',search:'?lang=hi'});
+ assert.equal(a.document.documentElement.lang,'hi');
+ assert.equal(a.controls[0].hidden,false);
+ a.decline();assert.equal(a.records().length,0);assert.equal(a.scripts.length,0);
+ a.allow();assert.equal(a.records().length,0);assert.equal(a.scripts.length,0);
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-ga-settings-'));
+ try {
+  require('../scripts/generate-seo.cjs').generateSeo(dir);
+  const html=fs.readFileSync(path.join(dir,'analytics-settings/index.html'),'utf8');
+  assert.match(html,/name="robots" content="noindex,follow"/);
+  assert.match(html,/src="\/analytics\.js"/);
+  assert.doesNotMatch(fs.readFileSync(path.join(dir,'sitemap.xml'),'utf8'),/analytics-settings/);
+ } finally {fs.rmSync(dir,{recursive:true,force:true})}
+});
+test('GA domains extend web CSP only, leaving existing authentication origin and all native rules intact',()=>{
+ const stage=fs.readFileSync(path.join(root,'scripts/stage-site.cjs'),'utf8');
+ const expression=stage.match(/const policy = (\[[\s\S]*?\]\.map\(rule=>direct[\s\S]*?\.join\('; '\));/)[1];
+ const native=vm.runInNewContext(expression,{nativePreview:true,hashes:[],direct:null});
+ const web=vm.runInNewContext(expression,{nativePreview:false,hashes:[],direct:null});
+ for(const policy of [native,web])assert.match(policy,/connect-src 'self' https:\/\/hatri-api\.kinjangid09\.workers\.dev/);
+ assert.doesNotMatch(native,/googletagmanager|google-analytics|analytics\.google\.com/);
+ assert.match(web,/script-src[^;]*https:\/\/www\.googletagmanager\.com/);
+ assert.match(web,/connect-src[^;]*https:\/\/www\.google-analytics\.com/);
 });
