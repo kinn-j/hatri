@@ -270,9 +270,6 @@ jobs:
     concurrency:
       group: hatri-ios-rehearsal
       cancel-in-progress: false
-    env:
-      HATRI_IOS_REHEARSAL_ISOLATED: ${{ vars.HATRI_IOS_REHEARSAL_ISOLATED }}
-      HATRI_IOS_REHEARSAL_FIREBASE_CONFIG: ${{ vars.HATRI_IOS_REHEARSAL_FIREBASE_CONFIG }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -309,7 +306,10 @@ jobs:
           xcodebuild -help > "$RUNNER_TEMP/xcode-help.txt" 2>&1
           grep -q testFlightInternalTestingOnly "$RUNNER_TEMP/xcode-help.txt"
       - name: Prepare isolated rehearsal candidate
+        # Resolve protected environment variables after the runner starts.
         env:
+          HATRI_IOS_REHEARSAL_ISOLATED: ${{ vars.HATRI_IOS_REHEARSAL_ISOLATED }}
+          HATRI_IOS_REHEARSAL_FIREBASE_CONFIG: ${{ vars.HATRI_IOS_REHEARSAL_FIREBASE_CONFIG }}
           HATRI_IOS_REHEARSAL: '1'
           HATRI_GOOGLE_IOS_CLIENT_ID: ${{ vars.HATRI_GOOGLE_IOS_CLIENT_ID }}
         run: |

@@ -23,6 +23,45 @@ test('rehearsal rejects production, malformed or mixed Firebase identity and mis
  assert.throws(()=>prepare(root,'native',{...env,HATRI_GOOGLE_IOS_CLIENT_ID:'253486795611-live.apps.googleusercontent.com'}),/Google iOS client/);
  assert.throws(()=>prepare(root,'backend',{...env,HATRI_IOS_REHEARSAL_DB_ID:'349f65a0-9e80-49aa-979d-8ebbb2b309a9'}),/Dedicated rehearsal database/);
 });
+test('protected environment configuration is resolved in the consuming steps, never at job scope',()=>{
+ function job(file) {
+  const source=fs.readFileSync('.github/workflows/'+file,'utf8').split(/^  ios-rehearsal:\s*$/m)[1];
+  assert.ok(source,file);
+  const body=source.split(/^  [\w-]+:\s*$/m)[0];
+  const [header,steps]=body.split(/^    steps:\s*$/m);
+  assert.match(header,/^    environment: ios-rehearsal$/m);
+  assert.match(header,/github.ref == 'refs\/heads\/main'/);
+  assert.doesNotMatch(header,/vars\./);
+  return name=>{
+   const step=steps.split('      - name: '+name+'\n')[1];
+   assert.ok(step,name);
+   return step.split(/^      - /m)[0];
+  };
+ }
+ function check(step,expected) {
+  const block=step.split(/^        env:\s*$/m)[1]?.split(/^        run:/m)[0];
+  assert.ok(block);
+  for(const [key,variable] of Object.entries(expected)) {
+   assert.ok(block.split('\n').includes('          '+key+': ${{ vars.'+variable+' }}'),key);
+  }
+ }
+ const shared={HATRI_IOS_REHEARSAL_ISOLATED:'HATRI_IOS_REHEARSAL_ISOLATED',HATRI_IOS_REHEARSAL_FIREBASE_CONFIG:'HATRI_IOS_REHEARSAL_FIREBASE_CONFIG'};
+ const backend=job('hatri-staging.yml');
+ check(backend('Generate isolated Worker package'),{...shared,HATRI_IOS_REHEARSAL_DB_ID:'HATRI_IOS_REHEARSAL_DB_ID',APPLE_TEAM_ID:'HATRI_IOS_TEAM',APPLE_KEY_ID:'HATRI_REHEARSAL_APPLE_KEY_ID'});
+ check(backend('Verify dedicated resources, migrate and deploy rehearsal only'),{HATRI_IOS_REHEARSAL_DB_ID:'HATRI_IOS_REHEARSAL_DB_ID'});
+ const native=job('native-preview.yml');
+ check(native('Prepare isolated rehearsal candidate'),{...shared,HATRI_GOOGLE_IOS_CLIENT_ID:'HATRI_GOOGLE_IOS_CLIENT_ID'});
+});
+test('blank protected configuration fails before editing files or querying Cloudflare and names only missing inputs',async t=>{
+ const root=fixture(t);
+ const file=path.join(root,'cloudflare/worker.mjs');
+ const original=fs.readFileSync(file,'utf8');
+ assert.throws(()=>prepare(root,'backend',{}),/Missing protected rehearsal configuration: HATRI_IOS_REHEARSAL_ISOLATED, HATRI_IOS_REHEARSAL_FIREBASE_CONFIG, HATRI_IOS_REHEARSAL_DB_ID, APPLE_TEAM_ID, APPLE_KEY_ID$/);
+ assert.throws(()=>prepare(root,'native',{...env,HATRI_IOS_REHEARSAL_FIREBASE_CONFIG:'   ',HATRI_GOOGLE_IOS_CLIENT_ID:''}),/Missing protected rehearsal configuration: HATRI_IOS_REHEARSAL_FIREBASE_CONFIG, HATRI_GOOGLE_IOS_CLIENT_ID$/);
+ assert.equal(fs.readFileSync(file,'utf8'),original);
+ assert.equal(fs.existsSync(path.join(root,'wrangler.ios-rehearsal.json')),false);
+ await assert.rejects(verifyResources({...env,HATRI_IOS_REHEARSAL_DB_ID:''},async()=>assert.fail('Must not query Cloudflare')),/Missing protected rehearsal configuration: HATRI_IOS_REHEARSAL_DB_ID$/);
+});
 test('backend template denies all production origins and uses a separate app, project and storage',async t=>{
  const root=fixture(t);prepare(root,'backend',env);
  const c=JSON.parse(fs.readFileSync(path.join(root,'wrangler.ios-rehearsal.json')));

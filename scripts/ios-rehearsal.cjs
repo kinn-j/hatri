@@ -23,8 +23,14 @@ function firebaseConfig(raw) {
   requireThat([projectId+'.firebasestorage.app',projectId+'.appspot.com',undefined].includes(storageBucket), 'Firebase storage bucket must be isolated');
   return {apiKey,authDomain,projectId,appId,messagingSenderId,...(storageBucket?{storageBucket}:{})};
 }
+function requireInputs(env, names) {
+  const missing = names.filter(name => typeof env[name] !== 'string' || !env[name].trim());
+  requireThat(missing.length === 0, 'Missing protected rehearsal configuration: '+missing.join(', '));
+}
 function prepare(root, mode, env) {
   requireThat(['backend','native'].includes(mode), 'Choose backend or native rehearsal');
+  requireInputs(env, ['HATRI_IOS_REHEARSAL_ISOLATED','HATRI_IOS_REHEARSAL_FIREBASE_CONFIG',
+    ...(mode === 'backend' ? ['HATRI_IOS_REHEARSAL_DB_ID','APPLE_TEAM_ID','APPLE_KEY_ID'] : ['HATRI_GOOGLE_IOS_CLIENT_ID'])]);
   requireThat(env.HATRI_IOS_REHEARSAL_ISOLATED === '1', 'Confirm dedicated empty rehearsal resources and test identities first');
   const firebase = firebaseConfig(env.HATRI_IOS_REHEARSAL_FIREBASE_CONFIG);
   const read = file => fs.readFileSync(path.join(root,file),'utf8');
@@ -85,6 +91,7 @@ function verifyPackage(root, env) {
   }
 }
 async function verifyResources(env,fetcher=fetch) {
+  requireInputs(env, ['HATRI_IOS_REHEARSAL_DB_ID']);
   const account=env.CLOUDFLARE_ACCOUNT_ID, token=env.CLOUDFLARE_API_TOKEN;
   requireThat(/^[0-9a-f]{32}$/.test(account||'') && token,'Missing Cloudflare rehearsal credential');
   const query=async endpoint=>{
