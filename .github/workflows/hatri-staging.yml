@@ -22,17 +22,24 @@ on:
       - cloudflare/catalogue-image-manifest.json
       - scripts/catalogue-cleanup.py
   workflow_dispatch:
+    inputs:
+      target:
+        description: Staging preview or isolated iOS rehearsal backend
+        type: choice
+        options: [staging, ios-rehearsal]
+        default: staging
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: hatri-staging-${{ github.event_name }}
-  cancel-in-progress: true
+  group: hatri-staging-${{ github.event_name }}-${{ inputs.target || 'preview' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   preview:
+    if: github.event_name == 'pull_request' || inputs.target == 'staging'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -185,3 +192,56 @@ jobs:
             console.log('Verified all '+verified+' deployed catalogue image paths directly against R2 bytes');
           })().catch(error => { console.error(error.message); process.exitCode = 1; });
           NODE
+
+
+  ios-rehearsal:
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'ios-rehearsal' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: ios-rehearsal
+    timeout-minutes: 30
+    env:
+      HATRI_IOS_REHEARSAL_ISOLATED: ${{ vars.HATRI_IOS_REHEARSAL_ISOLATED }}
+      HATRI_IOS_REHEARSAL_FIREBASE_CONFIG: ${{ vars.HATRI_IOS_REHEARSAL_FIREBASE_CONFIG }}
+      HATRI_IOS_REHEARSAL_DB_ID: ${{ vars.HATRI_IOS_REHEARSAL_DB_ID }}
+      APPLE_TEAM_ID: ${{ vars.HATRI_IOS_TEAM }}
+      APPLE_KEY_ID: ${{ vars.HATRI_REHEARSAL_APPLE_KEY_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/ios-rehearsal.test.cjs
+      - name: Verify exact main regression before deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/workflows/regression.yml/runs?head_sha=$GITHUB_SHA&event=push&branch=main&per_page=100" | node scripts/verified-release-gate.cjs "$GITHUB_SHA" push
+      - name: Generate isolated Worker package
+        run: |
+          node scripts/ios-rehearsal.cjs backend
+          npm run build:worker
+          npx --yes wrangler@4 deploy --config wrangler.ios-rehearsal.json --dry-run --outdir rehearsal-package
+      - name: Verify dedicated resources, migrate and deploy rehearsal only
+        env:
+          CLOUDFLARE_ACCOUNT_ID: a6f5643d2eb8927aef9e25596b8b587d
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_IOS_REHEARSAL_CLOUDFLARE_TOKEN }}
+          APPLE_PRIVATE_KEY: ${{ secrets.HATRI_REHEARSAL_APPLE_PRIVATE_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          node scripts/ios-rehearsal.cjs resources
+          umask 077
+          secrets_file="$(mktemp "$RUNNER_TEMP/hatri-rehearsal-secrets.XXXXXX")"
+          trap 'rm -f "$secrets_file"' EXIT
+          node scripts/ios-rehearsal.cjs write-secrets "$secrets_file"
+          unset APPLE_PRIVATE_KEY
+          npx --yes wrangler@4 d1 migrations apply hatri-ios-rehearsal --remote --config wrangler.ios-rehearsal.json
+          npx --yes wrangler@4 deploy --config wrangler.ios-rehearsal.json --secrets-file "$secrets_file"
+      - name: Verify live isolated rehearsal readiness
+        run: node scripts/verify-ios-release.cjs --rehearsal

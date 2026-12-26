@@ -1,0 +1,101 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const {spawnSync}=require('node:child_process');
+const {prepare,firebaseConfig,verifyResources,verifyPackage,writeSecrets,API,ORIGIN,BUNDLE,WORKER,MEDIA}=require('../scripts/ios-rehearsal.cjs');
+const {verifyIOSRelease}=require('../scripts/verify-ios-release.cjs');
+const config={apiKey:'AIza'+'A'.repeat(35),authDomain:'hatri-rehearsal-test.firebaseapp.com',projectId:'hatri-rehearsal-test',appId:'1:123456789:web:abcdef',messagingSenderId:'123456789'};
+const env={HATRI_IOS_REHEARSAL_ISOLATED:'1',HATRI_IOS_REHEARSAL_FIREBASE_CONFIG:JSON.stringify(config),HATRI_GOOGLE_IOS_CLIENT_ID:'123456789-test.apps.googleusercontent.com',HATRI_IOS_REHEARSAL_DB_ID:'11111111-2222-3333-4444-555555555555',APPLE_TEAM_ID:'ABCDEFGHIJ',APPLE_KEY_ID:'123456789A'};
+function fixture(t){
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-ios-rehearsal-'));
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ for(const file of ['cloudflare/worker.mjs','cloudflare/apple-revocation.mjs','cloudflare/site-origins.mjs','src/account/auth.js','src/state/preferences.js','src/ui/catalogue-preview.js','src/account/recipe-reels.js','src/account/recipe-explore.js','src/account/recipe-comments.js','scripts/stage-site.cjs','index.html','capacitor.config.json','ios/App/App.xcodeproj/project.pbxproj']){
+  const dest=path.join(root,file);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(file,dest);
+ }
+ return root;
+}
+test('rehearsal rejects production, malformed or mixed Firebase identity and missing explicit isolation',t=>{
+ for(const bad of [{projectId:'hatri-5b44d'},{messagingSenderId:'253486795611'},{apiKey:'AIzaSyAWl1eHaT9tbHqGWvfve4OkoVYJFEo2Se4'},{authDomain:'hatri-5b44d.firebaseapp.com'},{appId:'1:253486795611:web:abc'},{storageBucket:'hatri-5b44d.appspot.com'}])assert.throws(()=>firebaseConfig(JSON.stringify({...config,...bad})));
+ const root=fixture(t);
+ assert.throws(()=>prepare(root,'backend',{...env,HATRI_IOS_REHEARSAL_ISOLATED:'0'}),/Confirm dedicated/);
+ assert.throws(()=>prepare(root,'native',{...env,HATRI_GOOGLE_IOS_CLIENT_ID:'253486795611-live.apps.googleusercontent.com'}),/Google iOS client/);
+ assert.throws(()=>prepare(root,'backend',{...env,HATRI_IOS_REHEARSAL_DB_ID:'349f65a0-9e80-49aa-979d-8ebbb2b309a9'}),/Dedicated rehearsal database/);
+});
+test('backend template denies all production origins and uses a separate app, project and storage',async t=>{
+ const root=fixture(t);prepare(root,'backend',env);
+ const c=JSON.parse(fs.readFileSync(path.join(root,'wrangler.ios-rehearsal.json')));
+ assert.equal(c.name,WORKER);assert.equal(c.vars.APPLE_CLIENT_ID,BUNDLE);
+ assert.equal(c.d1_databases[0].database_name,WORKER);assert.equal(c.r2_buckets[0].bucket_name,MEDIA);
+ assert.equal(c.vars.FIREBASE_WEB_API_KEY,config.apiKey);assert.equal(c.vars.PRIVATE_PREFERENCES_PILOT,'0');
+ const origins=await import('file://'+path.join(root,'cloudflare/site-origins.mjs'));
+ assert.equal(origins.isHatriCommunityOrigin(ORIGIN,c.vars),true);
+ for(const origin of ['https://hatri.app','https://www.hatri.app','https://kinn-j.github.io','https://android.hatri.app','capacitor://android.hatri.app'])assert.equal(origins.isHatriOrigin(origin,c.vars),false,origin);
+ assert.match(fs.readFileSync(path.join(root,'cloudflare/worker.mjs'),'utf8'),/const PROJECT = "hatri-rehearsal-test"/);
+ const apple=await import('file://'+path.join(root,'cloudflare/apple-revocation.mjs'));
+ const appleEnv={...c.vars,APPLE_PRIVATE_KEY:'BEGIN PRIVATE KEY'};
+ assert.equal(apple.appleRevocationConfigured(appleEnv),true);
+ assert.equal(apple.appleRevocationConfigured({...appleEnv,APPLE_CLIENT_ID:'app.hatri.mobile'}),false);
+});
+test('native template isolates OAuth, app identity, API and exact local hostname; packaged verifier fails closed',t=>{
+ const root=fixture(t);prepare(root,'native',env);
+ const c=JSON.parse(fs.readFileSync(path.join(root,'capacitor.config.json')));
+ assert.equal(c.appId,BUNDLE);assert.equal(c.server.hostname,'ios-rehearsal.hatri.app');
+ const auth=fs.readFileSync(path.join(root,'src/account/auth.js'),'utf8');
+ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ assert.ok(auth.includes(config.projectId)&&auth.includes(API));
+ assert.ok(auth.includes("location.hostname === 'ios-rehearsal.hatri.app'"));
+ assert.ok(!auth.includes('hatri-5b44d')&&!auth.includes('hatri-api.kinjangid09.workers.dev'));
+ assert.match(fs.readFileSync(path.join(root,'ios/App/App.xcodeproj/project.pbxproj'),'utf8'),/PRODUCT_BUNDLE_IDENTIFIER = app\.hatri\.mobile\.rehearsal;/);
+ fs.mkdirSync(path.join(root,'.native-dist'));
+ fs.writeFileSync(path.join(root,'.native-dist/index.html'),html);fs.writeFileSync(path.join(root,'.native-dist/auth.js'),auth);
+ verifyPackage(root,env);
+ fs.appendFileSync(path.join(root,'.native-dist/auth.js'),'hatri-5b44d');
+ assert.throws(()=>verifyPackage(root,env),/Production backend or Firebase identifier/);
+});
+test('Cloudflare resource check rejects any mismatched database before migration',async()=>{
+ const cf={...env,CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32),CLOUDFLARE_API_TOKEN:'mock'};
+ const response=result=>new Response(JSON.stringify({success:true,result}));
+ await assert.rejects(verifyResources(cf,async()=>response({name:'hatri-db',uuid:env.HATRI_IOS_REHEARSAL_DB_ID})),/name\/ID mismatch/);
+ await verifyResources(cf,async url=>response(url.includes('/d1/')?{name:WORKER,uuid:env.HATRI_IOS_REHEARSAL_DB_ID}:{name:MEDIA}));
+});
+test('rehearsal live gate targets only isolated API and does not weaken the production defaults',async()=>{
+ let calls=0;
+ const fetcher=async(url,options)=>{
+  assert.ok(url.startsWith(API+'/'));assert.equal(options.headers.Origin,ORIGIN);calls++;
+  const headers={'access-control-allow-origin':ORIGIN};
+  if(options.method==='GET')return new Response(JSON.stringify({enabled:{iosAuth:true,iosCommunity:true,erasure:true},legacy:{retired:true}}),{headers});
+  return new Response(null,{status:204,headers:{...headers,'access-control-allow-methods':options.headers['Access-Control-Request-Method'],'access-control-allow-headers':options.headers['Access-Control-Request-Headers']}});
+ };
+ assert.equal(await verifyIOSRelease(fetcher,{rehearsal:true}),true);assert.equal(calls,11);
+ await assert.rejects(verifyIOSRelease(async()=>new Response(null,{status:403})),/expected exact origin capacitor:\/\/android.hatri.app/);
+});
+test('all migrations apply to a fresh isolated database, including erasure and moderation',()=>{
+ const result=spawnSync('python3',['-c',"import sqlite3,pathlib; db=sqlite3.connect(':memory:'); [db.executescript(p.read_text()) for p in sorted(pathlib.Path('cloudflare/migrations').glob('*.sql'))]; assert db.execute(\"select count(*) from sqlite_master where name='hatri_apple_revocations'\").fetchone()[0]==1"],{encoding:'utf8'});
+ assert.equal(result.status,0,result.stderr);
+});
+
+test('actual rehearsal package compiles from repository source without production identifiers',t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-ios-package-'));
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const files=spawnSync('git',['ls-files','-z'],{encoding:'utf8'});
+ assert.equal(files.status,0,files.stderr);
+ for(const file of files.stdout.split('\0').filter(Boolean)){
+  const dest=path.join(root,file);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(file,dest);
+ }
+ fs.symlinkSync(path.resolve('node_modules'),path.join(root,'node_modules'),'junction');
+ prepare(root,'native',env);
+ const result=spawnSync(process.execPath,['scripts/build-native.cjs','--ios-candidate'],{cwd:root,encoding:'utf8',timeout:120000});
+ assert.equal(result.status,0,result.stderr);
+ verifyPackage(root,env);
+});
+test('rehearsal Apple secret fails closed and writes only the validated key to private file',t=>{
+ const root=fixture(t),file=path.join(root,'secrets.json');
+ assert.throws(()=>writeSecrets(file,{APPLE_PRIVATE_KEY:'DO NOT LOG'}),e=>e.message==='Invalid rehearsal Apple private key');
+ assert.equal(fs.existsSync(file),false);
+ const {privateKey}=require('node:crypto').generateKeyPairSync('ec',{namedCurve:'prime256v1',privateKeyEncoding:{format:'pem',type:'pkcs8'},publicKeyEncoding:{format:'pem',type:'spki'}});
+ writeSecrets(file,{APPLE_PRIVATE_KEY:privateKey});
+ assert.deepEqual(JSON.parse(fs.readFileSync(file)),{APPLE_PRIVATE_KEY:privateKey});
+ if(process.platform!=='win32')assert.equal(fs.statSync(file).mode&0o777,0o600);
+});

@@ -1,0 +1,24 @@
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+tasks.register('verifyCentralMirror') {
+    doLast {
+        def mirror = 'https://maven-central.storage-download.googleapis.com/maven2'
+        def google = 'https://dl.google.com/dl/android/maven2'
+        def paths = { repos -> repos.collect { it.url.toString().replaceAll('/+$', '') } }
+        assert paths(project.buildscript.repositories) == [google, mirror]
+        assert paths(project.repositories) == [google, mirror]
+        assert paths(project(':child').buildscript.repositories) == [mirror]
+        assert paths(project(':child').repositories).containsAll([google, mirror])
+        assert paths(project(':child').repositories).every { it in [google, mirror] }
+    }
+}

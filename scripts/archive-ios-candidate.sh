@@ -18,13 +18,17 @@ read -r uuid < <(python3 - <<'PY'
 import datetime,os,plistlib
 with open(os.environ['PROFILE_PLIST'],'rb') as f: p=plistlib.load(f)
 team=os.environ['HATRI_IOS_TEAM']; ent=p['Entitlements']
-assert p['TeamIdentifier']==[team] and ent['application-identifier']==team+'.app.hatri.mobile'
+rehearsal=os.environ.get('HATRI_IOS_REHEARSAL','0')
+assert rehearsal in ('0','1')
+assert rehearsal=='0' or os.environ.get('HATRI_IOS_INTERNAL')=='1'
+bundle='app.hatri.mobile'+('.rehearsal' if rehearsal=='1' else '')
+assert p['TeamIdentifier']==[team] and ent['application-identifier']==team+'.'+bundle
 assert ent.get('com.apple.developer.applesignin')==['Default'] and ent.get('get-task-allow') is False
 assert 'ProvisionedDevices' not in p and not p.get('ProvisionsAllDevices')
 assert p['ExpirationDate']>datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
 uuid=p['UUID']
 with open(os.environ['EXPORT_PLIST'],'wb') as f:
- options={'method':'app-store-connect','signingStyle':'manual','teamID':team,'signingCertificate':'Apple Distribution','provisioningProfiles':{'app.hatri.mobile':uuid},'manageAppVersionAndBuildNumber':False}
+ options={'method':'app-store-connect','signingStyle':'manual','teamID':team,'signingCertificate':'Apple Distribution','provisioningProfiles':{bundle:uuid},'manageAppVersionAndBuildNumber':False}
  internal=os.environ.get('HATRI_IOS_INTERNAL','0')
  assert internal in ('0','1')
  if internal=='1': options['testFlightInternalTestingOnly']=True

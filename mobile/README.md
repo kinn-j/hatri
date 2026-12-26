@@ -62,12 +62,12 @@ The Android icon and splash use the approved purple Hatri store artwork. Actual 
    iOS OAuth client, and HATRI_SIGN_ENTITLEMENTS=App/Hatri.entitlements. Enable
    Sign in with Apple on the bundle identifier and in Firebase. Store APPLE_PRIVATE_KEY,
    APPLE_KEY_ID, APPLE_TEAM_ID and APPLE_CLIENT_ID (app.hatri.mobile) in the
-   Worker environment; never commit signing or Apple private keys. On staging,
-   verify the exact capacitor://android.hatri.app origin and existing D1 account
-   and erasure readiness before enabling IOS_NATIVE_ENABLED and
-   IOS_NATIVE_RELEASE_VERIFIED (both 1). Verify both logins, pantry and saved
-   state across devices, fresh reauthentication, Apple revocation and deletion.
-   Repeat in production only after signed-device acceptance. No null or wildcard
+   Worker environment; never commit signing or Apple private keys. Use the isolated
+   rehearsal workflow below for destructive testing, not the shared Firebase
+   staging preview. Verify both logins, pantry and saved state across devices,
+   fresh reauthentication, Apple revocation and deletion. Enable the production
+   native origin flags only after signed-device acceptance and verified production
+   legacy retirement, erasure and moderation readiness. No null or wildcard
    origin or legacy fallback. Both native packages bundle Explore and comments; iOS API access requires migration 0016/0017, moderation operator
    acceptance, erasure readiness, and all of IOS_NATIVE_COMMUNITY_ENABLED,
    PRODUCTION_COMMUNITY_BLOCKING and PRODUCTION_COMMUNITY_REVIEW are 1.
@@ -138,6 +138,73 @@ Authentication for the native iOS integration. Apple sign-in is now native iOS o
 device acceptance. The production erasure gate and Pages release mode must be
 coordinated using the existing fresh-launch cutover documentation.
 
+## Isolated iOS TestFlight rehearsal (before production admission)
+
+The existing `hatri-staging` preview uses production Firebase accounts and must
+never enable erasure. The rehearsal workflows use a separate internal-only app
+(`app.hatri.mobile.rehearsal`, launcher **Hatri Rehearsal**), origin
+`capacitor://ios-rehearsal.hatri.app`, and Worker
+`https://hatri-ios-rehearsal.kinjangid09.workers.dev`. The production build,
+bundle ID and rollout flags are unchanged. Only public catalogue images are
+shared, read-only. Do not use production accounts, keys for Apple revocation,
+or copy any existing private records into the rehearsal resources.
+
+One-time owner setup:
+1. Create a **separate** Firebase project, web app and iOS app with the rehearsal
+   bundle ID. Enable Google and Apple authentication. Download the rehearsal
+   iOS configuration and copy its `CLIENT_ID` (not the production one); use
+   the web application's Firebase config as JSON, with quoted property names.
+2. In Apple Developer, create a new explicit, **primary** App ID for the
+   rehearsal bundle and enable Sign in with Apple. Do not group it with the
+   production App ID. Create a separate Sign in with Apple revocation key
+   scoped to that primary App ID, and an App Store distribution provisioning
+   profile for rehearsal. Create a separate App Store Connect app record.
+   The existing team's distribution certificate may be reused; the production
+   provisioning profile and production Apple revocation key cannot.
+3. In the same Cloudflare account create an empty D1 database named
+   `hatri-ios-rehearsal` and a new empty R2 bucket named
+   `hatri-ios-rehearsal-media`. Do not import production or shared staging
+   data. Use a Cloudflare token with only necessary account Worker, D1 and
+   R2 permissions. Resource checks require the exact new database name and
+   UUID and the new media bucket before applying migrations.
+4. Create a GitHub environment named `ios-rehearsal`, restricted to main, with
+   owner approval. Configure the same variable/secret **names** as
+   `ios-release` above, but with rehearsal-specific Google client and
+   provisioning profile; the ASC upload key and team's distribution certificate
+   may be reused. Add these extra environment variables:
+
+   - `HATRI_IOS_REHEARSAL_FIREBASE_CONFIG`: rehearsal web config JSON
+   - `HATRI_IOS_REHEARSAL_DB_ID`: new D1 database UUID
+   - `HATRI_REHEARSAL_APPLE_KEY_ID`: rehearsal Apple sign-in revocation key ID
+   - `HATRI_IOS_REHEARSAL_ISOLATED`: `1` **only** after confirming the
+     separate resources, test-only identities and primary App ID/key.
+
+   Extra **secrets**: `HATRI_IOS_REHEARSAL_CLOUDFLARE_TOKEN` (scoped Cloudflare
+   token), `HATRI_REHEARSAL_APPLE_PRIVATE_KEY` (raw separate Sign in with Apple
+   p8; not ASC API key). Never share private key contents in chat or Git.
+
+5. After exact-main regression passes, run **Hatri staging preview** with
+   `target=ios-rehearsal` on main and approve. It checks the isolated resource
+   names, applies the tracked migrations to the dedicated database only,
+   deploys with the rehearsal secret, and verifies the exact CORS/status gates.
+   Then run **Native preview builds** with `platform=ios-rehearsal` and a unique
+   numeric build number. The workflow validates the isolated web bundle,
+   profile bundle ID and signed/exported archive, then uploads only an internal
+   TestFlight build to the rehearsal app record.
+
+On your iPhone install that internal build via TestFlight. Use disposable
+accounts in the new project. Verify guest navigation, Google and Apple login
+(including Hide My Email), new kitchen state, saved recipes, comments, Explore,
+terms, blocking/reporting, moderation visibility, logout and fresh login;
+verify deletion of each provider account with Apple token revocation, removal
+of private content, and inability of stale sessions to recreate erased data.
+Record results and confirm production legacy accounts/content have a separately
+reviewed migration/retirement and moderation plan. No rehearsal success
+automatically enables production. Do not submit the rehearsal app for review.
+After acceptance, configure the actual production Worker using its separate
+Apple key, then rerun `ios-preflight` and `ios-release` on the real App Store
+record. For production rollout follow the fresh-launch cutover documentation.
+
 ## Store URLs after the web release is verified
 
 - Privacy and support: https://hatri.app/privacy.html
@@ -156,3 +223,16 @@ in-app permanent-deletion and backend cleanup requirements by itself.
 - [Google Play account deletion](https://support.google.com/googleplay/android-developer/answer/13327111)
 - [Google Play new personal developer testing](https://support.google.com/googleplay/android-developer/answer/14151465)
 - [Production cutover runbook](../docs/FRESH_LAUNCH_CUTOVER.md)
+
+### Android CI dependency cache
+
+The unsigned native preview job uses Google's documented hosted Maven Central
+mirror for the entire Gradle invocation, including Capacitor buildscript and
+project dependencies. Google Maven and the Gradle Plugin Portal remain unchanged.
+The CI-only init script is explicitly passed to Gradle; local and signed builds
+continue to use their normal repositories. The workflow checks repository routing
+offline, caches downloaded Gradle dependencies, and warms the shared cache on
+main when dependency or build configuration changes. HTTP 429 stops the build
+instead of repeatedly contacting a rate-limited repository; bounded retries
+remain for transient 5xx errors. Actual APK and unsigned AAB compilation and
+package verification remain mandatory.

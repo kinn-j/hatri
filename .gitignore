@@ -35,3 +35,7 @@ __pycache__/
 
 # Generated only for the iOS community candidate
 /ios/App/App/Info.Candidate.plist
+
+# Ephemeral isolated iOS rehearsal deployment output
+/wrangler.ios-rehearsal.json
+/rehearsal-package/

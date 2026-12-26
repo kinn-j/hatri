@@ -11,10 +11,11 @@ def require(condition, message):
         raise SystemExit(message)
 
 
-def verify(app, staged, platform, manifest, candidate=False):
+def verify(app, staged, platform, manifest, candidate=False, rehearsal=False):
+    bundle_id = "app.hatri.mobile" + (".rehearsal" if rehearsal else "")
     info = plistlib.loads((app / "Info.plist").read_bytes())
-    require(info.get("CFBundleIdentifier") == "app.hatri.mobile", "Unexpected bundle ID")
-    require(info.get("CFBundleDisplayName") == "Hatri", "Unexpected launcher name")
+    require(info.get("CFBundleIdentifier") == bundle_id, "Unexpected bundle ID")
+    require(info.get("CFBundleDisplayName") == ("Hatri Rehearsal" if rehearsal else "Hatri"), "Unexpected launcher name")
     require(platform in info.get("CFBundleSupportedPlatforms", []), "Unexpected build platform")
     sdk = info.get("DTSDKName", "")
     prefix = "iphoneos" if platform == "iPhoneOS" else "iphonesimulator"
@@ -27,7 +28,9 @@ def verify(app, staged, platform, manifest, candidate=False):
     require((app / "PrivacyInfo.xcprivacy").read_bytes() == manifest.read_bytes(),
             "Target privacy manifest missing or changed")
     config = json.loads((app / "capacitor.config.json").read_text())
-    require(config.get("appId") == "app.hatri.mobile", "Wrong Capacitor bundle ID")
+    require(config.get("appId") == bundle_id, "Wrong Capacitor bundle ID")
+    if rehearsal:
+        require(config.get("server", {}).get("hostname") == "ios-rehearsal.hatri.app", "Wrong rehearsal origin")
     require("url" not in config.get("server", {}) and
             "allowNavigation" not in config.get("server", {}),
             "Remote web shell or navigation allowlist is not permitted")
@@ -51,7 +54,7 @@ def verify(app, staged, platform, manifest, candidate=False):
     print(f"Verified {platform} preview: {len(expected_files)} packaged assets, SDK {sdk}")
 
 
-def verify_signed_configuration(info, entitlements, team, client_id, version, build):
+def verify_signed_configuration(info, entitlements, team, client_id, version, build, rehearsal=False):
     require(info.get("CFBundleShortVersionString") == version, "Incorrect marketing version")
     require(info.get("CFBundleVersion") == build, "Incorrect build number")
     require(info.get("HatriAppleAuthEnabled") == "YES", "Native Apple authentication disabled")
@@ -60,7 +63,7 @@ def verify_signed_configuration(info, entitlements, team, client_id, version, bu
     schemes = [scheme for item in info.get("CFBundleURLTypes", [])
                for scheme in item.get("CFBundleURLSchemes", [])]
     require(schemes.count(reverse) == 1, "Missing or duplicate Google OAuth callback scheme")
-    require(entitlements.get("application-identifier") == team + ".app.hatri.mobile",
+    require(entitlements.get("application-identifier") == team + ".app.hatri.mobile" + (".rehearsal" if rehearsal else ""),
             "Incorrect signed application identifier")
     require(entitlements.get("com.apple.developer.team-identifier") == team,
             "Incorrect signing team entitlement")
@@ -76,11 +79,13 @@ if __name__ == "__main__":
     if not (signed or candidate or len(args) == 4):
         raise SystemExit("Usage: verify-ios-preview.py APP STAGED PLATFORM PRIVACY_MANIFEST [--candidate [--signed ENTITLEMENTS]]")
     app = Path(args[0])
-    verify(app, Path(args[1]), args[2], Path(args[3]), candidate)
+    rehearsal = os.environ.get("HATRI_IOS_REHEARSAL") == "1"
+    require(not rehearsal or signed, "Rehearsal package must be signed")
+    verify(app, Path(args[1]), args[2], Path(args[3]), candidate, rehearsal)
     if signed:
         verify_signed_configuration(
             plistlib.loads((app / "Info.plist").read_bytes()),
             plistlib.loads(Path(args[6]).read_bytes()),
             os.environ["HATRI_IOS_TEAM"], os.environ["HATRI_GOOGLE_IOS_CLIENT_ID"],
-            os.environ["HATRI_IOS_VERSION"], os.environ["HATRI_IOS_BUILD"])
+            os.environ["HATRI_IOS_VERSION"], os.environ["HATRI_IOS_BUILD"], rehearsal)
         print("Verified signed candidate configuration")

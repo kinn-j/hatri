@@ -5,7 +5,7 @@ on:
       platform:
         description: 'Preview, protected iOS readiness check, or signed TestFlight upload'
         type: choice
-        options: [android, ios, both, ios-preflight, ios-release, ios-internal]
+        options: [android, ios, both, ios-preflight, ios-release, ios-internal, ios-rehearsal]
         default: android
       ios_version:
         description: 'Marketing version for signed iOS candidate (e.g. 1.0.0)'
@@ -15,6 +15,14 @@ on:
         description: 'Unique increasing build number for signed iOS candidate'
         type: string
         default: '1'
+  # Populate the reusable default-branch dependency cache after dependency or
+  # CI configuration changes. No signing or deployment occurs on push.
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'package-lock.json'
+      - '.github/workflows/native-preview.yml'
   pull_request:
     paths:
       - 'android/**'
@@ -35,9 +43,12 @@ on:
       - 'scripts/prepare-ios-candidate.py'
       - 'scripts/archive-ios-candidate.sh'
       - 'scripts/verify-ios-release.cjs'
+      - 'scripts/ios-rehearsal.cjs'
+      - 'tests/ios-rehearsal.test.cjs'
       - 'cloudflare/**'
       - 'tests/mobile-store-compliance.test.cjs'
       - 'tests/android-preview-package.py'
+      - 'tests/fixtures/android-ci-maven/**'
       - 'tests/native-foundation.test.cjs'
       - 'tests/ios-launch-integrations.test.cjs'
       - 'package.json'
@@ -48,7 +59,7 @@ permissions:
   actions: read
 jobs:
   android:
-    if: github.event_name == 'pull_request' || inputs.platform == 'android' || inputs.platform == 'both'
+    if: github.event_name == 'pull_request' || github.event_name == 'push' || inputs.platform == 'android' || inputs.platform == 'both'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -64,7 +75,9 @@ jobs:
           path: |
             ~/.gradle/caches/modules-2
             ~/.gradle/wrapper/dists
-          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/build.gradle', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/variables.gradle', 'package-lock.json') }}
+          key: gradle-central-mirror-v1-${{ runner.os }}-${{ hashFiles('android/**/*.gradle', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/gradle.properties', 'package-lock.json') }}
+          restore-keys: |
+            gradle-central-mirror-v1-${{ runner.os }}-
       - run: npm ci
       - run: node --test tests/native-foundation.test.cjs tests/mobile-store-compliance.test.cjs tests/ios-launch-integrations.test.cjs
       - run: python3 tests/android-preview-package.py
@@ -86,16 +99,20 @@ jobs:
           test -f "$sdk_root/platforms/android-36/android.jar"
           test -x "$sdk_root/build-tools/36.0.0/aapt2"
           cd android
-          # Retry only transient dependency-server failures; never mask compilation errors.
-          for attempt in 1 2 3 4; do
+          # Verify repository routing without resolving any app dependencies.
+          init_script="$GITHUB_WORKSPACE/android/ci-maven-central.init.gradle"
+          ./gradlew --no-daemon --offline --init-script "$init_script" -p "$GITHUB_WORKSPACE/tests/fixtures/android-ci-maven" verifyCentralMirror
+          # Limit concurrent dependency requests. Retry only upstream 5xx errors;
+          # an HTTP 429 is a stop signal, not permission to retry indefinitely.
+          for attempt in 1 2 3; do
             log="$RUNNER_TEMP/hatri-gradle-$attempt.log"
-            if ./gradlew --no-daemon :app:assembleDebug :app:bundleRelease > "$log" 2>&1; then
+            if ./gradlew --no-daemon --max-workers=2 --init-script "$init_script" :app:assembleDebug :app:bundleRelease > "$log" 2>&1; then
               cat "$log"
               break
             else
               status=$?
               cat "$log"
-              if [[ "$attempt" == 4 ]] || ! grep -Eq 'Received status code (429|502|503|504) from server' "$log"; then
+              if [[ "$attempt" == 3 ]] || grep -q 'Received status code 429 from server' "$log" || ! grep -Eq 'Received status code (502|503|504) from server' "$log"; then
                 exit "$status"
               fi
               sleep "$((30 * attempt))"
@@ -222,6 +239,98 @@ jobs:
         run: bash scripts/archive-ios-candidate.sh
       - name: Validate and upload to App Store Connect for TestFlight
         if: inputs.platform == 'ios-release' || inputs.platform == 'ios-internal'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HATRI_ASC_KEY_ID: ${{ vars.HATRI_ASC_KEY_ID }}
+          HATRI_ASC_ISSUER_ID: ${{ vars.HATRI_ASC_ISSUER_ID }}
+          HATRI_ASC_PRIVATE_KEY: ${{ secrets.HATRI_ASC_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          [[ "$HATRI_ASC_KEY_ID" =~ ^[A-Z0-9]{10}$ && "$HATRI_ASC_ISSUER_ID" =~ ^[0-9a-fA-F-]{36}$ ]]
+          test -n "$HATRI_ASC_PRIVATE_KEY"
+          umask 077
+          key_dir="$HOME/.appstoreconnect/private_keys"
+          mkdir -p "$key_dir"
+          key="$key_dir/AuthKey_$HATRI_ASC_KEY_ID.p8"
+          test ! -e "$key"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$HATRI_ASC_PRIVATE_KEY" > "$key"
+          ipa=("$RUNNER_TEMP"/hatri-ios-export/*.ipa)
+          test "${#ipa[@]}" -eq 1
+          test -f "${ipa[0]}"
+          xcrun altool --validate-app -f "${ipa[0]}" -t ios --apiKey "$HATRI_ASC_KEY_ID" --apiIssuer "$HATRI_ASC_ISSUER_ID"
+          xcrun altool --upload-app -f "${ipa[0]}" -t ios --apiKey "$HATRI_ASC_KEY_ID" --apiIssuer "$HATRI_ASC_ISSUER_ID"
+
+  ios-rehearsal:
+    if: github.event_name == 'workflow_dispatch' && inputs.platform == 'ios-rehearsal' && github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 45
+    environment: ios-rehearsal
+    concurrency:
+      group: hatri-ios-rehearsal
+      cancel-in-progress: false
+    env:
+      HATRI_IOS_REHEARSAL_ISOLATED: ${{ vars.HATRI_IOS_REHEARSAL_ISOLATED }}
+      HATRI_IOS_REHEARSAL_FIREBASE_CONFIG: ${{ vars.HATRI_IOS_REHEARSAL_FIREBASE_CONFIG }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/native-foundation.test.cjs tests/mobile-store-compliance.test.cjs tests/ios-launch-integrations.test.cjs tests/ios-rehearsal.test.cjs
+      - name: Verify exact main regression before signing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/workflows/regression.yml/runs?head_sha=$GITHUB_SHA&event=push&branch=main&per_page=100" | node scripts/verified-release-gate.cjs "$GITHUB_SHA" push
+      - name: Check protected signing and upload inputs (no secret output)
+        env:
+          HATRI_IOS_TEAM: ${{ vars.HATRI_IOS_TEAM }}
+          HATRI_GOOGLE_IOS_CLIENT_ID: ${{ vars.HATRI_GOOGLE_IOS_CLIENT_ID }}
+          HATRI_IOS_CERTIFICATE: ${{ secrets.HATRI_IOS_CERTIFICATE }}
+          HATRI_IOS_CERTIFICATE_PASSWORD: ${{ secrets.HATRI_IOS_CERTIFICATE_PASSWORD }}
+          HATRI_IOS_PROFILE: ${{ secrets.HATRI_IOS_PROFILE }}
+          HATRI_IOS_VERSION: ${{ inputs.ios_version }}
+          HATRI_IOS_BUILD: ${{ inputs.ios_build }}
+          HATRI_ASC_KEY_ID: ${{ vars.HATRI_ASC_KEY_ID }}
+          HATRI_ASC_ISSUER_ID: ${{ vars.HATRI_ASC_ISSUER_ID }}
+          HATRI_ASC_PRIVATE_KEY: ${{ secrets.HATRI_ASC_PRIVATE_KEY }}
+        run: node scripts/verify-ios-release.cjs --configuration
+      - name: Verify isolated rehearsal native and community admission
+        run: node scripts/verify-ios-release.cjs --rehearsal
+      - name: Verify separate internal-only export support
+        run: |
+          xcodebuild -help > "$RUNNER_TEMP/xcode-help.txt" 2>&1
+          grep -q testFlightInternalTestingOnly "$RUNNER_TEMP/xcode-help.txt"
+      - name: Prepare isolated rehearsal candidate
+        env:
+          HATRI_IOS_REHEARSAL: '1'
+          HATRI_GOOGLE_IOS_CLIENT_ID: ${{ vars.HATRI_GOOGLE_IOS_CLIENT_ID }}
+        run: |
+          node scripts/ios-rehearsal.cjs native
+          npm run mobile:build -- --ios-candidate
+          node scripts/ios-rehearsal.cjs verify-package
+          python3 scripts/prepare-ios-candidate.py
+          npx --no-install cap sync ios
+      - name: Sign and export App Store distribution candidate
+        env:
+          HATRI_IOS_TEAM: ${{ vars.HATRI_IOS_TEAM }}
+          HATRI_GOOGLE_IOS_CLIENT_ID: ${{ vars.HATRI_GOOGLE_IOS_CLIENT_ID }}
+          HATRI_IOS_CERTIFICATE: ${{ secrets.HATRI_IOS_CERTIFICATE }}
+          HATRI_IOS_CERTIFICATE_PASSWORD: ${{ secrets.HATRI_IOS_CERTIFICATE_PASSWORD }}
+          HATRI_IOS_PROFILE: ${{ secrets.HATRI_IOS_PROFILE }}
+          HATRI_IOS_VERSION: ${{ inputs.ios_version }}
+          HATRI_IOS_BUILD: ${{ inputs.ios_build }}
+          HATRI_IOS_INTERNAL: '1'
+          HATRI_IOS_REHEARSAL: '1'
+        run: bash scripts/archive-ios-candidate.sh
+      - name: Validate and upload to App Store Connect for TestFlight
         env:
           GH_TOKEN: ${{ github.token }}
           HATRI_ASC_KEY_ID: ${{ vars.HATRI_ASC_KEY_ID }}
