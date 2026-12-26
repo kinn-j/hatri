@@ -199,12 +199,6 @@ jobs:
     runs-on: ubuntu-latest
     environment: ios-rehearsal
     timeout-minutes: 30
-    env:
-      HATRI_IOS_REHEARSAL_ISOLATED: ${{ vars.HATRI_IOS_REHEARSAL_ISOLATED }}
-      HATRI_IOS_REHEARSAL_FIREBASE_CONFIG: ${{ vars.HATRI_IOS_REHEARSAL_FIREBASE_CONFIG }}
-      HATRI_IOS_REHEARSAL_DB_ID: ${{ vars.HATRI_IOS_REHEARSAL_DB_ID }}
-      APPLE_TEAM_ID: ${{ vars.HATRI_IOS_TEAM }}
-      APPLE_KEY_ID: ${{ vars.HATRI_REHEARSAL_APPLE_KEY_ID }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -222,12 +216,20 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/workflows/regression.yml/runs?head_sha=$GITHUB_SHA&event=push&branch=main&per_page=100" | node scripts/verified-release-gate.cjs "$GITHUB_SHA" push
       - name: Generate isolated Worker package
+        # Resolve protected environment variables after the runner starts.
+        env:
+          HATRI_IOS_REHEARSAL_ISOLATED: ${{ vars.HATRI_IOS_REHEARSAL_ISOLATED }}
+          HATRI_IOS_REHEARSAL_FIREBASE_CONFIG: ${{ vars.HATRI_IOS_REHEARSAL_FIREBASE_CONFIG }}
+          HATRI_IOS_REHEARSAL_DB_ID: ${{ vars.HATRI_IOS_REHEARSAL_DB_ID }}
+          APPLE_TEAM_ID: ${{ vars.HATRI_IOS_TEAM }}
+          APPLE_KEY_ID: ${{ vars.HATRI_REHEARSAL_APPLE_KEY_ID }}
         run: |
           node scripts/ios-rehearsal.cjs backend
           npm run build:worker
           npx --yes wrangler@4 deploy --config wrangler.ios-rehearsal.json --dry-run --outdir rehearsal-package
       - name: Verify dedicated resources, migrate and deploy rehearsal only
         env:
+          HATRI_IOS_REHEARSAL_DB_ID: ${{ vars.HATRI_IOS_REHEARSAL_DB_ID }}
           CLOUDFLARE_ACCOUNT_ID: a6f5643d2eb8927aef9e25596b8b587d
           CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_IOS_REHEARSAL_CLOUDFLARE_TOKEN }}
           APPLE_PRIVATE_KEY: ${{ secrets.HATRI_REHEARSAL_APPLE_PRIVATE_KEY }}
