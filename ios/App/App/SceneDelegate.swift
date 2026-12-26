@@ -7,12 +7,24 @@ import GoogleSignIn
 import Speech
 import AVFoundation
 
+// A verified Universal Link is consumed exactly once by the shared discovery router.
+private enum HatriDiscoveryLink {
+    static var pending: String?
+    static func accept(_ activity: NSUserActivity) {
+        guard activity.activityType == NSUserActivityTypeBrowsingWeb,
+              let url = activity.webpageURL, url.scheme == "https", url.host == "hatri.app",
+              url.path.range(of: "^/(?:hi/)?recipes/[a-z0-9-]+/?$|^/ingredients/[a-z0-9-]+/?$|^/ideas/(quick|hostel|no-cook|whole-meal|vrat|lunch|dinner)/?$", options: .regularExpression) != nil else { return }
+        pending = url.absoluteString
+    }
+}
+
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
 
+        for activity in connectionOptions.userActivities { HatriDiscoveryLink.accept(activity) }
         window = UIWindow(windowScene: windowScene)
         window?.rootViewController = HatriBridgeViewController()
         window?.makeKeyAndVisible()
@@ -26,6 +38,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
 
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+        HatriDiscoveryLink.accept(userActivity)
+        (window?.rootViewController as? HatriBridgeViewController)?.bridge?.webView?.evaluateJavaScript("window.HatriReadDiscoveryLink && window.HatriReadDiscoveryLink()", completionHandler: nil)
         SceneDelegateProxy.shared.scene(scene, continue: userActivity)
     }
 }
@@ -41,6 +55,7 @@ final class HatriNativePlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationContr
     let identifier = "HatriNativePlugin"
     let jsName = "HatriNative"
     let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "takeDiscoveryLink", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "shareHatri", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "googleStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "googleSignIn", returnType: CAPPluginReturnPromise),
@@ -50,6 +65,15 @@ final class HatriNativePlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationContr
         CAPPluginMethod(name: "appleCredentialStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "recognizeSpeech", returnType: CAPPluginReturnPromise)
     ]
+
+    @objc func takeDiscoveryLink(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if let url = HatriDiscoveryLink.pending {
+                HatriDiscoveryLink.pending = nil
+                call.resolve(["url": url])
+            } else { call.resolve() }
+        }
+    }
 
     private var pendingApple: CAPPluginCall?
     private var appleNonce: String?

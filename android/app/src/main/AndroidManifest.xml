@@ -30,6 +30,24 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Only public discovery destinations; no auth or private routes. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="hatri.app" />
+                <data android:pathPrefix="/recipes/" />
+                <data android:pathPrefix="/hi/recipes/" />
+                <data android:pathPrefix="/ingredients/" />
+                <data android:path="/ideas/quick/" />
+                <data android:path="/ideas/hostel/" />
+                <data android:path="/ideas/no-cook/" />
+                <data android:path="/ideas/whole-meal/" />
+                <data android:path="/ideas/vrat/" />
+                <data android:path="/ideas/lunch/" />
+                <data android:path="/ideas/dinner/" />
+            </intent-filter>
+
         </activity>
 
         <provider

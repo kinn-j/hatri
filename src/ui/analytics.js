@@ -7,11 +7,15 @@
   if (!origins.has(location.origin) || document.querySelector('meta[name="hatri-native-app"]') || window.HatriWebAnalytics) return;
   const path = location.pathname === '/index.html' ? '/' : location.pathname.replace(/\/index\.html$/, '/');
   const settings = path === '/analytics-settings/';
-  if (!settings && !paths.has(path)) return;
+  const discovery = document.querySelector('meta[name="hatri-discovery"]')?.content;
+  const aggregate = discovery === 'recipe' && /^\/(?:hi\/)?recipes\/[a-z0-9-]+\/$/.test(path) ? 'recipe'
+    : discovery === 'ingredient' && /^\/ingredients\/[a-z0-9-]+\/$/.test(path) ? 'ingredient'
+    : discovery === 'idea' && (path === '/discover/' || /^\/ideas\/[a-z0-9-]+\/$/.test(path)) ? 'idea' : null;
+  if (!settings && !paths.has(path) && !aggregate) return;
   window.HatriWebAnalytics = true;
   const origin = 'https://hatri.app';
-  const page = origin + path;
-  const title = path === '/' ? 'Hatri – Indian Meal Planner' : 'Hatri – ' + path.slice(1, -1);
+  const page = origin + (aggregate ? '/discover/' : path);
+  const title = aggregate ? 'Hatri – '+aggregate+' discovery' : path === '/' ? 'Hatri – Indian Meal Planner' : 'Hatri – ' + path.slice(1, -1);
   const data = document.currentScript?.dataset || {};
   if (settings && new URLSearchParams(location.search).get('lang') === 'hi') document.documentElement.lang = 'hi';
   const label = (text, name) => document.documentElement.lang === 'hi'

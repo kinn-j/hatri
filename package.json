@@ -11,7 +11,7 @@
     "test:firebase": "node scripts/test-firebase.cjs && node scripts/test-comment-rules.cjs",
     "release:cache:fix": "node scripts/release-cache.cjs --fix",
     "release:cache:check": "node scripts/release-cache.cjs --check",
-    "test:preflight": "node --test tests/source-syntax.test.cjs tests/cart-shopping.test.cjs tests/hindi-catalog.test.cjs tests/hindi-translation.test.cjs tests/pantry-hindi-samosa.test.cjs tests/table-state.test.cjs tests/additional-sweets.test.cjs tests/recipe-photo-dimensions.test.cjs tests/recipe-comments.test.cjs tests/cloudflare-foundation.test.cjs tests/cloudflare-auth.test.cjs tests/private-preferences-pilot.test.cjs tests/r2-browse-build.test.cjs tests/automatic-release.test.cjs tests/hatri-admin.test.cjs tests/seo-discovery.test.cjs tests/web-analytics.test.cjs tests/mobile-store-compliance.test.cjs",
+    "test:preflight": "node --test tests/source-syntax.test.cjs tests/cart-shopping.test.cjs tests/hindi-catalog.test.cjs tests/hindi-translation.test.cjs tests/pantry-hindi-samosa.test.cjs tests/table-state.test.cjs tests/additional-sweets.test.cjs tests/recipe-photo-dimensions.test.cjs tests/recipe-comments.test.cjs tests/cloudflare-foundation.test.cjs tests/cloudflare-auth.test.cjs tests/private-preferences-pilot.test.cjs tests/r2-browse-build.test.cjs tests/automatic-release.test.cjs tests/hatri-admin.test.cjs tests/seo-discovery.test.cjs tests/discovery.test.cjs tests/web-analytics.test.cjs tests/mobile-store-compliance.test.cjs",
     "pretest": "npm run test:preflight",
     "mobile:copy": "npm run mobile:build && cap copy",
     "mobile:sync": "npm run mobile:build && cap sync",
@@ -34,3 +34,4 @@
     "@capacitor/ios": "8.7.1"
   }
 }
+
