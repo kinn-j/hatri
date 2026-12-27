@@ -42,6 +42,7 @@ on:
       - 'scripts/verify-ios-preview.py'
       - 'scripts/prepare-ios-candidate.py'
       - 'scripts/archive-ios-candidate.sh'
+      - 'scripts/prepare-ios-signing.py'
       - 'scripts/verify-ios-release.cjs'
       - 'scripts/ios-rehearsal.cjs'
       - 'tests/ios-rehearsal.test.cjs'
@@ -142,7 +143,8 @@ jobs:
           retention-days: 7
   ios:
     if: github.event_name == 'pull_request' || inputs.platform == 'ios' || inputs.platform == 'both'
-    runs-on: macos-26
+    # Use the Intel macOS 26 pool for unsigned CI; keep protected signing on ARM64.
+    runs-on: macos-26-intel
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
