@@ -3389,12 +3389,18 @@ test('v28 installed cart upgrades and can finish a saved dish offline', {timeout
     // update does. Then test that its fully loaded new shell works offline.
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(() => window.MFREADY === true);
+    await page.locator('#startupLoader').waitFor({state:'hidden'});
+    assert.equal(await page.locator('#hatriWelcome').isVisible(),false,'existing user must not see onboarding after online upgrade');
+    const completedWelcome=await page.evaluate(()=>sessionStorage.getItem('hatri-welcome-v1'));
+    assert.ok(['account','returning','guest'].includes(completedWelcome),'completed choice is mirrored before offline reload');
     const savedAfterOnlineReload = await page.evaluate(() => JSON.parse(localStorage.getItem(LS) || 'null'));
     assert.equal(savedAfterOnlineReload?.cartMeals?.[0]?.name, 'Gajar Halwa',
       'new app restored the old cart before going offline');
     disconnectOrigin = true;
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(() => window.MFREADY === true);
+    await page.locator('#startupLoader').waitFor({state:'hidden'});
+    assert.equal(await page.locator('#hatriWelcome').isVisible(),false,'welcome must not reopen over a returning user on offline reload');
     await page.locator('.tabbar [data-view="order"]').click();
     const group = page.locator('.cart-group');
     const offlineState = await page.evaluate(() => ({
