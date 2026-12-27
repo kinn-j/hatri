@@ -1,5 +1,5 @@
 import {communityBlockingEnabled,COMMUNITY_BLOCK_SCHEMA,communityReviewEnabled,COMMUNITY_REVIEW_SCHEMA,APPLE_REVOCATION_SCHEMA,communityTermsAccepted,blockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
-import {appleRevocationConfigured,revokeNativeAppleCode} from './apple-revocation.mjs';
+import {appleRevocationConfigured,revokeNativeAppleCode,APPLE_REVOCATION_ERRORS} from './apple-revocation.mjs';
 import {isHatriOrigin,isHatriCommunityOrigin,IOS_ORIGIN,ANDROID_ORIGIN,isNativeOrigin,iosOriginEnabled,iosCommunityEnabled,androidCommunityEnabled} from './site-origins.mjs';
 import {catalogueImageResponse} from './catalogue-images.mjs';
 import {MEDIA_PATH,mediaResponse,cleanupMedia} from './media.mjs';
@@ -895,13 +895,19 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
           if(Object.keys(body||{}).join(",")!=="authorizationCode"||typeof body.authorizationCode!=="string"||body.authorizationCode.length>2048||!body.authorizationCode)return respond({error:"invalid_request"},400);
           if(!allLaunchSchema(await launchCapabilities(env),true))return respond({error:"revocation_unavailable"},503);
           const alreadyErased=await env.DB.prepare("SELECT 1 AS erased FROM hatri_kitchen_erasure WHERE uid=?").bind(identity.uid).first();
-          if(alreadyErased)return respond({revoked:true},200);
-          const receipt=await env.DB.prepare("SELECT revoked_at FROM hatri_apple_revocations WHERE uid=? AND subject=?").bind(identity.uid,subject).first();
-          if(receipt&&Date.now()-receipt.revoked_at<=300000&&receipt.revoked_at>=claims.auth_time*1000)return respond({revoked:true},200);
+          // A new Apple authorization after partial deletion must also be
+          // revoked. An erasure tombstone is not a receipt for a fresh code.
+          if(!alreadyErased){
+            const receipt=await env.DB.prepare("SELECT revoked_at FROM hatri_apple_revocations WHERE uid=? AND subject=?").bind(identity.uid,subject).first();
+            if(receipt&&Date.now()-receipt.revoked_at<=300000&&receipt.revoked_at>=claims.auth_time*1000)return respond({revoked:true},200);
+          }
           await revokeNativeAppleCode(env,body.authorizationCode,subject);
-          await env.DB.prepare("INSERT INTO hatri_apple_revocations(uid,subject,revoked_at) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET subject=excluded.subject,revoked_at=excluded.revoked_at").bind(identity.uid,subject,Date.now()).run();
+          if(!alreadyErased)await env.DB.prepare("INSERT INTO hatri_apple_revocations(uid,subject,revoked_at) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET subject=excluded.subject,revoked_at=excluded.revoked_at").bind(identity.uid,subject,Date.now()).run();
           return respond({revoked:true},200);
-        }catch{return respond({error:"revocation_unavailable"},503);}
+        }catch(error){
+          const reason=APPLE_REVOCATION_ERRORS.includes(error?.message)?error.message:"revocation_unavailable";
+          return respond({error:reason},reason==="apple_code_invalid"?409:503);
+        }
       }
       if(url.pathname==="/kitchen/status"){
         headers["Vary"]="Origin";

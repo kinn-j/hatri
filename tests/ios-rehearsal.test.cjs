@@ -4,10 +4,10 @@ const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
 const {spawnSync}=require('node:child_process');
-const {prepare,firebaseConfig,verifyResources,verifyPackage,writeSecrets,API,ORIGIN,BUNDLE,WORKER,MEDIA}=require('../scripts/ios-rehearsal.cjs');
+const {prepare,firebaseConfig,verifyResources,verifyPackage,writeSecrets,catalogueSnapshot,API,ORIGIN,BUNDLE,WORKER,MEDIA}=require('../scripts/ios-rehearsal.cjs');
 const {verifyIOSRelease}=require('../scripts/verify-ios-release.cjs');
 const config={apiKey:'AIza'+'A'.repeat(35),authDomain:'hatri-rehearsal-test.firebaseapp.com',projectId:'hatri-rehearsal-test',appId:'1:123456789:web:abcdef',messagingSenderId:'123456789'};
-const env={HATRI_IOS_REHEARSAL_ISOLATED:'1',HATRI_IOS_REHEARSAL_FIREBASE_CONFIG:JSON.stringify(config),HATRI_GOOGLE_IOS_CLIENT_ID:'123456789-test.apps.googleusercontent.com',HATRI_IOS_REHEARSAL_DB_ID:'11111111-2222-3333-4444-555555555555',APPLE_TEAM_ID:'ABCDEFGHIJ',APPLE_KEY_ID:'123456789A'};
+const env={HATRI_IOS_REHEARSAL_ISOLATED:'1',HATRI_IOS_REHEARSAL_FIREBASE_CONFIG:JSON.stringify(config),HATRI_GOOGLE_IOS_CLIENT_ID:'123456789-test.apps.googleusercontent.com',HATRI_IOS_REHEARSAL_DB_ID:'11111111-2222-3333-4444-555555555555',APPLE_TEAM_ID:'ABCDEFGHIJ',APPLE_KEY_ID:'123456789A',HATRI_IOS_REHEARSAL_CATALOGUE_SNAPSHOT:'a'.repeat(64)};
 function fixture(t){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-ios-rehearsal-'));
  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
@@ -56,7 +56,7 @@ test('blank protected configuration fails before editing files or querying Cloud
  const root=fixture(t);
  const file=path.join(root,'cloudflare/worker.mjs');
  const original=fs.readFileSync(file,'utf8');
- assert.throws(()=>prepare(root,'backend',{}),/Missing protected rehearsal configuration: HATRI_IOS_REHEARSAL_ISOLATED, HATRI_IOS_REHEARSAL_FIREBASE_CONFIG, HATRI_IOS_REHEARSAL_DB_ID, APPLE_TEAM_ID, APPLE_KEY_ID$/);
+ assert.throws(()=>prepare(root,'backend',{}),/Missing protected rehearsal configuration: HATRI_IOS_REHEARSAL_ISOLATED, HATRI_IOS_REHEARSAL_FIREBASE_CONFIG, HATRI_IOS_REHEARSAL_DB_ID, APPLE_TEAM_ID, APPLE_KEY_ID, HATRI_IOS_REHEARSAL_CATALOGUE_SNAPSHOT$/);
  assert.throws(()=>prepare(root,'native',{...env,HATRI_IOS_REHEARSAL_FIREBASE_CONFIG:'   ',HATRI_GOOGLE_IOS_CLIENT_ID:''}),/Missing protected rehearsal configuration: HATRI_IOS_REHEARSAL_FIREBASE_CONFIG, HATRI_GOOGLE_IOS_CLIENT_ID$/);
  assert.equal(fs.readFileSync(file,'utf8'),original);
  assert.equal(fs.existsSync(path.join(root,'wrangler.ios-rehearsal.json')),false);
@@ -65,7 +65,7 @@ test('blank protected configuration fails before editing files or querying Cloud
 test('backend template denies all production origins and uses a separate app, project and storage',async t=>{
  const root=fixture(t);prepare(root,'backend',env);
  const c=JSON.parse(fs.readFileSync(path.join(root,'wrangler.ios-rehearsal.json')));
- assert.equal(c.name,WORKER);assert.equal(c.vars.APPLE_CLIENT_ID,BUNDLE);
+ assert.equal(c.name,WORKER);assert.equal(c.vars.APPLE_CLIENT_ID,BUNDLE);assert.equal(c.vars.EXPLORE_CATALOGUE_SNAPSHOT,env.HATRI_IOS_REHEARSAL_CATALOGUE_SNAPSHOT);
  assert.equal(c.d1_databases[0].database_name,WORKER);assert.equal(c.r2_buckets[0].bucket_name,MEDIA);
  assert.equal(c.vars.FIREBASE_WEB_API_KEY,config.apiKey);assert.equal(c.vars.PRIVATE_PREFERENCES_PILOT,'0');
  const origins=await import('file://'+path.join(root,'cloudflare/site-origins.mjs'));
@@ -104,10 +104,13 @@ test('rehearsal live gate targets only isolated API and does not weaken the prod
  const fetcher=async(url,options)=>{
   assert.ok(url.startsWith(API+'/'));assert.equal(options.headers.Origin,ORIGIN);calls++;
   const headers={'access-control-allow-origin':ORIGIN};
+  if(url.endsWith('/community/explore/status')&&options.method==='GET')return Response.json({ready:true,format:3},{headers});
+  if(url.endsWith('/community/explore')&&options.method==='GET')return Response.json({items:[],next:null},{headers});
   if(options.method==='GET')return new Response(JSON.stringify({enabled:{iosAuth:true,iosCommunity:true,erasure:true},legacy:{retired:true}}),{headers});
   return new Response(null,{status:204,headers:{...headers,'access-control-allow-methods':options.headers['Access-Control-Request-Method'],'access-control-allow-headers':options.headers['Access-Control-Request-Headers']}});
  };
- assert.equal(await verifyIOSRelease(fetcher,{rehearsal:true}),true);assert.equal(calls,11);
+ assert.equal(await verifyIOSRelease(fetcher,{rehearsal:true}),true);assert.equal(calls,13);
+ await assert.rejects(verifyIOSRelease((url,options)=>url.endsWith('/community/explore/status')?Response.json({error:'explore_unavailable'},{status:503}):fetcher(url,options),{rehearsal:true}),/Explore data not ready/);
  await assert.rejects(verifyIOSRelease(async()=>new Response(null,{status:403})),/expected exact origin capacitor:\/\/android.hatri.app/);
 });
 test('all migrations apply to a fresh isolated database, including erasure and moderation',()=>{
@@ -156,7 +159,15 @@ for p in sorted(pathlib.Path('cloudflare/migrations').glob('*.sql')): db.execute
 print(json.dumps([dict(name=r[0]) for r in db.execute('select name from sqlite_master')]))`],{encoding:'utf8'});
  assert.equal(schema.status,0,schema.stderr);
  const results=JSON.parse(schema.stdout);
- const runtime={...vars,APPLE_PRIVATE_KEY:'BEGIN PRIVATE KEY',MEDIA:{head(){},get(){},put(){},delete(){}},DB:{prepare(){return {bind(){return {async all(){return {results}}}}}}}};
+ const runtime={...vars,APPLE_PRIVATE_KEY:'BEGIN PRIVATE KEY',MEDIA:{head(){},get(){},put(){},delete(){}},DB:{prepare(sql){return {
+  async all(){if(sql.startsWith('PRAGMA table_info'))return {results:['recipe_mapped','caption','tags'].map(name=>({name}))};throw Error('Unexpected SQL: '+sql);},
+  bind(...args){return {async all(){
+   if(sql.startsWith('SELECT name FROM sqlite_master'))return {results:results.filter(row=>args.includes(row.name))};
+   if(sql.startsWith('PRAGMA table_info'))return {results:['recipe_mapped','caption','tags'].map(name=>({name}))};
+   if(sql.includes('FROM hatri_explore_posts p'))return {results:[]};
+   throw Error('Unexpected SQL: '+sql);
+  },async first(){if(sql.includes('catalog_v_recipes')&&args[0]===vars.EXPLORE_CATALOGUE_SNAPSHOT)return {name:'Dal'};throw Error('Unexpected SQL: '+sql);}}}
+ }}}};
  const delays=[];let calls=0;
  const probe=async(url,options)=>{
   assert.ok(url.startsWith(API+'/'));assert.equal(options.headers.Origin,ORIGIN);
@@ -168,7 +179,7 @@ print(json.dumps([dict(name=r[0]) for r in db.execute('select name from sqlite_m
   return response;
  };
  assert.equal(await verifyIOSRelease(probe,{rehearsal:true,deployment,sleep:async ms=>delays.push(ms)}),true);
- assert.deepEqual(delays,[1000,2000,4000]);assert.equal(calls,14);
+ assert.deepEqual(delays,[1000,2000,4000]);assert.equal(calls,16);
  assert.match(fs.readFileSync('.github/workflows/hatri-staging.yml','utf8'),/node scripts\/verify-ios-release\.cjs --rehearsal --after-deploy/);
 });
 test('rehearsal propagation is bounded and never masks invalid current responses',async()=>{
@@ -183,4 +194,24 @@ test('rehearsal propagation is bounded and never masks invalid current responses
  headers['access-control-allow-origin']=ORIGIN;
  await assert.rejects(verifyIOSRelease(async()=>Response.json({enabled:{iosAuth:false}},{headers}),opts),/release gate/);
  await assert.rejects(verifyIOSRelease(async()=>new Response(null,{status:403}),opts),/HTTP 403/);
+});
+
+test('rehearsal catalogue snapshot is exact-commit, checksum verified and pinned before deploy',t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-rehearsal-catalogue-'));
+ t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ const commit='b'.repeat(40),snapshot='a'.repeat(64);
+ const write=(name,data)=>fs.writeFileSync(path.join(dir,name),typeof data==='string'?data:JSON.stringify(data));
+ write('manifest.json',{snapshot,recipes:2});write('catalogue.json',{recipes:[{name:'Dal'},{name:'Rice'}]});write('catalogue-stage.sql','SELECT 1;');
+ write('catalogue-normalized.sql','SELECT 2;');
+ const sha256=Object.fromEntries(['manifest.json','catalogue.json','catalogue-stage.sql'].map(name=>[name,require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(dir,name))).digest('hex')]));
+ write('validation-report.json',{commit,snapshot,packageIntegrity:true,sha256});
+ write('normalized-verification.json',{snapshot,sqliteVerified:true,counts:{catalog_v_snapshots:1,catalog_v_recipes:2}});
+ assert.equal(catalogueSnapshot(dir,commit),snapshot);
+ assert.throws(()=>catalogueSnapshot(dir,'c'.repeat(40)),/exact-main/);
+ write('catalogue.json','tampered');
+ assert.throws(()=>catalogueSnapshot(dir,commit),/checksum mismatch/);
+ const workflow=fs.readFileSync('.github/workflows/hatri-staging.yml','utf8').split(/^  ios-rehearsal:\s*$/m)[1];
+ assert.match(workflow,/gh run download "\$RUN_ID" --name "hatri-catalogue-\$GITHUB_SHA"/);
+ assert.ok(workflow.indexOf('ios-rehearsal.cjs resources')<workflow.indexOf('d1 execute hatri-ios-rehearsal'));
+ assert.ok(workflow.lastIndexOf('verify-remote-d1.py')<workflow.indexOf('deploy --config wrangler.ios-rehearsal.json --secrets-file'));
 });

@@ -45,7 +45,7 @@ test('Apple revocation exchanges only a fresh code and refuses a mismatched Appl
  const keys=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
  const pkcs8=Buffer.from(await crypto.subtle.exportKey('pkcs8',keys.privateKey)).toString('base64');
  const env={APPLE_CLIENT_ID:'app.hatri.mobile',APPLE_TEAM_ID:'A123456789',APPLE_KEY_ID:'B123456789',APPLE_PRIVATE_KEY:'-----BEGIN PRIVATE KEY-----\n'+pkcs8+'\n-----END PRIVATE KEY-----'};
- const now=1000;let subject='different',revokeOk=true;const events=[];
+ const now=1000;let subject='different',revokeOk=true,exchangeError;const events=[];
  const fetcher=async(url,request)=>{
   assert.equal(request.redirect,'error');
   const fields=request.body; assert.equal(fields.get('client_id'),'app.hatri.mobile');
@@ -53,6 +53,7 @@ test('Apple revocation exchanges only a fresh code and refuses a mismatched Appl
   events.push(url);
   if(url.endsWith('/token')){
    assert.equal(fields.get('code'),'code');
+   if(exchangeError)return Response.json({error:exchangeError,error_description:'Never expose this'}, {status:400});
    return Response.json({id_token:'x.'+Buffer.from(JSON.stringify({iss:'https://appleid.apple.com',aud:'app.hatri.mobile',sub:subject,exp:now+60})).toString('base64url')+'.x',refresh_token:'refresh'});
   }
   assert.equal(fields.get('token'),'refresh');return new Response(null,{status:revokeOk?200:500});
@@ -63,6 +64,10 @@ test('Apple revocation exchanges only a fresh code and refuses a mismatched Appl
  await assert.rejects(revokeNativeAppleCode(env,'code','owner',{fetcher,now}),/unavailable/);
  revokeOk=true;assert.equal(await revokeNativeAppleCode(env,'code','owner',{fetcher,now}),true);
  assert.deepEqual(events.slice(-2),['https://appleid.apple.com/auth/token','https://appleid.apple.com/auth/revoke']);
+ for(const [error,expected] of [['invalid_client','apple_client_configuration'],['invalid_grant','apple_code_invalid'],['unexpected','revocation_unavailable']]){
+  exchangeError=error;await assert.rejects(revokeNativeAppleCode(env,'code','owner',{fetcher,now}),e=>e.message===expected);
+  assert.equal(events.at(-1),'https://appleid.apple.com/auth/token');
+ }
 });
 
 test('community blocks are private, bidirectional and erased with either account',async()=>{
@@ -333,4 +338,22 @@ print('ok')
  assert.match(archive,/uuid="\$\(python3 scripts\/prepare-ios-signing\.py "\$work\/profile\.plist" "\$work\/export\.plist"\)"/);
  assert.doesNotMatch(archive,/read -r uuid < <\(/);
  execFileSync('bash',['-n','scripts/archive-ios-candidate.sh'],{cwd:root});
+});
+
+test('Apple deletion preserves confirmed Firebase token and never skips fresh revocation on retry',async()=>{
+ const source=read('src/account/auth.js');
+ const code=source.slice(source.indexOf('async function iosPrepareDeletion'),source.indexOf('// Android uses the platform share sheet, not'));
+ const user={providerData:[{providerId:'apple.com'}],getIdToken:async fresh=>{assert.equal(fresh,true);return 'fresh-firebase-token'}};
+ let error=null,requests=0;const events=[];
+ const context=vm.createContext({user,iosAccountAdmission:async()=>events.push('admit'),iosProviderCredential:async provider=>{assert.equal(provider,'apple');return {credential:'credential',authorizationCode:'fresh-code'}},reauthenticateWithCredential:async(u,c)=>{assert.equal(u,user);assert.equal(c,'credential');events.push('reauth')},AbortSignal,Error,fetch:async(url,options)=>{requests++;assert.ok(url.endsWith('/private/apple/revoke'));assert.equal(options.headers.Authorization,'Bearer fresh-firebase-token');assert.equal(JSON.parse(options.body).authorizationCode,'fresh-code');return Response.json(error?{error}:{revoked:true},{status:error?503:200})}});
+ vm.runInContext(code,context);
+ assert.equal(await vm.runInContext('iosPrepareDeletion(user,()=>true,true)',context),'fresh-firebase-token');
+ assert.equal(requests,1);
+ error='apple_client_configuration';
+ await assert.rejects(vm.runInContext('iosPrepareDeletion(user,()=>true)',context),/apple_client_configuration/);
+ assert.equal(requests,2);
+ assert.deepEqual(events,['admit','reauth','admit','reauth']);
+ const worker=read('cloudflare/worker.mjs');
+ assert.doesNotMatch(worker,/if\(alreadyErased\)return respond\(\{revoked:true\}/);
+ assert.match(worker,/await revokeNativeAppleCode\(env,body.authorizationCode,subject\);\s+if\(!alreadyErased\)/);
 });
