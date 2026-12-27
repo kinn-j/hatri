@@ -13,29 +13,9 @@ trap cleanup EXIT
 printf %s "$HATRI_IOS_CERTIFICATE" | base64 -D > "$work/cert.p12"
 printf %s "$HATRI_IOS_PROFILE" | base64 -D > "$work/profile.mobileprovision"
 security cms -D -i "$work/profile.mobileprovision" > "$work/profile.plist"
-export PROFILE_PLIST="$work/profile.plist" EXPORT_PLIST="$work/export.plist"
-read -r uuid < <(python3 - <<'PY'
-import datetime,os,plistlib
-with open(os.environ['PROFILE_PLIST'],'rb') as f: p=plistlib.load(f)
-team=os.environ['HATRI_IOS_TEAM']; ent=p['Entitlements']
-rehearsal=os.environ.get('HATRI_IOS_REHEARSAL','0')
-assert rehearsal in ('0','1')
-assert rehearsal=='0' or os.environ.get('HATRI_IOS_INTERNAL')=='1'
-bundle='app.hatri.mobile'+('.rehearsal' if rehearsal=='1' else '')
-assert p['TeamIdentifier']==[team] and ent['application-identifier']==team+'.'+bundle
-assert ent.get('com.apple.developer.applesignin')==['Default'] and ent.get('get-task-allow') is False
-assert 'ProvisionedDevices' not in p and not p.get('ProvisionsAllDevices')
-assert p['ExpirationDate']>datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
-uuid=p['UUID']
-with open(os.environ['EXPORT_PLIST'],'wb') as f:
- options={'method':'app-store-connect','signingStyle':'manual','teamID':team,'signingCertificate':'Apple Distribution','provisioningProfiles':{bundle:uuid},'manageAppVersionAndBuildNumber':False}
- internal=os.environ.get('HATRI_IOS_INTERNAL','0')
- assert internal in ('0','1')
- if internal=='1': options['testFlightInternalTestingOnly']=True
- plistlib.dump(options,f)
-print(uuid)
-PY
-)
+# Keep profile parsing in a standalone Python program; a failed command
+# substitution stops this script before installing the profile or signing.
+uuid="$(python3 scripts/prepare-ios-signing.py "$work/profile.plist" "$work/export.plist")"
 [[ "$uuid" =~ ^[0-9A-Fa-f-]{36}$ ]]
 mkdir -p "$profile_dir"; profile_path="$profile_dir/$uuid.mobileprovision"
 test ! -e "$profile_path"

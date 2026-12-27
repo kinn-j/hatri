@@ -42,6 +42,7 @@ on:
       - 'scripts/verify-ios-preview.py'
       - 'scripts/prepare-ios-candidate.py'
       - 'scripts/archive-ios-candidate.sh'
+      - 'scripts/prepare-ios-signing.py'
       - 'scripts/verify-ios-release.cjs'
       - 'scripts/ios-rehearsal.cjs'
       - 'tests/ios-rehearsal.test.cjs'

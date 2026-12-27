@@ -287,6 +287,50 @@ test('internal TestFlight export cannot be submitted to public App Store review;
  const workflow=read('.github/workflows/native-preview.yml'),archive=read('scripts/archive-ios-candidate.sh');
  assert.match(workflow,/Verify production native and community admission\n        if: inputs.platform != 'ios-internal'/);
  assert.match(workflow,/grep -q testFlightInternalTestingOnly/);
- assert.match(archive,/if internal=='1': options\['testFlightInternalTestingOnly'\]=True/);
+ assert.match(archive,/python3 scripts\/prepare-ios-signing\.py/);
  assert.match(workflow,/HATRI_IOS_INTERNAL: .*inputs.platform == 'ios-internal'/);
+});
+
+test('archive profile preparation executes through bash and rejects invalid signing profiles before export',()=>{
+ const result=execFileSync('python3',['-c',`
+import copy, datetime, os, pathlib, plistlib, subprocess, tempfile
+team='A123456789'
+uuid='12345678-1234-1234-1234-123456789abc'
+with tempfile.TemporaryDirectory() as tmp:
+ profile=pathlib.Path(tmp)/'profile.plist'
+ export=pathlib.Path(tmp)/'export.plist'
+ def run(p, rehearsal, internal, valid):
+  if export.exists(): export.unlink()
+  profile.write_bytes(plistlib.dumps(p))
+  env=dict(os.environ,HATRI_IOS_TEAM=team,HATRI_IOS_REHEARSAL=rehearsal,HATRI_IOS_INTERNAL=internal)
+  result=subprocess.run(['bash','-e','-c','uuid="$(python3 scripts/prepare-ios-signing.py "$1" "$2")"; printf "%s" "$uuid"','bash',str(profile),str(export)],env=env,capture_output=True,text=True)
+  if not valid:
+   assert result.returncode and not export.exists() and not result.stdout, result
+   assert 'iOS signing profile:' in result.stderr, result
+   return
+  assert result.returncode==0 and result.stdout==uuid, result
+  options=plistlib.loads(export.read_bytes())
+  bundle='app.hatri.mobile'+('.rehearsal' if rehearsal=='1' else '')
+  assert options==dict(method='app-store-connect',signingStyle='manual',teamID=team,signingCertificate='Apple Distribution',provisioningProfiles={bundle:uuid},manageAppVersionAndBuildNumber=False,**({'testFlightInternalTestingOnly':True} if internal=='1' else {})),options
+ def candidate(rehearsal):
+  return dict(TeamIdentifier=[team],UUID=uuid,ExpirationDate=datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)+datetime.timedelta(days=1),Entitlements={'application-identifier':team+'.app.hatri.mobile'+('.rehearsal' if rehearsal else ''),'com.apple.developer.applesignin':['Default'],'get-task-allow':False})
+ for rehearsal,internal in [('0','0'),('0','1'),('1','1')]:
+  run(candidate(rehearsal=='1'),rehearsal,internal,True)
+ base=candidate(True)
+ run(base,'1','0',False)
+ run(base,'0','1',False)
+ run(base,'2','1',False)
+ run(base,'1','2',False)
+ for key,value in [('TeamIdentifier',['B123456789']),('UUID','bad'),('ExpirationDate',datetime.datetime(2000,1,1)),('ProvisionedDevices',[]),('ProvisionsAllDevices',True)]:
+  run(dict(base,**{key:value}),'1','1',False)
+ for key,value in [('application-identifier',team+'.app.hatri.mobile'),('get-task-allow',True),('com.apple.developer.applesignin',[])]:
+  p=copy.deepcopy(base); p['Entitlements'][key]=value
+  run(p,'1','1',False)
+print('ok')
+`],{cwd:root,encoding:'utf8'});
+ assert.equal(result.trim(),'ok');
+ const archive=read('scripts/archive-ios-candidate.sh');
+ assert.match(archive,/uuid="\$\(python3 scripts\/prepare-ios-signing\.py "\$work\/profile\.plist" "\$work\/export\.plist"\)"/);
+ assert.doesNotMatch(archive,/read -r uuid < <\(/);
+ execFileSync('bash',['-n','scripts/archive-ios-candidate.sh'],{cwd:root});
 });
