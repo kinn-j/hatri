@@ -1278,16 +1278,43 @@ test('live pantry labels and elapsed soak time agree with recipe suggestions', a
   } finally { await context.close(); }
 });
 
-test('the planner starts when browser storage is denied', async () => {
-  const {page,context}=await open(undefined,{serviceWorkers:'block'});
+// The shared open() helper always seeds a completed account choice. Start
+// without that helper so storage denial applies before the very first paint.
+async function openWithoutLocalStorage(initialChoice=null){
+  const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block'});
   try {
-    await context.addInitScript(()=>{
+    await context.route(/^https?:\/\/(?!127\.0\.0\.1)/,route=>route.abort());
+    await mockGoogleTranslate(context);
+    await context.addInitScript(choice=>{
       Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Unavailable','SecurityError');}});
-    });
-    await page.reload({waitUntil:'domcontentloaded'});
+      const key='hatri-welcome-v1';
+      if(choice && !sessionStorage.getItem(key))sessionStorage.setItem(key,choice);
+      window.__initialWelcomeChoice=sessionStorage.getItem(key);
+    },initialChoice);
+    const page=await context.newPage();
+    page.setDefaultTimeout(15_000);
+    await page.goto(url,{waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.MFREADY===true && !!document.querySelector('#results .meal-sets'));
-    // With localStorage inaccessible there is no known prior welcome choice.
-    // Exercise the real guest path, rather than trying to click through a modal.
+    await page.locator('#startupLoader').waitFor({state:'hidden'});
+    assert.equal(await page.evaluate(()=>{try{void window.localStorage;return false}catch(e){return e.name==='SecurityError'}}),true);
+    assert.equal(await page.evaluate(()=>window.__initialWelcomeChoice),initialChoice);
+    return {page,context};
+  } catch(error){await context.close();throw error}
+}
+
+test('a returning session keeps the planner accessible when local storage is denied',async()=>{
+  const {page,context}=await openWithoutLocalStorage('account');
+  try {
+    assert.equal(await page.locator('#hatriWelcome').isVisible(),false);
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem('hatri-welcome-v1')),'account');
+    await page.locator('.tabbar [data-view="table"]').click();
+    await page.locator('#table-list .table-empty').waitFor({state:'visible'});
+  } finally {await context.close();}
+});
+
+test('the planner starts when browser storage is denied', async () => {
+  const {page,context}=await openWithoutLocalStorage();
+  try {
     const welcome=page.locator('#hatriWelcome');
     await welcome.waitFor({state:'visible'});
     const guest=welcome.locator('#hatriWelcomeGuest');
@@ -1299,6 +1326,7 @@ test('the planner starts when browser storage is denied', async () => {
     await page.locator('#table-list .table-empty').waitFor({state:'visible'});
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.MFREADY===true);
+    assert.equal(await page.evaluate(()=>window.__initialWelcomeChoice),'guest','reload starts with the real guest choice');
     await page.locator('#startupLoader').waitFor({state:'hidden'});
     await page.locator('.tabbar [data-view="table"]').click();
     await page.locator('#table-list .table-empty').waitFor({state:'visible'});
