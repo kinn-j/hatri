@@ -58,8 +58,8 @@ test('welcome controller keeps guest access independent of authentication and re
   const html=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8');
   const source=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]).find(x=>x.includes('window.HatriWelcome={'));
   assert.ok(source);
-  function open({stored={},blocked=false}={}){
-    const nodes=new Map(),events=new Map(),session=new Map();
+  function open({stored={},blocked=false,sessionStored={}}={}){
+    const nodes=new Map(),events=new Map(),session=new Map(Object.entries(sessionStored));
     const node=id=>{
       if(!nodes.has(id)){
         const listeners=new Map();
@@ -72,7 +72,7 @@ test('welcome controller keeps guest access independent of authentication and re
     const sessionStorage={getItem:k=>session.get(k),setItem:(k,v)=>session.set(k,v)};
     const window={};
     vm.runInNewContext(source,{window,localStorage,sessionStorage,document:{getElementById:node,addEventListener:(name,callback)=>events.set(name,callback)},setTimeout(){},requestAnimationFrame:callback=>callback()});
-    return {window,node,ready:()=>events.get('hatri:ready')(),stored,session};
+    return {window,node,ready:()=>events.get('hatri:ready')(),stored,session,setBlocked:value=>{blocked=value}};
   }
   const first=open();first.ready();
   assert.equal(first.node('hatriWelcome').open,true);
@@ -94,6 +94,21 @@ test('welcome controller keeps guest access independent of authentication and re
   assert.equal(first.window.HatriWelcome.wasGuest(),true);
   const returning=open({stored:first.stored});returning.ready();
   assert.equal(returning.node('hatriWelcome').open,false);
+  assert.equal(returning.session.get('hatri-welcome-v1'),'guest','known choices are mirrored for offline reloads');
+  const upgrading=open({stored:{'hatri-welcome-v1':'account','pantry-proto-v1':'{}'},blocked:true});
+  assert.equal(upgrading.session.get('hatri-welcome-v1'),'pending');
+  upgrading.setBlocked(false);
+  upgrading.ready();
+  assert.equal(upgrading.node('hatriWelcome').open,false,'late persistent choice suppresses welcome at paint');
+  assert.equal(upgrading.stored['hatri-welcome-v1'],'account');
+  assert.equal(upgrading.session.get('hatri-welcome-v1'),'account');
+  const offlineReturning=open({stored:{'hatri-welcome-v1':'pending'},sessionStored:{'hatri-welcome-v1':'guest'}});
+  offlineReturning.ready();
+  assert.equal(offlineReturning.node('hatriWelcome').open,false,'completed session choice outranks pending persistent marker');
+  assert.equal(offlineReturning.stored['hatri-welcome-v1'],'guest');
+  const offlineDenied=open({blocked:true,sessionStored:{'hatri-welcome-v1':'account'}});
+  offlineDenied.ready();
+  assert.equal(offlineDenied.node('hatriWelcome').open,false,'session choice survives inaccessible persistent storage');
   const interrupted=open({stored:{'hatri-welcome-v1':'pending','pantry-proto-v1':'{}'}});interrupted.ready();
   assert.equal(interrupted.node('hatriWelcome').open,true,'unanswered first launch remains pending');
   const existing=open({stored:{'pantry-proto-v1':'{}'}});existing.ready();

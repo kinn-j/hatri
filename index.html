@@ -710,11 +710,27 @@ body[data-v="table"] [data-vs="table"]{display:block}
   var dialog=document.getElementById("hatriWelcome"),guest=document.getElementById("hatriWelcomeGuest");
   var google=document.getElementById("hatriWelcomeGoogle"),apple=document.getElementById("hatriWelcomeApple"),status=document.getElementById("hatriWelcomeStatus");
   var key="hatri-welcome-v1",seen=false,ready=false,registered=false,busy=false;
+  function completed(choice){return choice==="guest"||choice==="account"||choice==="returning"}
   function readChoice(){
-    try{var saved=localStorage.getItem(key);if(saved)return saved}catch(e){}
-    try{return sessionStorage.getItem(key)}catch(e){return null}
+    var persistent=null,session=null;
+    try{persistent=localStorage.getItem(key)}catch(e){}
+    try{session=sessionStorage.getItem(key)}catch(e){}
+    // WebKit can make persistent storage temporarily unavailable during a
+    // service-worker upgrade. A completed choice must outrank pending.
+    if(completed(persistent))return persistent;
+    if(completed(session))return session;
+    return persistent==="pending"||session==="pending"?"pending":null;
   }
   function remember(choice){
+    if(choice==="pending"){
+      // Never overwrite a completed choice if storage becomes readable
+      // between the initial read and this write.
+      try{if(!localStorage.getItem(key))localStorage.setItem(key,choice)}catch(e){}
+      try{if(!sessionStorage.getItem(key))sessionStorage.setItem(key,choice)}catch(e){}
+      return;
+    }
+    // Mirror completed onboarding state even for returning users, without
+    // modifying or inferring their current Firebase authentication state.
     try{localStorage.setItem(key,choice)}catch(e){}
     try{sessionStorage.setItem(key,choice)}catch(e){}
   }
@@ -723,9 +739,11 @@ body[data-v="table"] [data-vs="table"]{display:block}
   var choice=readChoice();
   if(!choice){
     try{if(localStorage.getItem("pantry-proto-v1"))choice="returning"}catch(e){}
-    remember(choice||"pending");
+    // Prefer a choice restored while the initial local storage reads ran.
+    choice=readChoice()||choice||"pending";
   }
-  seen=!!choice&&choice!=="pending";
+  remember(choice);
+  seen=completed(choice);
   function finish(choice){
     seen=true;remember(choice);
     if(dialog.open)dialog.close();
@@ -745,7 +763,13 @@ body[data-v="table"] [data-vs="table"]{display:block}
   guest.addEventListener("click",function(){if(!busy)finish("guest")});
   dialog.addEventListener("cancel",function(event){event.preventDefault();if(!busy)finish("guest")});
   document.addEventListener("hatri:ready",function(){
-    requestAnimationFrame(function(){if(!seen&&!registered)dialog.showModal()});
+    requestAnimationFrame(function(){
+      // Recheck stored onboarding state at presentation time, after the
+      // first render, rather than reopening over a returning user's kitchen.
+      var restored=readChoice();
+      if(completed(restored)){finish(restored);return}
+      if(!seen&&!registered)dialog.showModal();
+    });
     var script=document.getElementById("authScript");
     if(script)script.addEventListener("error",function(){window.HatriWelcome.authUnavailable()},{once:true});
     setTimeout(function(){if(!ready)window.HatriWelcome.authUnavailable()},10000);
