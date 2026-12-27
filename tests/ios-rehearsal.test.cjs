@@ -213,5 +213,8 @@ test('rehearsal catalogue snapshot is exact-commit, checksum verified and pinned
  const workflow=fs.readFileSync('.github/workflows/hatri-staging.yml','utf8').split(/^  ios-rehearsal:\s*$/m)[1];
  assert.match(workflow,/gh run download "\$RUN_ID" --name "hatri-catalogue-\$GITHUB_SHA"/);
  assert.ok(workflow.indexOf('ios-rehearsal.cjs resources')<workflow.indexOf('d1 execute hatri-ios-rehearsal'));
+ assert.match(workflow,/STATE=\$\(python3 scripts\/verify-remote-d1\.py .*--ios-rehearsal --plan\)\s+if \[ "\$STATE" = absent \]; then/);
+ assert.match(workflow,/--file "\$CATALOGUE_DIR\/ios-rehearsal.sql"\s+fi\s+python3 scripts\/verify-remote-d1.py "\$REPORT" --ios-rehearsal/);
+ assert.doesNotMatch(workflow,/--file ".*catalogue-normalized.sql"/);
  assert.ok(workflow.lastIndexOf('verify-remote-d1.py')<workflow.indexOf('deploy --config wrangler.ios-rehearsal.json --secrets-file'));
 });
