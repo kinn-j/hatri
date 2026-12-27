@@ -63,5 +63,44 @@ class StudioReleaseTest(unittest.TestCase):
         draft["required"].append("ghee")
         with self.assertRaises(ValueError):studio.admin_recipe({"recipe":draft})
 
+class StudioPhotoReleaseTest(unittest.TestCase):
+    def setUp(self):
+        spec=importlib.util.spec_from_file_location("studio",Path(__file__).with_name("publish-recipe-batch.py"))
+        self.studio=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.studio)
+
+    def test_photo_only_frozen_payload_and_runtime_preserve_all_recipe_data(self):
+        s=self.studio
+        original={"name":"Paneer Bhurji","image":"images/paneer-bhurji.webp","steps":["Cook"],"adminMeta":{"source":"","review":""}}
+        rid="a"*64;sha="b"*64;key="admin-drafts/"+rid+"/"+sha+".webp"
+        entry={"id":rid,"original":original,"recipe":{**original,"image":key},"photo":{"key":key,"sha256":sha}}
+        s.verify_admin_photo_entry(entry)
+        for bad in ({**entry,"recipe":{**entry["recipe"],"steps":["Change"]}},{**entry,"photo":None},{**entry,"photo":{"key":key,"sha256":"c"*64}}):
+            with self.assertRaises(ValueError):s.verify_admin_photo_entry(bad)
+        name=original["name"];new_image="images/paneer-bhurji-"+sha[:16]+".webp"
+        old={name:{k:v for k,v in original.items() if k!="adminMeta"}}
+        new={name:{**old[name],"image":new_image}};records={name:{"name":name,"groups":["Dry"]}}
+        s.verify_photo_only_runtime(old,new,records,records,{name:new_image})
+        with self.assertRaises(ValueError):s.verify_photo_only_runtime(old,{name:{**new[name],"steps":["Changed"]}},records,records,{name:new_image})
+        with self.assertRaises(ValueError):s.verify_photo_only_runtime(old,new,records,{name:{"name":name,"groups":["Curry"]}},{name:new_image})
+        previous={"name":name,"operation":"edit","recipe":{"source":"original evidence","steps":["Cook"]},"image":old[name]["image"]}
+        result=s.apply_admin_photo_changes([previous],{name:new_image})
+        self.assertEqual(result,[{**previous,"image":new_image}])
+        self.assertEqual(result[0]["recipe"],{"source":"original evidence","steps":["Cook"]})
+        self.assertEqual(s.apply_admin_photo_changes([],{name:new_image}),[{"name":name,"operation":"photo","image":new_image}])
+        with self.assertRaises(ValueError):s.apply_admin_photo_changes([{"name":name,"operation":"archive"}],{name:new_image})
+
+    def test_photo_path_collisions_and_outside_batch_are_rejected_before_decoding(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            directory=Path(tmp);path="images/replacement.webp"
+            with self.assertRaisesRegex(ValueError,"Photo path already exists"):
+                self.studio.validate_photo(path,directory,{path},set(),[])
+            with self.assertRaisesRegex(ValueError,"Photo path already exists"):
+                self.studio.validate_photo(path,directory,set(),set(),[path])
+            # No new image decoder dependency in the standard-library regression job.
+            with self.assertRaises(FileNotFoundError):
+                self.studio.validate_photo(path,directory,set(),set(),[])
+
 if __name__=="__main__":
     unittest.main()
