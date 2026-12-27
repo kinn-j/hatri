@@ -121,6 +121,21 @@ def runtime():
             server.shutdown()
             thread.join()
 
+def validate_photo(path, source_dir, archive_paths, hashes, paths):
+    require(path not in archive_paths and path not in paths, "Photo path already exists: " + path)
+    p = (source_dir / path).resolve(strict=True)
+    require(p.is_relative_to(source_dir) and p.is_file(), "Photo outside batch: " + path)
+    check_webp(p, path)
+    from PIL import Image
+    with Image.open(p) as im:
+        require(not getattr(im, "is_animated", False) and 300 <= min(im.size) <= max(im.size) <= 4096,
+                "Static original photo must be 300–4096 px: " + path)
+    sha = digest(p)
+    require(sha not in hashes, "Identical photo bytes already used: " + path)
+    require(p.stat().st_size <= 5 * 1024 * 1024, "Original photo exceeds 5 MiB: " + path)
+    hashes.add(sha); paths.append(path)
+
+
 def validate(batch, baseline, photos, archive, source_dir, *, edits=None, photo_paths=None):
     edits = set(edits or [])
     photo_paths = photo_paths or {}
@@ -143,18 +158,7 @@ def validate(batch, baseline, photos, archive, source_dir, *, edits=None, photo_
     hashes = {r["sha256"] for r in archive["images"]}
     paths = []
     def photo(path):
-        require(path not in archive_paths and path not in paths, "Photo path already exists: " + path)
-        p = (source_dir / path).resolve(strict=True)
-        require(p.is_relative_to(source_dir) and p.is_file(), "Photo outside batch: " + path)
-        check_webp(p, path)
-        from PIL import Image
-        with Image.open(p) as im:
-            require(not getattr(im, "is_animated", False) and 300 <= min(im.size) <= max(im.size) <= 4096,
-                    "Static original photo must be 300–4096 px: " + path)
-        sha = digest(p)
-        require(sha not in hashes, "Identical photo bytes already used: " + path)
-        require(p.stat().st_size <= 5 * 1024 * 1024, "Original photo exceeds 5 MiB: " + path)
-        hashes.add(sha); paths.append(path)
+        validate_photo(path, source_dir, archive_paths, hashes, paths)
     for i in ingredients:
         require(isinstance(i, dict) and set(i) == {"id","name","nameHi","group"}, "New ingredient fields: id,name,nameHi,group")
         iid = i["id"]
@@ -250,7 +254,7 @@ def verify_runtime(before, after, batch):
         require(actual["ingredientRows"]==[{"line":i["en"],"ids":[i["id"]],"componentRecipes":[]} for i in ing], "Runtime measured mapping mismatch: "+n)
     return new, records
 
-def append_workbook(path, batch, after, new, records, *, edited=(), archived=()):
+def append_workbook(path, batch, after, new, records, *, edited=(), archived=(), photo_replacements=()):
     from openpyxl import load_workbook
     from openpyxl.utils import get_column_letter
     book=load_workbook(path)
@@ -304,6 +308,13 @@ def append_workbook(path, batch, after, new, records, *, edited=(), archived=())
         dishes.cell(row_index,7).number_format="dd mmm yyyy"
         numbered=lambda lines:"\n".join(f"{i+1}. {s}" for i,s in enumerate(lines))
         append(methods,[n,r["serves"],"\n".join(actual["amounts"]),numbered(actual["steps"]),r["source"],r["source"] if r["source"].startswith("https://") else None,None,"\n".join(actual["amountsHi"]),numbered(actual["stepsHi"])])
+    for name in photo_replacements:
+        dish_rows=[ix for (ix,col),cell in dishes._cells.items() if ix>=4 and col==1 and cell.value==name]
+        method_rows=[ix for (ix,col),cell in methods._cells.items() if ix>=4 and col==1 and cell.value==name]
+        require(len(dish_rows)==len(method_rows)==1,"Missing or duplicate photo-only workbook row: "+name)
+        # Only the photo filename and path columns change; preserve method, date and provenance.
+        for col,val in ((4,Path(new[name]["image"]).name),(21,new[name]["image"])):
+            cell=dishes.cell(dish_rows[0],col);cell.value=val;cell.data_type="s"
     book.save(path)
     book.close()
     run(sys.executable,"scripts/check-catalog-workbook.py",input=json.dumps(after["records"],ensure_ascii=False))
@@ -517,6 +528,33 @@ def admin_recipe(entry):
     return recipe
 
 
+def verify_admin_photo_entry(entry):
+    """A photo-only package must contain the exact original with just its staged key changed."""
+    photo=entry["photo"]; original=entry["original"]; r=entry["recipe"]
+    require(isinstance(original,dict) and isinstance(photo,dict) and isinstance(photo.get("key"),str)
+            and re.fullmatch(r"[a-f0-9]{64}",photo.get("sha256","")) is not None
+            and photo["key"]=="admin-drafts/"+entry["id"]+"/"+photo["sha256"]+".webp"
+            and photo["key"]!=original.get("image")
+            and r=={**original,"image":photo["key"]},"Photo-only release contains recipe changes or lacks a staged image")
+    require(bool(slug(r["name"])),"Invalid photo recipe slug")
+
+
+def apply_admin_photo_changes(changes, photo_replacements):
+    """Update the existing managed image without losing an earlier recipe edit."""
+    for name,image in photo_replacements.items():
+        prior=[x for x in changes if x["name"]==name]
+        require(len(prior)<=1 and (not prior or prior[0]["operation"] in ("edit","photo")),"Invalid existing managed photo: "+name)
+        if prior:prior[0]["image"]=image
+        else:changes.append({"name":name,"operation":"photo","image":image})
+    return changes
+
+
+def verify_photo_only_runtime(old, new, old_records, records, photo_replacements):
+    for name,image in photo_replacements.items():
+        require(new[name]=={**old[name],"image":image} and old_records[name]==records[name],
+                "Photo-only release changed recipe content or taxonomy: "+name)
+
+
 def prepare_admin_release(release_id, directory):
     """One production-capable content branch; never activate D1 or bypass CI."""
     require(not git("status","--porcelain") and git("branch","--show-current")=="main","Use clean main")
@@ -528,12 +566,12 @@ def prepare_admin_release(release_id, directory):
     before=runtime()
     old={r["name"]:r for r in before["snapshot"]["recipes"]}
     old_records={r["name"]:r for r in before["records"]}
-    operations={}; authored_rows=[]; additions=[]; edits=[]; archived=[]; replacements={}; paths=[]
+    operations={}; authored_rows=[]; additions=[]; edits=[]; archived=[]; replacements={}; photo_replacements={}; paths=[]
     photos=json.loads((ROOT/PHOTOS).read_text(encoding="utf-8"))
     archive=json.loads((ROOT/ARCHIVE).read_text(encoding="utf-8"))
     for entry in package["entries"]:
         r=entry["recipe"];name=r["name"];op=entry["operation"]
-        require(op in ("add","edit","archive") and name not in operations,"Invalid/repeated operation")
+        require(op in ("add","edit","archive","photo") and name not in operations,"Invalid/repeated operation")
         operations[name]=op
         original=entry["original"]
         if op=="add":
@@ -545,20 +583,30 @@ def prepare_admin_release(release_id, directory):
         if op=="archive":
             require(not any(name in line.get("componentRecipes",[]) for rec in old.values() if rec["name"]!=name for line in rec.get("ingredientRows",[])),"Recipe is a required component: "+name)
             archived.append(name);continue
-        reviewed=admin_recipe(entry);authored_rows.append(reviewed)
-        if op=="add":additions.append(reviewed)
-        else:edits.append(name)
+        if op=="photo":
+            verify_admin_photo_entry(entry)
+        else:
+            reviewed=admin_recipe(entry);authored_rows.append(reviewed)
+            if op=="add":additions.append(reviewed)
+            else:edits.append(name)
         photo=entry["photo"]
         if photo:
-            path="images/"+slug(name)+("-"+photo["sha256"][:16] if op=="edit" else "")+".webp"
+            path="images/"+slug(name)+("-"+photo["sha256"][:16] if op in ("edit","photo") else "")+".webp"
             target=directory/path;target.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(directory/(photo["sha256"]+".webp"),target)
-            replacements[name]=path
+            if op=="photo":photo_replacements[name]=path
+            else:replacements[name]=path
         else:
             require(op=="edit" and r["image"]==old[name]["image"],"Dedicated photo required: "+name)
             replacements[name]=None
     batch={"format":1,"batchId":"studio-"+release_id[:24],"ingredients":[],"recipes":authored_rows}
     if authored_rows:
         paths=validate(batch,before,photos,archive,directory,edits=edits,photo_paths=replacements)
+    # Validate photo-only paths with the same decoding, dimensions and unique hash
+    # checks as ordinary additions/edits, across every photograph in this release.
+    archive_paths={r["path"] for r in archive["images"]}
+    hashes={r["sha256"] for r in archive["images"]}|{digest(directory/path) for path in paths}
+    for path in photo_replacements.values():
+        validate_photo(path,directory,archive_paths,hashes,paths)
     backups={f:(ROOT/f).read_bytes() for f in FILES}
     try:
         source=backups[RECIPE].decode()
@@ -575,6 +623,8 @@ def prepare_admin_release(release_id, directory):
             changes.append({"name":r["name"],"operation":"edit","recipe":r,"image":image})
             if replacements[r["name"]]: photos[slug(r["name"])]=Path(image).name
         for name in archived:changes.append({"name":name,"operation":"archive"})
+        changes=apply_admin_photo_changes(changes,photo_replacements)
+        for name,image in photo_replacements.items():photos[slug(name)]=Path(image).name
         source=source[:match.start(1)]+(json.dumps(changes,ensure_ascii=False,indent=2) if changes else "[\n]")+source[match.end(1):]
         (ROOT/RECIPE).write_text(source,encoding="utf-8")
         (ROOT/PHOTOS).write_text(json.dumps(photos,ensure_ascii=False,indent=4)+"\n",encoding="utf-8")
@@ -582,14 +632,15 @@ def prepare_admin_release(release_id, directory):
         new={r["name"]:r for r in after["snapshot"]["recipes"]};records={r["name"]:r for r in after["records"]}
         require(set(new)==(set(old)-set(archived))|{r["name"] for r in additions},"Unexpected catalogue identity changes")
         require(before["snapshot"]["ingredients"]==after["snapshot"]["ingredients"] and before["snapshot"]["pantryGroups"]==after["snapshot"]["pantryGroups"],"Unrequested pantry change")
-        for name in old.keys()-set(edits)-set(archived):
+        for name in old.keys()-set(edits)-set(archived)-set(photo_replacements):
             require(old[name]==new[name] and old_records[name]==records[name],"Unrequested recipe change: "+name)
+        verify_photo_only_runtime(old,new,old_records,records,photo_replacements)
         for r in authored_rows:
             name=r["name"];actual=new[name];ids=r["ingredients"];expected_image=replacements[name] or old[name]["image"]
             require(actual["nameHi"]==r["nameHi"] and actual["diet"]==r["diet"] and actual["image"]==expected_image and actual["categories"]==r["categories"] and actual["regions"]==r["regions"] and records[name]["groups"]==r["groups"] and records[name]["course"]==r["course"],"Runtime classification / photo mismatch: "+name)
             require(actual["amounts"]==[i["en"] for i in ids] and actual["amountsHi"]==[i["hi"] for i in ids] and actual["steps"]==r["steps"] and actual["stepsHi"]==r["stepsHi"] and actual["pantry"]==[i["id"]+("?" if i["optional"] else "") for i in ids],"Runtime content mismatch: "+name)
             require({i for i in actual["required"] if i not in ("salt","water")}=={i["id"] for i in ids if not i["optional"] and i["id"] not in ("salt","water")} and actual["ingredientRows"]==[{"line":i["en"],"ids":[i["id"]],"componentRecipes":[]} for i in ids],"Runtime readiness / ingredient mapping mismatch: "+name)
-        append_workbook(ROOT/BOOK,batch,after,new,records,edited=edits,archived=archived)
+        append_workbook(ROOT/BOOK,batch,after,new,records,edited=edits,archived=archived,photo_replacements=photo_replacements)
         if paths:
             endpoint=os.environ.get("HATRI_R2_ENDPOINT");require(endpoint,"Existing catalogue R2 credentials not configured in Actions")
             add_photos(ROOT/ARCHIVE,directory,paths,endpoint,workers=4)

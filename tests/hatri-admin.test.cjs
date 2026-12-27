@@ -174,6 +174,54 @@ test('current published index powers photo tiles, combined filters, and frozen a
  }finally{s.sql.close();}
 });
 
+test('published photo-only draft freezes only the image without cooking-review evidence; real edits still require it',async()=>{
+ const s=setup();try{
+ const worker=await admin(),rid=createHash('sha256').update(recipe.name).digest('hex');
+ const meta={groups:['Dal'],course:'Main',region:'North Indian',aliases:[],source:'',review:'',prep:5,cook:20,soak:0,serves:2,occasions:['Daily'],amountIds:[['dal']]};
+ const original={...recipe,adminMeta:meta,measured:{source:''},ingredientRows:[{line:'1 cup dal',ids:['dal'],componentRecipes:[]}]};
+ const index={format:1,commit:'c'.repeat(40),snapshot:'b'.repeat(64),recipes:[{id:rid,recipe:original}],ingredients:[{id:'dal',name:'Dal',nameHi:'दाल'}]};
+ const raw=Buffer.from(JSON.stringify(index));s.objects.set('published-catalogue/current.json',{etag:'photo-index',size:raw.length,body:raw});
+ assert.equal((await s.put(worker,rid,0,{...original,releaseMeta:meta})).status,200);
+ const bytes=Buffer.from('UklGRtoAAABXRUJQVlA4IM4AAACQFgCdASosASwBPm02mUmkIyKhICgAgA2JaW7hd2EbQAnsA99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtWAA/v/rAAAAAAAAAAAAAAAAAA==','base64');
+ const result=await s.send(worker,'/api/drafts/'+rid+'/image',{method:'POST',headers:{'Content-Type':'image/webp'},body:bytes});
+ assert.equal(result.status,200,await result.clone().text());
+ const {key}=await result.json();
+ const draft={...original,image:key,releaseMeta:meta};
+ assert.equal((await s.put(worker,rid,1,draft)).status,200);
+ const request=revision=>s.send(worker,'/api/publish-requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({snapshot:index.snapshot,drafts:[{id:rid,revision}]})});
+ const response=await request(2);assert.equal(response.status,201,await response.clone().text());
+ const frozen=await response.json();assert.equal(frozen.published,false);
+ const saved=await (await s.send(worker,'/api/release-packages/'+frozen.id)).json();
+ const entry=JSON.parse(saved.payload).entries[0];
+ assert.equal(entry.operation,'photo');assert.deepEqual(entry.original,original);assert.deepEqual(entry.recipe,{...original,image:key});
+ assert.deepEqual([entry.photo.width,entry.photo.height],[300,300]);
+ assert.equal((await (await request(2)).json()).id,frozen.id);
+ assert.deepEqual((await (await s.send(worker,'/api/recipes/'+rid)).json()).recipe,original);
+ let rev=2;
+ for(const changed of [{...draft,steps:['Cook differently']},{...draft,amounts:['2 cups dal']},{...draft,releaseMeta:{...meta,prep:6}},{...draft,releaseMeta:{...meta,source:'Another source'}},{...draft,measured:{source:'Changed'}}]){
+  assert.equal((await s.put(worker,rid,rev,changed)).status,200);rev++;
+  assert.equal((await (await request(rev)).json()).error,'release_metadata_required');
+ }
+ assert.equal((await s.put(worker,rid,rev,{...draft,releaseMeta:{...meta,source:'Documented source',review:'tested-source: documented cooking'}})).status,200);rev++;
+ const edit=await request(rev);assert.equal(edit.status,201,await edit.clone().text());
+ const editId=(await edit.json()).id;
+ const editPackage=await (await s.send(worker,'/api/release-packages/'+editId)).json();
+ assert.equal(JSON.parse(editPackage.payload).entries[0].operation,'edit');
+ assert.equal(s.sql.prepare('SELECT count(*) n FROM hatri_admin_release_packages').get().n,2);
+ assert.equal((await (await s.send(worker,'/api/release-packages/'+frozen.id)).json()).payload,saved.payload);
+ }finally{s.sql.close();}
+});
+
+test('photo-only source override updates the real managed image map without adding a recipe edit',()=>{
+ const vm=require('node:vm'),file=fs.readFileSync(path.join(root,'src/catalogue/north-india-recipes.js'),'utf8');
+ const injection='const HATRI_ADMIN_RECIPE_CHANGES = [';
+ const change={name:'Paneer Bhurji',operation:'photo',image:'images/paneer-bhurji-bbbbbbbbbbbbbbbb.webp'};
+ const source=file.replace(injection,injection+JSON.stringify(change)+',');
+ const ctx=vm.createContext({});vm.runInContext(source,ctx);
+ assert.equal(vm.runInContext('HATRI_ADMIN_RECIPE_IMAGES.get("paneer-bhurji")',ctx),change.image);
+ assert.equal(vm.runInContext('HATRI_ADMIN_RECIPE_CHANGES[0].recipe',ctx),undefined);
+});
+
 test('Admin renders a photo grid, real review filters and a separate editor with a protected release handoff',async()=>{
  const {HTML,CSS,JS}=await import('../cloudflare/admin/ui.mjs');
  for(const id of ['rows','editor','categoryFilter','groupFilter','regionFilter','dietFilter','reviewFilter','archiveRecipe','discardDraft','publishHandoff','openPublish'])assert.ok(HTML.includes('id="'+id+'"'),id);

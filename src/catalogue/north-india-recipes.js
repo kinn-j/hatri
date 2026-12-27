@@ -13160,11 +13160,11 @@ for (const recipe of NORTH_INDIA_RECIPES) {
   });
 }
 
-// Owner-reviewed edits and archive tombstones; original authored records stay intact.
+// Owner-reviewed edits, photo-only mappings and archive tombstones; original authored records stay intact.
 const HATRI_ADMIN_RECIPE_CHANGES = [
   {
     "name": "Instant Dosa Batter",
     "operation": "archive"
   }
 ];
-const HATRI_ADMIN_RECIPE_IMAGES = new Map(HATRI_ADMIN_RECIPE_CHANGES.filter(x=>x.operation==='edit'&&x.image).map(x=>[x.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),x.image]));
+const HATRI_ADMIN_RECIPE_IMAGES = new Map(HATRI_ADMIN_RECIPE_CHANGES.filter(x=>['edit','photo'].includes(x.operation)&&x.image).map(x=>[x.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),x.image]));

@@ -73,6 +73,38 @@ const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('
 const releaseSlug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const releaseName=s=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 const authored=s=>typeof s==='string'&&s===s.trim()&&s.length>0&&s.length<=1000&&!/[<>\x00-\x1f\x7f]/.test(s);
+// Equality ignores object property order, never array order or field values.
+function sameJSON(a,b){
+ if(a===b)return true;
+ if(Array.isArray(a)||Array.isArray(b))return Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>sameJSON(v,b[i]));
+ return isObject(a)&&isObject(b)&&Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(k=>Object.hasOwn(b,k)&&sameJSON(a[k],b[k]));
+}
+const editableLists=['categories','regions','pantry','required','amounts','amountsHi','steps','stepsHi'];
+const editorLines=v=>(Array.isArray(v)?v.join('\n'):'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+function editorMetadata(original){
+ const m=original.adminMeta||{},legacy=original.legacyRow||[];
+ const number=v=>v==null||String(v).trim()===''||!Number.isFinite(Number(v))?null:Number(v);
+ const str=v=>String(v||'').trim();
+ return {
+  course:str(m.course||original.categories?.[0]),region:str(m.region||legacy[6]),
+  groups:editorLines(m.groups),aliases:editorLines(m.aliases||original.measured?.keywords),
+  source:str(m.source||original.measured?.source),review:str(m.review||original.measured?.review),
+  prep:number(m.prep??legacy[2]),cook:number(m.cook??legacy[3]),
+  soak:number(m.soak??(Array.isArray(legacy[4])?legacy[4][0]:legacy[4])),
+  serves:number(m.serves??original.measured?.serves),occasions:editorLines(m.occasions||legacy[8]),
+  amountIds:editorLines((m.amountIds||original.ingredientRows?.map(x=>x.ids)||[]).map(x=>x.join(', '))).map(x=>x.split(',').map(y=>y.trim()).filter(Boolean)),
+ };
+}
+export function isPhotoReplacement(recipe,original,id){
+ if(!original||!stageKey(id,recipe.image)||recipe.image===original.image||recipe.adminOperation!==undefined)return false;
+ // The existing editor adds releaseMeta and normalizes text inputs on save.
+ // Match those exact projections, not simply the presence of a new image.
+ const {image:oldImage,releaseMeta:oldMeta,...expected}=original;
+ const {image,releaseMeta,...submitted}=recipe;
+ for(const key of editableLists)expected[key]=editorLines(expected[key]);
+ for(const key of ['name','nameHi'])expected[key]=String(expected[key]||'').trim();
+ return sameJSON(expected,submitted)&&(releaseMeta===undefined||sameJSON(releaseMeta,oldMeta||editorMetadata(original)));
+}
 const distinct=a=>new Set(a).size===a.length;
 const boundedInt=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
 function dimensions(bytes){
@@ -227,14 +259,19 @@ export function createAdmin({verify=verifyFirebaseToken,check=checkRehearsalAcco
      const row=await draft(pick.id);
      if(!row||row.revision!==pick.revision)return error('revision_conflict',409);
      try{
-      const recipe=JSON.parse(row.payload),original=index.byId.get(row.id)||null;
-      const operation=recipe.adminOperation==='archive'?'archive':newId.test(row.id)?'add':'edit';
+      let recipe=JSON.parse(row.payload);const original=index.byId.get(row.id)||null;
+      let operation=recipe.adminOperation==='archive'?'archive':newId.test(row.id)?'add':'edit';
       if(operation==='add'&&original||operation!=='add'&&!original)throw Error('release_identity_mismatch');
       if(operation!=='add'&&recipe.name!==original.name)throw Error('release_stable_name_required');
       if(names.has(recipe.name))throw Error('release_duplicate_name');names.add(recipe.name);
       let photo=null;
       if(operation!=='archive'){
-       if(!validRecipe(recipe,row.id)||!isObject(recipe.releaseMeta)||!authored(recipe.releaseMeta.source)||!authored(recipe.releaseMeta.review))throw Error('release_metadata_required');
+       if(!validRecipe(recipe,row.id))throw Error('release_metadata_required');
+       if(operation==='edit'&&isPhotoReplacement(recipe,original,row.id)){
+        operation='photo';
+        // Freeze the original exactly; only the independently verified image may change.
+        recipe={...original,image:recipe.image};
+       }else if(!isObject(recipe.releaseMeta)||!authored(recipe.releaseMeta.source)||!authored(recipe.releaseMeta.review))throw Error('release_metadata_required');
        if(stageKey(row.id,recipe.image)){
         const verified=await verifiedPhoto(env,row.id,recipe.image);
         if(photos.has(verified.sha256))throw Error('release_duplicate_photo');photos.add(verified.sha256);
