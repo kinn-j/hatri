@@ -192,12 +192,13 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
    if(!keys(['after','mine'])||(q.has('mine')&&(q.get('mine')!=='1'||!uid)))return reply({error:'invalid_query'},400);
    const after=q.get('after'),cursor=after&&/^(\d{1,16}):([0-9a-f-]{36})$/.exec(after);
    if(after&&(!cursor||!ID.test(cursor[2])||!Number.isSafeInteger(Number(cursor[1]))))return reply({error:'invalid_query'},400);
+   if(env.readLimited&&!q.has('mine'))return reply({error:'explore_unavailable'},429);
    const snapshot=await activeSnapshot(env);
    const args=[uid,uid,snapshot];let filter='';
    if(review){filter+=' AND (p.reviewed=1 OR p.uid=?)';args.push(uid);}
    if(uid&&communityBlockingEnabled(env)){filter+=blockFilter('p');args.push(uid,uid);}
    if(q.has('mine')){filter+=' AND p.uid=?';args.push(uid);}
-   if(cursor){filter+=' AND (p.published_at<? OR (p.published_at=? AND p.id<?))';args.push(Number(cursor[1]),Number(cursor[1]),cursor[2]);}
+   if(cursor){filter+=' AND (p.published_at,p.id)<(?,?)';args.push(Number(cursor[1]),cursor[2]);}
    const {results=[]}=await stmt('SELECT '+(review?'p.reviewed AS reviewed,':'')+'p.id,p.recipe_name AS recipeName,p.recipe_mapped AS mapped,p.caption,p.tags,'+(review?'p.username':'COALESCE(pr.display_name,p.username)')+' AS username,p.width,p.height,p.like_count AS likes,p.published_at AS publishedAt,(p.uid=?) AS owner,EXISTS(SELECT 1 FROM hatri_explore_likes l WHERE l.id=p.id AND l.uid=?) AS liked FROM hatri_explore_posts p LEFT JOIN hatri_explore_profiles pr ON pr.uid=p.uid LEFT JOIN catalog_v_recipes c ON p.recipe_mapped=1 AND c.snapshot=? AND c.name=p.recipe_name WHERE p.published_at IS NOT NULL AND (p.recipe_mapped=0 OR c.name IS NOT NULL)'+filter+' ORDER BY p.published_at DESC,p.id DESC LIMIT 25',...args).all();
    const page=results.slice(0,24),last=page.at(-1);
    return reply({items:page.map(r=>({...r,mapped:!!r.mapped,tags:JSON.parse(r.tags),owner:!!r.owner,liked:!!r.liked,url:EXPLORE_PATH+'/'+r.id+'/photo'})),next:results.length>24?last.publishedAt+':'+last.id:null,...(uid&&communityBlockingEnabled(env)?{blocking:true}:{}),...(q.has('mine')?{profile:await readProfile()}:{})});
@@ -210,6 +211,7 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
   const contentType=request.headers.get('Content-Type')||'';
   if(contentType==='image/jpeg'||contentType.startsWith('multipart/form-data;')){
    if(isNativeOrigin(origin)&&!communityTermsAccepted(request))return reply({error:'community_terms_required'},403);
+   if(env.writeLimited)return reply({error:'media_daily_budget'},429);
    let details,image;
    if(contentType==='image/jpeg'){
     if(!keys(['recipe','username'])||!(await recipeExists(q.get('recipe'))))return reply({error:'invalid_recipe_or_username'},400);
@@ -248,6 +250,7 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
   }
   if(url.search)return reply({error:'invalid_query'},400);
   let body;try{body=await boundedJson(request);}catch{return reply({error:'invalid_body'},400);}
+  if(env.writeLimited&&['like','edit','profile'].includes(body?.action))return reply({error:'explore_unavailable'},429);
   if(body?.action==='unblock'){
    if(!exact(body,'action,handle')||typeof body.handle!=='string'||!/^[a-f0-9]{64}$/.test(body.handle)||!communityBlockingEnabled(env))return reply({error:'invalid_body'},400);
    return reply({unblocked:await unblockCommunityAuthor(env,uid,body.handle)});
@@ -255,7 +258,7 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
   if(body?.action==='profile'){
    if(!exact(body,'action,name')||typeof body.name!=='string'||(body.name!==''&&(!validText(body.name,40)||/@[^\s]+\.[^\s]+/.test(body.name))))return reply({error:'invalid_profile_name'},400);
    const name=body.name||googleName();
-   await stmt('INSERT INTO hatri_explore_profiles(uid,custom_name,display_name) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET custom_name=excluded.custom_name,display_name=excluded.display_name',uid,body.name,name).run();
+   await stmt('INSERT INTO hatri_explore_profiles(uid,custom_name,display_name) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET custom_name=excluded.custom_name,display_name=excluded.display_name WHERE custom_name IS NOT excluded.custom_name OR display_name IS NOT excluded.display_name',uid,body.name,name).run();
    return reply({profile:{name,customName:body.name}});
   }
   if(!body||!ID.test(body.id||''))return reply({error:'invalid_body'},400);

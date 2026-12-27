@@ -228,6 +228,11 @@ test('D1 adapter preserves guest privacy, pagination, ownership, retry IDs and f
  assert.equal((await adapter.getCountFromServer(adapter.collection(ref,'likes'))).data().count,2);
  assert.equal(calls.length,2,'counts use the page response');
  await assert.rejects(adapter.updateDoc(ref,{text:'not mine'}),/account-changed/);
+ await advance(15000);
+ assert.equal(calls.length,4);
+ assert.equal(calls.at(-1).url.searchParams.get('refresh'),'1');
+ await advance(15000);assert.equal(calls.length,4,'unchanged discussion backs off');
+ await advance(15000);assert.equal(calls.length,6);
  auth.currentUser=user;adapter.reset();await advance(1000);
  assert.equal(snapshots.at(-1).docs[0].data().uid,'cook');
  const mine=snapshots.at(-1).docs[0].ref,like=adapter.doc(adapter.collection(mine,'likes'),'cook');

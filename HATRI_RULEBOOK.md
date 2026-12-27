@@ -154,6 +154,12 @@ GA4 measurement G-V7HGBRD5DH applies only to the exact HTTPS branded website and
 Activity sharing is opt-in per browser and account. The server checks consent, deduplicates named events, and limits recorded events per account. Typed and dictated recipe queries are excluded. Activity records expire after 90 days.
 
 
+## Shared D1 free-tier usage
+
+Web, Android and iOS share the same daily API budgets. Preserve the durable local kitchen journal and conditional revision checks. A confirmed, unchanged server baseline permits a direct conditional save. On conflict read the latest kitchen and merge independent changes. Unconfirmed saves and foreground refreshes read first.
+
+Keep meal planning local. Slow automatic comment refreshes for unchanged threads and stop sending optional activity events after the event budget is reached. Under read pressure pause automatic discussion refreshes and public Explore feed loads. Under write pressure defer new community contributions, reactions and profile edits. Preserve manual comment reads, the owner's gallery, safety reports, blocking, removals, consent withdrawal and account erasure. The shared limits are soft targets with allowances for staging, iOS rehearsal and maintenance. Never enable a paid service automatically.
+
 ## Required regression preflight
 
 Before publishing any feature branch, run `npm run test:preflight` on the proposed revision. It checks the offline Hindi corpus, every registered pantry label (including late-registered and renamed ingredients), English-only app source, dynamic Table translation coverage and cooking-state behavior without browser dependencies. A translation in the UI dictionary alone is insufficient for pantry catalog exports; preserve the corresponding entry in the packaged ingredient dictionary. `npm test` runs the preflight automatically before the complete regression suite. New UI text must use the central `translation.js` dictionary or packaged catalog, not a separate in-page translation map. Do not disable a failing assertion to obtain a green check. The preflight does not replace the full Chromium, WebKit or Firebase checks; require all applicable checks to pass before merging.

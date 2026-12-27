@@ -15,6 +15,7 @@ on:
       - cloudflare/migrations/0012_explore.sql
       - cloudflare/migrations/0013_explore_profiles.sql
       - cloudflare/migrations/0014_explore_post_details.sql
+      - cloudflare/migrations/0018_daily_usage.sql
       - src/**
       - sw.js
       - scripts/frontend-sources.cjs
@@ -121,6 +122,7 @@ jobs:
               CATALOGUE_IMAGES: '1',
               CATALOGUE_FALLBACK_PREFIX: '1',
               PRODUCTION_LEGACY_RETIRED: '0',
+              HATRI_STAGING_BUDGET: '1',
               PRODUCTION_KITCHEN_ERASURE: '0'
             }
           };
@@ -162,6 +164,17 @@ jobs:
             echo "::error::Set the HATRI_STAGING_CLOUDFLARE_TOKEN repository Actions secret."
             exit 1
           fi
+          mkdir .staging-usage-migration
+          cp cloudflare/migrations/0018_daily_usage.sql .staging-usage-migration/
+          node - <<'NODE'
+          const config=require('./wrangler.staging.json');
+          const db=config.d1_databases[0];
+          if(db.database_name!=='hatri-staging'||db.database_id!=='349f65a0-9e80-49aa-979d-8ebbb2b309a9')throw Error('Wrong staging database');
+          db.migrations_dir='.staging-usage-migration';
+          db.migrations_table='hatri_staging_usage_migrations';
+          require('fs').writeFileSync('wrangler.usage.json',JSON.stringify(config));
+          NODE
+          npx --yes wrangler@4 d1 migrations apply hatri-staging --remote --config wrangler.usage.json
           npx --yes wrangler@4 deploy --config wrangler.staging.json
           node - <<'NODE'
           const {verifyLaunch} = require('./scripts/launch-release.cjs');

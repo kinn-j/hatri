@@ -638,3 +638,29 @@ test('production kitchen saves despite repeated renders and recovers pending edi
  assert.equal(shared.session.has(key),false,'a busy shared lock cannot be bypassed');
  assert.equal(shared.legacy,0);
 });
+
+test('confirmed production edits use a single conditional save and merge on a stale revision',async()=>{
+ const {H,snapshot}=primaryFixture(),calls=[];
+ let row={revision:1,preferences:H.copy(snapshot)};
+ const client=H.createPrimaryClient({production:true,getToken:async()=>'test',stillCurrent:()=>true,deadline:async fn=>fn(),fetcher:async(url,req)=>{
+   assert.ok(url.endsWith('/private/kitchen'));
+   calls.push(req.method);
+   if(req.method==='GET')return {ok:true,json:async()=>H.copy(row)};
+   const body=JSON.parse(req.body);
+   if(body.expectedRevision!==row.revision)return {ok:false,status:409,json:async()=>({error:'revision_conflict'})};
+   row={revision:row.revision+1,preferences:H.copy(body.preferences)};
+   return {ok:true,json:async()=>({revision:row.revision})};
+ }});
+ const target=H.copy(snapshot);target.core.have.water=1;
+ await client.sync({base:snapshot,target,revision:1,confirmed:true});
+ assert.deepEqual(calls,['PUT']);
+ row.revision++;row.preferences.core.savedRecipes.dal=1;
+ const next=H.copy(target);next.core.have.onion=1;
+ const result=await client.sync({base:target,target:next,revision:2,confirmed:true});
+ assert.deepEqual(calls,['PUT','PUT','GET','PUT']);
+ assert.equal(result.preferences.core.savedRecipes.dal,1);
+ assert.equal(result.preferences.core.have.onion,1);
+ assert.equal(result.revision,4);
+ await client.sync({base:target,target:next,revision:2});
+ assert.deepEqual(calls.slice(4),['GET']);
+});

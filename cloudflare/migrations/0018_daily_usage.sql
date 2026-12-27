@@ -1,0 +1,6 @@
+CREATE TABLE hatri_daily_usage (
+ id INTEGER PRIMARY KEY CHECK(id=1),
+ day INTEGER NOT NULL,
+ reads INTEGER NOT NULL,
+ writes INTEGER NOT NULL
+);

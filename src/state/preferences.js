@@ -344,8 +344,19 @@ globalThis.HatriPreferences = (() => {
          (row.revision===0?row.preferences!==null:!isMap(row.preferences)))throw Error('invalid_reply');
       return {revision:row.revision,preferences:row.revision?primarySnapshot(row.preferences):null};
     }
-    async function sync({base,target,revision}){
+    async function sync({base,target,revision,confirmed=false}){
       const before=primarySnapshot(base),changed=primarySnapshot(target);
+      // Only an exact, online server baseline may skip the preliminary GET.
+      // A concurrent device wins the revision check. Re-read and merge once.
+      if(production&&confirmed&&Number.isSafeInteger(revision)&&revision>0&&!equal(before,changed)){
+        try{
+          const saved=await request('PUT',{expectedRevision:revision,preferences:changed});
+          if(saved?.revision!==revision+1)throw Error('invalid_reply');
+          return {revision:saved.revision,preferences:changed};
+        }catch(error){
+          if(error.message!=='revision_conflict')throw error;
+        }
+      }
       const latest=await read(revision);
       if(!latest.revision)throw Error('primary_not_seeded');
       const merged=primarySnapshot(merge(before,changed,latest.preferences));
