@@ -138,3 +138,49 @@ test('rehearsal Apple secret fails closed and writes only the validated key to p
  assert.deepEqual(JSON.parse(fs.readFileSync(file)),{APPLE_PRIVATE_KEY:privateKey});
  if(process.platform!=='win32')assert.equal(fs.statSync(file).mode&0o777,0o600);
 });
+
+test('post-deploy gate waits for the new Worker, then validates its actual status and all preflights',async t=>{
+ const root=fixture(t);
+ fs.symlinkSync(path.resolve('functions'),path.join(root,'functions'),'junction');
+ fs.symlinkSync(path.resolve('node_modules'),path.join(root,'node_modules'),'junction');
+ for(const file of fs.readdirSync('cloudflare').filter(name=>name.endsWith('.mjs')||name==='catalogue-image-manifest.json')){
+  fs.copyFileSync(path.join('cloudflare',file),path.join(root,'cloudflare',file));
+ }
+ prepare(root,'backend',env);
+ const {vars}=JSON.parse(fs.readFileSync(path.join(root,'wrangler.ios-rehearsal.json')));
+ const deployment=vars.HATRI_REHEARSAL_DEPLOYMENT;
+ const worker=(await import('file://'+path.join(root,'cloudflare/worker.mjs'))).default;
+ const schema=spawnSync('python3',['-c',`import sqlite3,pathlib,json
+db=sqlite3.connect(':memory:')
+for p in sorted(pathlib.Path('cloudflare/migrations').glob('*.sql')): db.executescript(p.read_text())
+print(json.dumps([dict(name=r[0]) for r in db.execute('select name from sqlite_master')]))`],{encoding:'utf8'});
+ assert.equal(schema.status,0,schema.stderr);
+ const results=JSON.parse(schema.stdout);
+ const runtime={...vars,APPLE_PRIVATE_KEY:'BEGIN PRIVATE KEY',MEDIA:{head(){},get(){},put(){},delete(){}},DB:{prepare(){return {bind(){return {async all(){return {results}}}}}}}};
+ const delays=[];let calls=0;
+ const probe=async(url,options)=>{
+  assert.ok(url.startsWith(API+'/'));assert.equal(options.headers.Origin,ORIGIN);
+  calls++;
+  if(calls===1)return new Response('Hello World!');
+  if(calls===2)return new Response(null,{status:503});
+  const response=await worker.fetch(new Request(url,options),calls===3?{...runtime,HATRI_REHEARSAL_DEPLOYMENT:'previous'}:runtime,{});
+  if(calls===3)assert.equal(response.status,200);
+  return response;
+ };
+ assert.equal(await verifyIOSRelease(probe,{rehearsal:true,deployment,sleep:async ms=>delays.push(ms)}),true);
+ assert.deepEqual(delays,[1000,2000,4000]);assert.equal(calls,14);
+ assert.match(fs.readFileSync('.github/workflows/hatri-staging.yml','utf8'),/node scripts\/verify-ios-release\.cjs --rehearsal --after-deploy/);
+});
+test('rehearsal propagation is bounded and never masks invalid current responses',async()=>{
+ const deployment='11111111-2222-3333-4444-555555555555';
+ const opts={rehearsal:true,deployment,sleep:async()=>{}};
+ let calls=0;
+ await assert.rejects(verifyIOSRelease(async()=>{calls++;return new Response('old')},opts),/refusing stale readiness/);
+ assert.equal(calls,8);
+ await assert.rejects(verifyIOSRelease(async()=>assert.fail(),{...opts,deployment:null}),/invalid rehearsal deployment marker/);
+ const headers={'x-hatri-rehearsal':deployment,'access-control-allow-origin':'*'};
+ await assert.rejects(verifyIOSRelease(async()=>new Response(null,{headers}),opts),/expected exact origin/);
+ headers['access-control-allow-origin']=ORIGIN;
+ await assert.rejects(verifyIOSRelease(async()=>Response.json({enabled:{iosAuth:false}},{headers}),opts),/release gate/);
+ await assert.rejects(verifyIOSRelease(async()=>new Response(null,{status:403}),opts),/HTTP 403/);
+});

@@ -246,4 +246,4 @@ jobs:
           npx --yes wrangler@4 d1 migrations apply hatri-ios-rehearsal --remote --config wrangler.ios-rehearsal.json
           npx --yes wrangler@4 deploy --config wrangler.ios-rehearsal.json --secrets-file "$secrets_file"
       - name: Verify live isolated rehearsal readiness
-        run: node scripts/verify-ios-release.cjs --rehearsal
+        run: node scripts/verify-ios-release.cjs --rehearsal --after-deploy

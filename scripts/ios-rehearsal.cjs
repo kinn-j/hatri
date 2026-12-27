@@ -1,7 +1,7 @@
 // Ephemeral checkout only. Never mutate the production deployment configuration.
 const fs = require('node:fs');
 const path = require('node:path');
-const {createPrivateKey} = require('node:crypto');
+const {createPrivateKey,randomUUID} = require('node:crypto');
 const API = 'https://hatri-ios-rehearsal.kinjangid09.workers.dev';
 const ORIGIN = 'capacitor://ios-rehearsal.hatri.app';
 const BUNDLE = 'app.hatri.mobile.rehearsal';
@@ -49,12 +49,15 @@ function prepare(root, mode, env) {
     replace('cloudflare/site-origins.mjs','capacitor://android.hatri.app',ORIGIN);
     replace('cloudflare/site-origins.mjs', "['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app']", '[]');
     replace('cloudflare/site-origins.mjs','https://android.hatri.app','https://disabled-native.invalid');
+    // A public per-package marker distinguishes this deployment from the previous healthy Worker.
+    replace('cloudflare/worker.mjs','const status=await launchCapabilities(env);',
+      'const status=await launchCapabilities(env); headers["X-Hatri-Rehearsal"]=env.HATRI_REHEARSAL_DEPLOYMENT;');
     const config = {
       name:WORKER, main:'dist-worker/worker.mjs', compatibility_date:'2026-12-10',
       workers_dev:true, preview_urls:false,
       d1_databases:[{binding:'DB',database_name:WORKER,database_id:db,migrations_dir:'cloudflare/migrations'}],
       r2_buckets:[{binding:'MEDIA',bucket_name:MEDIA},{binding:'CATALOGUE',bucket_name:'hatri-catalogue'}],
-      vars:{FIREBASE_WEB_API_KEY:firebase.apiKey,APPLE_CLIENT_ID:BUNDLE,APPLE_TEAM_ID:env.APPLE_TEAM_ID,APPLE_KEY_ID:env.APPLE_KEY_ID,
+      vars:{HATRI_REHEARSAL_DEPLOYMENT:randomUUID(),FIREBASE_WEB_API_KEY:firebase.apiKey,APPLE_CLIENT_ID:BUNDLE,APPLE_TEAM_ID:env.APPLE_TEAM_ID,APPLE_KEY_ID:env.APPLE_KEY_ID,
         PRIVATE_PREFERENCES_PILOT:'0',ANDROID_NATIVE_ENABLED:'0',IOS_NATIVE_ENABLED:'1',IOS_NATIVE_RELEASE_VERIFIED:'1',IOS_NATIVE_COMMUNITY_ENABLED:'1',
         PRODUCTION_KITCHEN_MODE:'write',PRODUCTION_DISCUSSIONS:'1',PRODUCTION_ACTIVITY:'1',PRODUCTION_MEDIA:'1',
         PRODUCTION_LEGACY_RETIRED:'1',PRODUCTION_KITCHEN_ERASURE:'1',PRODUCTION_COMMUNITY_BLOCKING:'1',PRODUCTION_COMMUNITY_REVIEW:'1',CATALOGUE_IMAGES:'1'}
