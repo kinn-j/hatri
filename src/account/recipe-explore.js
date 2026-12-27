@@ -334,7 +334,10 @@ function explain(e){
   invalid_dish:t('Choose a current Hatri recipe or enter a new dish name.','हटरी की रेसिपी चुनें या नई डिश का नाम डालें।'),
   invalid_details:t('Check the dish name, caption and tags.','डिश का नाम, कैप्शन और टैग जाँचें।'),
   community_terms_required:t('Accept the community rules before posting.','पोस्ट करने से पहले समुदाय के नियम स्वीकार करें।'),
-  invalid_photo:t('Choose a supported photo under 20 MB.','20 MB से छोटी मान्य फोटो चुनें।')
+  invalid_photo:t('Choose a supported photo under 20 MB.','20 MB से छोटी मान्य फोटो चुनें।'),
+  explore_unavailable:t('Explore is temporarily unavailable. Please retry later.','एक्सप्लोर अभी उपलब्ध नहीं है। बाद में फिर प्रयास करें।'),
+  account_check_failed:t('Your account could not be verified. Sign in again and retry.','खाते की पुष्टि नहीं हुई। फिर साइन इन करें।'),
+  upload_failed:t('Photo upload could not be confirmed. Please retry.','फोटो अपलोड की पुष्टि नहीं हुई। फिर प्रयास करें।')
  };
  return messages[e.message]||t('Could not complete this request. Please retry.','अनुरोध पूरा नहीं हुआ। फिर प्रयास करें।');
 }

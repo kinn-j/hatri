@@ -39,10 +39,9 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
   const detailsMigration=fs.readFileSync(path.join(root,'cloudflare/migrations/0014_explore_post_details.sql'),'utf8');
   const media=fs.readFileSync(path.join(root,'cloudflare/migrations/0011_media.sql'),'utf8');
   const catalogue=fs.readFileSync(path.join(root,'cloudflare/catalogue-versioned.sql'),'utf8');
-  sql('schema','CREATE TABLE hatri_kitchen_erasure(uid TEXT PRIMARY KEY,erased_at INTEGER);'+media+catalogue+migration+migration+profiles+profiles);
+  sql('schema','CREATE TABLE hatri_kitchen_erasure(uid TEXT PRIMARY KEY,erased_at INTEGER);'+media+migration+migration+profiles+profiles);
   const snapshot='a'.repeat(64);
-  sql('run','INSERT INTO catalog_v_snapshots VALUES(?,?)',[snapshot,'{}']);
-  sql('run','INSERT INTO catalog_v_recipes VALUES(?,?,?,?,?,?)',[snapshot,'dish','Aloo Paratha','आलू पराठा','vegetarian','{}']);
+
   const db={prepare(query){return {bind(...args){return {first:async()=>sql('first',query,args),all:async()=>sql('all',query,args),run:async()=>sql('run',query,args)};}};}};
   let r2Reads=0;const cached=new Map(),writes=[];
   const edge={match:async k=>cached.get(k.url)?.clone(),put:async(k,v)=>{cached.set(k.url,v.clone());}};
@@ -61,6 +60,15 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
    const result=await exploreResponse(r,env,new URL(r.url),{'Content-Type':'application/json','Cache-Control':'no-store'},deps);
    assert.equal(result.status,expected,await result.clone().text());return result;
   }
+  // A fresh isolated deployment has only community migrations. Demonstrate
+  // that CORS alone passes, while actual Explore/profile reads fail until a
+  // verified catalogue is imported. Then exercise the full upload flow.
+  await req('GET','/status',null,null,'application/json',503);
+  await req('GET','',null,null,'application/json',503);
+  await req('GET','?mine=1','cook',null,'application/json',503);
+  sql('schema',catalogue);
+  sql('run','INSERT INTO catalog_v_snapshots VALUES(?,?)',[snapshot,'{}']);
+  sql('run','INSERT INTO catalog_v_recipes VALUES(?,?,?,?,?,?)',[snapshot,'dish','Aloo Paratha','आलू पराठा','vegetarian','{}']);
   // Run the migration against an existing post so the legacy defaults are exercised.
   const oldId='00000000-0000-4000-8000-000000000001';
   sql('run','INSERT INTO hatri_explore_posts(id,uid,recipe_name,username,width,height,size_bytes,created_at,published_at,etag) VALUES(?,?,?,?,?,?,?,?,?,?)',[oldId,'legacy','Aloo Paratha','Legacy Cook',30,20,20,1,2,'legacy']);

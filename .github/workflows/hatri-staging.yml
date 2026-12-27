@@ -215,6 +215,15 @@ jobs:
         run: |
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/workflows/regression.yml/runs?head_sha=$GITHUB_SHA&event=push&branch=main&per_page=100" | node scripts/verified-release-gate.cjs "$GITHUB_SHA" push
+      - name: Download exact-main verified public catalogue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RUN_ID=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/workflows/regression.yml/runs?head_sha=$GITHUB_SHA&event=push&branch=main&per_page=100" | node scripts/verified-release-gate.cjs "$GITHUB_SHA" push --id)
+          gh run download "$RUN_ID" --name "hatri-catalogue-$GITHUB_SHA" --dir "$RUNNER_TEMP/hatri-rehearsal-catalogue"
+          SNAPSHOT=$(node scripts/ios-rehearsal.cjs catalogue-snapshot "$RUNNER_TEMP/hatri-rehearsal-catalogue" "$GITHUB_SHA")
+          echo "HATRI_IOS_REHEARSAL_CATALOGUE_SNAPSHOT=$SNAPSHOT" >> "$GITHUB_ENV"
       - name: Generate isolated Worker package
         # Resolve protected environment variables after the runner starts.
         env:
@@ -244,6 +253,15 @@ jobs:
           node scripts/ios-rehearsal.cjs write-secrets "$secrets_file"
           unset APPLE_PRIVATE_KEY
           npx --yes wrangler@4 d1 migrations apply hatri-ios-rehearsal --remote --config wrangler.ios-rehearsal.json
+          # The isolated DB starts empty. Import only the approved public catalogue,
+          # never the production DB or any user's profile, posts, or kitchen.
+          export CLOUDFLARE_DATABASE_ID="$HATRI_IOS_REHEARSAL_DB_ID"
+          CATALOGUE_DIR="$RUNNER_TEMP/hatri-rehearsal-catalogue"
+          node scripts/ios-rehearsal.cjs catalogue-snapshot "$CATALOGUE_DIR" "$GITHUB_SHA"
+          if ! python3 scripts/verify-remote-d1.py "$CATALOGUE_DIR/normalized-verification.json"; then
+            npx --yes wrangler@4 d1 execute hatri-ios-rehearsal --remote --config wrangler.ios-rehearsal.json --file "$CATALOGUE_DIR/catalogue-normalized.sql"
+            python3 scripts/verify-remote-d1.py "$CATALOGUE_DIR/normalized-verification.json"
+          fi
           npx --yes wrangler@4 deploy --config wrangler.ios-rehearsal.json --secrets-file "$secrets_file"
       - name: Verify live isolated rehearsal readiness
         run: node scripts/verify-ios-release.cjs --rehearsal --after-deploy

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-hatri-starting>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -37,6 +37,10 @@ body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 var(--font-b
 h1,h2,h3,h4,h5,h6,.logo,.rr-brand,.dish-name,.cart-dish-name{font-family:var(--font-display)}
 button,input,select,textarea{font-family:inherit}
 :root:lang(hi){--font-body:"Hind","DM Sans",system-ui,sans-serif;--font-display:"Hind","Plus Jakarta Sans",system-ui,sans-serif}
+/* Keep the entire pre-ready document dark and non-interactive even when iOS
+   paints the safe area or a partially parsed document before the late CSS. */
+html[data-hatri-starting],html[data-hatri-starting] body{background:#171719!important}
+html[data-hatri-starting] body > :not(#startupLoader){visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 /* The first paint needs no fetched fonts, images or JavaScript bundles. */
 #startupLoader{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:calc(24px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px));background:#171719;color:#f7f7f9}
 .startup-content{width:min(100%,600px);text-align:center}
@@ -682,6 +686,7 @@ body[data-v="table"] [data-vs="table"]{display:block}
     // Leave the screen up through the first paint of the initialized app.
     requestAnimationFrame(function(){
       loader.hidden=true;
+      document.documentElement.removeAttribute("data-hatri-starting");
     });
   },{once:true});
 })();
@@ -9163,7 +9168,7 @@ document.addEventListener("visibilitychange",schedulePhotoWarmup);
 
 schedulePhotoWarmup();
 // All synchronous app initialization and the first Suggestions render are complete.
-document.dispatchEvent(new Event("hatri:ready"));
+window.HatriStartupInitialized=true;
 </script>
 <style>
 .header-search{height:44px;min-height:44px;gap:8px}
@@ -9294,6 +9299,11 @@ body[class*="sh-"] [data-vs] .card>h2:first-child{font-size:15px}
   .hero h1,.hero h2{font-size:15px}
 }
 </style>
+<script>
+// Wait for the complete inline stylesheet, not deferred auth/network scripts.
+// Never reveal a partially initialized app if the earlier script failed.
+if(window.HatriStartupInitialized===true)document.dispatchEvent(new Event("hatri:ready"));
+</script>
 <script defer src="./src/ui/discovery.js"></script>
 <script defer src="./src/ui/analytics.js"></script>
 </body>

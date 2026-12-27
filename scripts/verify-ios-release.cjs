@@ -62,6 +62,16 @@ async function verifyIOSRelease(fetcher=fetch,{rehearsal=false,deployment,sleep=
  if(!status.ok||status.headers.get('access-control-allow-origin')!==ORIGIN)throw Error('iOS launch origin unavailable: HTTP '+status.status+'; expected exact origin '+ORIGIN);
  const value=await status.json();
  if(value?.enabled?.iosAuth!==true||value?.enabled?.iosCommunity!==true||value?.enabled?.erasure!==true||value?.legacy?.retired!==true)throw Error('Native authentication, erasure or community release gate is not ready');
+ // A successful CORS preflight cannot detect an empty rehearsal catalogue.
+ if(rehearsal){
+  for(const [path,valid] of [
+   ['/community/explore/status',v=>v?.ready===true&&v.format===3],
+   ['/community/explore',v=>Array.isArray(v?.items)&&(v.next===null||typeof v.next==='string')]
+  ]){
+   const result=await request(path);
+   if(!result.ok||result.headers.get('access-control-allow-origin')!==ORIGIN||!valid(await result.json()))throw Error('iOS rehearsal Explore data not ready: '+path+' HTTP '+result.status);
+  }
+ }
  for(const [path,method,headers] of [
   ['/private/kitchen','GET','authorization'],['/private/kitchen','POST','authorization'],
   ['/community/comments','GET','authorization'],['/community/explore','GET','authorization'],

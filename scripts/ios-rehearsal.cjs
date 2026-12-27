@@ -1,7 +1,7 @@
 // Ephemeral checkout only. Never mutate the production deployment configuration.
 const fs = require('node:fs');
 const path = require('node:path');
-const {createPrivateKey,randomUUID} = require('node:crypto');
+const {createHash,createPrivateKey,randomUUID} = require('node:crypto');
 const API = 'https://hatri-ios-rehearsal.kinjangid09.workers.dev';
 const ORIGIN = 'capacitor://ios-rehearsal.hatri.app';
 const BUNDLE = 'app.hatri.mobile.rehearsal';
@@ -27,10 +27,28 @@ function requireInputs(env, names) {
   const missing = names.filter(name => typeof env[name] !== 'string' || !env[name].trim());
   requireThat(missing.length === 0, 'Missing protected rehearsal configuration: '+missing.join(', '));
 }
+// Consume only the successful exact-main regression artifact, never a live
+// production DB export. All imported tables contain public recipe data.
+function catalogueSnapshot(directory, commit) {
+  requireThat(/^[a-f0-9]{40}$/.test(commit||''), 'Exact regression commit required');
+  const read = name => fs.readFileSync(path.join(directory,name));
+  const audit = JSON.parse(read('validation-report.json'));
+  const report = JSON.parse(read('normalized-verification.json'));
+  const manifest = JSON.parse(read('manifest.json'));
+  requireThat(audit.commit===commit && audit.packageIntegrity===true && report.sqliteVerified===true &&
+    /^[a-f0-9]{64}$/.test(manifest.snapshot||'') && audit.snapshot===manifest.snapshot && report.snapshot===manifest.snapshot &&
+    Number.isSafeInteger(manifest.recipes) && manifest.recipes>0 && report.counts?.catalog_v_recipes===manifest.recipes &&
+    report.counts?.catalog_v_snapshots===1, 'Verified exact-main catalogue artifact required');
+  for (const name of ['catalogue.json','manifest.json','catalogue-stage.sql']) {
+    requireThat(createHash('sha256').update(read(name)).digest('hex')===audit.sha256?.[name], 'Catalogue artifact checksum mismatch: '+name);
+  }
+  requireThat(read('catalogue-normalized.sql').length>0, 'Missing normalized catalogue SQL');
+  return manifest.snapshot;
+}
 function prepare(root, mode, env) {
   requireThat(['backend','native'].includes(mode), 'Choose backend or native rehearsal');
   requireInputs(env, ['HATRI_IOS_REHEARSAL_ISOLATED','HATRI_IOS_REHEARSAL_FIREBASE_CONFIG',
-    ...(mode === 'backend' ? ['HATRI_IOS_REHEARSAL_DB_ID','APPLE_TEAM_ID','APPLE_KEY_ID'] : ['HATRI_GOOGLE_IOS_CLIENT_ID'])]);
+    ...(mode === 'backend' ? ['HATRI_IOS_REHEARSAL_DB_ID','APPLE_TEAM_ID','APPLE_KEY_ID','HATRI_IOS_REHEARSAL_CATALOGUE_SNAPSHOT'] : ['HATRI_GOOGLE_IOS_CLIENT_ID'])]);
   requireThat(env.HATRI_IOS_REHEARSAL_ISOLATED === '1', 'Confirm dedicated empty rehearsal resources and test identities first');
   const firebase = firebaseConfig(env.HATRI_IOS_REHEARSAL_FIREBASE_CONFIG);
   const read = file => fs.readFileSync(path.join(root,file),'utf8');
@@ -43,6 +61,8 @@ function prepare(root, mode, env) {
   if (mode === 'backend') {
     const db = env.HATRI_IOS_REHEARSAL_DB_ID;
     requireThat(typeof db === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(db) && db !== '349f65a0-9e80-49aa-979d-8ebbb2b309a9', 'Dedicated rehearsal database UUID required');
+    const snapshot=env.HATRI_IOS_REHEARSAL_CATALOGUE_SNAPSHOT;
+    requireThat(/^[a-f0-9]{64}$/.test(snapshot), 'Verified rehearsal catalogue snapshot required');
     for(const name of ['APPLE_TEAM_ID','APPLE_KEY_ID']) requireThat(/^[A-Z0-9]{10}$/.test(env[name]||''), 'Missing or invalid '+name);
     replace('cloudflare/worker.mjs', 'const PROJECT = "'+LIVE_PROJECT+'";', 'const PROJECT = "'+firebase.projectId+'";');
     replace('cloudflare/apple-revocation.mjs', "'app.hatri.mobile'", "'"+BUNDLE+"'");
@@ -57,7 +77,7 @@ function prepare(root, mode, env) {
       workers_dev:true, preview_urls:false,
       d1_databases:[{binding:'DB',database_name:WORKER,database_id:db,migrations_dir:'cloudflare/migrations'}],
       r2_buckets:[{binding:'MEDIA',bucket_name:MEDIA},{binding:'CATALOGUE',bucket_name:'hatri-catalogue'}],
-      vars:{HATRI_REHEARSAL_DEPLOYMENT:randomUUID(),FIREBASE_WEB_API_KEY:firebase.apiKey,APPLE_CLIENT_ID:BUNDLE,APPLE_TEAM_ID:env.APPLE_TEAM_ID,APPLE_KEY_ID:env.APPLE_KEY_ID,
+      vars:{HATRI_REHEARSAL_DEPLOYMENT:randomUUID(),EXPLORE_CATALOGUE_SNAPSHOT:snapshot,FIREBASE_WEB_API_KEY:firebase.apiKey,APPLE_CLIENT_ID:BUNDLE,APPLE_TEAM_ID:env.APPLE_TEAM_ID,APPLE_KEY_ID:env.APPLE_KEY_ID,
         PRIVATE_PREFERENCES_PILOT:'0',ANDROID_NATIVE_ENABLED:'0',IOS_NATIVE_ENABLED:'1',IOS_NATIVE_RELEASE_VERIFIED:'1',IOS_NATIVE_COMMUNITY_ENABLED:'1',
         PRODUCTION_KITCHEN_MODE:'write',PRODUCTION_DISCUSSIONS:'1',PRODUCTION_ACTIVITY:'1',PRODUCTION_MEDIA:'1',
         PRODUCTION_LEGACY_RETIRED:'1',PRODUCTION_KITCHEN_ERASURE:'1',PRODUCTION_COMMUNITY_BLOCKING:'1',PRODUCTION_COMMUNITY_REVIEW:'1',CATALOGUE_IMAGES:'1'}
@@ -115,10 +135,11 @@ function writeSecrets(filename, env) {
   requireThat(key.asymmetricKeyType==='ec' && key.asymmetricKeyDetails?.namedCurve==='prime256v1','Invalid rehearsal Apple private key');
   fs.writeFileSync(filename,JSON.stringify({APPLE_PRIVATE_KEY:env.APPLE_PRIVATE_KEY}),{mode:0o600});
 }
-module.exports={API,ORIGIN,BUNDLE,WORKER,MEDIA,prepare,firebaseConfig,verifyPackage,verifyResources,writeSecrets};
+module.exports={API,ORIGIN,BUNDLE,WORKER,MEDIA,prepare,firebaseConfig,verifyPackage,verifyResources,writeSecrets,catalogueSnapshot};
 if(require.main===module) {
   (async()=>{
     const mode=process.argv[2];
+    if(mode==='catalogue-snapshot') {console.log(catalogueSnapshot(process.argv[3],process.argv[4]));return;}
     if(mode==='resources') await verifyResources(process.env);
     else if(mode==='verify-package') verifyPackage(process.cwd(),process.env);
     else if(mode==='write-secrets') writeSecrets(process.argv[3],process.env);

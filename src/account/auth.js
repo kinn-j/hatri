@@ -161,21 +161,28 @@ async function checkAppleCredential(){
   }catch{}finally{appleStatusPending=false;}
 }
 
-async function iosPrepareDeletion(user,stillCurrent,alreadyErased=false){
+async function iosPrepareDeletion(user,stillCurrent){
   await iosAccountAdmission();
   const apple=user.providerData.some(provider=>provider.providerId==='apple.com');
   const {credential,authorizationCode}=await iosProviderCredential(apple?'apple':'google');
   if(!stillCurrent())throw Error('account_changed');
   await reauthenticateWithCredential(user,credential);
   if(!stillCurrent())throw Error('account_changed');
-  if(apple&&!alreadyErased){
+  if(apple){
     const token=await user.getIdToken(true);
     if(!stillCurrent())throw Error('account_changed');
     const response=await fetch('https://hatri-api.kinjangid09.workers.dev/private/apple/revoke',{
       method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
       body:JSON.stringify({authorizationCode}),credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(25000)
     });
-    if(!response.ok||(await response.json()).revoked!==true)throw Error('Apple credential revocation not confirmed.');
+    const outcome=await response.json().catch(()=>null);
+    if(!response.ok||outcome?.revoked!==true){
+      const reasons=['apple_client_configuration','apple_code_invalid','apple_identity_mismatch','recent_sign_in_required','account_check_failed','revocation_unavailable'];
+      throw Error(reasons.includes(outcome?.error)?outcome.error:'revocation_unavailable');
+    }
+    // Preserve the exact fresh Firebase token whose Apple subject/auth_time
+    // was used to issue the revocation receipt. Don't refresh after revoking.
+    return token;
   }
 }
 // Android uses the platform share sheet, not a private or localhost URL.
@@ -306,7 +313,7 @@ function renderProfileDrawer() {
   if (saved) saved.hidden = !currentUser;
 
   const deletion=document.getElementById('rr-drawer-delete');
-  if(deletion){deletion.hidden=!(currentUser&&syncState?.productionKitchen&&accountDeletionReleased());deletion.disabled=!!syncState?.deletionRunning;}
+  if(deletion){deletion.hidden=!(currentUser&&syncState?.productionKitchen&&accountDeletionReleased());deletion.disabled=!!syncState?.deletionRunning;deletion.textContent=syncState?.primaryErased?'Finish deleting account':'Delete my account';}
   const guestDeletion=document.getElementById('rr-drawer-guest-delete');
   if(guestDeletion)guestDeletion.hidden=!(auth?.currentUser?.isAnonymous&&(nativeApp?window.HatriNativeCommunityReady===true:document.querySelector('meta[name="hatri-account-deletion"]')?.content==='d1-v1'));
   if (!currentUser) {
@@ -465,13 +472,6 @@ function renderProfileDrawer() {
     refresh.addEventListener('click',()=>{const state=syncState;if(state?.backend!=='primary')return;state.primaryBlocked=false;state.primaryRetries=0;if(state.ready)void flushPrimary(state,true);else void loadPreferences(state);});
     panel.append(note);
     if(!syncState.primaryErased)panel.append(refresh);
-    if(syncState.productionKitchen&&accountDeletionReleased()){
-      const remove=document.createElement('button');remove.type='button';remove.className='btn sm';
-      remove.textContent=syncState.primaryErased?'Finish deleting account':'Delete my account';
-      remove.disabled=!!syncState.deletionRunning;
-      remove.addEventListener('click',()=>void deleteProductionAccount(syncState));
-      panel.append(remove);
-    }
     if(syncState.primaryNeedsSeed&&new URLSearchParams(location.search).get('privatePrimaryPilot')==='1'){
       const seed=document.createElement('button');seed.type='button';seed.className='btn sm';seed.textContent='Initialise D1 from frozen Firebase';
       seed.addEventListener('click',()=>{if(window.confirm('Copy the frozen Firebase kitchen to the new D1 primary row? Existing Firebase and backup data will remain unchanged.'))void seedPrimary(syncState);});
@@ -1175,10 +1175,11 @@ async function deleteProductionAccount(state){
     // Finish any already-started write. No new writes may start during deletion.
     if(state.writing)await state.writing;
     if(!stillCurrent())return;
-    if(typeof iosNative!=='undefined'&&iosNative)await iosPrepareDeletion(user,stillCurrent,state.primaryErased);
+    let deletionToken;
+    if(typeof iosNative!=='undefined'&&iosNative)deletionToken=await iosPrepareDeletion(user,stillCurrent);
     else if(typeof androidNative!=='undefined'&&androidNative)await androidPrepareDeletion(user,stillCurrent);
     if(!stillCurrent())return;
-    const client=HatriPreferences.createPrimaryClient({production:true,getToken:()=>user.getIdToken(true),stillCurrent,fetcher:(...args)=>fetch(...args)});
+    const client=HatriPreferences.createPrimaryClient({production:true,getToken:()=>deletionToken||user.getIdToken(true),stillCurrent,fetcher:(...args)=>fetch(...args)});
     await client.erase();
     if(!stillCurrent())return;
     markProductionErased(state);
@@ -1189,7 +1190,15 @@ async function deleteProductionAccount(state){
   }catch(error){
     if(stillCurrent()){
       const recent=error.message==='recent_sign_in_required'||error.code==='auth/requires-recent-login';
-      status(error.message==='apple_revocation_required'?'Use Hatri on iOS to revoke your Apple sign-in and finish deletion.':recent?'Sign out and sign in again to finish deleting your account.':'Account deletion not confirmed. Retry when connected.');
+      const appleErrors={
+        apple_revocation_required:'Use Hatri on iOS to revoke your Apple sign-in and finish deletion.',
+        apple_client_configuration:'Apple account deletion is not configured correctly. Contact Hatri support.',
+        apple_code_invalid:'Apple could not accept the authorization. Try deleting again to obtain a fresh code.',
+        apple_identity_mismatch:'The Apple account did not match your Hatri account. Try again with the original Apple ID.',
+        account_check_failed:'Your account could not be verified. Sign in again and retry.',
+        revocation_unavailable:'Apple authorization revocation was not confirmed. Retry account deletion.'
+      };
+      status(appleErrors[error.message]||(recent?'Sign out and sign in again to finish deleting your account.':'Account deletion not confirmed. Retry when connected.'));
     }
   }finally{
     state.deletionRunning=false;

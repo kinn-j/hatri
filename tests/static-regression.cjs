@@ -143,8 +143,43 @@ test('startup loader is self-contained, accessible and released after first rend
   assert.match(src, /class="startup-retry" onclick="location\.reload\(\)"/);
   assert.ok(appReady > src.indexOf('MFREADY=true;syncT();'),
     'do not dismiss before the recipe catalog and Suggestions are initialized');
-  assert.match(src, /requestAnimationFrame\(function\(\)\{\s*loader\.hidden=true/);
+  assert.match(src, /requestAnimationFrame\(function\(\)\{\s*loader\.hidden=true;\s*document\.documentElement\.removeAttribute\("data-hatri-starting"\)/);
+  assert.match(src, /<html lang="en" data-hatri-starting>/);
+  assert.match(src, /html\[data-hatri-starting\] body > :not\(#startupLoader\)\{visibility:hidden!important;opacity:0!important;pointer-events:none!important\}/);
+  assert.ok(appReady>src.lastIndexOf('</style>'),'ready must follow the final inline styles');
+  assert.ok(src.indexOf('window.HatriStartupInitialized=true;')>src.indexOf('MFREADY=true;syncT();'));
+  assert.match(src,/if\(window\.HatriStartupInitialized===true\)document\.dispatchEvent\(new Event\("hatri:ready"\)\)/);
   assert.match(sw, /const CACHE = 'hatri-v\d+-[a-z-]+'/);
+});
+
+test('startup visibility fence opens only after successful initialization and a frame',()=>{
+  const first=src.indexOf('(function(){\n  var loader=document.getElementById("startupLoader");');
+  const end=src.indexOf('</script>',first);
+  const final=src.indexOf('if(window.HatriStartupInitialized===true)document.dispatchEvent(new Event("hatri:ready"));');
+  assert.ok(first>=0&&end>first&&final>end);
+  const loader={hidden:false},frames=[],listeners=new Map(),attributes=new Set(['data-hatri-starting']);
+  const document={
+    documentElement:{removeAttribute:name=>attributes.delete(name)},
+    getElementById:()=>loader,
+    addEventListener:(name,fn)=>listeners.set(name,fn),
+    dispatchEvent:event=>listeners.get(event.type)?.()
+  };
+  const window={addEventListener(){}};
+  const context=vm.createContext({document,window,Event:class {constructor(type){this.type=type}},setTimeout:()=>1,clearTimeout(){},requestAnimationFrame:fn=>frames.push(fn)});
+  vm.runInContext(src.slice(first,end),context);
+  const signal=src.slice(final,src.indexOf('</script>',final));
+  vm.runInContext(signal,context);
+  assert.equal(frames.length,0,'failed/incomplete initialization must not reveal app');
+  assert.equal(attributes.has('data-hatri-starting'),true);
+  assert.equal(loader.hidden,false);
+  window.HatriStartupInitialized=true;
+  vm.runInContext(signal,context);
+  assert.equal(frames.length,1);
+  assert.equal(loader.hidden,false);
+  assert.equal(attributes.has('data-hatri-starting'),true);
+  frames.shift()();
+  assert.equal(loader.hidden,true);
+  assert.equal(attributes.has('data-hatri-starting'),false);
 });
 
 test('approved purple artwork is the shared English app wordmark and offline icon set', () => {

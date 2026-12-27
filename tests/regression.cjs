@@ -170,6 +170,18 @@ test('slow startup displays the centered message and moving spinner until app be
     const navigation = page.goto(url,{waitUntil:'domcontentloaded'});
     const loader = page.locator('#startupLoader');
     await loader.waitFor({state:'visible'});
+    // The tab bar is already parsed before the held recipe script. Test paint
+    // suppression during this exact window, including the iOS safe-area gap.
+    const tabs=page.locator('.tabbar');
+    await tabs.waitFor({state:'attached'});
+    assert.equal(await tabs.isVisible(),false,'navigation must not paint during startup');
+    assert.deepEqual(await tabs.evaluate(el=>({
+      visibility:getComputedStyle(el).visibility,
+      opacity:getComputedStyle(el).opacity,
+      pointerEvents:getComputedStyle(el).pointerEvents,
+      background:getComputedStyle(document.documentElement).backgroundColor,
+      starting:document.documentElement.hasAttribute('data-hatri-starting')
+    })),{visibility:'hidden',opacity:'0',pointerEvents:'none',background:'rgb(23, 23, 25)',starting:true});
     assert.equal(await loader.locator('.startup-quote').innerText(), 'the hardest part of cooking is deciding what to cook!!');
     assert.equal(await loader.locator('.startup-subtitle').innerText(), 'Let us handle that');
     await page.waitForFunction(()=>document.querySelector('.startup-brand')?.naturalWidth===400);
@@ -180,6 +192,7 @@ test('slow startup displays the centered message and moving spinner until app be
     await navigation;
     await page.waitForFunction(() => window.MFREADY === true);
     await loader.waitFor({state:'hidden'});
+    assert.equal(await page.locator('html').getAttribute('data-hatri-starting'),null);
     const welcome=page.locator('#hatriWelcome');
     await welcome.waitFor({state:'visible'});
     assert.equal(await welcome.locator('.welcome-logo').getAttribute('src'),'./icons/icon-512x512.png');
@@ -216,6 +229,10 @@ test('slow startup displays the centered message and moving spinner until app be
     }),true);
     await welcome.locator('#hatriWelcomeGuest').click();
     await welcome.waitFor({state:'hidden'});
+    await tabs.waitFor({state:'visible'});
+    assert.equal(await tabs.evaluate(el=>getComputedStyle(el).opacity),'1');
+    const iconWidth=await tabs.locator('button svg').first().evaluate(el=>el.getBoundingClientRect().width);
+    assert.ok(iconWidth>=20&&iconWidth<=22,'navigation icon is compact after startup');
     assert.equal(await page.evaluate(()=>localStorage.getItem('hatri-welcome-v1')),'guest');
     assert.ok(await page.locator('#pantrySlides .pantry-grid').count(), 'app is interactive after guest choice');
     await page.reload({waitUntil:'domcontentloaded'});
