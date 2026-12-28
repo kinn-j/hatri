@@ -8512,10 +8512,10 @@ body.searching .sh,body.searching [data-shuffle]{display:none!important}
 }
 </style>
 <style id="hatri-pill-navigation">
-/* The shared navigator floats above the safe area. Shopping ends above it. */
-:root{--tabbar-control-height:44px;--tabbar-gap:10px;--tabbar-padding:4px;--tabbar-reserve:calc(var(--tabbar-control-height) + 2 * var(--tabbar-padding) + 2px + var(--tabbar-gap) + 6px + env(safe-area-inset-bottom,0px))}
+/* The shared navigator floats above the safe area. */
+:root{--tabbar-content-end:calc(var(--tabbar-reserve) + 12px);--tabbar-control-height:44px;--tabbar-gap:10px;--tabbar-padding:4px;--tabbar-reserve:calc(var(--tabbar-control-height) + 2 * var(--tabbar-padding) + 2px + var(--tabbar-gap) + 6px + env(safe-area-inset-bottom,0px))}
 @media(min-width:0px){
-  body{padding-bottom:calc(var(--tabbar-reserve) + 12px)}
+  body{padding-bottom:var(--tabbar-content-end)}
   .tabbar{
     box-sizing:border-box;left:50%;right:auto;bottom:calc(var(--tabbar-gap) + env(safe-area-inset-bottom,0px));
     transform:translateX(-50%);width:min(calc(100% - 20px),620px);
@@ -8847,14 +8847,14 @@ body[data-v="saved"] .home-intro,body[data-v="saved"] .hero,body[data-v="saved"]
 @media(max-width:355px){
   .tgrid>.tile[data-recipe] .tx>b,#results .tgrid>.tile[data-recipe] .tx>b{--dish-title-size:12px}
 }
-/* Shopping's scroller ends above the shared controls; the backdrop stays below them. */
+/* Scroll behind the floating tabs, with room to reveal the final control. */
 body.sh-order>.tabbar{display:flex!important;z-index:62}
 body.sh-order [data-vs="order"]{
-  bottom:var(--tabbar-reserve);height:min(86vh,calc(100vh - var(--tabbar-reserve) - var(--safe-top) - 8px));
-  height:min(86dvh,calc(100dvh - var(--tabbar-reserve) - var(--safe-top) - 8px));
-  padding-bottom:14px;overscroll-behavior:contain;border-radius:24px 24px 12px 12px;
+  bottom:0;height:calc(100vh - var(--safe-top) - 8px);
+  height:calc(100dvh - var(--safe-top) - 8px);
+  padding-bottom:var(--tabbar-content-end);
+  scroll-padding-bottom:var(--tabbar-reserve);overscroll-behavior:contain;
 }
-body.sh-order.keyboard-open [data-vs="order"]{bottom:0}
 @media(prefers-reduced-motion:reduce){body.sh-order [data-vs="order"]{animation:none}}
 :root:lang(hi) .tabbar button{white-space:normal}
 /* A software keyboard covers the normal bottom edge, rather than carrying navigation upward. */

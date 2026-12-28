@@ -110,7 +110,13 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
  const rehearsal=!!env.HATRI_REHEARSAL_DEPLOYMENT&&
   env.APPLE_CLIENT_ID==='app.hatri.mobile.rehearsal'&&
   url.origin==='https://hatri-ios-rehearsal.kinjangid09.workers.dev';
- const review=communityReviewEnabled(env)&&!(rehearsal&&env.REHEARSAL_INSTANT_PHOTOS==='1');
+ // A Worker binding can override the deployment default without rebuilding.
+ // Unconfigured builds keep review. Rehearsal retains its isolation checks.
+ const instantDefault=typeof HATRI_INSTANT_PHOTOS!=='undefined'&&HATRI_INSTANT_PHOTOS;
+ const instant=env.HATRI_REHEARSAL_DEPLOYMENT
+  ? rehearsal&&env.REHEARSAL_INSTANT_PHOTOS==='1'
+  : (env.EXPLORE_INSTANT_PHOTOS===undefined?instantDefault:env.EXPLORE_INSTANT_PHOTOS==='1');
+ const review=communityReviewEnabled(env)&&!instant;
  const privatePreview=async row=>{
   const object=await env.MEDIA.get(key(row.id),{onlyIf:{etagMatches:row.etag}});
   if(!object||object.size>MAX_PHOTO||object.etag!==row.etag||object.size!==row.size_bytes||!object.body)return reply({error:'not_found'},404);

@@ -128,7 +128,9 @@ async function main(){
  await baseline(cf);await live(mode);
  if(!deploy){console.log('Verified existing backend configuration; no writes.');output(false);return;}
  // Compile before writes, keep all secrets and settings server-side.
- execFileSync('npm',['run','build:worker'],{stdio:'inherit'});
+ const instant=process.env.EXPLORE_INSTANT_PHOTOS??'1';
+ if(!['0','1'].includes(instant))throw Error('Invalid Explore publication setting');
+ execFileSync('npm',['run','build:worker','--','--define:HATRI_INSTANT_PHOTOS='+(instant==='1')],{stdio:'inherit'});
  const form=new FormData();form.set('metadata',new Blob([JSON.stringify(metadata)],{type:'application/json'}));form.set('worker.mjs',new Blob([fs.readFileSync('dist-worker/worker.mjs')],{type:'application/javascript+module'}),'worker.mjs');
  current(sha);if(activeId(await cf(WORKER+'/deployments'))!==old)throw Error('Concurrent Worker change');
  await verifyInheritanceSource(cf,old,previousVersion,paths);

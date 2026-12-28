@@ -242,6 +242,27 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
   assert.equal(r2Reads,1,'unapproved edited photo cannot use cached bytes');
   r2Reads=0;
   assert.deepEqual((await (await req('GET')).json()).items,[]);
+  // Production shares completed photos across clients, including earlier pending uploads.
+  env.EXPLORE_INSTANT_PHOTOS='0';
+  assert.deepEqual(await feed(),[]);
+  env.EXPLORE_INSTANT_PHOTOS='1';
+  env.HATRI_REHEARSAL_DEPLOYMENT='test';
+  assert.deepEqual(await feed(),[]);
+  delete env.HATRI_REHEARSAL_DEPLOYMENT;
+  assert.equal((await feed())[0].id,customId);
+  assert.equal((await feed('other'))[0].id,customId);
+  const shared=await req('GET','/'+customId+'/photo');
+  assert.equal(shared.headers.get('X-Hatri-Photo-Cache'),'HIT');
+  assert.equal(r2Reads,0,'sharing reuses the already cached photo');
+  await postApproval(403);
+  const live=await (await upload(details,'live')).json();
+  assert.equal(live.pendingReview,undefined);
+  await req('POST','','live',{action:'edit',id:live.id,...linked});
+  assert.equal((await feed()).find(p=>p.id===live.id).caption,linked.caption);
+  await req('POST','','live',{action:'delete',id:live.id});
+  await req('GET','/'+live.id+'/photo',null,null,'application/json',404);
+  delete env.EXPLORE_INSTANT_PHOTOS;
+  assert.deepEqual(await feed(),[]);
   delete env.PRODUCTION_COMMUNITY_REVIEW;
   await req('POST','','custom',{action:'delete',id:customId});
   await cleanupExplore(env,Date.now()+10800000);
