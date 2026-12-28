@@ -77,15 +77,14 @@ test('backend template denies all production origins and uses a separate app, pr
  assert.equal(apple.appleRevocationConfigured(appleEnv),true);
  assert.equal(apple.appleRevocationConfigured({...appleEnv,APPLE_CLIENT_ID:'app.hatri.mobile'}),false);
 });
-test('only the configured rehearsal reviewer digest reaches the Worker',t=>{
- const uid='private-test-reviewer';
- for(const reviewer of ['',uid]){
-  const root=fixture(t);
-  prepare(root,'backend',{...env,HATRI_REHEARSAL_REVIEWER_UID:reviewer});
-  const raw=fs.readFileSync(path.join(root,'wrangler.ios-rehearsal.json'),'utf8');
-  assert.ok(!raw.includes(uid));
-  assert.equal(JSON.parse(raw).vars.REHEARSAL_REVIEWER_SHA256,reviewer?require('node:crypto').createHash('sha256').update(uid).digest('hex'):'disabled');
- }
+test('rehearsal publishes photos immediately without a reviewer and retains discussion review',t=>{
+ const root=fixture(t);
+ prepare(root,'backend',{...env,HATRI_REHEARSAL_REVIEWER_UID:'obsolete-reviewer'});
+ const {vars}=JSON.parse(fs.readFileSync(path.join(root,'wrangler.ios-rehearsal.json'),'utf8'));
+ assert.equal(vars.REHEARSAL_INSTANT_PHOTOS,'1');
+ assert.equal(vars.REHEARSAL_REVIEWER_SHA256,undefined);
+ assert.equal(vars.PRODUCTION_COMMUNITY_REVIEW,'1');
+ assert.equal(vars.PRODUCTION_COMMUNITY_BLOCKING,'1');
 });
 test('native template isolates OAuth, app identity, API and exact local hostname; packaged verifier fails closed',t=>{
  const root=fixture(t);prepare(root,'native',env);

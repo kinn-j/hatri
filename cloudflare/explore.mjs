@@ -105,7 +105,12 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
  const stmt=(sql,...args)=>env.DB.prepare(sql).bind(...args);
  const get=id=>stmt('SELECT * FROM hatri_explore_posts WHERE id=?',id).first();
  const q=url.searchParams;
- const review=communityReviewEnabled(env);
+ // Apply the same publication policy to listing, bytes, uploads, edits and
+ // interactions. Leave stored review decisions and discussion policy intact.
+ const rehearsal=!!env.HATRI_REHEARSAL_DEPLOYMENT&&
+  env.APPLE_CLIENT_ID==='app.hatri.mobile.rehearsal'&&
+  url.origin==='https://hatri-ios-rehearsal.kinjangid09.workers.dev';
+ const review=communityReviewEnabled(env)&&!(rehearsal&&env.REHEARSAL_INSTANT_PHOTOS==='1');
  const privatePreview=async row=>{
   const object=await env.MEDIA.get(key(row.id),{onlyIf:{etagMatches:row.etag}});
   if(!object||object.size>MAX_PHOTO||object.etag!==row.etag||object.size!==row.size_bytes||!object.body)return reply({error:'not_found'},404);
@@ -181,10 +186,7 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
   // Only the isolated rehearsal Worker can admit a test moderator.
   // Ordinary profile and photo routes keep their existing owner restrictions.
   const rehearsalReviewer=async()=>{
-   if(!review||!uid||!env.HATRI_REHEARSAL_DEPLOYMENT||
-      env.APPLE_CLIENT_ID!=='app.hatri.mobile.rehearsal'||
-      url.origin!=='https://hatri-ios-rehearsal.kinjangid09.workers.dev'||
-      !SNAP.test(env.REHEARSAL_REVIEWER_SHA256||''))return false;
+   if(!review||!uid||!rehearsal||!SNAP.test(env.REHEARSAL_REVIEWER_SHA256||''))return false;
    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(uid));
    return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('')===env.REHEARSAL_REVIEWER_SHA256;
   };
