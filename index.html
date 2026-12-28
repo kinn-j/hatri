@@ -8513,9 +8513,9 @@ body.searching .sh,body.searching [data-shuffle]{display:none!important}
 </style>
 <style id="hatri-pill-navigation">
 /* The shared navigator floats above the safe area. */
-:root{--tabbar-control-height:44px;--tabbar-gap:10px;--tabbar-padding:4px;--tabbar-reserve:calc(var(--tabbar-control-height) + 2 * var(--tabbar-padding) + 2px + var(--tabbar-gap) + 6px + env(safe-area-inset-bottom,0px))}
+:root{--tabbar-content-end:calc(var(--tabbar-reserve) + 12px);--tabbar-control-height:44px;--tabbar-gap:10px;--tabbar-padding:4px;--tabbar-reserve:calc(var(--tabbar-control-height) + 2 * var(--tabbar-padding) + 2px + var(--tabbar-gap) + 6px + env(safe-area-inset-bottom,0px))}
 @media(min-width:0px){
-  body{padding-bottom:calc(var(--tabbar-reserve) + 12px)}
+  body{padding-bottom:var(--tabbar-content-end)}
   .tabbar{
     box-sizing:border-box;left:50%;right:auto;bottom:calc(var(--tabbar-gap) + env(safe-area-inset-bottom,0px));
     transform:translateX(-50%);width:min(calc(100% - 20px),620px);
@@ -8852,7 +8852,7 @@ body.sh-order>.tabbar{display:flex!important;z-index:62}
 body.sh-order [data-vs="order"]{
   bottom:0;height:calc(100vh - var(--safe-top) - 8px);
   height:calc(100dvh - var(--safe-top) - 8px);
-  padding-bottom:calc(var(--tabbar-reserve) + 12px);
+  padding-bottom:var(--tabbar-content-end);
   scroll-padding-bottom:var(--tabbar-reserve);overscroll-behavior:contain;
 }
 @media(prefers-reduced-motion:reduce){body.sh-order [data-vs="order"]{animation:none}}

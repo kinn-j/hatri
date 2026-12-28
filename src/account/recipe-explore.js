@@ -31,7 +31,7 @@ body.explore-mode[data-v="reels"]>.tabbar button.on{background:var(--nav-active)
 #reels-page .reels-tools{grid-area:1/2;justify-self:end}
 #reels-page #reels-upload-open{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--accent-bg);color:var(--green)}
 #reels-page #reels-upload-open svg{width:23px;height:23px}
-#reels-feed.explore-feed{flex:1;min-height:0;height:auto;box-sizing:border-box;width:100%;max-width:820px;margin:0 auto;scroll-snap-type:none;padding:0 clamp(12px,4vw,28px) calc(var(--tabbar-reserve) + 12px);scroll-padding-bottom:var(--tabbar-reserve);overflow-y:auto;overscroll-behavior:contain}
+#reels-feed.explore-feed{flex:1;min-height:0;height:auto;box-sizing:border-box;width:100%;max-width:820px;margin:0 auto;scroll-snap-type:none;padding:0 clamp(12px,4vw,28px) var(--tabbar-content-end);scroll-padding-bottom:var(--tabbar-reserve);overflow-y:auto;overscroll-behavior:contain}
 .explore-intro{position:relative;isolation:isolate;overflow:hidden;padding:clamp(17px,4vw,36px) 0 clamp(18px,4vw,30px)}
 .explore-intro h2{position:relative;max-width:min(12em,77%);margin:0;color:var(--green);font-size:clamp(30px,7.4vw,54px);line-height:1.08;letter-spacing:-.045em;font-weight:800}
 .explore-intro p{position:relative;max-width:min(34ch,76%);margin:12px 0 0;color:var(--muted);font-size:clamp(14px,3.8vw,17px)}

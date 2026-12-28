@@ -254,7 +254,7 @@ All native packages bundle the shared catalogue and community screens. The iOS s
 
 
 ### Explore photo sharing
-On the exact production API host, completed photos including existing pending uploads and edits are public immediately to guests and signed-in users across web, Android and iOS. Respect account blocks, reports, deletion and quotas. Keep rehearsal data separate and retain discussion review.
+The production deployment enables instant sharing. The Worker setting `EXPLORE_INSTANT_PHOTOS` overrides the build default (1 for instant sharing, 0 to restore the configured review policy). With instant sharing enabled, completed photos including existing pending uploads and edits are public immediately to guests and signed-in users across web, Android and iOS. Respect account blocks, reports, deletion and quotas. Keep rehearsal data separate and retain discussion review.
 
 In the isolated iOS rehearsal, valid completed Explore photo uploads and edits appear immediately for all testers, including guests. Include existing pending photos. No reviewer UID or approval is required. Apply this rule only with the explicit instant photo setting, rehearsal deployment marker, bundle and exact Worker origin. Preserve authentication for posting, blocking, reporting, deletion, discussion review and deployment isolation. Do not rewrite stored review decisions.
 
