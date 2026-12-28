@@ -90,6 +90,11 @@ function prepare(root, mode, env) {
     requireThat(source.includes(LIVE_KEY) && source.includes(LIVE_PROJECT) && /const FIREBASE_CONFIG = \{[\s\S]*?\n\};/.test(source),'Production Firebase template changed');
     write(auth,source.replace(/const FIREBASE_CONFIG = \{[\s\S]*?\n\};/,'const FIREBASE_CONFIG = '+JSON.stringify(firebase)+';'));
     for(const file of [auth,'src/state/preferences.js','src/ui/catalogue-preview.js','src/account/recipe-reels.js','src/account/recipe-explore.js','src/account/recipe-comments.js','scripts/stage-site.cjs','index.html']) replace(file,LIVE_API,API);
+    // Explain why a successful, empty test feed differs from the public app.
+    replace('src/account/recipe-explore.js','No photos to show yet. New photos appear publicly after review.',
+      'No test photos yet. This test version uses a separate feed. You can see public photos on hatri.app.');
+    replace('src/account/recipe-explore.js','अभी कोई फोटो नहीं है। समीक्षा के बाद नई फोटो सभी को दिखेंगी।',
+      'अभी कोई टेस्ट फ़ोटो नहीं है। इस टेस्ट संस्करण की फ़ीड अलग है। सार्वजनिक फ़ोटो hatri.app पर देखें।');
     for(const file of [auth,'src/account/recipe-comments.js']) {
       replace(file,'https://android.hatri.app','https://disabled-native.invalid');
       replace(file,"'android.hatri.app'","'ios-rehearsal.hatri.app'");

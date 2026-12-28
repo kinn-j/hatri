@@ -83,6 +83,10 @@ test('native template isolates OAuth, app identity, API and exact local hostname
  assert.equal(c.appId,BUNDLE);assert.equal(c.server.hostname,'ios-rehearsal.hatri.app');
  const auth=fs.readFileSync(path.join(root,'src/account/auth.js'),'utf8');
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const explore=fs.readFileSync(path.join(root,'src/account/recipe-explore.js'),'utf8');
+ assert.ok(explore.includes(API+'/community/explore')&&!explore.includes('hatri-api.kinjangid09.workers.dev'));
+ assert.ok(explore.includes('This test version uses a separate feed.')&&explore.includes('इस टेस्ट संस्करण की फ़ीड अलग है।'));
+ assert.ok(explore.includes('You have not posted any photos yet.')&&explore.includes('Awaiting moderation'));
  assert.ok(auth.includes(config.projectId)&&auth.includes(API));
  assert.ok(auth.includes("location.hostname === 'ios-rehearsal.hatri.app'"));
  assert.ok(!auth.includes('hatri-5b44d')&&!auth.includes('hatri-api.kinjangid09.workers.dev'));
