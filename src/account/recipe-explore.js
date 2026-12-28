@@ -66,7 +66,7 @@ body.explore-mode[data-v="reels"]>.tabbar button.on{background:var(--nav-active)
 .explore-options{position:relative;flex:none}.explore-options summary{list-style:none;font-size:19px}.explore-options summary::-webkit-details-marker{display:none}
 .explore-menu{position:absolute;right:0;top:36px;min-width:105px;z-index:5;display:grid;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:12px;box-shadow:0 5px 14px #0003;padding:3px}
 .explore-menu button{border:0;background:transparent;color:inherit;text-align:left;padding:10px;font:inherit;cursor:pointer}
-.explore-status{text-align:center;padding:18px 8px;color:var(--muted);font-size:14px}.explore-status:empty{display:none}.explore-more{display:block;margin:12px auto}
+.explore-status{text-align:center;padding:18px 8px;color:var(--muted);font-size:14px}.explore-status:empty{display:none}.explore-more{display:block;margin:12px auto}.explore-more[hidden]{display:none}
 .explore-dialog{width:min(540px,calc(100% - 30px));max-height:calc(100dvh - 30px);overflow:auto;overscroll-behavior:contain;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:26px;padding:0}
 .explore-detail-photo{display:block;width:100%;max-height:62dvh;object-fit:contain;background:var(--bg)}.explore-detail-content{padding:14px 18px 20px;overflow-wrap:anywhere}.explore-detail-content h3{margin:0 0 8px}.explore-detail-content p{white-space:pre-wrap;margin:8px 0}.explore-photo-open{position:absolute;inset:0;z-index:1;border:0;background:transparent;cursor:zoom-in}.explore-photo-open:focus-visible{outline:3px solid var(--green);outline-offset:-4px}.explore-photo h3{pointer-events:none}.explore-photo h3 button{pointer-events:auto}
 .explore-dialog::backdrop{background:#11281ee0}.explore-dialog [hidden]{display:none!important}
@@ -143,7 +143,10 @@ const columns=node('div','explore-columns'),left=node('div','explore-column'),ri
 columns.append(left,right);
 const status=node('p','explore-status');status.setAttribute('role','status');
 const more=button(t('Load more','और देखें'),'btn explore-more',()=>load(false));more.hidden=true;
-feed.replaceChildren(intro,featured,columns,status,more);
+const reviewPhotos=button(t('Review photos','फ़ोटो की समीक्षा करें'),'btn explore-more',openReviews);
+reviewPhotos.hidden=true;
+let reviewDialog=null;
+feed.replaceChildren(intro,reviewPhotos,featured,columns,status,more);
 const dialog=node('dialog','explore-dialog'),form=node('form'),heading=node('h2');
 heading.id='explore-dialog-title';dialog.setAttribute('aria-labelledby',heading.id);
 const close=button('×','btn explore-close',()=>dialog.close());
@@ -313,7 +316,7 @@ dialog.addEventListener('close',()=>{
 });
 upload.addEventListener('click',()=>openForm());
 const nativeCommunityAvailable=()=>!document.querySelector('meta[name="hatri-native-app"]')||window.HatriNativeCommunityReady===true;
-async function request(method,suffix='',body,contentType){
+async function request(method,suffix='',body,contentType,preview=false){
  if(!nativeCommunityAvailable())throw Error('community_unavailable');
  const current=user;const registered=current&&!current.isAnonymous;
  if(method==='POST'&&!registered)throw Error('sign_in');
@@ -322,7 +325,8 @@ async function request(method,suffix='',body,contentType){
  const submitting=method==='POST'&&(body instanceof FormData||contentType==='image/jpeg'||(typeof body==='string'&&JSON.parse(body).action==='edit'));
  const terms=submitting&&window.HatriCommunityTermsHeader?window.HatriCommunityTermsHeader():{};
  const response=await fetch(API+suffix,{method,credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(30000),headers:{...(token?{Authorization:'Bearer '+token}:{}),...(contentType?{'Content-Type':contentType}:{}),...terms},...(body?{body}:{})});
- const result=await response.json();
+ if(preview&&response.ok&&response.headers.get('Content-Type')!=='image/jpeg')throw Error('photo_unavailable');
+ const result=preview&&response.ok?await response.blob():await response.json();
  if(current!==user||(registered&&auth.currentUser!==current))throw Error('account_changed');
  if(!response.ok)throw Error(result.error||'request_failed');
  return result;
@@ -417,7 +421,7 @@ form.addEventListener('submit',async e=>{
   if(result?.pendingReview){own=true;intro.hidden=true;syncHeader();}
   else if(!job)showFeed();
   feed.scrollTop=0;
-  window.toast?.(result?.pendingReview?t('Saved to My profile. Only you can see it until approval.','मेरी प्रोफ़ाइल में सहेजा गया। मंज़ूरी मिलने तक सिर्फ़ आपको दिखेगा।'):job?t('Saved!','सहेज लिया!'):t('Posted!','पोस्ट हो गई!'));await load(true);
+  window.toast?.(result?.pendingReview?t('Saved to My profile. It will appear publicly after approval.','मेरी प्रोफ़ाइल में सहेजा गया। मंज़ूरी के बाद सभी को दिखेगा।'):job?t('Saved!','सहेज लिया!'):t('Posted!','पोस्ट हो गई!'));await load(true);
  }catch(error){if(user!==account||auth.currentUser!==account)dialog.close();else info.textContent=explain(error);}
  finally{busy=false;submit.disabled=close.disabled=back.disabled=false;fields.inert=false;setSubmitBusy(false,job);}
 });
@@ -455,6 +459,84 @@ async function ownerPreview(item,image){
   image.addEventListener('load',release,{once:true});image.addEventListener('error',release,{once:true});
   image.src=url;
  }catch{if(image.isConnected&&user===account)image.alt=t('Preview unavailable','पूर्वावलोकन उपलब्ध नहीं');}
+}
+function openReviews(){
+ if(reviewPhotos.hidden||reviewDialog||!requireUser())return;
+ const reviewer=user,d=node('dialog','explore-dialog'),header=node('div','explore-dialog-header');
+ const title=node('h2','',t('Review photos','फ़ोटो की समीक्षा करें'));
+ const content=node('div','explore-detail-content'),message=node('p','explore-status');
+ message.setAttribute('role','status');
+ const dismiss=button('×','explore-close',()=>d.close());
+ dismiss.setAttribute('aria-label',t('Close','बंद करें'));
+ header.append(node('span'),title,dismiss);
+ d.setAttribute('aria-label',title.textContent);
+ d.append(header,content,message);document.body.append(d);reviewDialog=d;
+ const active=()=>d.open&&user===reviewer&&auth.currentUser===reviewer;
+ let changed=false;
+ d.addEventListener('close',()=>{
+  d.remove();reviewDialog=null;
+  if(changed&&user===reviewer&&own)void load(true);
+ },{once:true});
+ d.showModal();
+ async function show(after){
+  if(!active())return;
+  d.scrollTop=0;content.replaceChildren();message.textContent=t('Loading…','लोड हो रहा है…');
+  try{
+   const {item,next}=await request('GET','?review=1'+(after?'&after='+encodeURIComponent(after):''));
+   if(!active())return;
+   if(!item){
+    message.textContent=after?t('End of queue.','सूची समाप्त।'):t('No photos awaiting review.','कोई फ़ोटो समीक्षा के लिए बाकी नहीं है।');
+    if(after)content.append(button(t('Start again','फिर से देखें'),'btn',()=>show()));
+    return;
+   }
+   const {id,revision}=item;
+   if(!ID.test(id)||!Number.isSafeInteger(revision)||revision<1)throw Error('invalid_review');
+   const img=node('img','explore-detail-photo');img.alt=item.recipeName;
+   const details=node('div');details.translate=false;
+   details.append(node('h3','',item.recipeName),node('p','','@'+item.username),node('p','',item.caption),node('p','',item.tags.map(tag=>'#'+tag).join(' ')));
+   content.append(img,details);
+   try{
+    const blob=await request('GET','?review=1&id='+id+'&revision='+revision,undefined,undefined,true);
+    if(!active())return;
+    if(!blob.size||blob.size>MAX)throw Error('photo_unavailable');
+    const url=URL.createObjectURL(blob);
+    try{img.src=url;await img.decode();}finally{URL.revokeObjectURL(url);}
+    if(!active())return;
+    if(!img.naturalWidth)throw Error('photo_unavailable');
+   }catch{
+    if(!active())return;
+    img.remove();message.textContent=t('Preview unavailable or changed.','फ़ोटो उपलब्ध नहीं है या बदल गई है।');
+    content.append(button(t('Retry','फिर देखें'),'btn',()=>show(after)));
+    if(next)content.append(button(t('Skip','छोड़ें'),'btn',()=>show(next)));
+    return;
+   }
+   message.textContent='';
+   const actions=node('div','explore-dialog-actions');
+   const skip=button(t('Skip','छोड़ें'),'btn',()=>next?show(next):d.close());
+   const approve=button(t('Approve for test feed','टेस्ट फ़ीड के लिए मंज़ूर करें'),'btn primary',async()=>{
+    if(!active()||!window.confirm(t('Publish this reviewed photo, caption and tags to the test feed?','इस फ़ोटो, कैप्शन और टैग को टेस्ट फ़ीड में प्रकाशित करें?')))return;
+    approve.disabled=skip.disabled=true;
+    try{
+     if((await post({action:'approveRehearsal',id,revision})).reviewed!==true)throw Error('review_changed');
+     changed=true;
+     if(active()){window.toast?.(t('Approved for the test feed.','टेस्ट फ़ीड में मंज़ूर किया गया।'));await show();}
+     else if(user===reviewer&&own)void load(true);
+    }catch(error){
+     if(!active())return;
+     actions.remove();img.remove();
+     message.textContent=error.message==='review_changed'?t('Post changed. Review it again.','पोस्ट बदल गई है। फिर से जाँचें।'):explain(error);
+     content.append(button(t('Refresh','फिर देखें'),'btn',()=>show()));
+    }
+   });
+   actions.append(skip,approve);content.append(actions);
+  }catch{
+   if(active()){
+    message.textContent=t('Review queue unavailable.','समीक्षा सूची उपलब्ध नहीं है।');
+    content.replaceChildren(button(t('Retry','फिर देखें'),'btn',()=>show(after)));
+   }
+  }
+ }
+ void show();
 }
 function reportReason(){
  return new Promise(resolve=>{
@@ -555,6 +637,7 @@ function card(item,priority){
 }
 let heights=[0,0],shown=new Set();
 async function load(reset){
+ if(reset)reviewPhotos.hidden=true;
  if(!nativeCommunityAvailable()){
   version++;loading=false;initialized=false;next=null;shown.clear();heights=[0,0];featured.replaceChildren();left.replaceChildren();right.replaceChildren();
   upload.disabled=true;more.textContent=t('Retry','फिर प्रयास करें');more.hidden=false;
@@ -570,6 +653,7 @@ async function load(reset){
   const result=await request('GET',q.size?'?'+q:'');
   if(generation!==version)return;
   if(!Array.isArray(result?.items))throw Error('explore_unavailable');
+  if(reset)reviewPhotos.hidden=!(own&&result.canReview===true);
   for(const item of result.items){
    if(!ID.test(item.id)||shown.has(item.id)||typeof item.recipeName!=='string'||typeof item.username!=='string'||!Number.isInteger(item.width)||!Number.isInteger(item.height)||item.width<1||item.height<1)continue;
    const tile=card({...item,blocking:result.blocking===true},shown.size);
@@ -594,6 +678,8 @@ async function load(reset){
 }
 more.addEventListener('click',async()=>{if(!nativeCommunityAvailable())await window.HatriRefreshCommunity?.();if(!next&&!loading)load(true);});
 function showFeed(){
+ reviewPhotos.hidden=true;
+ reviewDialog?.close();
  own=false;intro.hidden=false;syncHeader();feed.scrollTop=0;
 }
 function openProfile(){

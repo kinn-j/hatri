@@ -183,6 +183,12 @@ One-time owner setup:
    token), `HATRI_REHEARSAL_APPLE_PRIVATE_KEY` (raw separate Sign in with Apple
    p8; not ASC API key). Never share private key contents in chat or Git.
 
+   To enable photo review, set the optional environment secret
+   `HATRI_REHEARSAL_REVIEWER_UID` to one Firebase Authentication UID from
+   the rehearsal project. Redeploy the rehearsal backend whenever it changes
+   or is removed. This grants the designated account private access to every
+   pending rehearsal photo. The production moderation queue stays separate.
+
 5. After exact-main regression passes, run **Hatri staging preview** with
    `target=ios-rehearsal` on main and approve. It checks the isolated resource
    names, applies the tracked migrations to the dedicated database only,
@@ -191,6 +197,14 @@ One-time owner setup:
    numeric build number. The workflow validates the isolated web bundle,
    profile bundle ID and signed/exported archive, then uploads only an internal
    TestFlight build to the rehearsal app record.
+
+Test with two different accounts. Upload a dish photo from the ordinary
+account. Confirm a guest cannot see the pending post. In the designated
+account, open **Explore → My profile → Review photos**. Check the photo,
+dish, author, caption and tags. Skip leaves it pending. Approve for test
+feed publishes only the version you checked. An edit requires another
+review. Confirm the approved post appears for a guest and that the
+moderator's personal grid contains only their own posts.
 
 On your iPhone install that internal build via TestFlight. Use disposable
 accounts in the new project. Verify guest navigation, Google and Apple login
