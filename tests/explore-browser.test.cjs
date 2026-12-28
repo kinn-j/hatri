@@ -128,7 +128,7 @@ test('Explore photo composer exports edits and posts mapped or custom dishes in 
  let server;
  try{
   const page=await browser.newPage({viewport:{width:390,height:844}});
-  const posted=[];let rejectFirst=true,releaseUpload;
+  const posted=[];let rejectFirst=true,releaseUpload,approval;
   const uploadGate=new Promise(resolve=>{releaseUpload=resolve;});
   const index=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
   const source=fs.readFileSync(path.join(__dirname,'../src/account/recipe-explore.js'),'utf8');
@@ -146,18 +146,22 @@ test('Explore photo composer exports edits and posts mapped or custom dishes in 
     if(req.method!=='POST'){
      const mine=new URL(req.url,'http://localhost').searchParams.has('mine');
      const items=mine?[{id:'00000000-0000-4000-8000-000000000004',recipeName:'My dish',username:'cook',width:30,height:40,likes:0,liked:false,owner:true,mapped:false}]:[{id:'00000000-0000-4000-8000-000000000005',recipeName:'Community dish',username:'other',width:30,height:40,likes:0,liked:false,owner:false,mapped:false}];
+     if(mine&&posted.length===2&&!approval)Object.assign(items[0],{reviewed:0,rehearsalRevision:3});
      res.end(JSON.stringify({items,next:null}));return;
     }
     try{
      const chunks=[];
      for await(const chunk of req)chunks.push(chunk);
+     if(req.headers['content-type']==='application/json'){
+      approval=JSON.parse(Buffer.concat(chunks));res.end(JSON.stringify({reviewed:true}));return;
+     }
      const form=await new Response(Buffer.concat(chunks),{headers:{'Content-Type':req.headers['content-type']}}).formData();
      const {cleanJPEG}=await import('../cloudflare/explore.mjs');
      if(rejectFirst){rejectFirst=false;await uploadGate;res.writeHead(503).end(JSON.stringify({error:'request_failed'}));return;}
      posted.push({details:JSON.parse(form.get('details')),photo:cleanJPEG(new Uint8Array(await form.get('photo').arrayBuffer()))});
-     res.writeHead(201).end(JSON.stringify({id:'new-photo'}));
+     res.writeHead(201).end(JSON.stringify({id:'new-photo',pendingReview:posted.length===2}));
     }catch(error){res.writeHead(400).end(JSON.stringify({error:error.message}));}
-   }else if(/^\/community\/explore\/[^/]+\/photo$/.test(req.url))res.writeHead(200,{'Content-Type':'image/png'}).end(photo);
+   }else if(/^\/community\/explore\/[^/]+\/photo$/.test(req.url))res.writeHead(200,{'Content-Type':req.headers.authorization?'image/jpeg':'image/png'}).end(photo);
    else res.writeHead(404).end();
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -223,6 +227,13 @@ test('Explore photo composer exports edits and posts mapped or custom dishes in 
   await dialog.waitFor({state:'hidden'});
   assert.deepEqual(posted[1].details,{dishName:'नई थाली',mapped:false,caption:'',tags:[]});
   assert.equal(posted[1].photo.width,30);assert.equal(posted[1].photo.height,40);
+  await page.getByText('समीक्षा बाकी है',{exact:true}).waitFor();
+  assert.equal(await page.locator('#reels-mine').getAttribute('aria-pressed'),'true');
+  const approve=page.getByRole('button',{name:'टेस्ट फ़ीड के लिए मंज़ूर करें'});
+  page.once('dialog',d=>d.dismiss());await approve.click();assert.equal(approval,undefined);
+  page.once('dialog',d=>d.accept());await approve.click();
+  await page.locator('.explore-featured h3').filter({hasText:'Community dish'}).waitFor();
+  assert.deepEqual(approval,{action:'approveRehearsal',id:'00000000-0000-4000-8000-000000000004',revision:3});
  }finally{await browser.close();if(server)await new Promise(resolve=>server.close(resolve));}
 });
 

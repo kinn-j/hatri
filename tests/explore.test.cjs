@@ -54,7 +54,7 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
   };
   const env={DB:db,MEDIA,PRODUCTION_MEDIA:'1',EXPLORE_CATALOGUE_SNAPSHOT:snapshot};
   const deps={verifyToken:async token=>{if(!token)throw Error('no token');return {uid:token,provider:token==='guest'?'anonymous':'google.com'};},accountCheck:async(_,uid)=>uid!=='revoked',claimsFor:token=>({auth_time:1,name:token==='cook'?'Google Cook':'Other Cook'}),boundedJson:r=>r.json(),edge,ctx};
-  const base='https://example.test/community/explore';
+  let base='https://example.test/community/explore';
   async function req(method,suffix='',who=null,body=null,type='application/json',expected=200,extraHeaders={}){
    const r=new Request(base+suffix,{method,headers:{Origin:'https://hatri.app',...extraHeaders,...(who?{Authorization:'Bearer '+who}:{}),...(body?{'Content-Type':type}:{})},...(body?{body:type==='application/json'?JSON.stringify(body):body}:{})});
    const result=await exploreResponse(r,env,new URL(r.url),{'Content-Type':'application/json','Cache-Control':'no-store'},deps);
@@ -133,7 +133,31 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
   await req('POST','','custom',{action:'unblock',handle:blocks[0].handle},'application/json',200);
   assert.deepEqual((await (await req('GET','?blocks=1','custom')).json()).blocks,[]);
   delete env.PRODUCTION_COMMUNITY_BLOCKING;
-  sql('run','UPDATE hatri_explore_posts SET reviewed=1 WHERE id=?',[customId]);
+  const approve={action:'approveRehearsal',id:customId,revision:1};
+  const postApproval=(expected,who='custom')=>req('POST','',who,approve,'application/json',expected);
+  await postApproval(403);
+  const reviewerHash=who=>require('node:crypto').createHash('sha256').update(who).digest('hex');
+  Object.assign(env,{HATRI_REHEARSAL_DEPLOYMENT:'test',APPLE_CLIENT_ID:'app.hatri.mobile.rehearsal',REHEARSAL_REVIEWER_SHA256:reviewerHash('custom')});
+  await postApproval(403); // wrong host
+  const previousBase=base;
+  base='https://hatri-ios-rehearsal.kinjangid09.workers.dev/community/explore';
+  const pendingPhoto=async()=> (await (await req('GET','?mine=1','custom')).json()).items[0];
+  assert.equal((await pendingPhoto()).rehearsalRevision,1);
+  assert.equal((await (await req('GET','','custom')).json()).items[0].rehearsalRevision,undefined);
+  env.REHEARSAL_REVIEWER_SHA256=reviewerHash('other');
+  assert.equal((await pendingPhoto()).rehearsalRevision,undefined);
+  await postApproval(403);
+  await postApproval(404,'other');
+  env.REHEARSAL_REVIEWER_SHA256=reviewerHash('custom');
+  sql('run','UPDATE hatri_explore_posts SET caption=? WHERE id=?',['Edited',customId]);
+  await postApproval(409);
+  assert.equal((await pendingPhoto()).reviewed,0);
+  approve.revision=(await pendingPhoto()).rehearsalRevision;
+  assert.equal(approve.revision,2);
+  assert.equal((await (await postApproval(200)).json()).reviewed,true);
+  await postApproval(409);
+  base=previousBase;
+  delete env.HATRI_REHEARSAL_DEPLOYMENT;delete env.REHEARSAL_REVIEWER_SHA256;delete env.APPLE_CLIENT_ID;
   assert.equal((await (await req('GET')).json()).items[0].reviewed,1);
   env.EXPLORE_CATALOGUE_SNAPSHOT='b'.repeat(64);
   const [archived]=(await (await req('GET')).json()).items;
