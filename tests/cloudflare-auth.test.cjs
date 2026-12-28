@@ -895,3 +895,43 @@ test('live origin publication gate fails closed when a branded origin is not rea
   assert.equal(calls.filter(c=>c[2]==='DELETE').length,3);
   await assert.rejects(checkBrowserOrigins(async(_url,opts)=>new Response(null,{status:204,headers:{'Access-Control-Allow-Origin':'https://kinn-j.github.io'}})),/API origin readiness failed: https:\/\/hatri\.app/);
 });
+
+test('shared API usage batches metadata, limits optional work and rolls over at midnight UTC',async()=>{
+ const {DatabaseSync}=require('node:sqlite');
+ const {approvedMigrations}=require('../scripts/production-backend.cjs');
+ const {measureUsage,createWorker}=await import('../cloudflare/worker.mjs');
+ const ddl=approvedMigrations(require('../scripts/production-migrations.json')).get('cloudflare/migrations/0018_daily_usage.sql');
+ const day=Math.floor(Date.now()/86400000);
+ for(const [tier,reads,writes] of [[{},3300000,60000],[{HATRI_STAGING_BUDGET:'1'},250000,4000],[{HATRI_REHEARSAL_DEPLOYMENT:'test'},250000,4000]]){
+  const db=new DatabaseSync(':memory:');
+  db.exec(ddl);
+  const pending=[],ctx={waitUntil:job=>pending.push(job)};
+  const env={...tier,PRODUCTION_DISCUSSIONS:'1',DB:{prepare(sql){
+    if(sql==='operation')return {bind:(r,w)=>({run:async()=>({meta:{rows_read:r,rows_written:w}})})};
+    if(sql.includes('hatri_daily_usage'))return {bind:(...args)=>({first:async()=>db.prepare(sql).get(...args)})};
+    if(sql.includes('FROM hatri_discussion_messages m'))return {bind:()=>({all:async()=>({results:[]})})};
+    throw Error('unexpected SQL');
+  }}};
+  const meter=measureUsage(env,ctx);
+  const charge=async(m,r,w)=>{await m.DB.prepare('operation').bind(r,w).run();await Promise.all(pending.splice(0));};
+  await charge(meter,1,1);
+  assert.equal(db.prepare('SELECT * FROM hatri_daily_usage').get(),undefined);
+  await charge(meter,510,15);
+  assert.deepEqual({...db.prepare('SELECT * FROM hatri_daily_usage').get()},{id:1,day,reads:512,writes:17});
+  assert.equal(meter.limited,false);
+  await charge(meter,reads-513,0);
+  assert.equal(meter.limited,true);
+  assert.equal(meter.writeLimited,false);
+  const comments=query=>createWorker().fetch(new Request('https://example.test/community/comments?recipe=Dal'+query),env,ctx);
+  assert.equal((await comments('&refresh=1')).status,429);
+  assert.equal((await comments('')).status,200);
+  const tomorrow=measureUsage(env,ctx,(day+1)*86400000);
+  assert.equal(tomorrow.limited,false);
+  await charge(tomorrow,1,writes-1);
+  assert.equal(tomorrow.limited,true);
+  assert.equal(tomorrow.readLimited,false);
+  await charge(meter,5000,1);
+  assert.deepEqual({...db.prepare('SELECT * FROM hatri_daily_usage').get()},{id:1,day:day+1,reads:2,writes});
+  db.close();
+ }
+});

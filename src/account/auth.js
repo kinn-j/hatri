@@ -871,6 +871,7 @@ function hydratePrimary(state,row,cached){
   status(HatriPreferences.equal(state.base,localSnapshot())?'✓ D1 kitchen ready · Revision '+row.revision:'D1 changes pending on this device.');
 }
 async function loadPrimary(state,route){
+  state.serverConfirmed=false;
   const cached=state.primaryCached;
   if(route.offline||navigator.onLine===false){
     if(!cached)throw Error('primary_offline_empty');
@@ -900,6 +901,7 @@ async function loadPrimary(state,route){
     return;
   }
   hydratePrimary(state,row,cached);
+  state.serverConfirmed=HatriPreferences.equal(state.base,row.preferences);
 }
 async function seedPrimary(state){
   if(!state||!primaryCurrent(state)||state.backend!=='primary'||!state.primaryRelease||!state.primaryNeedsSeed||state.loading)return;
@@ -928,10 +930,13 @@ function flushPrimary(state,refresh=false){
   status('Synchronising your D1 kitchen…');
   state.writing=(async()=>{
     try{
-      const result=await primaryClient(state).sync({base:state.base,target:payload,revision:state.primaryRevision});
+      const confirmed=state.serverConfirmed===true&&!refresh;
+      state.serverConfirmed=false;
+      const result=await primaryClient(state).sync({base:state.base,target:payload,revision:state.primaryRevision,confirmed});
       if(!primaryCurrent(state))return;
       const during=localSnapshot();
       restoreCloudView(result.preferences);state.base=localSnapshot();state.primaryRevision=result.revision;
+      state.serverConfirmed=HatriPreferences.equal(state.base,result.preferences);
       const pending=HatriPreferences.merge(payload,during,state.base);
       if(!HatriPreferences.equal(pending,state.base))restoreCloudView(pending);
       state.primaryRetries=0;
@@ -1120,9 +1125,16 @@ function productionActivityReleased(){
   if(typeof iosNative!=='undefined'&&iosNative)return iosAccountReady&&document.querySelector('meta[name="hatri-activity-backend"]')?.content==='d1-v1';
   return (['https://kinn-j.github.io','https://hatri.app','https://www.hatri.app'].includes(location.origin)||location.origin==='https://android.hatri.app')&&document.querySelector('meta[name="hatri-activity-backend"]')?.content==='d1-v1';
 }
+const lastActivityEvent=new WeakMap();
 async function sendProductionActivity(uid,body){
   const user=auth?.currentUser;
   if(!user||user.uid!==uid||user.isAnonymous||syncState?.primaryErased||syncState?.deletionRunning)throw Error('account_changed');
+  if(body.action==='event'){
+    const now=Date.now();
+    const last=lastActivityEvent.get(user);
+    if(now>=last&&now-last<150)return {accepted:false};
+    lastActivityEvent.set(user,now);
+  }
   const current=()=>auth?.currentUser===user&&!syncState?.primaryErased&&!syncState?.deletionRunning;
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000);
   try{
@@ -1130,6 +1142,7 @@ async function sendProductionActivity(uid,body){
     if(!current()||controller.signal.aborted)throw Error('account_changed');
     const response=await fetch('https://hatri-api.kinjangid09.workers.dev/private/activity',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',signal:controller.signal});
     if(!current())throw Error('account_changed');
+    if(response.status===429&&body.action==='event')throw Object.assign(Error('activity_daily_budget'),{code:'activity_daily_budget'});
     if(!response.ok)throw Error('activity_unavailable');
     const result=await response.json();
     if(!current()||(body.action==='consent'?result?.enabled!==body.enabled:typeof result?.accepted!=='boolean'))throw Error('activity_unverified');

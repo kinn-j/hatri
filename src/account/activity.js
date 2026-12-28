@@ -27,6 +27,7 @@ export function createActivityTracker(writeEvent, updateConsent) {
   let sequence = 0;
   let pending = 0;
   let blocked = false;
+  let pauseUntil = 0;
   let lastSurface;
   let lastEventAt = 0;
   let searchTimer;
@@ -63,6 +64,7 @@ export function createActivityTracker(writeEvent, updateConsent) {
     const view = surface();
     if (!surfaces.has(view)) return false;
     const now = Date.now();
+    if (now < pauseUntil) return false;
     if (!sessionId || now - lastEventAt >= 30 * 60_000) {
       sessionId = crypto.randomUUID();
       sequence = 0;
@@ -79,6 +81,7 @@ export function createActivityTracker(writeEvent, updateConsent) {
       if (allowed && uid === account && generation === consentGeneration && optedIn()) return writeEvent(account, device, payload);
     })
       .catch(error => {
+        if (error.code === "activity_daily_budget") pauseUntil = (Math.floor(Date.now()/86400000)+1)*86400000;
         if (error.code === "permission-denied" && uid === account && sessionId === activeSession) {
           if (!blocked) console.warn("Hatri activity sharing is unavailable.");
           blocked = true;

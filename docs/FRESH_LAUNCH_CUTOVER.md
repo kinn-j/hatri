@@ -168,3 +168,26 @@ left behind or external changes race with the workflow, stop and reconcile in
 the Cloudflare dashboard before retrying. Manual verified recovery remains
 available for exceptional operations. No iOS admission or erasure switches are
 changed by this workflow.
+
+## D1 daily usage
+
+Migration 0018 stores a single aggregate UTC day and row counters per database.
+The API uses these daily thresholds across all web, Android and iOS clients.
+
+| Workload | Reads | Writes |
+| --- | ---: | ---: |
+| Production API | 3,300,000 | 60,000 |
+| Staging API | 250,000 | 4,000 |
+| Isolated iOS API | 250,000 | 4,000 |
+| Allowance for imports, admin, cleanup and other work | 200,000 | 12,000 |
+| Planning target | 4,000,000 | 80,000 |
+
+The last allowance is a planning reserve. The rehearsal importer independently
+limits new snapshots to one per UTC day and 10,000 estimated data/index writes.
+Worker instances report batches after 512 reads or 16 writes. Cold starts,
+concurrent requests, interrupted reporting and SQL outside the fetch handler
+can make totals differ from Cloudflare. A failed report logs a fixed warning
+without retrying user changes. A new UTC day restores normal admission.
+Compare all three databases in D1 Row Metrics after deployment. Investigate
+large differences using D1 query insights and check for hatri_usage_report_failed
+or hatri_usage_check_failed in Worker logs. Do not replay a remote import to test.

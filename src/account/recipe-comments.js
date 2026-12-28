@@ -58,12 +58,13 @@ function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageV
     const ref={kind:'message',recipe,id:row.id,parent:row.parentId,row,viewer:uid,path:recipe+'/'+row.id};
     return {id:row.id,ref,data:()=>({uid:row.mine?uid:null,text:row.text,reviewed:row.reviewed,publicName:row.publicName,publicPhoto:row.publicPhoto,createdAt:{toDate:()=>new Date(row.createdAt)},editedAt:row.editedAt})};
   }
-  async function list(q,uid){
+  async function list(q,uid,refresh){
     const all=[],cap=Math.min(q.size,1100);let offset=0;
     while(all.length<cap){
       const size=Math.min(100,cap-all.length);
       const params={recipe:q.ref.recipe,sort:q.sort==='asc'?'oldest':'newest',limit:String(size),offset:String(offset)};
       if(q.ref.parent!==null)params.parent=q.ref.parent;
+      if(refresh)params.refresh='1';
       const result=await request('GET',params,undefined,uid);
       if(!Array.isArray(result?.items)||result.items.length>size||!result.items.every(validItem))throw fail('invalid-reply');
       all.push(...result.items.map(row=>result.blocking===true?{...row,blocking:true}:row));
@@ -90,10 +91,12 @@ function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageV
     busy=true;
     const uid=currentUid(),generation=next.generation;
     try{
-      const rows=await list(next.q,uid);
+      const rows=await list(next.q,uid,next.signature!==null);
       if(generation===next.generation)next.failures=0;
       if(!subscriptions.has(next)||uid!==currentUid()||generation!==next.generation)return;
       const signature=JSON.stringify([uid,rows]);
+      // Keep active conversations fresh. Quiet threads back off to two minutes.
+      next.quiet=signature===next.signature?Math.min(3,(next.quiet||0)+1):0;
       if(signature!==next.signature){
         next.signature=signature;
         const docs=rows.map(r=>item(r,next.q.ref.recipe,uid));
@@ -101,12 +104,18 @@ function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageV
       }
     }catch(error){
       if(subscriptions.has(next)&&uid===currentUid()&&generation===next.generation&&error.code!=='account-changed'){
+        // A daily pause keeps already-rendered comments available. New manual
+        // opens and a successful mutation still fetch a fresh page immediately.
+        if(error.code==='discussion_daily_budget'&&next.signature!==null){
+          next.failures=6;
+          return;
+        }
         // A transient failure must not permanently suppress the recovery render.
-        next.failures=Math.min(2,(next.failures||0)+1);
+        next.failures=Math.min(5,(next.failures||0)+1);
         next.signature=null;next.failure(error);
       }
     }finally{
-      next.due=generation===next.generation?clock()+15000*2**(next.failures||0):clock();
+      next.due=generation===next.generation?clock()+15000*2**(next.failures||next.quiet||0):clock();
       busy=false;wake();
     }
   }

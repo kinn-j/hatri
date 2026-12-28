@@ -695,12 +695,14 @@ async function discussionResponse(request,env,url,headers,lookup,accountCheck){
   const erased=()=>stmt("SELECT 1 AS erased FROM hatri_kitchen_erasure WHERE uid=?",uid).first();
   try{
     if(request.method==="GET"){
-      const q=url.searchParams,allowed=["recipe","parent","sort","limit","offset","id"];
+      const q=url.searchParams,allowed=["recipe","parent","sort","limit","offset","id","refresh"];
+      if(q.has("refresh")&&q.get("refresh")!=="1")return reply({error:"invalid_query"},400);
       if([...q.keys()].some(k=>!allowed.includes(k)||q.getAll(k).length!==1))return reply({error:"invalid_query"},400);
       const recipe=q.get("recipe"),parent=q.get("parent"),sort=q.get("sort")||"newest",id=q.get("id");
       if(id!==null&&(!discussionId(id)||[...q.keys()].some(k=>!["recipe","id"].includes(k))))return reply({error:"invalid_query"},400);
       const size=q.get("limit")??"30",offset=q.get("offset")??"0";
       if(!discussionRecipe(recipe)||(parent!==null&&!discussionId(parent))||!["newest","oldest"].includes(sort)||!/^\d{1,3}$/.test(size)||Number(size)<1||Number(size)>100||!/^\d{1,4}$/.test(offset)||Number(offset)>1000)return reply({error:"invalid_query"},400);
+      if(env.readLimited&&q.get("refresh")==="1")return reply({error:"discussion_daily_budget"},429);
       if(identity&&await erased())return reply({error:"kitchen_erased"},410);
       const direction=sort==="oldest"?"ASC":"DESC";
       const blocking=!!uid&&communityBlockingEnabled(env);
@@ -728,6 +730,7 @@ async function discussionResponse(request,env,url,headers,lookup,accountCheck){
     if(action==="like"&&typeof body.liked!=="boolean")return reply({error:"invalid_body"},400);
     if(action==="report"&&!["spam","harassment","inappropriate","other"].includes(body.reason))return reply({error:"invalid_body"},400);
     if(await erased())return reply({error:"kitchen_erased"},410);
+    if(env.writeLimited&&["create","like","edit"].includes(action))return reply({error:"discussion_daily_budget"},429);
     // Limit provider work and free-tier write consumption. Read traffic is
     // separately bounded per page; this is not an unlimited-use guarantee.
     const day=Math.floor(Date.now()/86400000);
@@ -824,6 +827,7 @@ async function activityResponse(request,env,url,headers,lookup,accountCheck){
   try{
     if(await stmt("SELECT 1 AS erased FROM hatri_kitchen_erasure WHERE uid=?",uid).first())return reply({error:"kitchen_erased"},410);
     // Never prevent a user from revoking consent due to the event budget.
+    if(isEvent&&env.usageLimited)return reply({error:"activity_daily_budget"},429);
     if(!isConsent||body.enabled){
       const admitted=await stmt("INSERT INTO hatri_activity_budget(id,day,used) VALUES(1,?,1) ON CONFLICT(id) DO UPDATE SET day=excluded.day,used=CASE WHEN hatri_activity_budget.day<excluded.day THEN 1 ELSE hatri_activity_budget.used+1 END WHERE hatri_activity_budget.day<excluded.day OR (hatri_activity_budget.day=excluded.day AND hatri_activity_budget.used<1000)",day).run();
       if(admitted.meta?.changes!==1)return reply({error:"activity_daily_budget"},429);
@@ -835,13 +839,85 @@ async function activityResponse(request,env,url,headers,lookup,accountCheck){
     }
     // The INSERT itself checks consent and daily/pacing limits atomically.
     // No search text, pantry contents, or arbitrary event fields are stored.
-    const result=await stmt("INSERT INTO hatri_activity_events(uid,session_id,sequence,client_id,event,surface,detail,created_at) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM hatri_activity_consent WHERE uid=? AND client_id=? AND enabled=1) AND NOT EXISTS(SELECT 1 FROM hatri_activity_events WHERE uid=? AND created_at>?) AND (SELECT count(*) FROM hatri_activity_events WHERE uid=? AND created_at>=?)<150 ON CONFLICT(uid,session_id,sequence) DO NOTHING",uid,body.sessionId,body.sequence,body.clientId,body.event,body.surface,body.detail,now,uid,body.clientId,uid,now-150,uid,day*ACTIVITY_DAY).run();
+    const result=await stmt("INSERT INTO hatri_activity_events(uid,session_id,sequence,client_id,event,surface,detail,created_at) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM hatri_activity_consent WHERE uid=? AND client_id=? AND enabled=1) AND NOT EXISTS(SELECT 1 FROM hatri_activity_events WHERE uid=? AND created_at>?) AND NOT EXISTS(SELECT 1 FROM hatri_activity_events WHERE uid=? AND created_at>=? LIMIT 1 OFFSET 149) ON CONFLICT(uid,session_id,sequence) DO NOTHING",uid,body.sessionId,body.sequence,body.clientId,body.event,body.surface,body.detail,now,uid,body.clientId,uid,now-150,uid,day*ACTIVITY_DAY).run();
     return reply({accepted:result.meta?.changes===1});
   }catch(error){
     const message=String(error?.message||"");
     if(message.includes("kitchen_erased")||message.includes("activity_forbidden"))return reply({error:"activity_forbidden"},403);
     return reply({error:"activity_unavailable"},503);
   }
+}
+
+// Soft UTC budgets for the shared API. Keep the remaining 200k reads and 12k
+// writes for imports, administration and cleanup outside the request handler.
+// Accumulate metadata locally to avoid a counter write on every read. Isolate
+// turnover can discard a partial batch. Cloudflare remains the hard limit.
+const usageBatches=new Map();
+export function measureUsage(env,ctx,now=Date.now()){
+  const db=env.DB,day=Math.floor(now/86400000);
+  // One DB per deployed Worker. A binding object may change across requests.
+  const tier=env.HATRI_REHEARSAL_DEPLOYMENT?'rehearsal':env.HATRI_STAGING_BUDGET==='1'?'staging':'production';
+  const [readLimit,writeLimit]=tier==='production'?[3300000,60000]:[250000,4000];
+  let batch=usageBatches.get(tier);
+  if(batch?.day!==day){
+    batch={day,reads:0,writes:0,readLimited:false,writeLimited:false};
+    usageBatches.set(tier,batch);
+  }
+  function check(total){
+    if(total?.reads>=readLimit)batch.readLimited=true;
+    if(total?.writes>=writeLimit)batch.writeLimited=true;
+  }
+  const record=meta=>{
+    if(!meta||!Number.isSafeInteger(meta.rows_read)||!Number.isSafeInteger(meta.rows_written))return;
+    // A newly started isolate learns about a prior threshold crossing only
+    // after a legitimate database operation, never from a rejected auth probe.
+    if(!batch.checked){
+      batch.checked=true;
+      ctx.waitUntil((async()=>{
+        try{check(await db.prepare("SELECT reads,writes FROM hatri_daily_usage WHERE id=1 AND day=?").bind(day).first());}
+        catch{console.warn('hatri_usage_check_failed');}
+      })());
+    }
+    batch.reads+=meta.rows_read;
+    batch.writes+=meta.rows_written;
+    if(batch.reads<512&&batch.writes<16)return;
+    const reads=batch.reads+1,writes=batch.writes+1;
+    batch.reads=batch.writes=0;
+    // Atomically combine reports from different regions, ignoring stale days.
+    ctx.waitUntil((async()=>{
+      try{
+        const total=await db.prepare(`INSERT INTO hatri_daily_usage(id,day,reads,writes) VALUES(1,?,?,?)
+          ON CONFLICT(id) DO UPDATE SET day=excluded.day,
+          reads=excluded.reads+CASE WHEN day=excluded.day THEN reads ELSE 0 END,
+          writes=excluded.writes+CASE WHEN day=excluded.day THEN writes ELSE 0 END
+          WHERE day<=excluded.day RETURNING reads,writes`).bind(day,reads,writes).first();
+        check(total);
+      }catch{
+        // Do not replay a successful user mutation if accounting fails.
+        console.warn('hatri_usage_report_failed');
+      }
+    })());
+  };
+  function statement(s){
+    const query=async method=>{
+      const result=await s[method]();
+      record(result.meta);
+      return result;
+    };
+    return {
+      bind:(...values)=>statement(s.bind(...values)),
+      all:()=>query('all'),run:()=>query('run'),
+      // Worker first() calls are key lookups or LIMIT 1. all() preserves
+      // the D1 scan metadata even for an empty result.
+      first:async()=>(await query('all')).results[0]??null
+    };
+  }
+  return {
+    DB:{prepare:sql=>statement(db.prepare(sql))},
+    get limited(){return batch.readLimited||batch.writeLimited;},
+    get readLimited(){return batch.readLimited;},
+    get writeLimited(){return batch.writeLimited;}
+  };
 }
 
 export function createWorker(lookup=googleKey, report=reason=>console.warn("hatri_auth_rejected",reason), accountCheck=checkRehearsalAccount, readDocument=primaryDocument) {
@@ -852,6 +928,17 @@ export function createWorker(lookup=googleKey, report=reason=>console.warn("hatr
       if(url.pathname.startsWith(ATLAS_PATH))return ingredientPhotoResponse(request,ctx);
       const image=await catalogueImageResponse(request,env,undefined,undefined,ctx);
       if(image)return image;
+      if(env&&ctx?.waitUntil&&request.method!=="OPTIONS"){
+        const original=env;
+        let meter;
+        const usage=()=>meter??=measureUsage(original,ctx);
+        env=Object.create(original,{
+          DB:{get:()=>original.DB?usage().DB:undefined},
+          usageLimited:{get:()=>usage().limited},
+          readLimited:{get:()=>usage().readLimited},
+          writeLimited:{get:()=>usage().writeLimited}
+        });
+      }
       const headers = {"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store"};
       // Only the exact published Hatri origins may read the browser auth probe.
       // CORS is not authentication; non-browser clients still require a token.
