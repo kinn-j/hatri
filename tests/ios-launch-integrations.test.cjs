@@ -343,9 +343,9 @@ print('ok')
 test('Apple deletion preserves confirmed Firebase token and never skips fresh revocation on retry',async()=>{
  const source=read('src/account/auth.js');
  const code=source.slice(source.indexOf('async function iosPrepareDeletion'),source.indexOf('// Android uses the platform share sheet, not'));
- const user={providerData:[{providerId:'apple.com'}],getIdToken:async fresh=>{assert.equal(fresh,true);return 'fresh-firebase-token'}};
+ const user={providerData:[{providerId:'apple.com'}],uid:'cook',getIdToken:async fresh=>{assert.equal(fresh,undefined);return 'fresh-firebase-token'}};
  let error=null,requests=0;const events=[];
- const context=vm.createContext({user,iosAccountAdmission:async()=>events.push('admit'),iosProviderCredential:async provider=>{assert.equal(provider,'apple');return {credential:'credential',authorizationCode:'fresh-code'}},reauthenticateWithCredential:async(u,c)=>{assert.equal(u,user);assert.equal(c,'credential');events.push('reauth')},AbortSignal,Error,fetch:async(url,options)=>{requests++;assert.ok(url.endsWith('/private/apple/revoke'));assert.equal(options.headers.Authorization,'Bearer fresh-firebase-token');assert.equal(JSON.parse(options.body).authorizationCode,'fresh-code');return Response.json(error?{error}:{revoked:true},{status:error?503:200})}});
+ const context=vm.createContext({user,iosAccountAdmission:async()=>events.push('admit'),iosProviderCredential:async provider=>{assert.equal(provider,'apple');return {credential:'credential',authorizationCode:'fresh-code'}},reauthenticateWithCredential:async(u,c)=>{assert.equal(u,user);assert.equal(c,'credential');events.push('reauth');return {user}},AbortSignal,Error,fetch:async(url,options)=>{requests++;assert.ok(url.endsWith('/private/apple/revoke'));assert.equal(options.headers.Authorization,'Bearer fresh-firebase-token');assert.equal(JSON.parse(options.body).authorizationCode,'fresh-code');return Response.json(error?{error}:{revoked:true},{status:error?503:200})}});
  vm.runInContext(code,context);
  assert.equal(await vm.runInContext('iosPrepareDeletion(user,()=>true,true)',context),'fresh-firebase-token');
  assert.equal(requests,1);
@@ -356,4 +356,35 @@ test('Apple deletion preserves confirmed Firebase token and never skips fresh re
  const worker=read('cloudflare/worker.mjs');
  assert.doesNotMatch(worker,/if\(alreadyErased\)return respond\(\{revoked:true\}/);
  assert.match(worker,/await revokeNativeAppleCode\(env,body.authorizationCode,subject\);\s+if\(!alreadyErased\)/);
+});
+
+test('iOS deletion continues after Apple confirmation and reports revocation failures before erasure',async()=>{
+ const source=read('src/account/auth.js'),events=[],messages=[];
+ const state={productionKitchen:true};
+ const user={uid:'cook',providerData:[{providerId:'apple.com'}],getIdToken:async()=> 'verified-token',delete:async()=>events.push('identity')};
+ let denied=true;
+ const ctx=vm.createContext({state,auth:{currentUser:user},iosNative:true,AbortSignal,AbortController,setTimeout,clearTimeout,
+  primaryCurrent:s=>s===state,accountDeletionReleased:()=>true,saveTimer:null,renderAccount(){},status(){},
+  window:{confirm:()=>true,alert:m=>messages.push(m),toast:m=>messages.push(m)},
+  iosAccountAdmission:async()=>{},iosProviderCredential:async()=>({credential:{},authorizationCode:'one-use'}),
+  reauthenticateWithCredential:async()=>{events.push('reauth');return {user}},
+  markProductionErased:()=>events.push('local'),
+  fetch:async(url,options)=>{
+   assert.equal(options.headers.Authorization,'Bearer verified-token');
+   if(url.endsWith('/private/apple/revoke')){
+    events.push('revoke');
+    return denied?Response.json({error:'apple_code_invalid'},{status:409}):Response.json({revoked:true});
+   }
+   assert.ok(url.endsWith('/private/kitchen'));assert.equal(options.method,'DELETE');
+   events.push('erase');return Response.json({erased:true});
+  }});
+ vm.runInContext(read('src/state/preferences.js'),ctx);
+ vm.runInContext(source.slice(source.indexOf('async function iosPrepareDeletion'),source.indexOf('// Android uses the platform share sheet, not'))+
+  source.slice(source.indexOf('async function deleteProductionAccount'),source.indexOf('function humanError(')),ctx);
+ await vm.runInContext('deleteProductionAccount(state)',ctx);
+ assert.deepEqual(events,['reauth','revoke']);assert.match(messages.pop(),/fresh code/);
+ denied=false;events.length=0;
+ await vm.runInContext('deleteProductionAccount(state)',ctx);
+ assert.deepEqual(events,['reauth','revoke','erase','local','identity']);assert.match(messages.pop(),/was deleted/);
+ assert.equal(state.deletionRunning,false);
 });

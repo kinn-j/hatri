@@ -199,7 +199,7 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
    if(uid&&communityBlockingEnabled(env)){filter+=blockFilter('p');args.push(uid,uid);}
    if(q.has('mine')){filter+=' AND p.uid=?';args.push(uid);}
    if(cursor){filter+=' AND (p.published_at,p.id)<(?,?)';args.push(Number(cursor[1]),cursor[2]);}
-   const {results=[]}=await stmt('SELECT '+(review?'p.reviewed AS reviewed,':'')+'p.id,p.recipe_name AS recipeName,p.recipe_mapped AS mapped,p.caption,p.tags,'+(review?'p.username':'COALESCE(pr.display_name,p.username)')+' AS username,p.width,p.height,p.like_count AS likes,p.published_at AS publishedAt,(p.uid=?) AS owner,EXISTS(SELECT 1 FROM hatri_explore_likes l WHERE l.id=p.id AND l.uid=?) AS liked FROM hatri_explore_posts p LEFT JOIN hatri_explore_profiles pr ON pr.uid=p.uid LEFT JOIN catalog_v_recipes c ON p.recipe_mapped=1 AND c.snapshot=? AND c.name=p.recipe_name WHERE p.published_at IS NOT NULL AND (p.recipe_mapped=0 OR c.name IS NOT NULL)'+filter+' ORDER BY p.published_at DESC,p.id DESC LIMIT 25',...args).all();
+   const {results=[]}=await stmt('SELECT '+(review?'p.reviewed AS reviewed,':'')+'p.id,p.recipe_name AS recipeName,CASE WHEN c.name IS NULL THEN 0 ELSE p.recipe_mapped END AS mapped,p.caption,p.tags,'+(review?'p.username':'COALESCE(pr.display_name,p.username)')+' AS username,p.width,p.height,p.like_count AS likes,p.published_at AS publishedAt,(p.uid=?) AS owner,EXISTS(SELECT 1 FROM hatri_explore_likes l WHERE l.id=p.id AND l.uid=?) AS liked FROM hatri_explore_posts p LEFT JOIN hatri_explore_profiles pr ON pr.uid=p.uid LEFT JOIN catalog_v_recipes c ON p.recipe_mapped=1 AND c.snapshot=? AND c.name=p.recipe_name WHERE p.published_at IS NOT NULL'+filter+' ORDER BY p.published_at DESC,p.id DESC LIMIT 25',...args).all();
    const page=results.slice(0,24),last=page.at(-1);
    return reply({items:page.map(r=>({...r,mapped:!!r.mapped,tags:JSON.parse(r.tags),owner:!!r.owner,liked:!!r.liked,url:EXPLORE_PATH+'/'+r.id+'/photo'})),next:results.length>24?last.publishedAt+':'+last.id:null,...(uid&&communityBlockingEnabled(env)?{blocking:true}:{}),...(q.has('mine')?{profile:await readProfile()}:{})});
   }
@@ -211,7 +211,7 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
   const contentType=request.headers.get('Content-Type')||'';
   if(contentType==='image/jpeg'||contentType.startsWith('multipart/form-data;')){
    if(isNativeOrigin(origin)&&!communityTermsAccepted(request))return reply({error:'community_terms_required'},403);
-   if(env.writeLimited)return reply({error:'media_daily_budget'},429);
+   if(env.writeLimited)return reply({error:'media_service_budget'},429);
    let details,image;
    if(contentType==='image/jpeg'){
     if(!keys(['recipe','username'])||!(await recipeExists(q.get('recipe'))))return reply({error:'invalid_recipe_or_username'},400);
@@ -233,15 +233,32 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
    }
    const now=Date.now(),day=Math.floor(now/DAY),displayName=(await readProfile()).name;
    // Share the existing global/user community upload quotas and erasure fence.
-   const budget=(scope,cap,pace)=>stmt('INSERT INTO hatri_media_budget(scope,day,used,last_at) VALUES(?,?,1,?) ON CONFLICT(scope) DO UPDATE SET day=excluded.day,used=CASE WHEN hatri_media_budget.day<excluded.day THEN 1 ELSE hatri_media_budget.used+1 END,last_at=excluded.last_at WHERE (hatri_media_budget.day<excluded.day OR (hatri_media_budget.day=excluded.day AND hatri_media_budget.used<?)) AND hatri_media_budget.last_at<=?',scope,day,now,cap,now-pace).run();
-   if((await budget('user:'+uid,5,30000)).meta?.changes!==1||(await budget('global',100,0)).meta?.changes!==1)return reply({error:'media_daily_budget'},429);
+   // Reserve both counters in one statement. A full shared bucket must
+   // never charge a user or restart their 30-second cooldown.
+   const scope='user:'+uid;
+   const {results:reserved}=await stmt(`WITH buckets(scope) AS (VALUES (?1),('global'))
+    INSERT INTO hatri_media_budget(scope,day,used,last_at)
+    SELECT scope,?2,1,?3 FROM buckets WHERE NOT EXISTS (
+      SELECT 1 FROM hatri_media_budget WHERE scope IN (?1,'global') AND
+       (day>?2 OR (day=?2 AND used>=CASE WHEN scope=?1 THEN 5 ELSE 100 END)
+        OR last_at>?3-CASE WHEN scope=?1 THEN 30000 ELSE 0 END))
+    ON CONFLICT(scope) DO UPDATE SET day=excluded.day,
+     used=CASE WHEN hatri_media_budget.day<excluded.day THEN 1 ELSE hatri_media_budget.used+1 END,
+     last_at=excluded.last_at RETURNING scope`,scope,day,now).all();
+   if(!reserved.length){
+    const row=await stmt('SELECT day,used,last_at FROM hatri_media_budget WHERE scope=?',scope).first();
+    const reason=row?.day===day&&row.used>=5?'media_daily_budget':
+     row?.last_at>now-30000?'media_cooldown':'media_service_budget';
+    return reply({error:reason},429);
+   }
+   if(reserved.length!==2)throw Error('reservation_failed');
    const id=crypto.randomUUID();
    await stmt('INSERT INTO hatri_explore_posts(id,uid,recipe_name,username,width,height,size_bytes,created_at,recipe_mapped,caption,tags) VALUES(?,?,?,?,?,?,?,?,?,?,?)',id,uid,details.dishName,displayName,image.width,image.height,image.data.length,now,Number(details.mapped),details.caption,JSON.stringify(details.tags)).run();
    try{
     const obj=await env.MEDIA.put(key(id),image.data,{onlyIf:{etagDoesNotMatch:'*'},httpMetadata:{contentType:'image/jpeg'}});
     if(!obj||obj.size!==image.data.length||!obj.etag)throw Error('upload_invalid');
-    const saved=await stmt('UPDATE hatri_explore_posts SET published_at=?,etag=? WHERE id=? AND uid=? AND published_at IS NULL AND NOT EXISTS(SELECT 1 FROM hatri_kitchen_erasure WHERE uid=?)',Date.now(),obj.etag,id,uid,uid).run();
-    if(saved.meta?.changes!==1)throw Error('upload_conflict');
+    const saved=await stmt('UPDATE hatri_explore_posts SET published_at=?,etag=? WHERE id=? AND uid=? AND published_at IS NULL AND NOT EXISTS(SELECT 1 FROM hatri_kitchen_erasure WHERE uid=?) RETURNING id',Date.now(),obj.etag,id,uid,uid).first();
+    if(saved?.id!==id)throw Error('upload_conflict');
     return reply({id,...(review?{pendingReview:true}:{})},201);
    }catch{
     await stmt('DELETE FROM hatri_explore_posts WHERE id=? AND uid=? AND published_at IS NULL',id,uid).run();

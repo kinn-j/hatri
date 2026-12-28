@@ -409,12 +409,12 @@ test('actual account sync functions recover offline primary journal, merge on re
  assert.deepEqual(shared.calls,['GET','GET','PUT']);
  assert.equal(shared.legacyCalls,0);
  shared.failStorage=true;restarted.edit('oil');await restarted.flush();
- assert.deepEqual(shared.calls,['GET','GET','PUT']);assert.match(restarted.message(),/journal could not be saved/);
+ assert.deepEqual(shared.calls,['GET','GET','PUT']);assert.match(restarted.message(),/Could not save changes on this device/);
  shared.failStorage=false;await restarted.flush();assert.equal(shared.row.preferences.core.have.oil,1);
  await restarted.close();
  shared.control=null;
  const rollback=open(true);await rollback.load();assert.equal(rollback.ready(),false);
- assert.match(rollback.message(),/Recovery review required/);assert.equal(shared.legacyCalls,0);
+ assert.match(rollback.message(),/Sync paused. Contact Hatri support/);assert.equal(shared.legacyCalls,0);
  await rollback.close();
 });
 test('primary tabs do not merge or publish legacy shared browser state',()=>{
@@ -603,7 +603,7 @@ test('production kitchen saves despite repeated renders and recovers pending edi
  assert.equal(shared.row.revision,3);
  assert.equal(shared.row.preferences.core.have.carrot,1);
  assert.equal(shared.row.preferences.core.savedRecipes.dal,1);
- assert.match(refreshed.message(),/Saved to D1/);
+ assert.match(refreshed.message(),/Changes saved/);
  assert.equal(shared.legacy,0);
  await refreshed.close();
  // A new browser session must recover the confirmed cloud record, not rely on local cache.
