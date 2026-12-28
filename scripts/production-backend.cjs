@@ -65,6 +65,26 @@ function uploadMetadata(version,bindings,sha){
  if(r.migration_tag||Object.keys(r.exports||{}).some(k=>k!=='default')||r.exports?.default?.cache?.enabled)throw Error('Unsupported runtime configuration; manual deployment required');
  return {main_module:'worker.mjs',bindings:bindings.map(b=>({name:b.name,type:'inherit',version_id:'latest'})),compatibility_date:r.compatibility_date.slice(0,10),compatibility_flags:r.compatibility_flags||[],...(r.limits?{limits:r.limits}:{}),annotations:{'workers/message':'Hatri exact main '+sha}};
 }
+function migrationCommand(config){
+ // Wrangler resolves migrations by name or binding. The UUID belongs in
+ // the verified binding and REST URL only.
+ const database={binding:'DB',database_name:'hatri-db',database_id:DB,migrations_dir:'.',migrations_table:'hatri_automated_migrations'};
+ return {configuration:{name:'hatri-api',d1_databases:[database]},
+  args:['--yes','wrangler@4','d1','migrations','apply',database.binding,'--remote','--config',config]};
+}
+async function verifyInheritanceSource(cf,old,previousVersion,paths){
+ const versions=await cf(WORKER+'/versions');
+ const latest=(versions?.items??versions?.versions)?.[0]?.id;
+ if(latest===old)return;
+ // Pages #97 uploaded this exact main revision before Wrangler rejected
+ // its migration target. Never promote that upload or accept arbitrary drafts.
+ const reject=()=>{throw Error('Latest Worker version differs from the active deployment; reconcile manually');};
+ if(!UUID.test(latest||'')||!paths.includes('cloudflare/migrations/0018_daily_usage.sql'))reject();
+ const draft=await cf(WORKER+'/versions/'+latest);
+ if(draft?.id!==latest||draft.annotations?.['workers/message']!=='Hatri exact main a5bb005072e0242f87edcf9189bc9927c7dc94d5'||
+    !same(previousVersion.resources.bindings,draft.resources?.bindings)||
+    !same(previousVersion.resources.script_runtime,draft.resources?.script_runtime))reject();
+}
 function cfClient(token){return async (route,{method='GET',body}={})=>{
   const response=await fetch('https://api.cloudflare.com/client/v4'+route,{method,redirect:'error',signal:AbortSignal.timeout(60000),headers:{Authorization:'Bearer '+token,...(body&&!(body instanceof FormData)?{'Content-Type':'application/json'}:{})},...(body?{body:body instanceof FormData?body:JSON.stringify(body)}:{})});
   const result=await response.json();if(!response.ok||result.success!==true)throw Error('Cloudflare request failed ('+response.status+', code '+(result.errors?.[0]?.code||'unknown')+')');return result.result;
@@ -107,12 +127,11 @@ async function main(){
  const metadata=uploadMetadata(previousVersion,bindings,sha);
  await baseline(cf);await live(mode);
  if(!deploy){console.log('Verified existing backend configuration; no writes.');output(false);return;}
- // Refuse to inherit bindings from an unrelated unpublished version.
- const versions=await cf(WORKER+'/versions');if(versions?.items?.[0]?.id!==old && versions?.versions?.[0]?.id!==old)throw Error('Latest Worker version differs from the active deployment; reconcile manually');
  // Compile before writes, keep all secrets and settings server-side.
  execFileSync('npm',['run','build:worker'],{stdio:'inherit'});
  const form=new FormData();form.set('metadata',new Blob([JSON.stringify(metadata)],{type:'application/json'}));form.set('worker.mjs',new Blob([fs.readFileSync('dist-worker/worker.mjs')],{type:'application/javascript+module'}),'worker.mjs');
  current(sha);if(activeId(await cf(WORKER+'/deployments'))!==old)throw Error('Concurrent Worker change');
+ await verifyInheritanceSource(cf,old,previousVersion,paths);
  const uploaded=await cf(WORKER+'/versions',{method:'POST',body:form});const id=uploaded?.id;if(!UUID.test(id||'')||id===old)throw Error('Worker version upload not verified');
  const candidate=await cf(WORKER+'/versions/'+id);
  if(!candidate?.resources?.bindings||!candidate?.resources?.script_runtime)throw Error('Candidate configuration unavailable');
@@ -120,9 +139,11 @@ async function main(){
  if(approved.size){
   const dir=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP,'hatri-migrations-'));
   for(const [file,sql] of approved)fs.writeFileSync(path.join(dir,path.basename(file)),sql);
-  const config=path.join(dir,'wrangler.json');fs.writeFileSync(config,JSON.stringify({name:'hatri-api',d1_databases:[{binding:'DB',database_name:'hatri-db',database_id:DB,migrations_dir:'.',migrations_table:'hatri_automated_migrations'}]}));
+  const config=path.join(dir,'wrangler.json');
+  const {configuration,args}=migrationCommand(config);
+  fs.writeFileSync(config,JSON.stringify(configuration));
   current(sha);if(activeId(await cf(WORKER+'/deployments'))!==old)throw Error('Concurrent Worker change before D1 migration');
-  execFileSync('npx',['--yes','wrangler@4','d1','migrations','apply',DB,'--remote','--config',config],{stdio:'inherit',env:{...process.env,CLOUDFLARE_ACCOUNT_ID:ACCOUNT,CI:'true'}});
+  execFileSync('npx',args,{stdio:'inherit',env:{...process.env,CLOUDFLARE_ACCOUNT_ID:ACCOUNT,CI:'true'}});
   const results=await cf(D1+'/query',{method:'POST',body:{sql:'SELECT name FROM hatri_automated_migrations'}});
   const applied=new Set(results?.[0]?.results?.map(x=>x.name));if(results?.[0]?.success!==true||[...approved.keys()].some(f=>!applied.has(path.basename(f))))throw Error('Migration ledger verification failed');
  }
@@ -139,4 +160,4 @@ async function main(){
  console.log('Verified production API version '+id+'; previous '+old+'.');output(true);
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
-module.exports={additiveSQL,approvedMigrations,classify,activeId,bindingSignature,uploadMetadata};
+module.exports={additiveSQL,approvedMigrations,classify,activeId,bindingSignature,uploadMetadata,migrationCommand,verifyInheritanceSource};
