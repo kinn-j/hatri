@@ -72,15 +72,13 @@ function prepare(root, mode, env) {
     // A public per-package marker distinguishes this deployment from the previous healthy Worker.
     replace('cloudflare/worker.mjs','const status=await launchCapabilities(env);',
       'const status=await launchCapabilities(env); headers["X-Hatri-Rehearsal"]=env.HATRI_REHEARSAL_DEPLOYMENT;');
-    const reviewer=(env.HATRI_REHEARSAL_REVIEWER_UID||'').trim();
-    requireThat(!reviewer||/^[a-zA-Z0-9_-]{1,128}$/.test(reviewer),'Invalid rehearsal reviewer UID');
     const config = {
       name:WORKER, main:'dist-worker/worker.mjs', compatibility_date:'2026-12-10',
       workers_dev:true, preview_urls:false,
       d1_databases:[{binding:'DB',database_name:WORKER,database_id:db,migrations_dir:'cloudflare/migrations'}],
       r2_buckets:[{binding:'MEDIA',bucket_name:MEDIA},{binding:'CATALOGUE',bucket_name:'hatri-catalogue'}],
       vars:{HATRI_REHEARSAL_DEPLOYMENT:randomUUID(),
-        REHEARSAL_REVIEWER_SHA256:reviewer?createHash('sha256').update(reviewer).digest('hex'):'disabled',
+        REHEARSAL_INSTANT_PHOTOS:'1',
         EXPLORE_CATALOGUE_SNAPSHOT:snapshot,FIREBASE_WEB_API_KEY:firebase.apiKey,APPLE_CLIENT_ID:BUNDLE,APPLE_TEAM_ID:env.APPLE_TEAM_ID,APPLE_KEY_ID:env.APPLE_KEY_ID,
         PRIVATE_PREFERENCES_PILOT:'0',ANDROID_NATIVE_ENABLED:'0',IOS_NATIVE_ENABLED:'1',IOS_NATIVE_RELEASE_VERIFIED:'1',IOS_NATIVE_COMMUNITY_ENABLED:'1',
         PRODUCTION_KITCHEN_MODE:'write',PRODUCTION_DISCUSSIONS:'1',PRODUCTION_ACTIVITY:'1',PRODUCTION_MEDIA:'1',
