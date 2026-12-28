@@ -330,7 +330,9 @@ async function request(method,suffix='',body,contentType){
 const post=body=>request('POST','',JSON.stringify(body),'application/json');
 function explain(e){
  const messages={
-  media_daily_budget:t('Upload limit reached. Try again later.','अपलोड सीमा पूरी हुई। बाद में प्रयास करें।'),
+  media_daily_budget:t('You’ve used today’s five uploads. Try again after midnight UTC.','आज के पाँच अपलोड पूरे हुए। रात 12 बजे UTC के बाद फिर कोशिश करें।'),
+  media_cooldown:t('Wait 30 seconds between uploads, then tap Post again.','अपलोड के बीच 30 सेकंड रुकें, फिर पोस्ट करें।'),
+  media_service_budget:t('Photo uploads are paused for everyone. Please try again later.','फ़िलहाल सभी के लिए फोटो अपलोड रुका है। बाद में फिर कोशिश करें।'),
   invalid_dish:t('Choose a current Hatri recipe or enter a new dish name.','हटरी की रेसिपी चुनें या नई डिश का नाम डालें।'),
   invalid_details:t('Check the dish name, caption and tags.','डिश का नाम, कैप्शन और टैग जाँचें।'),
   community_terms_required:t('Accept the community rules before posting.','पोस्ट करने से पहले समुदाय के नियम स्वीकार करें।'),
@@ -545,7 +547,8 @@ async function load(reset){
   const q=new URLSearchParams();if(own)q.set('mine','1');if(next)q.set('after',next);
   const result=await request('GET',q.size?'?'+q:'');
   if(generation!==version)return;
-  for(const item of result.items||[]){
+  if(!Array.isArray(result?.items))throw Error('explore_unavailable');
+  for(const item of result.items){
    if(!ID.test(item.id)||shown.has(item.id)||typeof item.recipeName!=='string'||typeof item.username!=='string'||!Number.isInteger(item.width)||!Number.isInteger(item.height)||item.width<1||item.height<1)continue;
    const tile=card({...item,blocking:result.blocking===true},shown.size);
    if(!own&&!shown.size)featured.append(tile);
@@ -555,9 +558,11 @@ async function load(reset){
    }
    shown.add(item.id);
   }
+  if(result.items.length&&!shown.size)throw Error('explore_unavailable');
   next=typeof result.next==='string'?result.next:null;
   more.hidden=!next;more.textContent=t('Load more','और देखें');
-  status.textContent=shown.size?'':own?t('You have not posted any photos yet.','आपने अभी कोई फोटो नहीं डाली है।'):t('No photos yet. Share something you cooked!','अभी कोई फोटो नहीं। अपनी बनाई डिश की फोटो डालें!');
+  if(!shown.size){more.textContent=t('Refresh','फिर देखें');more.hidden=false;}
+  status.textContent=shown.size?'':own?t('You have not posted any photos yet.','आपने अभी कोई फोटो नहीं डाली है।'):t('No photos to show yet. New photos appear publicly after review.','अभी कोई फोटो नहीं है। समीक्षा के बाद नई फोटो सभी को दिखेंगी।');
  }catch(error){
   if(generation!==version)return;
   status.textContent=explain(error);

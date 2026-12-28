@@ -166,10 +166,12 @@ async function iosPrepareDeletion(user,stillCurrent){
   const apple=user.providerData.some(provider=>provider.providerId==='apple.com');
   const {credential,authorizationCode}=await iosProviderCredential(apple?'apple':'google');
   if(!stillCurrent())throw Error('account_changed');
-  await reauthenticateWithCredential(user,credential);
-  if(!stillCurrent())throw Error('account_changed');
+  const verified=await reauthenticateWithCredential(user,credential);
+  if(!stillCurrent()||verified.user.uid!==user.uid)throw Error('account_changed');
   if(apple){
-    const token=await user.getIdToken(true);
+    // Use the ID token that Firebase just issued for this interactive
+    // reauthentication, without a second session exchange.
+    const token=await verified.user.getIdToken();
     if(!stillCurrent())throw Error('account_changed');
     const response=await fetch('https://hatri-api.kinjangid09.workers.dev/private/apple/revoke',{
       method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
@@ -313,7 +315,7 @@ function renderProfileDrawer() {
   if (saved) saved.hidden = !currentUser;
 
   const deletion=document.getElementById('rr-drawer-delete');
-  if(deletion){deletion.hidden=!(currentUser&&syncState?.productionKitchen&&accountDeletionReleased());deletion.disabled=!!syncState?.deletionRunning;deletion.textContent=syncState?.primaryErased?'Finish deleting account':'Delete my account';}
+  if(deletion){deletion.hidden=!(currentUser&&syncState?.productionKitchen&&accountDeletionReleased());deletion.disabled=!!syncState?.deletionRunning;deletion.textContent=syncState?.deletionRunning?'Deleting account…':syncState?.primaryErased?'Finish deleting account':'Delete my account';}
   const guestDeletion=document.getElementById('rr-drawer-guest-delete');
   if(guestDeletion)guestDeletion.hidden=!(auth?.currentUser?.isAnonymous&&(nativeApp?window.HatriNativeCommunityReady===true:document.querySelector('meta[name="hatri-account-deletion"]')?.content==='d1-v1'));
   if (!currentUser) {
@@ -465,13 +467,8 @@ function renderProfileDrawer() {
       panel.append(verifyButton,testButton,eraseButton,output);
     }
   }
-  if(syncState?.backend==='primary'){
-    const panel=document.createElement('section'),note=document.createElement('p');
-    note.textContent=syncState.primaryErased?'Kitchen data erased.':(syncState.productionKitchen?'D1 kitchen. ':'D1 primary pilot. ')+(syncState.primaryRevision?'Revision '+syncState.primaryRevision+'. ':'')+'Firebase is not a fallback.';
-    const refresh=document.createElement('button');refresh.type='button';refresh.className='btn sm';refresh.textContent='Sync / check D1 storage';
-    refresh.addEventListener('click',()=>{const state=syncState;if(state?.backend!=='primary')return;state.primaryBlocked=false;state.primaryRetries=0;if(state.ready)void flushPrimary(state,true);else void loadPreferences(state);});
-    panel.append(note);
-    if(!syncState.primaryErased)panel.append(refresh);
+  if(syncState?.backend==='primary'&&!syncState.productionKitchen&&new URLSearchParams(location.search).get('privatePrimaryPilot')==='1'){
+    const panel=document.createElement('section');
     if(syncState.primaryNeedsSeed&&new URLSearchParams(location.search).get('privatePrimaryPilot')==='1'){
       const seed=document.createElement('button');seed.type='button';seed.className='btn sm';seed.textContent='Initialise D1 from frozen Firebase';
       seed.addEventListener('click',()=>{if(window.confirm('Copy the frozen Firebase kitchen to the new D1 primary row? Existing Firebase and backup data will remain unchanged.'))void seedPrimary(syncState);});
@@ -575,7 +572,7 @@ function renderAccount() {
     '<p class="note" id="rr-auth-status" aria-live="polite"></p>' +
     (!currentUser ? '<button type="button" class="btn" data-rr-auth="google">Continue with Google</button>' + (iosNative?'<button type="button" class="btn" data-rr-auth="apple">Continue with Apple</button>':'') : '') +
     (currentUser ? '<button type="button" class="btn sm" data-rr-auth="logout">Sign out</button>' : '') +
-    '<p class="note">Your saved pantry, shopping list, recipe bookmarks, filters and ratings are private to your Google account.</p>';
+    '<p class="note">Your ingredients, shopping list, saved recipes, filters and ratings are private to your Hatri account.</p>';
   const identity = panel.querySelector('#rr-user-identity');
   if (identity && currentUser) {
     identity.translate = false;
@@ -659,7 +656,7 @@ function queueSave() {
     if(state.ready&&state.primaryRelease){
       if(!persistPrimary(state,payload))return;
       if(!HatriPreferences.equal(state.base,payload)&&!state.writing&&!state.primaryBlocked&&navigator.onLine!==false){
-        if(state.productionKitchen)status('D1 changes pending on this device.');
+        if(state.productionKitchen)status('Changes pending on this device.');
         schedulePrimarySave(state,Math.max(state.productionKitchen?500:5000,state.primaryNextAt-Date.now()));
       }
     }else if(state.primaryRelease&&!state.ready)persistLegacyPending(state,payload);
@@ -744,7 +741,7 @@ function persistPrimary(state,target=localSnapshot()){
     (state.primaryStore||localStorage).setItem(state.primaryKey,JSON.stringify(record));
     state.primaryDurable=true;return true;
   }catch{
-    state.primaryDurable=false;status('D1 local journal could not be saved. Keep this tab open; cloud writes are paused.');
+    state.primaryDurable=false;status('Could not save changes on this device. Keep this tab open.');
     return false;
   }
 }
@@ -868,7 +865,7 @@ function hydratePrimary(state,row,cached){
   state.primaryNeedsSeed=false;
   state.guestKitchen=null;
   syncReady=state.ready=true;
-  status(HatriPreferences.equal(state.base,localSnapshot())?'✓ D1 kitchen ready · Revision '+row.revision:'D1 changes pending on this device.');
+  status(HatriPreferences.equal(state.base,localSnapshot())?'✓ Your saved kitchen is ready':'Changes pending on this device.');
 }
 async function loadPrimary(state,route){
   state.serverConfirmed=false;
@@ -876,7 +873,7 @@ async function loadPrimary(state,route){
   if(route.offline||navigator.onLine===false){
     if(!cached)throw Error('primary_offline_empty');
     hydratePrimary(state,{revision:cached.revision,preferences:cached.base},cached);
-    status('D1 offline. Changes stay on this device until connected.');
+    status('You’re offline. Changes stay on this device until connected.');
     return;
   }
   let row;
@@ -885,7 +882,7 @@ async function loadPrimary(state,route){
     if(cached&&(['worker_timeout','token_timeout','primary_unavailable','freeze_unverified'].includes(error.message)||error instanceof TypeError)){
       if(!primaryCurrent(state))return;
       hydratePrimary(state,{revision:cached.revision,preferences:cached.base},cached);
-      status('D1 unavailable. Changes remain on this device.');return;
+      status('Could not sync. Changes remain on this device.');return;
     }
     throw error;
   }
@@ -922,12 +919,12 @@ function flushPrimary(state,refresh=false){
   clearTimeout(saveTimer);state.primaryScheduledAt=0;state.primaryRefreshPending=false;
   const payload=localSnapshot();
   if(!persistPrimary(state,payload))return Promise.resolve();
-  if(navigator.onLine===false){status('D1 offline. Changes are saved on this device.');return Promise.resolve();}
+  if(navigator.onLine===false){status('You’re offline. Changes are saved on this device.');return Promise.resolve();}
   if(!refresh&&HatriPreferences.equal(state.base,payload))return Promise.resolve();
   const wait=state.primaryNextAt-Date.now();
   if(wait>0){schedulePrimarySave(state,wait,refresh);return Promise.resolve();}
   state.primaryNextAt=Date.now()+5000;
-  status('Synchronising your D1 kitchen…');
+  status('Saving changes…');
   state.writing=(async()=>{
     try{
       const confirmed=state.serverConfirmed===true&&!refresh;
@@ -941,13 +938,13 @@ function flushPrimary(state,refresh=false){
       if(!HatriPreferences.equal(pending,state.base))restoreCloudView(pending);
       state.primaryRetries=0;
       if(persistPrimary(state)){
-        status('✓ Saved to D1 · Revision '+result.revision);
-        if(!HatriPreferences.equal(state.base,localSnapshot()))status('D1 changes pending on this device.');
+        status('✓ Changes saved');
+        if(!HatriPreferences.equal(state.base,localSnapshot()))status('Changes pending on this device.');
       }
     }catch(error){
       if(!primaryCurrent(state))return;
       if(state.productionKitchen&&error.message==='kitchen_erased'){markProductionErased(state);return;}
-      status('D1 sync pending ('+error.message+'). Changes remain on this device.');
+      status('Sync pending. Changes remain on this device.');
       const retryable=['revision_conflict','write_paced','worker_timeout','token_timeout','primary_unavailable','freeze_unverified'].includes(error.message)||error instanceof TypeError;
       if(retryable&&navigator.onLine!==false&&(state.primaryRetries=(state.primaryRetries||0)+1)<=2){
         const retryDelay=state.productionKitchen&&error.message==='write_paced'?5000:30_000;
@@ -1025,8 +1022,8 @@ async function loadPreferences(state) {
     syncReady = false;
     if(state.productionKitchen&&error.message==='kitchen_erased'){markProductionErased(state);return;}
     if(state.backend==='primary'){
-      const messages={primary_tab_busy:'D1 is active in another tab. Close it and refresh before editing.',primary_lock_unsupported:'This browser cannot safely share the D1 pilot journal.',primary_route_review:'D1 route changed. Recovery review required; no Firebase fallback.',primary_journal_invalid:'D1 journal needs recovery. Do not clear browser storage.',primary_journal_unavailable:'D1 local journal unavailable. Keep this tab open.'};
-      status(messages[error.message]||'D1 load pending ('+error.message+'). No Firebase fallback.');
+      const messages={primary_tab_busy:'Hatri is active in another tab. Close it and refresh before editing.',primary_lock_unsupported:'Try opening Hatri in another browser.',primary_route_review:'Sync paused. Contact Hatri support.',primary_journal_invalid:'Saved changes need recovery. Do not clear browser storage.',primary_journal_unavailable:'Device storage unavailable. Keep this tab open.'};
+      status(messages[error.message]||'Could not load your saved kitchen. Please reconnect or reopen Hatri.');
       renderAccount();
     }else status('Cloud load pending. Your changes are still on this device.');
     console.warn('Hatri account load failed', error.code || error.message);
@@ -1182,6 +1179,7 @@ async function deleteProductionAccount(state){
   if(state.loading){status('Wait for account loading to finish.');return;}
   if(!window.confirm('Permanently delete your Hatri account and saved data? This cannot be undone.'))return;
   state.deletionRunning=true;clearTimeout(saveTimer);
+  status('Verifying your identity to delete your account…');
   renderAccount();
   const stillCurrent=()=>primaryCurrent(state)&&auth?.currentUser===user;
   try{
@@ -1192,6 +1190,7 @@ async function deleteProductionAccount(state){
     if(typeof iosNative!=='undefined'&&iosNative)deletionToken=await iosPrepareDeletion(user,stillCurrent);
     else if(typeof androidNative!=='undefined'&&androidNative)await androidPrepareDeletion(user,stillCurrent);
     if(!stillCurrent())return;
+    status('Deleting your Hatri data…');
     const client=HatriPreferences.createPrimaryClient({production:true,getToken:()=>deletionToken||user.getIdToken(true),stillCurrent,fetcher:(...args)=>fetch(...args)});
     await client.erase();
     if(!stillCurrent())return;
@@ -1200,6 +1199,7 @@ async function deleteProductionAccount(state){
     // Firebase identity is removed only after verified data erasure. If this
     // fails, the user can retry the idempotent operation after fresh sign-in.
     await user.delete();
+    window.toast?.('Your Hatri account was deleted.');
   }catch(error){
     if(stillCurrent()){
       const recent=error.message==='recent_sign_in_required'||error.code==='auth/requires-recent-login';
@@ -1211,7 +1211,11 @@ async function deleteProductionAccount(state){
         account_check_failed:'Your account could not be verified. Sign in again and retry.',
         revocation_unavailable:'Apple authorization revocation was not confirmed. Retry account deletion.'
       };
-      status(appleErrors[error.message]||(recent?'Sign out and sign in again to finish deleting your account.':'Account deletion not confirmed. Retry when connected.'));
+      const message=state.primaryErased?'Your data was erased. Select Finish deleting account to remove your sign-in.':
+        error.code==='auth/user-mismatch'?'Use the same account you used to sign in to Hatri.':
+        appleErrors[error.message]||(recent?'Sign out and sign in again to finish deleting your account.':'Account deletion not confirmed. Retry when connected.');
+      status(message);
+      if(typeof iosNative!=='undefined'&&iosNative)window.alert(message);
     }
   }finally{
     state.deletionRunning=false;
