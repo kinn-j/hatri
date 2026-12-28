@@ -106,6 +106,13 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
  const get=id=>stmt('SELECT * FROM hatri_explore_posts WHERE id=?',id).first();
  const q=url.searchParams;
  const review=communityReviewEnabled(env);
+ const privatePreview=async row=>{
+  const object=await env.MEDIA.get(key(row.id),{onlyIf:{etagMatches:row.etag}});
+  if(!object||object.size>MAX_PHOTO||object.etag!==row.etag||object.size!==row.size_bytes||!object.body)return reply({error:'not_found'},404);
+  const bytes=await new Response(object.body).arrayBuffer();
+  if(bytes.byteLength!==row.size_bytes)return reply({error:'photo_unavailable'},503);
+  return new Response(request.method==='HEAD'?null:bytes,{headers:{...headers,'Content-Type':'image/jpeg','Content-Length':String(row.size_bytes),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+ };
  const keys=allowed=>[...q.keys()].every(k=>allowed.includes(k)&&q.getAll(k).length===1);
  try{
   if(path==='status'){
@@ -126,11 +133,7 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
     if(!token)return reply({error:'not_found'},404);
     let owner;try{owner=await verifyToken(token);}catch{return reply({error:'not_found'},404);}
     if(owner.provider==='anonymous'||owner.uid!==row.uid||await accountCheck(token,owner.uid,claimsFor(token).auth_time,env.FIREBASE_WEB_API_KEY)!==true)return reply({error:'not_found'},404);
-    const object=await env.MEDIA.get(key(row.id),{onlyIf:{etagMatches:row.etag}});
-    if(!object||object.etag!==row.etag||object.size!==row.size_bytes||!object.body)return reply({error:'not_found'},404);
-    const bytes=await new Response(object.body).arrayBuffer();
-    if(bytes.byteLength!==row.size_bytes)return reply({error:'photo_unavailable'},503);
-    return new Response(request.method==='HEAD'?null:bytes,{headers:{...headers,'Content-Type':'image/jpeg','Content-Length':String(row.size_bytes),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+    return await privatePreview(row);
    }
    // The database publication gate runs BEFORE any edge-cache lookup or 304.
    // Cache bytes only, never the authorization/visibility decision or the feed.
@@ -175,8 +178,8 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
    try{identity=await verifyToken(token);}catch{return reply({error:'unauthorized'},401);}
   }
   const uid=identity?.provider==='anonymous'?'':identity?.uid||'';
-  // Only the designated tester can review their own sample photos.
-  // Never grant access to other users' private previews.
+  // Only the isolated rehearsal Worker can admit a test moderator.
+  // Ordinary profile and photo routes keep their existing owner restrictions.
   const rehearsalReviewer=async()=>{
    if(!review||!uid||!env.HATRI_REHEARSAL_DEPLOYMENT||
       env.APPLE_CLIENT_ID!=='app.hatri.mobile.rehearsal'||
@@ -193,6 +196,27 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
    const row=await stmt('SELECT custom_name,display_name FROM hatri_explore_profiles WHERE uid=?',uid).first();
    return {name:row?.display_name||googleName(),customName:row?.custom_name||''};
   };
+  if(request.method==='GET'&&q.has('review')){
+   headers['Cache-Control']='private, no-store';
+   if(q.get('review')!=='1'||!await rehearsalReviewer())return reply({error:'forbidden'},403);
+   if(env.readLimited)return reply({error:'explore_unavailable'},429);
+   if(await accountCheck(token,uid,claimsFor(token).auth_time,env.FIREBASE_WEB_API_KEY)!==true||
+      await stmt('SELECT 1 AS erased FROM hatri_kitchen_erasure WHERE uid=?',uid).first())return reply({error:'forbidden'},403);
+   if(q.has('id')){
+    if(!keys(['review','id','revision'])||!ID.test(q.get('id'))||!/^([1-9]\d{0,14})$/.test(q.get('revision')))return reply({error:'invalid_query'},400);
+    const row=await get(q.get('id'));
+    if(!row?.published_at||!row.etag||row.reviewed!==0||row.review_version!==Number(q.get('revision')))return reply({error:'review_changed'},409);
+    return await privatePreview(row);
+   }
+   if(!keys(['review','after']))return reply({error:'invalid_query'},400);
+   const after=q.get('after'),cursor=after&&/^(\d{1,16}):([0-9a-f-]{36})$/.exec(after);
+   if(after!==null&&(!cursor||!ID.test(cursor[2])||!Number.isSafeInteger(Number(cursor[1]))))return reply({error:'invalid_query'},400);
+   // Oldest first. The cursor remains valid after approval or deletion.
+   const {results=[]}=await stmt('SELECT id,recipe_name AS recipeName,username,caption,tags,review_version AS revision,published_at AS publishedAt FROM hatri_explore_posts WHERE reviewed=0 AND published_at IS NOT NULL AND etag IS NOT NULL'+
+    (cursor?' AND (published_at,id)>(?,?)':'')+' ORDER BY published_at,id LIMIT 2',...(cursor?[Number(cursor[1]),cursor[2]]:[])).all();
+   const item=results[0];
+   return reply({item:item?{...item,tags:JSON.parse(item.tags)}:null,next:results.length>1?item.publishedAt+':'+item.id:null});
+  }
   if(request.method==='GET'&&q.has('blocks')){
    if(!keys(['blocks'])||q.get('blocks')!=='1'||!uid||!communityBlockingEnabled(env))return reply({error:'forbidden'},403);
    if(await accountCheck(token,uid,claimsFor(token).auth_time,env.FIREBASE_WEB_API_KEY)!==true)return reply({error:'account_check_failed'},403);
@@ -212,7 +236,7 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
    if(cursor){filter+=' AND (p.published_at,p.id)<(?,?)';args.push(Number(cursor[1]),cursor[2]);}
    const {results=[]}=await stmt('SELECT '+(canReview?'p.review_version AS rehearsalRevision,':'')+(review?'p.reviewed AS reviewed,':'')+'p.id,p.recipe_name AS recipeName,CASE WHEN c.name IS NULL THEN 0 ELSE p.recipe_mapped END AS mapped,p.caption,p.tags,'+(review?'p.username':'COALESCE(pr.display_name,p.username)')+' AS username,p.width,p.height,p.like_count AS likes,p.published_at AS publishedAt,(p.uid=?) AS owner,EXISTS(SELECT 1 FROM hatri_explore_likes l WHERE l.id=p.id AND l.uid=?) AS liked FROM hatri_explore_posts p LEFT JOIN hatri_explore_profiles pr ON pr.uid=p.uid LEFT JOIN catalog_v_recipes c ON p.recipe_mapped=1 AND c.snapshot=? AND c.name=p.recipe_name WHERE p.published_at IS NOT NULL'+filter+' ORDER BY p.published_at DESC,p.id DESC LIMIT 25',...args).all();
    const page=results.slice(0,24),last=page.at(-1);
-   return reply({items:page.map(r=>({...r,mapped:!!r.mapped,tags:JSON.parse(r.tags),owner:!!r.owner,liked:!!r.liked,url:EXPLORE_PATH+'/'+r.id+'/photo'})),next:results.length>24?last.publishedAt+':'+last.id:null,...(uid&&communityBlockingEnabled(env)?{blocking:true}:{}),...(q.has('mine')?{profile:await readProfile()}:{})});
+   return reply({...(canReview?{canReview:true}:{}),items:page.map(r=>({...r,mapped:!!r.mapped,tags:JSON.parse(r.tags),owner:!!r.owner,liked:!!r.liked,url:EXPLORE_PATH+'/'+r.id+'/photo'})),next:results.length>24?last.publishedAt+':'+last.id:null,...(uid&&communityBlockingEnabled(env)?{blocking:true}:{}),...(q.has('mine')?{profile:await readProfile()}:{})});
   }
   if(!uid)return reply({error:'registered_account_required'},403);
   if(await stmt('SELECT 1 AS erased FROM hatri_kitchen_erasure WHERE uid=?',uid).first())return reply({error:'kitchen_erased'},410);
@@ -290,15 +314,15 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
    return reply({profile:{name,customName:body.name}});
   }
   if(!body||!ID.test(body.id||''))return reply({error:'invalid_body'},400);
-  const row=await get(body.id);
-  if(!row?.published_at||(review&&row.reviewed!==1&&row.uid!==uid))return reply({error:'not_found'},404);
   if(body.action==='approveRehearsal'){
-   if(row.uid!==uid||!await rehearsalReviewer())return reply({error:'forbidden'},403);
+   if(!await rehearsalReviewer())return reply({error:'forbidden'},403);
    if(!exact(body,'action,id,revision')||!Number.isSafeInteger(body.revision)||body.revision<1)return reply({error:'invalid_body'},400);
    if(env.writeLimited)return reply({error:'explore_unavailable'},429);
-   const result=await stmt('UPDATE hatri_explore_posts SET reviewed=1 WHERE id=? AND uid=? AND reviewed=0 AND review_version=? AND published_at IS NOT NULL AND etag IS NOT NULL',row.id,uid,body.revision).run();
+   const result=await stmt('UPDATE hatri_explore_posts SET reviewed=1 WHERE id=? AND reviewed=0 AND review_version=? AND published_at IS NOT NULL AND etag IS NOT NULL',body.id,body.revision).run();
    return result.meta?.changes===1?reply({reviewed:true}):reply({error:'review_changed'},409);
   }
+  const row=await get(body.id);
+  if(!row?.published_at||(review&&row.reviewed!==1&&row.uid!==uid))return reply({error:'not_found'},404);
   if(body.action==='block'){
    if(!communityBlockingEnabled(env)||!exact(body,'action,id')||row.uid===uid)return reply({error:'forbidden'},403);
    await blockCommunityAuthor(env,uid,row.uid);return reply({blocked:true});

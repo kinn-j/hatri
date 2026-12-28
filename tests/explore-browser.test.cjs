@@ -144,10 +144,20 @@ test('Explore photo composer exports edits and posts mapped or custom dishes in 
    }else if(req.url.split('?')[0]==='/community/explore'){
     res.setHeader('Content-Type','application/json');
     if(req.method!=='POST'){
-     const mine=new URL(req.url,'http://localhost').searchParams.has('mine');
+     const query=new URL(req.url,'http://localhost').searchParams;
+     const mine=query.has('mine');
+     if(query.has('review')){
+      const id='00000000-0000-4000-8000-000000000007';
+      if(req.headers.authorization!=='Bearer registered'){res.writeHead(403).end();return;}
+      if(query.has('id')){
+       if(query.get('id')!==id||query.get('revision')!=='4'){res.writeHead(409).end();return;}
+       res.writeHead(200,{'Content-Type':'image/jpeg'}).end(photo);return;
+      }
+      res.end(JSON.stringify({item:approval?.id===id?null:{id,revision:4,recipeName:'Other dish',username:'second tester',caption:'Another account',tags:['rice']},next:null}));return;
+     }
      const items=mine?[{id:'00000000-0000-4000-8000-000000000004',recipeName:'My dish',username:'cook',width:30,height:40,likes:0,liked:false,owner:true,mapped:false}]:[{id:'00000000-0000-4000-8000-000000000005',recipeName:'Community dish',username:'other',width:30,height:40,likes:0,liked:false,owner:false,mapped:false}];
      if(mine&&posted.length===2&&!approval)Object.assign(items[0],{reviewed:0,rehearsalRevision:3});
-     res.end(JSON.stringify({items,next:null}));return;
+     res.end(JSON.stringify({items,next:null,canReview:mine&&!!approval}));return;
     }
     try{
      const chunks=[];
@@ -178,6 +188,7 @@ test('Explore photo composer exports edits and posts mapped or custom dishes in 
   assert.equal(await page.locator('#reels-explore').getAttribute('aria-pressed'),'false');
   assert.equal(await page.locator('.explore-intro').isHidden(),true);
   assert.equal(await page.locator('.explore-featured .explore-card').count(),0);
+  assert.equal(await page.getByRole('button',{name:'फ़ोटो की समीक्षा करें'}).count(),0);
   assert.equal(await page.locator('#explore-profile-name').count(),0);
   assert.equal(await page.locator('.explore-card').count(),1);
   await page.locator('#reels-explore').click();
@@ -234,6 +245,19 @@ test('Explore photo composer exports edits and posts mapped or custom dishes in 
   page.once('dialog',d=>d.accept());await approve.click();
   await page.locator('.explore-featured h3').filter({hasText:'Community dish'}).waitFor();
   assert.deepEqual(approval,{action:'approveRehearsal',id:'00000000-0000-4000-8000-000000000004',revision:3});
+  await page.locator('#reels-mine').click();
+  await page.getByRole('button',{name:'फ़ोटो की समीक्षा करें'}).click();
+  const review=page.getByRole('dialog',{name:'फ़ोटो की समीक्षा करें'});
+  await review.getByText('Other dish').waitFor();
+  await review.getByText('@second tester').waitFor();
+  await review.getByText('Another account').waitFor();
+  await review.getByText('#rice').waitFor();
+  const publish=review.getByRole('button',{name:'टेस्ट फ़ीड के लिए मंज़ूर करें'});
+  page.once('dialog',d=>d.dismiss());await publish.click();assert.equal(approval.revision,3);
+  page.once('dialog',d=>d.accept());await publish.click();
+  await review.getByText('कोई फ़ोटो समीक्षा के लिए बाकी नहीं है।').waitFor();
+  assert.deepEqual(approval,{action:'approveRehearsal',id:'00000000-0000-4000-8000-000000000007',revision:4});
+  await review.getByRole('button',{name:'बंद करें'}).click();
  }finally{await browser.close();if(server)await new Promise(resolve=>server.close(resolve));}
 });
 
