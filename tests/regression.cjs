@@ -283,11 +283,13 @@ test('four-tab pill navigation excludes Kitchen and keeps it available through P
       const bar=page.locator('.tabbar'), sheet=page.locator('body.sh-order [data-vs="order"]');
       assert.equal(await bar.isVisible(),true,`${width}: Shopping keeps the navigator visible`);
       assert.equal(await sheet.getAttribute('aria-modal'),null,'navigation stays outside a non-modal shopping dialog');
+      await sheet.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
       const geometry=await page.evaluate(()=>{
         const bar=document.querySelector('.tabbar'), sheet=document.querySelector('[data-vs="order"]');
         const bounds=bar.getBoundingClientRect(), panel=sheet.getBoundingClientRect();
         sheet.scrollTop=sheet.scrollHeight;
-        return {height:bounds.height,top:bounds.top,bottom:panel.bottom,
+        return {height:bounds.height,top:bounds.top,bottom:panel.bottom,viewport:innerHeight,
+          last:sheet.querySelector('#cartCard').getBoundingClientRect().bottom,
           taps:[...bar.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height),
           canScroll:sheet.scrollHeight<=sheet.clientHeight||sheet.scrollTop>0,
           bodyFont:getComputedStyle(document.body).fontSize,
@@ -295,7 +297,7 @@ test('four-tab pill navigation excludes Kitchen and keeps it available through P
           titleFont:getComputedStyle(sheet.querySelector('h2')).fontSize};
       });
       assert.ok(geometry.height<=56&&geometry.taps.every(h=>h>=44),JSON.stringify(geometry));
-      assert.ok(geometry.bottom<=geometry.top&&geometry.canScroll,JSON.stringify(geometry));
+      assert.ok(Math.abs(geometry.bottom-geometry.viewport)<=1&&geometry.last<=geometry.top&&geometry.canScroll,JSON.stringify(geometry));
       assert.equal(geometry.bodyFont,'14px');
       assert.equal(geometry.fieldFont,'16px');
       assert.equal(geometry.titleFont,'15px');

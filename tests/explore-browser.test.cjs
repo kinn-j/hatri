@@ -74,6 +74,14 @@ test('Cloudflare Explore opens directly and survives a reload of the exact publi
    assert.equal(await page.locator('.explore-leaf').getAttribute('aria-hidden'),'true');
    assert.equal(await page.locator('.explore-card > h3').count(),0);
    assert.equal(await page.locator('.explore-photo > h3').count(),3);
+   const layout=await page.locator('#reels-feed').evaluate(feed=>{
+    const bar=document.querySelector('.tabbar').getBoundingClientRect();
+    feed.scrollTop=feed.scrollHeight;
+    const last=Math.max(...Array.from(feed.children,el=>el.getBoundingClientRect().bottom));
+    feed.scrollTop=0;
+    return {last,top:bar.top,bottom:feed.getBoundingClientRect().bottom,viewport:innerHeight};
+   });
+   assert.ok(Math.abs(layout.bottom-layout.viewport)<=1&&layout.last<=layout.top,JSON.stringify(layout));
    assert.equal(await page.locator('.explore-featured .explore-photo h3').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
    await page.locator('.explore-featured .explore-photo-open').evaluate(el=>el.click());
    const photoDetail=page.locator('dialog[aria-labelledby="explore-detail-title"][open]');

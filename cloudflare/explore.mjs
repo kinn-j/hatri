@@ -110,7 +110,9 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
  const rehearsal=!!env.HATRI_REHEARSAL_DEPLOYMENT&&
   env.APPLE_CLIENT_ID==='app.hatri.mobile.rehearsal'&&
   url.origin==='https://hatri-ios-rehearsal.kinjangid09.workers.dev';
- const review=communityReviewEnabled(env)&&!(rehearsal&&env.REHEARSAL_INSTANT_PHOTOS==='1');
+ const production=url.origin==='https://hatri-api.kinjangid09.workers.dev'&&
+  !env.HATRI_REHEARSAL_DEPLOYMENT&&env.HATRI_STAGING_BUDGET!=='1';
+ const review=communityReviewEnabled(env)&&!production&&!(rehearsal&&env.REHEARSAL_INSTANT_PHOTOS==='1');
  const privatePreview=async row=>{
   const object=await env.MEDIA.get(key(row.id),{onlyIf:{etagMatches:row.etag}});
   if(!object||object.size>MAX_PHOTO||object.etag!==row.etag||object.size!==row.size_bytes||!object.body)return reply({error:'not_found'},404);

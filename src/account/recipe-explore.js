@@ -15,7 +15,7 @@ function button(text,cls,click){const el=node('button',cls,text);el.type='button
 const styles=node('style');
 styles.textContent=`
 html:has(>body.explore-mode[data-v="reels"]),body.explore-mode[data-v="reels"]{background:var(--bg)!important}
-body.explore-mode[data-v="reels"]>#reels-page{width:100%;background:var(--bg);color:var(--text);box-shadow:none;display:flex;flex-direction:column}
+body.explore-mode[data-v="reels"]>#reels-page{bottom:0;width:100%;background:var(--bg);color:var(--text);box-shadow:none;display:flex;flex-direction:column}
 body.explore-mode[data-v="reels"]:not([class*="sh-"])>.tabbar{background:var(--nav-surface)!important;border-color:var(--nav-line)!important;box-shadow:0 8px 24px #3e344120!important}
 body.explore-mode[data-v="reels"]>.tabbar button.on{background:var(--nav-active)!important}
 #reels-page .reels-top{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:44px auto;align-items:center;gap:4px 8px;box-sizing:border-box;width:100%;max-width:none;margin:0;padding:calc(10px + var(--safe-top,0px)) max(20px,var(--safe-right,0px)) 4px max(20px,var(--safe-left,0px));background:var(--bg);pointer-events:auto}
@@ -31,7 +31,7 @@ body.explore-mode[data-v="reels"]>.tabbar button.on{background:var(--nav-active)
 #reels-page .reels-tools{grid-area:1/2;justify-self:end}
 #reels-page #reels-upload-open{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--accent-bg);color:var(--green)}
 #reels-page #reels-upload-open svg{width:23px;height:23px}
-#reels-feed.explore-feed{flex:1;min-height:0;height:auto;box-sizing:border-box;width:100%;max-width:820px;margin:0 auto;scroll-snap-type:none;padding:0 clamp(12px,4vw,28px) 20px;overflow-y:auto;overscroll-behavior:contain}
+#reels-feed.explore-feed{flex:1;min-height:0;height:auto;box-sizing:border-box;width:100%;max-width:820px;margin:0 auto;scroll-snap-type:none;padding:0 clamp(12px,4vw,28px) calc(var(--tabbar-reserve) + 12px);scroll-padding-bottom:var(--tabbar-reserve);overflow-y:auto;overscroll-behavior:contain}
 .explore-intro{position:relative;isolation:isolate;overflow:hidden;padding:clamp(17px,4vw,36px) 0 clamp(18px,4vw,30px)}
 .explore-intro h2{position:relative;max-width:min(12em,77%);margin:0;color:var(--green);font-size:clamp(30px,7.4vw,54px);line-height:1.08;letter-spacing:-.045em;font-weight:800}
 .explore-intro p{position:relative;max-width:min(34ch,76%);margin:12px 0 0;color:var(--muted);font-size:clamp(14px,3.8vw,17px)}
