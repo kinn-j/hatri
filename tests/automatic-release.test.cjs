@@ -147,3 +147,35 @@ test('backend deployment stays behind exact main regression and gates Pages',()=
  assert.match(pages,/secrets\.HATRI_PRODUCTION_CLOUDFLARE_TOKEN/);
  assert.doesNotMatch(fs.readFileSync('.github/workflows/regression.yml','utf8'),/HATRI_PRODUCTION_CLOUDFLARE_TOKEN/);
 });
+
+test('production migrations resolve the DB binding and retain the approved isolated ledger',()=>{
+ const {migrationCommand,approvedMigrations}=require('../scripts/production-backend.cjs');
+ const config='/tmp/hatri-migrations-test/wrangler.json';
+ const {configuration,args}=migrationCommand(config);
+ assert.deepEqual(configuration.d1_databases,[{
+  binding:'DB',database_name:'hatri-db',database_id:'8391df2d-37f5-471c-88f7-743d2a4d87e9',
+  migrations_dir:'.',migrations_table:'hatri_automated_migrations'
+ }]);
+ assert.deepEqual(args,['--yes','wrangler@4','d1','migrations','apply','DB','--remote','--config',config]);
+ const approved=approvedMigrations(JSON.parse(fs.readFileSync('scripts/production-migrations.json','utf8')));
+ assert.ok(approved.has('cloudflare/migrations/0018_daily_usage.sql'));
+});
+
+test('only the verified Pages 97 upload may precede a fresh release when latest is inactive',async()=>{
+ const {verifyInheritanceSource}=require('../scripts/production-backend.cjs');
+ const old='11111111-1111-4111-8111-111111111111',id='22222222-2222-4222-8222-222222222222';
+ const resources={bindings:[{name:'DB',type:'d1'}],script_runtime:{compatibility_date:'2026-01-01'}};
+ const draft={id,resources,annotations:{'workers/message':'Hatri exact main a5bb005072e0242f87edcf9189bc9927c7dc94d5'}};
+ const check=(latest,details,paths=['cloudflare/migrations/0018_daily_usage.sql'])=>verifyInheritanceSource(async route=>{
+  if(route.endsWith('/versions'))return {items:[{id:latest}]};
+  assert.ok(route.endsWith('/versions/'+id));
+  return details;
+ },old,{resources},paths);
+ await check(old);
+ await check(id,draft);
+ await assert.rejects(check(id,draft,[]),/reconcile manually/);
+ for(const patch of [{id:old},{annotations:{}},{resources:{...resources,bindings:[]}},{resources:{...resources,script_runtime:{}}}]){
+  await assert.rejects(check(id,{...draft,...patch}),/reconcile manually/);
+ }
+ await assert.rejects(check(''),/reconcile manually/);
+});
