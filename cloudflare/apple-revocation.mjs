@@ -24,7 +24,13 @@ async function clientSecret(env,now){
 export async function revokeNativeAppleCode(env,code,appleSubject,{fetcher=fetch,now=Math.floor(Date.now()/1000)}={}){
  if(!appleRevocationConfigured(env)||typeof code!=='string'||code.length<1||code.length>2048||typeof appleSubject!=='string'||!appleSubject)throw Error('revocation_unavailable');
  const secret=await clientSecret(env,now);
- const post=async(path,parameters)=>fetcher('https://appleid.apple.com/auth/'+path,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:env.APPLE_CLIENT_ID,client_secret:secret,...parameters}),redirect:'error',signal:AbortSignal.timeout(10000)});
+ // Workers supports manual and follow only. Never forward credentials
+ // to a redirect target or treat a redirect as provider confirmation.
+ const post=async(path,parameters)=>{
+  const response=await fetcher('https://appleid.apple.com/auth/'+path,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:env.APPLE_CLIENT_ID,client_secret:secret,...parameters}),redirect:'manual',signal:AbortSignal.timeout(10000)});
+  if(response.status>=300&&response.status<400)throw Error('revocation_unavailable');
+  return response;
+ };
  const exchange=await post('token',{grant_type:'authorization_code',code});
  if(!exchange.ok)throw await providerError(exchange);
  const result=await exchange.json();

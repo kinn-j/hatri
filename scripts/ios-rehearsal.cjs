@@ -72,12 +72,16 @@ function prepare(root, mode, env) {
     // A public per-package marker distinguishes this deployment from the previous healthy Worker.
     replace('cloudflare/worker.mjs','const status=await launchCapabilities(env);',
       'const status=await launchCapabilities(env); headers["X-Hatri-Rehearsal"]=env.HATRI_REHEARSAL_DEPLOYMENT;');
+    const reviewer=(env.HATRI_REHEARSAL_REVIEWER_UID||'').trim();
+    requireThat(!reviewer||/^[a-zA-Z0-9_-]{1,128}$/.test(reviewer),'Invalid rehearsal reviewer UID');
     const config = {
       name:WORKER, main:'dist-worker/worker.mjs', compatibility_date:'2026-12-10',
       workers_dev:true, preview_urls:false,
       d1_databases:[{binding:'DB',database_name:WORKER,database_id:db,migrations_dir:'cloudflare/migrations'}],
       r2_buckets:[{binding:'MEDIA',bucket_name:MEDIA},{binding:'CATALOGUE',bucket_name:'hatri-catalogue'}],
-      vars:{HATRI_REHEARSAL_DEPLOYMENT:randomUUID(),EXPLORE_CATALOGUE_SNAPSHOT:snapshot,FIREBASE_WEB_API_KEY:firebase.apiKey,APPLE_CLIENT_ID:BUNDLE,APPLE_TEAM_ID:env.APPLE_TEAM_ID,APPLE_KEY_ID:env.APPLE_KEY_ID,
+      vars:{HATRI_REHEARSAL_DEPLOYMENT:randomUUID(),
+        REHEARSAL_REVIEWER_SHA256:reviewer?createHash('sha256').update(reviewer).digest('hex'):'disabled',
+        EXPLORE_CATALOGUE_SNAPSHOT:snapshot,FIREBASE_WEB_API_KEY:firebase.apiKey,APPLE_CLIENT_ID:BUNDLE,APPLE_TEAM_ID:env.APPLE_TEAM_ID,APPLE_KEY_ID:env.APPLE_KEY_ID,
         PRIVATE_PREFERENCES_PILOT:'0',ANDROID_NATIVE_ENABLED:'0',IOS_NATIVE_ENABLED:'1',IOS_NATIVE_RELEASE_VERIFIED:'1',IOS_NATIVE_COMMUNITY_ENABLED:'1',
         PRODUCTION_KITCHEN_MODE:'write',PRODUCTION_DISCUSSIONS:'1',PRODUCTION_ACTIVITY:'1',PRODUCTION_MEDIA:'1',
         PRODUCTION_LEGACY_RETIRED:'1',PRODUCTION_KITCHEN_ERASURE:'1',PRODUCTION_COMMUNITY_BLOCKING:'1',PRODUCTION_COMMUNITY_REVIEW:'1',CATALOGUE_IMAGES:'1'}
@@ -90,6 +94,11 @@ function prepare(root, mode, env) {
     requireThat(source.includes(LIVE_KEY) && source.includes(LIVE_PROJECT) && /const FIREBASE_CONFIG = \{[\s\S]*?\n\};/.test(source),'Production Firebase template changed');
     write(auth,source.replace(/const FIREBASE_CONFIG = \{[\s\S]*?\n\};/,'const FIREBASE_CONFIG = '+JSON.stringify(firebase)+';'));
     for(const file of [auth,'src/state/preferences.js','src/ui/catalogue-preview.js','src/account/recipe-reels.js','src/account/recipe-explore.js','src/account/recipe-comments.js','scripts/stage-site.cjs','index.html']) replace(file,LIVE_API,API);
+    // Explain why a successful, empty test feed differs from the public app.
+    replace('src/account/recipe-explore.js','No photos to show yet. New photos appear publicly after review.',
+      'No test photos yet. This test version uses a separate feed. You can see public photos on hatri.app.');
+    replace('src/account/recipe-explore.js','अभी कोई फोटो नहीं है। समीक्षा के बाद नई फोटो सभी को दिखेंगी।',
+      'अभी कोई टेस्ट फ़ोटो नहीं है। इस टेस्ट संस्करण की फ़ीड अलग है। सार्वजनिक फ़ोटो hatri.app पर देखें।');
     for(const file of [auth,'src/account/recipe-comments.js']) {
       replace(file,'https://android.hatri.app','https://disabled-native.invalid');
       replace(file,"'android.hatri.app'","'ios-rehearsal.hatri.app'");

@@ -77,12 +77,26 @@ test('backend template denies all production origins and uses a separate app, pr
  assert.equal(apple.appleRevocationConfigured(appleEnv),true);
  assert.equal(apple.appleRevocationConfigured({...appleEnv,APPLE_CLIENT_ID:'app.hatri.mobile'}),false);
 });
+test('only the configured rehearsal reviewer digest reaches the Worker',t=>{
+ const uid='private-test-reviewer';
+ for(const reviewer of ['',uid]){
+  const root=fixture(t);
+  prepare(root,'backend',{...env,HATRI_REHEARSAL_REVIEWER_UID:reviewer});
+  const raw=fs.readFileSync(path.join(root,'wrangler.ios-rehearsal.json'),'utf8');
+  assert.ok(!raw.includes(uid));
+  assert.equal(JSON.parse(raw).vars.REHEARSAL_REVIEWER_SHA256,reviewer?require('node:crypto').createHash('sha256').update(uid).digest('hex'):'disabled');
+ }
+});
 test('native template isolates OAuth, app identity, API and exact local hostname; packaged verifier fails closed',t=>{
  const root=fixture(t);prepare(root,'native',env);
  const c=JSON.parse(fs.readFileSync(path.join(root,'capacitor.config.json')));
  assert.equal(c.appId,BUNDLE);assert.equal(c.server.hostname,'ios-rehearsal.hatri.app');
  const auth=fs.readFileSync(path.join(root,'src/account/auth.js'),'utf8');
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const explore=fs.readFileSync(path.join(root,'src/account/recipe-explore.js'),'utf8');
+ assert.ok(explore.includes(API+'/community/explore')&&!explore.includes('hatri-api.kinjangid09.workers.dev'));
+ assert.ok(explore.includes('This test version uses a separate feed.')&&explore.includes('इस टेस्ट संस्करण की फ़ीड अलग है।'));
+ assert.ok(explore.includes('You have not posted any photos yet.')&&explore.includes('Awaiting moderation'));
  assert.ok(auth.includes(config.projectId)&&auth.includes(API));
  assert.ok(auth.includes("location.hostname === 'ios-rehearsal.hatri.app'"));
  assert.ok(!auth.includes('hatri-5b44d')&&!auth.includes('hatri-api.kinjangid09.workers.dev'));

@@ -47,7 +47,7 @@ test('Apple revocation exchanges only a fresh code and refuses a mismatched Appl
  const env={APPLE_CLIENT_ID:'app.hatri.mobile',APPLE_TEAM_ID:'A123456789',APPLE_KEY_ID:'B123456789',APPLE_PRIVATE_KEY:'-----BEGIN PRIVATE KEY-----\n'+pkcs8+'\n-----END PRIVATE KEY-----'};
  const now=1000;let subject='different',revokeOk=true,exchangeError;const events=[];
  const fetcher=async(url,request)=>{
-  assert.equal(request.redirect,'error');
+  assert.equal(request.redirect,'manual');
   const fields=request.body; assert.equal(fields.get('client_id'),'app.hatri.mobile');
   assert.equal(fields.get('client_secret').split('.').length,3);
   events.push(url);
@@ -64,6 +64,15 @@ test('Apple revocation exchanges only a fresh code and refuses a mismatched Appl
  await assert.rejects(revokeNativeAppleCode(env,'code','owner',{fetcher,now}),/unavailable/);
  revokeOk=true;assert.equal(await revokeNativeAppleCode(env,'code','owner',{fetcher,now}),true);
  assert.deepEqual(events.slice(-2),['https://appleid.apple.com/auth/token','https://appleid.apple.com/auth/revoke']);
+ for(const endpoint of ['token','revoke']){
+  const calls=[];
+  await assert.rejects(revokeNativeAppleCode(env,'code','owner',{now,fetcher:(url,options)=>{
+   assert.equal(options.redirect,'manual');
+   calls.push(url);
+   return url.endsWith('/'+endpoint)?Response.redirect('https://example.invalid/',307):fetcher(url,options);
+  }}),/revocation_unavailable/);
+  assert.deepEqual(calls,['https://appleid.apple.com/auth/token','https://appleid.apple.com/auth/revoke'].slice(0,endpoint==='token'?1:2));
+ }
  for(const [error,expected] of [['invalid_client','apple_client_configuration'],['invalid_grant','apple_code_invalid'],['unexpected','revocation_unavailable']]){
   exchangeError=error;await assert.rejects(revokeNativeAppleCode(env,'code','owner',{fetcher,now}),e=>e.message===expected);
   assert.equal(events.at(-1),'https://appleid.apple.com/auth/token');

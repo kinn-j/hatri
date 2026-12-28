@@ -413,8 +413,11 @@ form.addEventListener('submit',async e=>{
    const body=new FormData();body.append('details',JSON.stringify(details));body.append('photo',blob,'hatri.jpg');
    result=await request('POST','',body);
   }
-  dialog.close();if(!job)showFeed();feed.scrollTop=0;
-  window.toast?.(result?.pendingReview?t('Submitted for review.','समीक्षा के लिए भेजा गया।'):job?t('Saved!','सहेज लिया!'):t('Posted!','पोस्ट हो गई!'));await load(true);
+  dialog.close();
+  if(result?.pendingReview){own=true;intro.hidden=true;syncHeader();}
+  else if(!job)showFeed();
+  feed.scrollTop=0;
+  window.toast?.(result?.pendingReview?t('Saved to My profile. Only you can see it until approval.','मेरी प्रोफ़ाइल में सहेजा गया। मंज़ूरी मिलने तक सिर्फ़ आपको दिखेगा।'):job?t('Saved!','सहेज लिया!'):t('Posted!','पोस्ट हो गई!'));await load(true);
  }catch(error){if(user!==account||auth.currentUser!==account)dialog.close();else info.textContent=explain(error);}
  finally{busy=false;submit.disabled=close.disabled=back.disabled=false;fields.inert=false;setSubmitBusy(false,job);}
 });
@@ -523,6 +526,25 @@ function card(item,priority){
  options.append(summary,menu);by.append(avatar,author,like,options);
  const cardBody=node('div','explore-card-body');cardBody.append(by);article.append(photo,cardBody);
  if(item.reviewed===0)cardBody.append(node('p','explore-caption',t('Awaiting moderation','समीक्षा बाकी है')));
+ if(own&&item.owner&&item.reviewed===0&&Number.isSafeInteger(item.rehearsalRevision)){
+  const reviewer=user;
+  const approve=button(t('Approve for test feed','टेस्ट फ़ीड के लिए मंज़ूर करें'),'btn',async()=>{
+   if(user!==reviewer||!requireUser()||!img.naturalWidth||!window.confirm(t('Have you reviewed this photo, caption and tags? Approve it for everyone in rehearsal only?','क्या आपने फोटो, कैप्शन और टैग जाँच लिए हैं? इसे केवल टेस्ट फ़ीड के लिए मंज़ूर करें?')))return;
+   approve.disabled=true;
+   try{
+    const result=await post({action:'approveRehearsal',id:item.id,revision:item.rehearsalRevision});
+    if(result?.reviewed!==true)throw Error('review_changed');
+    if(user===reviewer){showFeed();await load(true);}
+   }catch(error){
+    if(user!==reviewer)return;
+    if(error.message==='review_changed'){await load(true);window.toast?.(t('Post changed. Review it again.','पोस्ट बदल गई है। फिर से जाँचें।'));}
+    else{approve.disabled=false;window.toast?.(explain(error));}
+   }
+  });
+  approve.disabled=true;
+  img.addEventListener('load',()=>{if(img.naturalWidth)approve.disabled=false;},{once:true});
+  cardBody.append(approve);
+ }
  if(item.caption){const caption=node('p','explore-caption',item.caption);caption.translate=false;cardBody.append(caption);}
  if(item.tags?.length){
   const tags=node('ul','explore-tags');tags.translate=false;
