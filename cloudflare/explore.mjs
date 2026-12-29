@@ -1,4 +1,4 @@
-import {communityBlockingEnabled,communityReviewEnabled,communityTermsAccepted,blockCommunityAuthor,listCommunityBlocks,unblockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
+import {communityBlockingEnabled,communityPublication,communityTermsAccepted,blockCommunityAuthor,listCommunityBlocks,unblockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
 import {isHatriCommunityOrigin,isNativeOrigin} from './site-origins.mjs';
 // Public recipe photographs; immutable private R2 objects gated by D1.
 export const EXPLORE_PATH='/community/explore';
@@ -106,17 +106,8 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
  const get=id=>stmt('SELECT * FROM hatri_explore_posts WHERE id=?',id).first();
  const q=url.searchParams;
  // Apply the same publication policy to listing, bytes, uploads, edits and
- // interactions. Leave stored review decisions and discussion policy intact.
- const rehearsal=!!env.HATRI_REHEARSAL_DEPLOYMENT&&
-  env.APPLE_CLIENT_ID==='app.hatri.mobile.rehearsal'&&
-  url.origin==='https://hatri-ios-rehearsal.kinjangid09.workers.dev';
- // A Worker binding can override the deployment default without rebuilding.
- // Unconfigured builds keep review. Rehearsal retains its isolation checks.
- const instantDefault=typeof HATRI_INSTANT_PHOTOS!=='undefined'&&HATRI_INSTANT_PHOTOS;
- const instant=env.HATRI_REHEARSAL_DEPLOYMENT
-  ? rehearsal&&env.REHEARSAL_INSTANT_PHOTOS==='1'
-  : (env.EXPLORE_INSTANT_PHOTOS===undefined?instantDefault:env.EXPLORE_INSTANT_PHOTOS==='1');
- const review=communityReviewEnabled(env)&&!instant;
+ // interactions. Leave stored review decisions intact.
+ const {review,rehearsal}=communityPublication(env,url);
  const privatePreview=async row=>{
   const object=await env.MEDIA.get(key(row.id),{onlyIf:{etagMatches:row.etag}});
   if(!object||object.size>MAX_PHOTO||object.etag!==row.etag||object.size!==row.size_bytes||!object.body)return reply({error:'not_found'},404);

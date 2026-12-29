@@ -1,7 +1,7 @@
 /* Public, bilingual recipe discussions. Keep user text as textContent. */
 import './auth.js';
 import {getApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
-import {getAuth,onAuthStateChanged,signInAnonymously} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
   getFirestore,collection,doc,addDoc,setDoc,deleteDoc,getDoc,updateDoc,
   getCountFromServer,onSnapshot,query,orderBy,limit,serverTimestamp
@@ -218,7 +218,7 @@ const STRINGS={
     title:'Comments',sortLabel:'Sort comments',newest:'Newest first',oldest:'Oldest first',post:'Post',reply:'Reply',
     replies:'View replies',viewOne:'View 1 reply',viewMany:'View {n} replies',hideReplies:'Hide replies',more:'Show more comments',moreReplies:'Show more replies',retryReplies:'Retry replies',
     empty:'No comments yet. Start the conversation!',emptyReplies:'No replies yet.',
-    signIn:'Sign in with Google',signInHint:'Sign in with Google to comment or reply. Anyone can read and like.',
+    signIn:'Sign in with Google',signInHint:'Anyone can read. Sign in to comment, reply or like.',
     write:'Join the conversation…',cook:'Hatri cook',you:'You',options:'Comment options',replying:'Replying to',
     writeReply:'Write a reply…',edit:'Edit',save:'Save',cancel:'Cancel',remove:'Delete',
     confirmDelete:'Delete this comment and all its replies? This cannot be undone.',
@@ -228,8 +228,7 @@ const STRINGS={
     sendReport:'Send report',reported:'Reported',reportThanks:'Report submitted for review.',
     alreadyReported:'You have already reported this message.',posted:'Message published.',pendingReview:'Submitted for review. It will be public after approval.',
     saved:'Message updated.',removed:'Message deleted.',
-    needSignIn:'Please sign in with Google first.',loadError:'Comments could not load. Check your connection or database rules.',
-    guestLikesUnavailable:'Guest likes are not enabled yet. Ask the site owner to enable Anonymous Authentication.',
+    needSignIn:'Please sign in first.',loadError:'Comments could not load. Check your connection or database rules.',
     replyError:'Replies could not load. Check your connection and try again.',
     replyPermission:'Replies are unavailable because Firestore denied access. The site owner must publish the current comment rules.',
     replyPostPermission:'Reply not posted. The site owner must check the published Firestore comment rules.',
@@ -240,7 +239,7 @@ const STRINGS={
     title:'टिप्पणियाँ',sortLabel:'टिप्पणियाँ क्रमबद्ध करें',newest:'नई पहले',oldest:'पुरानी पहले',post:'पोस्ट करें',reply:'जवाब दें',
     replies:'जवाब देखें',viewOne:'1 जवाब देखें',viewMany:'{n} जवाब देखें',hideReplies:'जवाब छिपाएँ',more:'और टिप्पणियाँ दिखाएँ',moreReplies:'और जवाब दिखाएँ',retryReplies:'जवाब फिर से खोलें',
     empty:'अभी कोई टिप्पणी नहीं है। पहली टिप्पणी लिखें!',emptyReplies:'अभी कोई जवाब नहीं है।',
-    signIn:'Google से साइन इन करें',signInHint:'टिप्पणी या जवाब देने के लिए Google से साइन इन करें। कोई भी पढ़ और लाइक कर सकता है।',
+    signIn:'Google से साइन इन करें',signInHint:'कोई भी पढ़ सकता है। टिप्पणी, जवाब या लाइक करने के लिए साइन इन करें।',
     write:'अपनी टिप्पणी लिखें…',cook:'हटरी कुक',you:'आप',options:'टिप्पणी विकल्प',replying:'जवाब दे रहे हैं',
     writeReply:'अपना जवाब लिखें…',edit:'संपादित करें',save:'सहेजें',cancel:'रद्द करें',remove:'हटाएँ',
     confirmDelete:'यह टिप्पणी और इसके सभी जवाब हटाएँ? इन्हें वापस नहीं लाया जा सकेगा।',
@@ -250,8 +249,7 @@ const STRINGS={
     sendReport:'रिपोर्ट भेजें',reported:'रिपोर्ट की गई',reportThanks:'रिपोर्ट समीक्षा के लिए भेज दी गई है।',
     alreadyReported:'आप पहले ही इसकी रिपोर्ट कर चुके हैं।',posted:'संदेश प्रकाशित हो गया।',pendingReview:'समीक्षा के लिए भेजा गया। स्वीकृति के बाद सार्वजनिक होगा।',
     saved:'संदेश अपडेट हो गया।',removed:'संदेश हटा दिया गया।',
-    needSignIn:'पहले Google से साइन इन करें।',loadError:'टिप्पणियाँ नहीं खुलीं। इंटरनेट या डेटाबेस अनुमति जाँचें।',
-    guestLikesUnavailable:'मेहमान लाइक अभी चालू नहीं हैं। साइट मालिक को Anonymous Authentication चालू करना होगा।',
+    needSignIn:'पहले साइन इन करें।',loadError:'टिप्पणियाँ नहीं खुलीं। इंटरनेट या डेटाबेस अनुमति जाँचें।',
     replyError:'जवाब नहीं खुले। इंटरनेट जाँचें और फिर कोशिश करें।',
     replyPermission:'Firestore ने जवाब देखने की अनुमति नहीं दी। साइट मालिक को नए टिप्पणी नियम प्रकाशित करने होंगे।',
     replyPostPermission:'जवाब पोस्ट नहीं हुआ। साइट मालिक को प्रकाशित Firestore टिप्पणी नियम जाँचने होंगे।',
@@ -419,8 +417,6 @@ async function attachLike(ref,actions,state){
   actions.append(like);
   const likes=collection(ref,'likes');
   async function refresh(){
-    // Guests get a persistent anonymous Firebase identity only when liking.
-    // It is not a Google sign-in and grants no permission to post or reply.
     const uid=auth.currentUser?.uid;
     try{
       const [total,mine]=await Promise.all([
@@ -440,15 +436,16 @@ async function attachLike(ref,actions,state){
     like.disabled=true;
     try{
       await auth.authStateReady();
-      const user=auth.currentUser||(await signInAnonymously(auth)).user;
+      const user=auth.currentUser;
+      if(!user||user.isAnonymous){showNotice(state,'needSignIn');return;}
       const ref=doc(likes,user.uid);
       if((await getDoc(ref)).exists())await deleteDoc(ref);
       else await setDoc(ref,{createdAt:serverTimestamp()});
       if(like.isConnected)await refresh();
-      else state.render(); // Anonymous sign-in may have redrawn the comments.
+      else state.render();
     }catch(error){
       console.warn('Hatri like error',error.code||error.message);
-      showNotice(state,error.code==='auth/operation-not-allowed'?'guestLikesUnavailable':'actionError');
+      showNotice(state,'actionError');
     }
     finally{like.disabled=false;}
   };
