@@ -42,7 +42,7 @@ The Android icon and splash use the approved purple Hatri store artwork. Actual 
 1. Register `app.hatri.mobile` in existing Firebase project `hatri-5b44d`. Add SHA-1 and SHA-256 for the test/build signing certificate and later the Play app-signing certificate. Download that app's current `google-services.json` to `android/app/` (ignored by Git).
 2. Reserve the owned `android.hatri.app` hostname exclusively for the bundled app origin; do not host public scripts there. The Worker accepts it only when `ANDROID_NATIVE_ENABLED=1` is explicitly configured by the operator. Deploy and verify the reviewed Worker using existing bindings; never relax token checks or enable localhost/wildcards. Verify guest catalogue, sign-in, sign-out, private pantry, saved recipes and activity. Android sign-in and the in-app deletion control require the exact native-origin live readiness response to confirm kitchen, erasure and legacy retirement; the packaged shell does not embed an erasure flag. Test native Google reauthentication and confirmed deletion with disposable accounts after legacy retirement, including signed-out and restored sessions. Do not enable a readiness flag merely to make the sign-in button work.
 3. For an upload-signed **internal test** candidate, keep the upload key outside the repository and set `HATRI_ANDROID_KEYSTORE`, `HATRI_ANDROID_STORE_PASSWORD`, `HATRI_ANDROID_KEY_ALIAS`, and `HATRI_ANDROID_KEY_PASSWORD` securely in the local environment. Run `npm run mobile:sync` then from `android/` use `./gradlew :app:bundleRelease -PhatriUploadSigning=true -PhatriVersionCode=2 -PhatriVersionName=1.0.1`. Use a strictly increasing code for every Play upload. The default preview workflow remains unsigned; do not add signing credentials to it. Verify with `jarsigner -verify` and compare the certificate fingerprint; test on a real device. Signing alone does not authorize submission.
-4. Apply and verify migrations 0016/0017 and the existing Explore schema, review existing community content, and verify both comment/photo moderation and terms acceptance. Enable `ANDROID_NATIVE_COMMUNITY_ENABLED=1` only after `PRODUCTION_COMMUNITY_BLOCKING`, `PRODUCTION_COMMUNITY_REVIEW`, erasure and legacy retirement are verified; the exact-origin launch status must return `enabled.androidCommunity: true`. Account deletion, community review/blocking and signed-device acceptance remain launch blockers. Do not submit a signed preview to production or enable erasure based on a static build.
+4. Apply and verify migrations 0016/0017 and the existing Explore schema, review existing community content, and verify both comment/photo moderation and terms acceptance. Enable `ANDROID_NATIVE_COMMUNITY_ENABLED=1` only after `PRODUCTION_COMMUNITY_BLOCKING=1`, `EXPLORE_INSTANT_PHOTOS=1`, erasure and legacy retirement are verified; the exact-origin launch status must return `enabled.androidCommunity: true`. Account deletion, reporting and blocking and signed-device acceptance remain launch blockers. Do not submit a signed preview to production or enable erasure based on a static build.
 
 ## iOS operator configuration (not a store upload)
 
@@ -69,13 +69,12 @@ The Android icon and splash use the approved purple Hatri store artwork. Actual 
    native origin flags only after signed-device acceptance and verified production
    legacy retirement, erasure and moderation readiness. No null or wildcard
    origin or legacy fallback. Both native packages bundle Explore and comments; iOS API access requires migration 0016/0017, moderation operator
-   acceptance, erasure readiness, and all of IOS_NATIVE_COMMUNITY_ENABLED,
-   PRODUCTION_COMMUNITY_BLOCKING and PRODUCTION_COMMUNITY_REVIEW are 1.
-   Do not enable the global review flag until existing content is reviewed.
-   Admin Studio must have the verified existing private COMMUNITY_MEDIA binding.
-   The review queue includes new and existing comments and photos; edits invalidate
-   approvals. Review all pending content regularly and respond promptly to reports;
-   the owner must operate the queue (there is no automated image classifier).
+   acceptance, erasure readiness, IOS_NATIVE_COMMUNITY_ENABLED=1 and
+   PRODUCTION_COMMUNITY_BLOCKING=1. For both native apps set EXPLORE_INSTANT_PHOTOS=1
+   explicitly in production and leave PRODUCTION_COMMUNITY_REVIEW unset.
+   Comments, replies, photos and edits publish immediately. Verify report handling,
+   blocking, owner removal and the private COMMUNITY_MEDIA binding in Admin Studio.
+   The separate rehearsal deployment retains its own publication settings.
    Native users must accept the versioned community rules before posting.
    Migration 0017 also records a short-lived Apple revocation receipt for deletion.
 4. On a Mac with Xcode 26 or later, build with `npm ci`, `npm run mobile:build -- --ios-candidate`,
