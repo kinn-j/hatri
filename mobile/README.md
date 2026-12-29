@@ -118,7 +118,9 @@ role. Keep these separate from the Worker Apple identity revocation key; never
 commit or paste them into a chat. Register the app record before the upload.
 Use an increasing build number each upload. CI stores no signing files or IPA artifact.
 Before attempting a signed archive, manually dispatch **Native preview builds**
-on main with `ios-preflight`. The protected job checks exact-main regression,
+on main with `ios-preflight`. This protected check runs on Ubuntu. Signed builds
+use macOS 26 Intel on the first attempt and macOS 26 Arm on retry, like rehearsal.
+The protected job checks exact-main regression,
 all signing/upload variable and secret formats (reporting field names only),
 and the live native admission/CORS gate. It does not archive, upload or
 change the backend. A preflight pass is NOT proof of the certificate/profile

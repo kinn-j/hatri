@@ -178,7 +178,8 @@ jobs:
           python3 scripts/verify-ios-preview.py "$RUNNER_TEMP/hatri-ios-device/Build/Products/Release-iphoneos/App.app" .native-dist iPhoneOS ios/App/App/PrivacyInfo.xcprivacy --candidate
   ios-release:
     if: github.event_name == 'workflow_dispatch' && (inputs.platform == 'ios-preflight' || inputs.platform == 'ios-release' || inputs.platform == 'ios-internal') && github.ref == 'refs/heads/main'
-    runs-on: macos-26
+    # Readiness uses Node and gh only. Signed exports use the same Mac pools as rehearsal.
+    runs-on: ${{ inputs.platform == 'ios-preflight' && 'ubuntu-24.04' || (github.run_attempt == '1' && 'macos-26-intel' || 'macos-26') }}
     timeout-minutes: 45
     environment: ios-release
     concurrency:

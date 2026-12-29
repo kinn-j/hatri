@@ -397,3 +397,13 @@ test('iOS deletion continues after Apple confirmation and reports revocation fai
  assert.deepEqual(events,['reauth','revoke','erase','local','identity']);assert.match(messages.pop(),/was deleted/);
  assert.equal(state.deletionRunning,false);
 });
+
+test('protected preflight uses Linux and signed exports stay on Mac runners',()=>{
+ const workflow=read('.github/workflows/native-preview.yml');
+ const job=workflow.split('  ios-release:\n')[1].split('  ios-rehearsal:\n')[0];
+ assert.ok(job.includes("    runs-on: ${{ inputs.platform == 'ios-preflight' && 'ubuntu-24.04' || (github.run_attempt == '1' && 'macos-26-intel' || 'macos-26') }}"));
+ assert.match(job,/environment: ios-release/);
+ assert.match(job,/run: node scripts\/verify-ios-release\.cjs --configuration/);
+ assert.match(job,/run: node scripts\/verify-ios-release\.cjs\n/);
+ assert.match(job,/Verify separate internal-only export support\n        if: inputs.platform == 'ios-internal'/);
+});
