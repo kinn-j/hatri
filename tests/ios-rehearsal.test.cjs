@@ -77,7 +77,7 @@ test('backend template denies all production origins and uses a separate app, pr
  assert.equal(apple.appleRevocationConfigured(appleEnv),true);
  assert.equal(apple.appleRevocationConfigured({...appleEnv,APPLE_CLIENT_ID:'app.hatri.mobile'}),false);
 });
-test('rehearsal publishes photos immediately without a reviewer and retains discussion review',t=>{
+test('rehearsal configures instant community sharing without a reviewer',t=>{
  const root=fixture(t);
  prepare(root,'backend',{...env,HATRI_REHEARSAL_REVIEWER_UID:'obsolete-reviewer'});
  const {vars}=JSON.parse(fs.readFileSync(path.join(root,'wrangler.ios-rehearsal.json'),'utf8'));
@@ -94,6 +94,7 @@ test('native template isolates OAuth, app identity, API and exact local hostname
  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
  const explore=fs.readFileSync(path.join(root,'src/account/recipe-explore.js'),'utf8');
  assert.ok(explore.includes(API+'/community/explore')&&!explore.includes('hatri-api.kinjangid09.workers.dev'));
+ assert.doesNotMatch(explore,/const rehearsalEmptyFeed=null;/);
  assert.ok(explore.includes('This test version uses a separate feed.')&&explore.includes('इस टेस्ट संस्करण की फ़ीड अलग है।'));
  assert.ok(explore.includes('You have not posted any photos yet.')&&explore.includes('Awaiting moderation'));
  assert.ok(auth.includes(config.projectId)&&auth.includes(API));
