@@ -19,17 +19,18 @@ test('public reads and per-user authenticated writes are enforced',()=>{
   assert.match(rules,/request\.resource\.data\.uid == request\.auth\.uid/);
   assert.match(rules,/request\.auth\.uid == userId/);
 });
-test('visitors may like without Google login, but cannot comment or use signed-in features',()=>{
+test('visitors can read and must sign in to like, comment or reply',()=>{
   const code=read('src/account/recipe-comments.js'),auth=read('src/account/auth.js');
   const reels=read('src/account/recipe-reels.js'),functions=read('functions/index.cjs');
-  assert.match(code,/signInAnonymously\(auth\)/);
+  assert.doesNotMatch(code,/signInAnonymously/);
+  assert.match(code,/if\(!user\|\|user\.isAnonymous\)\{showNotice\(state,'needSignIn'\);return;\}/);
   assert.match(code,/const uid=auth\.currentUser\?\.uid/);
   assert.match(code,/viewer=user\?\.isAnonymous\?null:user/);
   assert.match(auth,/const newUser = firebaseUser\?\.isAnonymous \? null : firebaseUser/);
   assert.match(reels,/const cook = user\?\.isAnonymous \? null : user/);
   assert.match(functions,/request\.auth\.token\?\.firebase\?\.sign_in_provider === 'anonymous'/);
-  assert.match(code,/Anyone can read and like/);
-  assert.match(code,/कोई भी पढ़ और लाइक कर सकता है/);
+  assert.match(code,/Anyone can read/);
+  assert.match(code,/कोई भी पढ़ सकता है/);
 });
 test('comments, replies and per-user likes are durable and available to anonymous viewers',()=>{
   const code=read('src/account/recipe-comments.js');
@@ -85,7 +86,7 @@ test('comments use safe text and localized controls without redundant signed-in 
   assert.match(code,/document\.documentElement\.lang==='hi'/);
   assert.doesNotMatch(code,/Your message will be public|आपका संदेश सभी को दिखाई देगा/);
   assert.match(code,/hint\.textContent=viewer\?'':t\('signInHint'\)/);
-  assert.match(code,/Sign in with Google to comment or reply/);
+  assert.match(code,/Sign in to comment, reply or like/);
   assert.match(code,/new MutationObserver\(\(\)=>\{for\(const state of active\.values\(\)\)state\.applyLocale\(\);/);
   assert.match(code,/input\.maxLength=1000/);
   assert.match(code,/uid:user\.uid,name:'',photo:''/);
@@ -106,7 +107,7 @@ test('new script participates in versioned offline shell',()=>{
   // imports against the pinned Firebase SDK when npm run build runs.
   const imports=[...read('src/account/recipe-comments.js').matchAll(/import\s*\{([^}]+)\}\s*from\s*'https:\/\/www\.gstatic\.com\/firebasejs\/[^']+\/firebase-(?:auth|firestore)\.js'/g)]
     .flatMap(match=>match[1].split(',').map(name=>name.trim()));
-  for(const symbol of ['addDoc','deleteDoc','updateDoc','getCountFromServer','signInAnonymously'])
+  for(const symbol of ['addDoc','deleteDoc','updateDoc','getCountFromServer'])
     assert.ok(imports.includes(symbol),'comments imports Firebase API '+symbol);
   assert.ok(build.includes("import './recipe-comments.js';"),'comments are compiled into the account entry');
   assert.match(build,/bundle:true,splitting:false/);

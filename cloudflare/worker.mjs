@@ -1,4 +1,4 @@
-import {communityBlockingEnabled,COMMUNITY_BLOCK_SCHEMA,communityReviewEnabled,COMMUNITY_REVIEW_SCHEMA,APPLE_REVOCATION_SCHEMA,communityTermsAccepted,blockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
+import {communityBlockingEnabled,COMMUNITY_BLOCK_SCHEMA,communityReviewEnabled,communityPublication,COMMUNITY_REVIEW_SCHEMA,APPLE_REVOCATION_SCHEMA,communityTermsAccepted,blockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
 import {appleRevocationConfigured,revokeNativeAppleCode,APPLE_REVOCATION_ERRORS} from './apple-revocation.mjs';
 import {isHatriOrigin,isHatriCommunityOrigin,IOS_ORIGIN,ANDROID_ORIGIN,isNativeOrigin,iosOriginEnabled,iosCommunityEnabled,androidCommunityEnabled} from './site-origins.mjs';
 import {catalogueImageResponse} from './catalogue-images.mjs';
@@ -690,6 +690,7 @@ async function discussionResponse(request,env,url,headers,lookup,accountCheck){
     try{identity=await verifyFirebaseToken(token,lookup);authTime=json(token.split(".")[1]).auth_time;}catch{return reply({error:"unauthorized"},401);}
   }
   const uid=identity?.uid||"";
+  const {review}=communityPublication(env,url);
   const db=env.DB;
   const stmt=(sql,...args)=>db.prepare(sql).bind(...args);
   const erased=()=>stmt("SELECT 1 AS erased FROM hatri_kitchen_erasure WHERE uid=?",uid).first();
@@ -706,7 +707,6 @@ async function discussionResponse(request,env,url,headers,lookup,accountCheck){
       if(identity&&await erased())return reply({error:"kitchen_erased"},410);
       const direction=sort==="oldest"?"ASC":"DESC";
       const blocking=!!uid&&communityBlockingEnabled(env);
-      const review=communityReviewEnabled(env);
       const readMessages=withProfile=>stmt("SELECT "+(review?"m.reviewed AS reviewed,":"")+(withProfile?"m.public_name AS publicName,m.public_photo AS publicPhoto,":"")+"m.id,m.parent_id AS parentId,m.body AS text,m.created_at AS createdAt,m.edited_at AS editedAt,(m.uid=?) AS mine, (SELECT count(*) FROM hatri_discussion_likes l WHERE l.message_id=m.id) AS likes, EXISTS(SELECT 1 FROM hatri_discussion_likes l WHERE l.message_id=m.id AND l.uid=?) AS liked, EXISTS(SELECT 1 FROM hatri_discussion_reports r WHERE r.message_id=m.id AND r.uid=?) AS reported, (SELECT count(*) FROM hatri_discussion_messages r WHERE r.recipe=m.recipe AND r.parent_id=m.id"+(review?" AND r.reviewed=1":"")+") AS replies FROM hatri_discussion_messages m WHERE m.recipe=? AND "+(id!==null?"m.id=?":"m.parent_id IS ?")+(review?" AND (m.reviewed=1 OR m.uid=?) AND (m.parent_id IS NULL OR EXISTS(SELECT 1 FROM hatri_discussion_messages parent WHERE parent.id=m.parent_id AND (parent.reviewed=1 OR parent.uid=m.uid)))":"")+(blocking?blockFilter("m"):"")+" ORDER BY m.created_at "+direction+",m.id "+direction+" LIMIT ? OFFSET ?",uid,uid,uid,recipe,id!==null?id:parent,...(review?[uid]:[]),...(blocking?[uid,uid]:[]),id!==null?1:Number(size)+1,Number(offset)).all();
       let result,profileSharing=true;
       try{result=await readMessages(true);}catch(error){
@@ -724,7 +724,7 @@ async function discussionResponse(request,env,url,headers,lookup,accountCheck){
     if(!preferenceMap(body)||typeof body.action!=="string"||!Object.hasOwn(actions,body.action)||(Object.keys(body).sort().join(",")!==actions[body.action]&&!(body.action==="create"&&body.shareProfile===true&&Object.keys(body).sort().join(",")==="action,id,parent,recipe,shareProfile,text"))||!discussionRecipe(body.recipe)||!discussionId(body.id))return reply({error:"invalid_body"},400);
     const {action,id,recipe}=body;
     if(isNativeOrigin(origin)&&["create","edit"].includes(action)&&!communityTermsAccepted(request))return reply({error:"community_terms_required"},403);
-    if(identity.provider==="anonymous"&&action!=="like")return reply({error:"registered_account_required"},403);
+    if(identity.provider==="anonymous")return reply({error:"registered_account_required"},403);
     if((action==="create"||action==="edit")&&!discussionText(body.text))return reply({error:"invalid_body"},400);
     if(action==="create"&&body.parent!==null&&!discussionId(body.parent))return reply({error:"invalid_body"},400);
     if(action==="like"&&typeof body.liked!=="boolean")return reply({error:"invalid_body"},400);
@@ -741,19 +741,19 @@ async function discussionResponse(request,env,url,headers,lookup,accountCheck){
     if(await erased())return reply({error:"kitchen_erased"},410);
     const get=()=>stmt("SELECT id,recipe,parent_id,uid,body FROM hatri_discussion_messages WHERE id=? AND recipe=?",id,recipe).first();
     if(action==="create"){
-      if(body.parent&&communityBlockingEnabled(env)){const parent=await stmt("SELECT uid"+(communityReviewEnabled(env)?",reviewed":"")+" FROM hatri_discussion_messages WHERE id=? AND recipe=?",body.parent,recipe).first();if(!parent||(communityReviewEnabled(env)&&parent.reviewed!==1&&parent.uid!==uid)||await isCommunityBlocked(env,uid,parent.uid))return reply({error:"not_found"},404);}
+      if(body.parent&&communityBlockingEnabled(env)){const parent=await stmt("SELECT uid"+(review?",reviewed":"")+" FROM hatri_discussion_messages WHERE id=? AND recipe=?",body.parent,recipe).first();if(!parent||(review&&parent.reviewed!==1&&parent.uid!==uid)||await isCommunityBlocked(env,uid,parent.uid))return reply({error:"not_found"},404);}
       const profile=body.shareProfile===true?discussionPublicIdentity(json(token.split(".")[1])):null;
       const result=profile
         ?await stmt("INSERT INTO hatri_discussion_messages(id,recipe,parent_id,uid,body,created_at,public_name,public_photo) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING",id,recipe,body.parent,uid,body.text,Date.now(),profile.name,profile.photo).run()
         :await stmt("INSERT INTO hatri_discussion_messages(id,recipe,parent_id,uid,body,created_at) VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING",id,recipe,body.parent,uid,body.text,Date.now()).run();
-      if(result.meta?.changes===1)return reply({id,...(communityReviewEnabled(env)?{pendingReview:true}:{})});
+      if(result.meta?.changes===1)return reply({id,...(review?{pendingReview:true}:{})});
       const existing=await get();
       if(existing?.uid!==uid||existing.parent_id!==body.parent||existing.body!==body.text)return reply({error:"discussion_conflict"},409);
       if(profile&&!(await stmt("SELECT public_name FROM hatri_discussion_messages WHERE id=? AND uid=?",id,uid).first())?.public_name)return reply({error:"discussion_conflict"},409);
-      return reply({id,...(communityReviewEnabled(env)?{pendingReview:true}:{})});
+      return reply({id,...(review?{pendingReview:true}:{})});
     }
     const row=await get();
-    if(row&&communityReviewEnabled(env)&&row.uid!==uid&&!await stmt("SELECT 1 AS reviewed FROM hatri_discussion_messages WHERE id=? AND reviewed=1",id).first())return reply({error:"not_found"},404);
+    if(row&&review&&row.uid!==uid&&!await stmt("SELECT 1 AS reviewed FROM hatri_discussion_messages WHERE id=? AND reviewed=1",id).first())return reply({error:"not_found"},404);
     if(!row)return action==="delete"?reply({deleted:true}):reply({error:"not_found"},404);
     if(action==="block"){
       if(!communityBlockingEnabled(env)||row.uid===uid)return reply({error:"forbidden"},403);
@@ -764,7 +764,7 @@ async function discussionResponse(request,env,url,headers,lookup,accountCheck){
       if(row.uid!==uid)return reply({error:"forbidden"},403);
       if(action==="edit"){
         const result=await stmt("UPDATE hatri_discussion_messages SET body=?,edited_at=MAX(created_at,?) WHERE id=? AND recipe=? AND uid=?",body.text,Date.now(),id,recipe,uid).run();
-        return result.meta?.changes===1?reply({id,...(communityReviewEnabled(env)?{pendingReview:true}:{})}):reply({error:"not_found"},404);
+        return result.meta?.changes===1?reply({id,...(review?{pendingReview:true}:{})}):reply({error:"not_found"},404);
       }
       await stmt("DELETE FROM hatri_discussion_messages WHERE id=? AND recipe=? AND uid=?",id,recipe,uid).run();
       return reply({deleted:true});

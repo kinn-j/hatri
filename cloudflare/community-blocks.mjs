@@ -44,3 +44,18 @@ export async function unblockCommunityAuthor(env,viewer,handle){
  await env.DB.prepare('DELETE FROM hatri_community_blocks WHERE blocker=? AND blocked=?').bind(viewer,row.blocked).run();
  return true;
 }
+
+// One visibility decision for all public content. The legacy deployment
+// switches remain compatible with already configured Workers.
+export function communityPublication(env,url){
+ const rehearsal=!!env.HATRI_REHEARSAL_DEPLOYMENT&&
+  env.APPLE_CLIENT_ID==='app.hatri.mobile.rehearsal'&&
+  url.origin==='https://hatri-ios-rehearsal.kinjangid09.workers.dev';
+ // A Worker binding can override the deployment default without rebuilding.
+ // Unconfigured builds keep review. Rehearsal retains its isolation checks.
+ const instantDefault=typeof HATRI_INSTANT_PHOTOS!=='undefined'&&HATRI_INSTANT_PHOTOS;
+ const instant=env.HATRI_REHEARSAL_DEPLOYMENT
+  ? rehearsal&&env.REHEARSAL_INSTANT_PHOTOS==='1'
+  : (env.EXPLORE_INSTANT_PHOTOS===undefined?instantDefault:env.EXPLORE_INSTANT_PHOTOS==='1');
+ return {rehearsal,review:communityReviewEnabled(env)&&!instant};
+}

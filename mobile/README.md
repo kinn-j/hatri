@@ -195,7 +195,7 @@ One-time owner setup:
 In the isolated TestFlight app, upload from two different accounts and check
 that both photos appear in Explore for a guest immediately. Existing pending
 photos should appear too. Verify edits, removal and blocking. No reviewer UID
-is needed. Production photo moderation and discussion review stay separate.
+is needed. Also verify that comments, replies and edits are visible immediately to a second account and to guests in each deployment.
 
 On your iPhone install that internal build via TestFlight. Use disposable
 accounts in the new project. Verify guest navigation, Google and Apple login

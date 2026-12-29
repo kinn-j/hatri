@@ -1,6 +1,7 @@
 import {getApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 
+const rehearsalEmptyFeed=null;
 const API='https://hatri-api.kinjangid09.workers.dev/community/explore';
 const auth=getAuth(getApp()),page=document.getElementById('reels-page'),feed=document.getElementById('reels-feed');
 const upload=document.getElementById('reels-upload-open'),title=document.getElementById('reels-title');
@@ -668,7 +669,7 @@ async function load(reset){
   next=typeof result.next==='string'?result.next:null;
   more.hidden=!next;more.textContent=t('Load more','और देखें');
   if(!shown.size){more.textContent=t('Refresh','फिर देखें');more.hidden=false;}
-  status.textContent=shown.size?'':own?t('You have not posted any photos yet.','आपने अभी कोई फोटो नहीं डाली है।'):t('No photos to show yet. New photos appear publicly after review.','अभी कोई फोटो नहीं है। समीक्षा के बाद नई फोटो सभी को दिखेंगी।');
+  status.textContent=shown.size?'':own?t('You have not posted any photos yet.','आपने अभी कोई फोटो नहीं डाली है।'):rehearsalEmptyFeed?t(...rehearsalEmptyFeed):t('No photos to show yet.','अभी कोई फोटो नहीं है।');
  }catch(error){
   if(generation!==version)return;
   status.textContent=explain(error);

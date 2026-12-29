@@ -379,7 +379,7 @@ test('Android packaged guest UI keeps Explore, retries admission, and uses the n
   assert.equal(await page.locator('#reels-upload-open').isEnabled(),false);
   ready=true;
   await page.locator('#reels-feed button').filter({hasText:'Retry'}).click();
-  const empty=page.getByText('No photos to show yet. New photos appear publicly after review.',{exact:true});
+  const empty=page.getByText('No photos to show yet.',{exact:true});
   await empty.waitFor();
   assert.ok(admissions>=2&&reads>=1);
   const beforeRefresh=reads;
