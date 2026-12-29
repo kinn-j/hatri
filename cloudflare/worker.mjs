@@ -1,6 +1,6 @@
-import {communityBlockingEnabled,COMMUNITY_BLOCK_SCHEMA,communityReviewEnabled,communityPublication,COMMUNITY_REVIEW_SCHEMA,APPLE_REVOCATION_SCHEMA,communityTermsAccepted,blockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
+import {communityBlockingEnabled,COMMUNITY_BLOCK_SCHEMA,communityPublication,COMMUNITY_REVIEW_SCHEMA,APPLE_REVOCATION_SCHEMA,communityTermsAccepted,blockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
 import {appleRevocationConfigured,revokeNativeAppleCode,APPLE_REVOCATION_ERRORS} from './apple-revocation.mjs';
-import {isHatriOrigin,isHatriCommunityOrigin,IOS_ORIGIN,ANDROID_ORIGIN,isNativeOrigin,iosOriginEnabled,iosCommunityEnabled,androidCommunityEnabled} from './site-origins.mjs';
+import {isHatriOrigin,isHatriCommunityOrigin,communityPolicyConfigured,IOS_ORIGIN,ANDROID_ORIGIN,isNativeOrigin,iosOriginEnabled,iosCommunityEnabled,androidCommunityEnabled} from './site-origins.mjs';
 import {catalogueImageResponse} from './catalogue-images.mjs';
 import {MEDIA_PATH,mediaResponse,cleanupMedia} from './media.mjs';
 import {EXPLORE_PATH,EXPLORE_SCHEMA_NAMES,exploreResponse,cleanupExplore} from './explore.mjs';
@@ -549,10 +549,10 @@ async function launchCapabilities(env){
           activity:["hatri_activity_consent","hatri_activity_events","hatri_activity_budget","hatri_activity_owner_time","hatri_activity_expiry","hatri_activity_consent_fence_insert","hatri_activity_consent_fence_update","hatri_activity_event_guard","hatri_activity_account_erasure"],
           discussions:["hatri_discussion_messages","hatri_discussion_likes","hatri_discussion_reports","hatri_discussion_budget","hatri_discussion_parent_guard","hatri_discussion_message_update_guard","hatri_discussion_message_erased","hatri_discussion_like_erased","hatri_discussion_report_erased","hatri_discussion_account_erasure","hatri_discussion_budget_erased_insert","hatri_discussion_budget_erased_update"]
         };
-  const names=[...required.kitchen,...required.discussions,...required.activity,...required.media,...EXPLORE_SCHEMA_NAMES,...(communityBlockingEnabled(env)?COMMUNITY_BLOCK_SCHEMA:[]),...(communityReviewEnabled(env)?COMMUNITY_REVIEW_SCHEMA:[]),...(iosOriginEnabled(env)?APPLE_REVOCATION_SCHEMA:[])];
+  const names=[...required.kitchen,...required.discussions,...required.activity,...required.media,...EXPLORE_SCHEMA_NAMES,...(communityBlockingEnabled(env)?COMMUNITY_BLOCK_SCHEMA:[]),...(communityPolicyConfigured(env)?COMMUNITY_REVIEW_SCHEMA:[]),...(iosOriginEnabled(env)?APPLE_REVOCATION_SCHEMA:[])];
   const result=await env.DB.prepare("SELECT name FROM sqlite_master WHERE name IN ("+names.map(()=>"?").join(",")+")").bind(...names).all();
   const found=new Set((result.results||[]).map(r=>r.name));
-  const schema={kitchen:required.kitchen.every(n=>found.has(n)),discussions:required.discussions.every(n=>found.has(n)),activity:required.activity.every(n=>found.has(n)),media:required.media.every(n=>found.has(n)),explore:EXPLORE_SCHEMA_NAMES.every(n=>found.has(n))&&(!communityBlockingEnabled(env)||COMMUNITY_BLOCK_SCHEMA.every(n=>found.has(n)))&&(!communityReviewEnabled(env)||COMMUNITY_REVIEW_SCHEMA.every(n=>found.has(n)))&&(!iosOriginEnabled(env)||APPLE_REVOCATION_SCHEMA.every(n=>found.has(n)))};
+  const schema={kitchen:required.kitchen.every(n=>found.has(n)),discussions:required.discussions.every(n=>found.has(n)),activity:required.activity.every(n=>found.has(n)),media:required.media.every(n=>found.has(n)),explore:EXPLORE_SCHEMA_NAMES.every(n=>found.has(n))&&(!communityBlockingEnabled(env)||COMMUNITY_BLOCK_SCHEMA.every(n=>found.has(n)))&&(!communityPolicyConfigured(env)||COMMUNITY_REVIEW_SCHEMA.every(n=>found.has(n)))&&(!iosOriginEnabled(env)||APPLE_REVOCATION_SCHEMA.every(n=>found.has(n)))};
   const enabled={kitchen:env.PRODUCTION_KITCHEN_MODE==="write",discussions:env.PRODUCTION_DISCUSSIONS==="1",erasure:erasureConfigured(env),activity:env.PRODUCTION_ACTIVITY==="1",media:env.PRODUCTION_MEDIA==="1"};
   const bindings={media:!!env.MEDIA&&typeof env.MEDIA.head==="function"&&typeof env.MEDIA.put==="function"&&typeof env.MEDIA.get==="function"&&typeof env.MEDIA.delete==="function"};
   return {schema,enabled,bindings,legacy:{pilotDisabled:env.PRIVATE_PREFERENCES_PILOT!=="1",retired:legacyRetired(env)}};

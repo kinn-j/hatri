@@ -947,3 +947,22 @@ test('shared API usage batches metadata, limits optional work and rolls over at 
   db.close();
  }
 });
+
+test('instant native sharing requires explicit production policy and all safety gates',async()=>{
+  const {IOS_ORIGIN,ANDROID_ORIGIN,isHatriCommunityOrigin}=await import('../cloudflare/site-origins.mjs');
+  const {communityPublication}=await import('../cloudflare/community-blocks.mjs');
+  const env={IOS_NATIVE_ENABLED:'1',IOS_NATIVE_RELEASE_VERIFIED:'1',IOS_NATIVE_COMMUNITY_ENABLED:'1',
+    ANDROID_NATIVE_ENABLED:'1',ANDROID_NATIVE_COMMUNITY_ENABLED:'1',PRODUCTION_COMMUNITY_BLOCKING:'1',
+    EXPLORE_INSTANT_PHOTOS:'1',PRODUCTION_KITCHEN_ERASURE:'1',PRODUCTION_LEGACY_RETIRED:'1',PRIVATE_PREFERENCES_PILOT:'0'};
+  assert.equal(communityPublication(env,new URL('https://example.test')).review,false);
+  for(const origin of [IOS_ORIGIN,ANDROID_ORIGIN]){
+    assert.equal(isHatriCommunityOrigin(origin,env),true);
+    assert.equal(isHatriCommunityOrigin(origin+'.invalid',env),false);
+    for(const key of ['EXPLORE_INSTANT_PHOTOS','PRODUCTION_COMMUNITY_BLOCKING','PRODUCTION_KITCHEN_ERASURE','PRODUCTION_LEGACY_RETIRED',
+      ...(origin===IOS_ORIGIN?['IOS_NATIVE_ENABLED','IOS_NATIVE_COMMUNITY_ENABLED','IOS_NATIVE_RELEASE_VERIFIED']:['ANDROID_NATIVE_ENABLED','ANDROID_NATIVE_COMMUNITY_ENABLED'])]){
+      assert.equal(isHatriCommunityOrigin(origin,{...env,[key]:undefined}),false,key);
+    }
+    assert.equal(isHatriCommunityOrigin(origin,{...env,PRIVATE_PREFERENCES_PILOT:'1'}),false);
+    assert.equal(isHatriCommunityOrigin(origin,{...env,HATRI_REHEARSAL_DEPLOYMENT:'test'}),false);
+  }
+});
