@@ -37,7 +37,7 @@ const nativeShareBridge = () => (androidNative || iosNative) ? window.Capacitor?
 let nativeSignInPending = false;
 let guestUpgradePending = false;
 // Both native packages include Explore. Actual API access requires the exact
-// native origin and live reviewed-publication/erasure admission. Keep the UI
+// native origin and live community and erasure checks. Keep the UI
 // visible and provide an explicit retry when admission or connectivity fails.
 let communityTermsUser=null;
 let communityRefresh=null;
@@ -73,7 +73,7 @@ if(nativeApp){
     if(!user||user.isAnonymous||!window.HatriNativeCommunityReady)throw Error('community_unavailable');
     if(communityTermsUser!==user){
       const hi=document.documentElement.lang==='hi';
-      if(!window.confirm(hi?'समुदाय के नियम स्वीकार करें: केवल भोजन की सुरक्षित तस्वीरें और टिप्पणियाँ साझा करें। उत्पीड़न, नफ़रत, हिंसा, यौन सामग्री, निजी जानकारी, स्पैम और कॉपीराइट उल्लंघन की अनुमति नहीं है। सामग्री समीक्षा के बाद प्रकाशित होगी। अस्वीकार करने पर आप सामग्री पोस्ट नहीं कर सकते।':'Accept Hatri community rules: share safe food-related photos and comments only. No harassment, hate, violence, sexual content, private information, spam or copyright infringement. Submissions are reviewed before publication. Declining prevents posting.'))throw Error('community_terms_required');
+      if(!window.confirm(hi?'समुदाय के नियम स्वीकार करें: केवल भोजन की सुरक्षित तस्वीरें और टिप्पणियाँ साझा करें। उत्पीड़न, नफ़रत, हिंसा, यौन सामग्री, निजी जानकारी, स्पैम और कॉपीराइट उल्लंघन की अनुमति नहीं है। आपकी टिप्पणियाँ, जवाब और तस्वीरें पोस्ट करते ही सबको दिखेंगी। अस्वीकार करने पर आप सामग्री पोस्ट नहीं कर सकते।':'Accept Hatri community rules: share safe food-related photos and comments only. No harassment, hate, violence, sexual content, private information, spam or copyright infringement. Comments, replies and photos are public as soon as you post them. Declining prevents posting.'))throw Error('community_terms_required');
       communityTermsUser=user;
     }
     return {'X-Hatri-Community-Terms':'2026-12-20'};
