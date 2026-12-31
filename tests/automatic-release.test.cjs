@@ -123,6 +123,8 @@ test('automatic backend admits explicit API source and hash-reviewed additive DD
  const manifest=[{file,sha256:crypto.createHash('sha256').update(sql).digest('hex')}];
  const approved=approvedMigrations(manifest,()=>sql);
  assert.equal(classify(['index.html'],approved),false);
+ assert.equal(classify(['src/account/community-text.js'],approved),true,'a policy change alone must deploy the Worker');
+ assert.equal(classify(['src/account/recipe-comments.js'],approved),false);
  assert.equal(classify(['cloudflare/worker.mjs',file],approved),true);
  for(const p of ['cloudflare/migrations/0017_ios_community_review.sql','cloudflare/migrations/0019_unreviewed.sql','cloudflare/catalogue-versioned.sql','cloudflare/wrangler.example.toml','firebase.json','functions/index.js'])assert.throws(()=>classify([p],approved),/manual/);
  assert.throws(()=>approvedMigrations(manifest,()=>sql+' '),/hash/);

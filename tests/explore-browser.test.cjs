@@ -147,6 +147,8 @@ test('Explore photo composer exports edits and posts mapped or custom dishes in 
      '<html lang="hi"><body data-v="reels">'+markup+
      '<script>window.MEALS=[["Aloo Paratha"]];window.HatriTranslation={lookup:()=>"आलू पराठा"}</script>'+
      '<script type="module" src="/explore.js"></script>');
+   }else if(req.url==='/community-text.js'){
+    res.writeHead(200,{'Content-Type':'text/javascript'}).end(fs.readFileSync(path.join(__dirname,'../src/account/community-text.js')));
    }else if(req.url==='/explore.js'){
     res.writeHead(200,{'Content-Type':'text/javascript'}).end(source.replace('https://hatri-api.kinjangid09.workers.dev/community/explore','/community/explore'));
    }else if(req.url.split('?')[0]==='/community/explore'){
@@ -217,7 +219,21 @@ test('Explore photo composer exports edits and posts mapped or custom dishes in 
   assert.notEqual(await canvas.evaluate(el=>el.toDataURL()),initial);
   await recipe.fill('आलू');
   await dialog.getByRole('button',{name:'आलू पराठा',exact:true}).click();
+  await page.evaluate(()=>{
+   window.termsCalls=0;
+   window.HatriCommunityTermsHeader=()=>{window.termsCalls++;return {};};
+  });
+  await dialog.locator('#explore-caption').fill('20255');
+  await dialog.locator('#explore-tags').fill('50147');
+  await dialog.locator('.explore-submit').click();
+  await dialog.locator('.explore-dialog-status').filter({hasText:'फ़ोन नंबर'}).waitFor();
+  assert.equal(await dialog.locator('#explore-caption').inputValue(),'20255');
   await dialog.locator('#explore-caption').fill('घर का खाना');
+  await dialog.locator('#explore-tags').fill('Chutiya1');
+  await dialog.locator('.explore-submit').click();
+  await dialog.locator('.explore-dialog-status').filter({hasText:'अनुचित भाषा'}).waitFor();
+  assert.equal(await page.evaluate(()=>window.termsCalls),0);
+  assert.equal(rejectFirst,true,'blocked metadata must not start an upload');
   await dialog.locator('#explore-tags').fill('#घर, Sunday');
   await dialog.getByRole('button',{name:'पोस्ट करें',exact:true}).click();
   const posting=dialog.locator('.explore-submit');
@@ -406,6 +422,7 @@ test('phone reporting stays inside safe areas and rejected discussion drafts rem
    '/firebase-app.js':'export const getApp=()=>({});',
    '/firebase-auth.js':'const account={uid:"cook",getIdToken:async()=>"test"};export const getAuth=()=>({currentUser:account}),onAuthStateChanged=(auth,callback)=>callback(account);',
    '/firebase-firestore.js':'export const getFirestore=()=>({}),collection=0,doc=0,addDoc=0,setDoc=0,deleteDoc=0,getDoc=0,updateDoc=0,getCountFromServer=0,onSnapshot=0,query=0,orderBy=0,limit=0,serverTimestamp=0;',
+   '/community-text.js':read('src/account/community-text.js'),
    '/explore.js':read('src/account/recipe-explore.js'),
    '/comments.js':read('src/account/recipe-comments.js')
   };
@@ -423,6 +440,8 @@ test('phone reporting stays inside safe areas and rejected discussion drafts rem
    if(file==='/community/comments'){
     if(req.method()==='POST'){
      const body=req.postDataJSON();writes.push(body);
+     if(body.text==='Nice dish')return route.fulfill({headers,json:{id:body.id}});
+     if(body.text==='server phone')return route.fulfill({headers,status:400,json:{error:'community_text_rejected',reason:'phone'}});
      if(body.text==='offline')return route.fulfill({headers,status:503,json:{error:'discussion_unavailable'}});
      return route.fulfill({headers,status:400,json:{error:'community_text_rejected'}});
     }
@@ -460,15 +479,43 @@ test('phone reporting stays inside safe areas and rejected discussion drafts rem
    assert.equal(await input.inputValue(),text);
    assert.ok(await input.isEditable());
   }
+  await page.evaluate(()=>{
+   window.termsCalls=0;
+   window.HatriCommunityTermsHeader=()=>{
+    if(++window.termsCalls===1)throw Error('community_terms_required');
+    return {};
+   };
+  });
+  const terms=()=>page.evaluate(()=>window.termsCalls);
+  await submit('.dish-comment-compose','Chutiya1','inappropriate language');
+  await submit('.dish-comment-compose','2025550147','phone number');
+  await submit('.dish-comment-compose','Fuck','inappropriate language');
+  assert.equal(await terms(),0);
+  assert.equal(writes.length,0);
+  await submit('.dish-comment-compose','Nice dish','Accept the community rules');
+  assert.equal(await terms(),1);assert.equal(writes.length,0);
+  await page.locator('.dish-comment-compose button[type=submit]').click();
+  await page.waitForFunction(()=>document.querySelector('.dish-comment-compose textarea').value==='');
+  assert.equal(writes.length,1);assert.equal(writes[0].text,'Nice dish');
+  await submit('.dish-comment-compose','server phone','phone number');
   await submit('.dish-comment-compose','test draft','inappropriate language');
   await submit('.dish-comment-compose','offline','Check your connection');
   await page.locator('.dish-comment-reply-action').first().click();
+  const beforeReply=await terms();
+  await submit('.dish-comment-compose','+91 00000 00000','phone number');
+  assert.equal(await terms(),beforeReply);
+  assert.equal(writes.at(-1).text,'offline');
   await submit('.dish-comment-compose','test reply','inappropriate language');
   assert.equal(writes.at(-1).parent,id);
   await page.locator('.dish-comment-options summary').first().click();
   await page.locator('.dish-comment-edit-action').first().click();
   await submit('.dish-comment-edit','offline','Check your connection');
   await page.evaluate(()=>document.documentElement.lang='hi');
+  const beforeEdit=await terms();
+  await submit('.dish-comment-edit','चू.ति.या','अनुचित भाषा');
+  await submit('.dish-comment-edit','२०२-५५५-०१४७','फ़ोन नंबर');
+  assert.equal(await terms(),beforeEdit);
+  assert.equal(writes.at(-1).text,'offline');
   await submit('.dish-comment-edit','test edit','अनुचित भाषा');
   assert.equal(writes.at(-1).action,'edit');
  }finally{await browser.close();}

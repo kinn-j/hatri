@@ -151,7 +151,7 @@ if (!nativePreview) {
 }
 write('index.html',html);
 
-const bundledModules = ['auth.js','activity.js','recipe-comments.js','recipe-reels.js','recipe-explore.js'];
+const bundledModules = ['auth.js','activity.js','community-text.js','recipe-comments.js','recipe-reels.js','recipe-explore.js'];
 const modules = ['hero-carousel.js','preferences.js',
   ...[...html.matchAll(/<script\b[^>]*\bsrc="\.\/([a-z-]+\.js)"/g)].map(match => match[1])];
 for (const name of new Set(modules)) {

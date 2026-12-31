@@ -14,7 +14,7 @@ const BASE='159703f6bbd65abd1f458849b5c6f7a8e6327aa6'; // verified Pages #71 and
 const SHA=/^[a-f0-9]{64}$/;
 const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const migrationPath=/^cloudflare\/migrations\/((?:00(?:1[89]|[2-9][0-9])|0[1-9][0-9]{2}|[1-9][0-9]{3})_[a-z0-9_]+\.sql)$/;
-const apiSources=new Set(['cloudflare/worker.mjs','cloudflare/apple-revocation.mjs','cloudflare/community-blocks.mjs','cloudflare/explore.mjs','cloudflare/media.mjs','cloudflare/ingredient-photo.mjs','cloudflare/site-origins.mjs','functions/reel-duration.mjs']);
+const apiSources=new Set(['cloudflare/worker.mjs','cloudflare/apple-revocation.mjs','cloudflare/community-blocks.mjs','src/account/community-text.js','cloudflare/explore.mjs','cloudflare/media.mjs','cloudflare/ingredient-photo.mjs','cloudflare/site-origins.mjs','functions/reel-duration.mjs']);
 const manifestPath='scripts/production-migrations.json';
 const digest=s=>createHash('sha256').update(s).digest('hex');
 // Only single additive DDL statements, with ordinary identifiers and literals.
