@@ -392,3 +392,84 @@ test('Android packaged guest UI keeps Explore, retries admission, and uses the n
   assert.equal(await page.locator('#reels-upload-open').isEnabled(),true);
  }finally{await context?.close();await browser?.close();fs.rmSync(dir,{recursive:true,force:true});}
 });
+
+test('phone reporting stays inside safe areas and rejected discussion drafts remain editable',{timeout:60000},async()=>{
+ const browser=await (process.env.HATRI_BROWSER==='webkit'?webkit:chromium).launch({headless:true,executablePath:process.env.HATRI_BROWSER_PATH||undefined});
+ try{
+  const page=await browser.newPage({viewport:{width:393,height:852}});
+  page.setDefaultTimeout(7000);
+  const read=file=>fs.readFileSync(path.join(__dirname,'..',file),'utf8');
+  const markup=read('index.html').match(/<main id="reels-page"[\s\S]*?<\/main>/)[0];
+  const id='00000000-0000-4000-8000-000000000005',reports=[],writes=[];
+  const modules={
+   '/auth.js':'',
+   '/firebase-app.js':'export const getApp=()=>({});',
+   '/firebase-auth.js':'const account={uid:"cook",getIdToken:async()=>"test"};export const getAuth=()=>({currentUser:account}),onAuthStateChanged=(auth,callback)=>callback(account);',
+   '/firebase-firestore.js':'export const getFirestore=()=>({}),collection=0,doc=0,addDoc=0,setDoc=0,deleteDoc=0,getDoc=0,updateDoc=0,getCountFromServer=0,onSnapshot=0,query=0,orderBy=0,limit=0,serverTimestamp=0;',
+   '/explore.js':read('src/account/recipe-explore.js'),
+   '/comments.js':read('src/account/recipe-comments.js')
+  };
+  await page.route('**/*',route=>{
+   const req=route.request(),url=new URL(req.url()),file=url.pathname.replace('/firebasejs/13.4.0/','/');
+   const headers={'Access-Control-Allow-Origin':'https://hatri.app','Access-Control-Allow-Headers':'authorization,content-type','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
+   if(req.method()==='OPTIONS')return route.fulfill({headers,status:204});
+   if(Object.hasOwn(modules,file))return route.fulfill({headers,contentType:'text/javascript',body:modules[file]});
+   if(file==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en"><meta name="hatri-discussions-backend" content="d1-v1"><style>:root{--safe-top:59px}</style><body data-v="reels">'+markup+'<script type="module" src="/explore.js"></script>'});
+   if(file==='/discussion')return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en"><meta name="hatri-discussions-backend" content="d1-v1"><body><section data-recipe-comments="Dal"></section><script type="module" src="/comments.js"></script>'});
+   if(file==='/community/explore'){
+    if(req.method()==='POST'){reports.push(req.postDataJSON());return route.fulfill({headers,json:{reported:true}});}
+    return route.fulfill({headers,json:{items:[{id,recipeName:'Dal',username:'Other',width:30,height:40,likes:0,liked:false,owner:false,mapped:false}],next:null}});
+   }
+   if(file==='/community/comments'){
+    if(req.method()==='POST'){
+     const body=req.postDataJSON();writes.push(body);
+     if(body.text==='offline')return route.fulfill({headers,status:503,json:{error:'discussion_unavailable'}});
+     return route.fulfill({headers,status:400,json:{error:'community_text_rejected'}});
+    }
+    const item={id,parentId:null,text:'Dal',createdAt:100,editedAt:null,mine:true,liked:false,reported:false,likes:0,replies:0};
+    return route.fulfill({headers,json:{items:url.searchParams.has('parent')?[]:[item],next:null}});
+   }
+   return route.abort();
+  });
+  await page.goto('https://hatri.app/');
+  const picker=page.getByRole('dialog',{name:'Why are you reporting this?'});
+  for(const height of [852,320]){
+   await page.setViewportSize({width:393,height});
+   await page.locator('.explore-options summary').first().click();
+   await page.getByRole('button',{name:'Report',exact:true}).click();
+   await picker.waitFor();
+   const box=await picker.boundingBox();
+   assert.ok(box.y>=59&&box.y+box.height<=height-15);
+   assert.ok(Math.abs(box.x+box.width/2-393/2)<2);
+   if(height===852)assert.ok(Math.abs(box.y+box.height/2-(height+59)/2)<2);
+   assert.equal(await picker.getByRole('button').count(),6);
+   const sent=height===320?page.waitForResponse(r=>r.url().endsWith('/community/explore')&&r.request().method()==='POST'):null;
+   await picker.getByRole('button',{name:height===852?'Cancel':'Other',exact:true}).click();
+   if(sent)await sent;
+   await picker.waitFor({state:'hidden'});
+   if(height===852)assert.equal(reports.length,0);
+  }
+  assert.deepEqual(reports,[{action:'report',id,reason:'other'}]);
+  await page.goto('https://hatri.app/discussion');
+  const notice=page.locator('.dish-comment-notice');
+  async function submit(form,text,expected){
+   const input=page.locator(form+' textarea');
+   await input.fill(text);
+   await page.locator(form+' button[type=submit]').click();
+   await notice.filter({hasText:expected}).waitFor();
+   assert.equal(await input.inputValue(),text);
+   assert.ok(await input.isEditable());
+  }
+  await submit('.dish-comment-compose','test draft','inappropriate language');
+  await submit('.dish-comment-compose','offline','Check your connection');
+  await page.locator('.dish-comment-reply-action').first().click();
+  await submit('.dish-comment-compose','test reply','inappropriate language');
+  assert.equal(writes.at(-1).parent,id);
+  await page.locator('.dish-comment-options summary').first().click();
+  await page.locator('.dish-comment-edit-action').first().click();
+  await submit('.dish-comment-edit','offline','Check your connection');
+  await page.evaluate(()=>document.documentElement.lang='hi');
+  await submit('.dish-comment-edit','test edit','अनुचित भाषा');
+  assert.equal(writes.at(-1).action,'edit');
+ }finally{await browser.close();}
+});

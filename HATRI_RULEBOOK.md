@@ -254,7 +254,7 @@ All native packages bundle the shared catalogue and community screens. The iOS s
 
 
 ### Explore photo sharing
-Before publishing new or edited community text, apply shared server-side English, Hindi and Hinglish abuse rules to comments, replies, Explore details, public names and reel text. Reject matching submissions or replace unsafe provider display names with a neutral name. Preserve legitimate text unchanged. This does not classify image or video content.
+Before publishing new or edited community text, apply shared server-side English, Hindi and Hinglish abuse rules to comments, replies, Explore details, public names and reel text. Reject matching submissions or replace unsafe provider display names with a neutral name. Preserve legitimate text unchanged. This does not classify image or video content. Show a localized language warning for filtered comments, replies and edits, retaining the draft for correction. Keep the Explore report picker centered inside the device safe area and scrollable on short screens.
 
 The production deployment enables instant sharing. The Worker setting `EXPLORE_INSTANT_PHOTOS` overrides the build default (1 for instant sharing, 0 to restore the configured review policy). With instant sharing enabled, completed photos including existing pending uploads and edits are public immediately to guests and signed-in users across web, Android and iOS. Respect account blocks, reports, deletion and quotas. Use the same publication policy for signed-in comments, replies and edits. Existing comments and replies remain public. Reports are handled after publication. Keep rehearsal data separate.
 

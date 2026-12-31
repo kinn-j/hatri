@@ -232,6 +232,7 @@ const STRINGS={
     replyError:'Replies could not load. Check your connection and try again.',
     replyPermission:'Replies are unavailable because Firestore denied access. The site owner must publish the current comment rules.',
     replyPostPermission:'Reply not posted. The site owner must check the published Firestore comment rules.',
+    textRejected:'Your comment contains inappropriate language. Please edit it and try again.',
     actionError:'Action failed. Check your connection or Firestore permissions.',
     remaining:'characters remaining',like:'Like',unlike:'Unlike'
   },
@@ -253,6 +254,7 @@ const STRINGS={
     replyError:'जवाब नहीं खुले। इंटरनेट जाँचें और फिर कोशिश करें।',
     replyPermission:'Firestore ने जवाब देखने की अनुमति नहीं दी। साइट मालिक को नए टिप्पणी नियम प्रकाशित करने होंगे।',
     replyPostPermission:'जवाब पोस्ट नहीं हुआ। साइट मालिक को प्रकाशित Firestore टिप्पणी नियम जाँचने होंगे।',
+    textRejected:'आपकी टिप्पणी में अनुचित भाषा है। कृपया इसे बदलकर फिर से पोस्ट करें।',
     actionError:'काम पूरा नहीं हुआ। इंटरनेट या Firestore अनुमति जाँचें।',
     remaining:'अक्षर बाकी',like:'लाइक करें',unlike:'लाइक हटाएँ'
   }
@@ -355,6 +357,9 @@ function avatar(name,photo){
 }
 function replyLabel(count){return count===1?t('viewOne'):t('viewMany').replace('{n}',String(count));}
 function showNotice(state,key){state.notice.textContent=t(key);state.notice.dataset.messageKey=key;}
+function showWriteError(state,error,fallback='actionError'){
+  showNotice(state,error.code==='community_text_rejected'?'textRejected':fallback);
+}
 function createComposer(state,reference,placeholder){
   const form=el('form','dish-comment-compose'),input=el('textarea'),counter=el('small','dish-comment-count');
   const row=el('div','dish-comment-compose-row'),pill=el('div','dish-comment-compose-pill');
@@ -402,7 +407,7 @@ function createComposer(state,reference,placeholder){
       showNotice(state,created?.pendingReview?'pendingReview':'posted');
     }catch(error){
       console.warn('Hatri comment publish error',error.code||error.message);
-      showNotice(state,submittedTarget&&error.code==='permission-denied'?'replyPostPermission':'actionError');
+      showWriteError(state,error,submittedTarget&&error.code==='permission-denied'?'replyPostPermission':'actionError');
     }finally{delete form.dataset.busy;refresh();}
   };
   refresh();
@@ -511,7 +516,7 @@ function renderEntry(item,state,replyTo){
       try{
         await updateDoc(ref,{text,editedAt:serverTimestamp()});
         state.edits.delete(key);showNotice(state,'saved');state.render();
-      }catch(error){console.warn('Hatri edit error',error.code||error.message);showNotice(state,'actionError');save.disabled=false;}
+      }catch(error){console.warn('Hatri edit error',error.code||error.message);showWriteError(state,error);save.disabled=false;}
     };
     content.replaceChildren(editor);
   }

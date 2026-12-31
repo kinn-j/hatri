@@ -101,7 +101,17 @@ body.explore-mode[data-v="reels"]>.tabbar button.on{background:var(--nav-active)
 .explore-dialog-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .explore-dialog-status{margin:0;padding:0 20px 16px;color:var(--muted)}.explore-dialog-status:empty{display:none}
 .explore-dialog :focus-visible,.explore-card :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-@media(max-width:560px){.explore-dialog{width:100%;max-width:none;height:100%;max-height:100%;margin:0;border:0;border-radius:0}.explore-dialog-header{padding-top:calc(10px + var(--safe-top))}.explore-stage{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}}
+@media(max-width:560px){.explore-dialog:not(.explore-report){width:100%;max-width:none;height:100%;max-height:100%;margin:0;border:0;border-radius:0}.explore-dialog-header{padding-top:calc(10px + var(--safe-top))}.explore-stage{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}}
+.explore-dialog.explore-report{
+ --report-top:calc(var(--safe-top,0px) + 16px);--report-bottom:calc(env(safe-area-inset-bottom,0px) + 16px);
+ position:fixed;inset:var(--report-top) calc(var(--safe-right,0px) + 16px) var(--report-bottom) calc(var(--safe-left,0px) + 16px);
+ margin:auto;box-sizing:border-box;width:min(360px,calc(100% - 32px - var(--safe-left,0px) - var(--safe-right,0px)));
+ max-height:calc(100dvh - var(--report-top) - var(--report-bottom));padding:20px;
+}
+.explore-report[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.explore-report h2{margin:0 0 8px;font:700 18px/1.35 var(--font-display,system-ui);text-align:center}
+.explore-report .btn{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.explore-report .btn:last-child{margin-top:4px;color:var(--accent);font-weight:700}
 `;
 document.body.classList.add('explore-mode');
 const headerBrand=node('span','explore-brand'),headerNav=node('nav','explore-nav');
@@ -541,7 +551,8 @@ function openReviews(){
 }
 function reportReason(){
  return new Promise(resolve=>{
-  const d=node('dialog','explore-dialog'),title=node('h2','',t('Why are you reporting this?','आप इसकी रिपोर्ट क्यों कर रहे हैं?'));
+  const d=node('dialog','explore-dialog explore-report'),title=node('h2','',t('Why are you reporting this?','आप इसकी रिपोर्ट क्यों कर रहे हैं?'));
+  title.id='explore-report-title';d.setAttribute('aria-labelledby',title.id);
   d.append(title);
   for(const [value,en,hindi] of [['spam','Spam','स्पैम'],['harmful','Harmful content','हानिकारक सामग्री'],['privacy','Privacy violation','गोपनीयता उल्लंघन'],['copyright','Copyright','कॉपीराइट'],['other','Other','अन्य']]){
    d.append(button(t(en,hindi),'btn',()=>d.close(value)));
