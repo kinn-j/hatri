@@ -212,6 +212,56 @@ test('published photo-only draft freezes only the image without cooking-review e
  }finally{s.sql.close();}
 });
 
+test('one-click publication is owner-only, queues the exact revision once, and reports real state without writing live data',async()=>{
+ const s=setup();try{
+ let calls=0,fail=false,seen;
+ const worker=await admin({dispatch:async(url,options)=>{calls++;seen=JSON.parse(options.body);assert.equal(url,'https://api.github.com/repos/kinn-j/hatri/actions/workflows/deploy-hatri-admin.yml/dispatches');assert.equal(options.headers.Authorization,'Bearer fake-dispatch-token');assert.equal(options.redirect,'error');return new Response(null,{status:fail?503:204});}});
+ const rid=createHash('sha256').update(recipe.name).digest('hex');
+ const meta={groups:['Dal'],course:'Main',region:'North Indian',aliases:[],source:'',review:'',prep:5,cook:20,soak:0,serves:2,occasions:['Daily'],amountIds:[['dal']]};
+ const original={...recipe,adminMeta:meta,ingredientRows:[{line:'1 cup dal',ids:['dal'],componentRecipes:[]}]};
+ const index={format:1,commit:'c'.repeat(40),snapshot:'b'.repeat(64),recipes:[{id:rid,recipe:original}],ingredients:[{id:'dal',name:'Dal',nameHi:'दाल'}]};
+ const raw=Buffer.from(JSON.stringify(index));s.objects.set('published-catalogue/current.json',{etag:'auto-index',size:raw.length,body:raw});
+ const env={HATRI_STUDIO_AUTOPUBLISH:'1',HATRI_STUDIO_DISPATCH_TOKEN:'fake-dispatch-token'};
+ const post=(revision,override=env,headers={})=>s.send(worker,'/api/publish-now',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({snapshot:index.snapshot,drafts:[{id:rid,revision}]})},override);
+ assert.equal((await post(1,env,{Authorization:''})).status,401);
+ assert.equal((await post(1,{})).status,503);assert.equal(calls,0);
+ assert.equal((await s.put(worker,rid,0,{...original,releaseMeta:meta})).status,200);
+ assert.equal((await (await post(1)).json()).error,'release_no_changes');assert.equal(calls,0);
+ const bytes=Buffer.from('UklGRtoAAABXRUJQVlA4IM4AAACQFgCdASosASwBPm02mUmkIyKhICgAgA2JaW7hd2EbQAnsA99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtk5D32ych77ZOQ99snIe+2TkPfbJyHvtWAA/v/rAAAAAAAAAAAAAAAAAA==','base64');
+ const upload=await s.send(worker,'/api/drafts/'+rid+'/image',{method:'POST',headers:{'Content-Type':'image/webp'},body:bytes});assert.equal(upload.status,200);
+ const {key}=await upload.json(),draft={...original,image:key,releaseMeta:meta};
+ assert.equal((await s.put(worker,rid,1,draft)).status,200);
+ const response=await post(2);assert.equal(response.status,202,await response.clone().text());
+ const job=await response.json();assert.equal(job.state,'queued');assert.equal(job.published,false);
+ assert.deepEqual(seen,{ref:'main',inputs:{action:'prepare_release',release_id:job.id,auto_publish:'true'}});
+ assert.equal(calls,1);
+ assert.equal((await (await post(2)).json()).id,job.id);assert.equal(calls,1);
+ const items=await (await s.send(worker,'/api/publications',{},env)).json();
+ assert.equal(items.items[0].state,'queued');assert.ok(!JSON.stringify(items).includes('fake-dispatch-token'));
+ assert.deepEqual((await (await s.send(worker,'/api/recipes/'+rid)).json()).recipe,original);
+ const frozen=await (await s.send(worker,'/api/release-packages/'+job.id)).json();
+ assert.deepEqual(JSON.parse(frozen.payload).entries[0].recipe,{...original,image:key});
+ assert.equal((await s.put(worker,rid,2,draft)).status,200);
+ assert.equal((await (await post(3)).json()).error,'publication_in_progress');assert.equal(calls,1);
+ s.sql.prepare("UPDATE hatri_admin_publications SET state='failed' WHERE id=?").run(job.id);
+ fail=true;
+ assert.equal((await (await post(3)).json()).error,'publication_dispatch_failed');assert.equal(calls,2);
+ const failed=await (await s.send(worker,'/api/publications',{},env)).json();
+ assert.equal(failed.items[0].state,'failed');
+ assert.equal((await (await s.send(worker,'/api/drafts/'+rid)).json()).revision,3);
+ }finally{s.sql.close();}
+});
+
+test('one Save with a selected photo stages, saves and starts publication without any release selection',async()=>{
+ const {JS}=await import('../cloudflare/admin/ui.mjs'),{runInNewContext}=require('node:vm');
+ const source=JS.slice(JS.indexOf('async function saveAndPublish()'),JS.indexOf('async function compress('));
+ const file={size:100},blob={},elements={recipeForm:{reportValidity:()=>true},file:{files:[file],value:'photo'},image:{value:''},preview:{},imageNote:{}};
+ const active={id:'recipe1',revision:0};const calls=[];
+ const ctx={active,epoch:1,tab:'recipes',$:id=>elements[id],compress:async f=>{assert.equal(f,file);calls.push('compress');return blob;},saveDraft:async()=>{calls.push('save');active.revision++;return true;},request:async(path,opts)=>{assert.equal(path,'/api/drafts/recipe1/image');assert.equal(opts.body,blob);calls.push('upload');return {key:'private-photo'};},clearPreview(){},previewUrl:null,URL:{createObjectURL:()=> 'blob:test'},publishSaved:async drafts=>{calls.push('publish');assert.equal(drafts[0].id,'recipe1');assert.equal(drafts[0].revision,2);assert.equal(elements.image.value,'private-photo');},refreshStatus:async()=>{},list:async()=>{}};
+ await runInNewContext(source+'\nsaveAndPublish()',ctx);
+ assert.deepEqual(calls,['compress','save','upload','save','publish']);
+});
+
 test('photo-only source override updates the real managed image map without adding a recipe edit',()=>{
  const vm=require('node:vm'),file=fs.readFileSync(path.join(root,'src/catalogue/north-india-recipes.js'),'utf8');
  const injection='const HATRI_ADMIN_RECIPE_CHANGES = [';
@@ -224,13 +274,13 @@ test('photo-only source override updates the real managed image map without addi
 
 test('Admin renders a photo grid, real review filters and a separate editor with a protected release handoff',async()=>{
  const {HTML,CSS,JS}=await import('../cloudflare/admin/ui.mjs');
- for(const id of ['rows','editor','categoryFilter','groupFilter','regionFilter','dietFilter','reviewFilter','archiveRecipe','discardDraft','publishHandoff','openPublish'])assert.ok(HTML.includes('id="'+id+'"'),id);
+ for(const id of ['rows','editor','categoryFilter','groupFilter','regionFilter','dietFilter','reviewFilter','archiveRecipe','discardDraft','save','publicationStatus','publicationDetails'])assert.ok(HTML.includes('id="'+id+'"'),id);
  assert.match(CSS,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
- assert.ok(JS.includes('/api/publish-requests'));assert.ok(JS.includes('IntersectionObserver'));assert.ok(JS.includes('aria-current'));
+ assert.ok(JS.includes('/api/publish-now'));assert.match(HTML,/Save & publish/);assert.doesNotMatch(HTML,/Add to release|Prepared package ID|Prepare selected recipes/);assert.ok(JS.includes('IntersectionObserver'));assert.ok(JS.includes('aria-current'));
  const action=fs.readFileSync(path.join(root,'.github/workflows/deploy-hatri-admin.yml'),'utf8');
  assert.match(action,/prepare_release/);assert.match(action,/--admin-release/);assert.match(action,/--admin-index/);assert.match(action,/hatri-catalogue-\$TARGET_SHA/);
  assert.doesNotMatch(action,/gh pr merge|--admin\b(?!-)|--force-push/);
- assert.ok(action.includes('secrets.HATRI_R2_ACCESS_KEY_ID'));assert.ok(!JS.includes('AWS_ACCESS_KEY_ID'));
+ assert.ok(action.includes('secrets.HATRI_R2_ACCESS_KEY_ID'));assert.ok(!JS.includes('AWS_ACCESS_KEY_ID'));assert.ok(!JS.includes('HATRI_STUDIO_DISPATCH_TOKEN'));assert.match(action,/studio-autopublish.py publish/);
 });
 
 test('owner-approved catalogue tombstones and edits preserve unrelated recipes and historical source',()=>{
@@ -280,7 +330,7 @@ test('owner moderation remains available during catalogue failure without unlock
   let reported='',rendered=0,listed=0;
   const ctx={epoch:0,user:null,$:id=>elements[id],reset(){elements.login.hidden=false;elements.studio.hidden=true;elements.moderationPanel.hidden=true;elements.moderationPanel.open=false;},report:s=>reported=s,
    refreshStatus:async()=>{if(!catalogue)throw Error('catalogue unavailable');},
-   list:async()=>listed++,request:async path=>{assert.equal(path,'/api/community/reports');if(!moderation)throw Error('admin_forbidden');return {items:[]};},
+   list:async()=>listed++,pollPublications:async()=>{},request:async path=>{assert.equal(path,'/api/community/reports');if(!moderation)throw Error('admin_forbidden');return {items:[]};},
    renderReports:()=>rendered++};
   await runInNewContext(source+'\nopenOwnerWorkspace({})',ctx);
   return {elements,reported,rendered,listed};

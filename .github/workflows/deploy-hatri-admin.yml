@@ -25,6 +25,11 @@ on:
         description: "Frozen Studio release ID (prepare_release only)"
         required: false
         type: string
+      auto_publish:
+        description: "Automatically publish an owner-queued Studio release after required checks"
+        required: false
+        type: boolean
+        default: false
       catalogue_snapshot:
         description: "Optional verified 64-character D1 snapshot; required only when no production pin exists and D1 has multiple snapshots"
         required: false
@@ -38,9 +43,10 @@ on:
 permissions:
   contents: read
   actions: read
+  pull-requests: read
 
 concurrency:
-  group: hatri-admin-deployment
+  group: ${{ github.event_name == 'workflow_dispatch' && inputs.action == 'prepare_release' && 'hatri-studio-publication' || 'hatri-admin-deployment' }}
   cancel-in-progress: false
 
 jobs:
@@ -53,6 +59,7 @@ jobs:
       FIREBASE_DOMAIN_AUTHORIZED: ${{ inputs.firebase_domain_authorized }}
       CLOUDFLARE_ACCOUNT_ID: a6f5643d2eb8927aef9e25596b8b587d
       HATRI_ADMIN_UID_PRESENT: ${{ secrets.HATRI_ADMIN_UID != '' }}
+      STUDIO_AUTOMATION_CONFIGURED: ${{ secrets.HATRI_STUDIO_DISPATCH_TOKEN != '' && secrets.HATRI_STUDIO_PUBLISH_TOKEN != '' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -230,9 +237,9 @@ jobs:
           const schema = fs.readFileSync('cloudflare/admin/schema.sql', 'utf8');
           await queryD1(database.uuid, schema);
           const adminTables = (await queryD1(database.uuid,
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('hatri_admin_drafts','hatri_admin_release_packages') ORDER BY name"))[0].results || [];
-          if (adminTables.map(item => item.name).join(',') !== 'hatri_admin_drafts,hatri_admin_release_packages') {
-            throw Error('The two additive Admin tables were not both verified after schema application.');
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('hatri_admin_drafts','hatri_admin_publications','hatri_admin_release_packages') ORDER BY name"))[0].results || [];
+          if (adminTables.map(item => item.name).join(',') !== 'hatri_admin_drafts,hatri_admin_publications,hatri_admin_release_packages') {
+            throw Error('The additive Admin tables were not all verified after schema application.');
           }
 
           const appSource = fs.readFileSync('src/account/auth.js', 'utf8');
@@ -249,6 +256,7 @@ jobs:
             preview_urls: false,
             vars: {
               HATRI_ADMIN_ENABLED: enabled,
+              HATRI_STUDIO_AUTOPUBLISH: process.env.STUDIO_AUTOMATION_CONFIGURED === 'true' ? '1' : '0',
               ADMIN_CATALOGUE_SNAPSHOT: snapshot,
               FIREBASE_WEB_API_KEY: firebaseKey
             },
@@ -295,6 +303,15 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s' "$HATRI_ADMIN_UID" | npx --yes wrangler@4 secret put HATRI_ADMIN_UID --config wrangler.admin.generated.json
+
+      - name: Configure the scoped GitHub workflow dispatch secret
+        if: env.STUDIO_AUTOMATION_CONFIGURED == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_ADMIN_CLOUDFLARE_TOKEN || secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
+          HATRI_STUDIO_DISPATCH_TOKEN: ${{ secrets.HATRI_STUDIO_DISPATCH_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$HATRI_STUDIO_DISPATCH_TOKEN" | npx --yes wrangler@4 secret put HATRI_STUDIO_DISPATCH_TOKEN --config wrangler.admin.generated.json
 
       - name: Verify deployed Worker is isolated and in the requested state
         env:
@@ -378,6 +395,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -404,23 +422,34 @@ jobs:
           set -euo pipefail
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$TARGET_SHA"
           npx --yes wrangler@4 r2 object put hatri-admin-drafts/published-catalogue/current.json --remote --file "$RUNNER_TEMP/admin-index.json" --content-type application/json
+          python3 scripts/studio-autopublish.py published "$TARGET_SHA"
           echo "Private Admin index now reflects the verified published website." >> "$GITHUB_STEP_SUMMARY"
 
   prepare_release:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.action == 'prepare_release'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 90
     permissions:
       contents: write
       actions: read
     env:
       RELEASE_ID: ${{ inputs.release_id }}
+      AUTO_PUBLISH: ${{ inputs.auto_publish }}
+      CLOUDFLARE_ACCOUNT_ID: a6f5643d2eb8927aef9e25596b8b587d
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: main
           fetch-depth: 0
           persist-credentials: false
+      - name: Claim the owner-queued automatic release
+        if: inputs.auto_publish == true
+        env:
+          GH_TOKEN: ${{ secrets.HATRI_STUDIO_PUBLISH_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_ADMIN_CLOUDFLARE_TOKEN || secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 scripts/studio-autopublish.py claim "$RELEASE_ID"
       - name: Validate release request and prevent duplicate branches
         id: request
         run: |
@@ -429,6 +458,10 @@ jobs:
           branch="codex/studio-${RELEASE_ID:0:24}"
           echo "branch=$branch" >> "$GITHUB_OUTPUT"
           if git ls-remote --exit-code --heads origin "$branch" >/dev/null; then
+            if [[ "$AUTO_PUBLISH" == "true" ]]; then
+              echo "::error::An existing release branch cannot be reused for automatic publication. Save a fresh revision."
+              exit 1
+            fi
             echo "existing=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -460,7 +493,23 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           gh auth setup-git
           "$RUNNER_TEMP/studio-venv/bin/python" scripts/publish-recipe-batch.py --admin-release "$RELEASE_ID" "$RUNNER_TEMP/studio-release"
-      - name: Open the ordinary content PR using your GitHub account
+      - name: Automatically open, verify and merge the validated catalogue PR
+        if: inputs.auto_publish == true
+        env:
+          GH_TOKEN: ${{ secrets.HATRI_STUDIO_PUBLISH_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_ADMIN_CLOUDFLARE_TOKEN || secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 scripts/studio-autopublish.py publish "$RELEASE_ID"
+          echo "Catalogue PR merged after all existing checks. Pages publication is still pending." >> "$GITHUB_STEP_SUMMARY"
+      - name: Record interrupted automatic publication
+        if: ${{ always() && inputs.auto_publish == true && (failure() || cancelled()) }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_ADMIN_CLOUDFLARE_TOKEN || secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
+        run: |
+          python3 scripts/studio-autopublish.py fail "$RELEASE_ID"
+      - name: Open the ordinary content PR using your GitHub account (manual recovery only)
+        if: inputs.auto_publish != true
         env:
           BRANCH: ${{ steps.request.outputs.branch }}
         run: |

@@ -102,5 +102,70 @@ class StudioPhotoReleaseTest(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 self.studio.validate_photo(path,directory,set(),set(),[])
 
+
+class StudioAutomationTest(unittest.TestCase):
+    def setUp(self):
+        spec=importlib.util.spec_from_file_location("autopublish",Path(__file__).with_name("studio-autopublish.py"))
+        self.studio=importlib.util.module_from_spec(spec);spec.loader.exec_module(self.studio)
+        self.head="a"*40;self.base="b"*40;self.branch="codex/studio-"+"c"*24;self.number=42
+    def run_row(self, **changes):
+        return {"event":"pull_request","head_sha":self.head,"head_branch":self.branch,"run_number":10,"run_attempt":1,
+                "status":"completed","conclusion":"success","pull_requests":[{"number":self.number,"head":{"sha":self.head},"base":{"sha":self.base}}],**changes}
+    def state(self,*runs):
+        return self.studio.run_state(runs,self.head,self.branch,self.number,self.base)
+    def test_workflow_must_be_exact_head_pr_and_base(self):
+        self.assertEqual(self.state(self.run_row()),"success")
+        self.assertEqual(self.state(self.run_row(event="push")),"waiting")
+        self.assertEqual(self.state(self.run_row(head_sha="d"*40)),"waiting")
+        self.assertEqual(self.state(self.run_row(pull_requests=[])),"waiting")
+        self.assertEqual(self.state(self.run_row(pull_requests=[{"number":42,"head":{"sha":self.head},"base":{"sha":"f"*40}}])),"waiting")
+        self.assertEqual(self.state(self.run_row(),self.run_row(run_attempt=2,conclusion="cancelled")),"failed")
+        self.assertEqual(self.state(self.run_row(status="in_progress")),"waiting")
+    def test_strict_main_gate_rejects_unprotected_and_accepts_classic_or_ruleset(self):
+        self.assertFalse(self.studio.strict_checks(lambda path: [] if path.startswith("/rules") else {"strict":False,"contexts":["required"]}))
+        self.assertFalse(self.studio.strict_checks(lambda path: [] if path.startswith("/rules") else {"strict":True,"contexts":[]}))
+        self.assertTrue(self.studio.strict_checks(lambda path: [] if path.startswith("/rules") else {"strict":True,"contexts":["required"]}))
+        self.assertTrue(self.studio.strict_checks(lambda path: [{"type":"required_status_checks","parameters":{"strict_required_status_checks_policy":True,"required_status_checks":[{"context":"required"}]}}]))
+    def test_all_three_normal_workflows_are_required_and_main_must_not_move(self):
+        calls=[]
+        pr={"number":self.number,"state":"open","draft":False,"head":{"sha":self.head,"ref":self.branch,"repo":{"full_name":self.studio.REPO}},"base":{"ref":"main","sha":self.base}}
+        def api(path):
+            if path=="/git/ref/heads/main": return {"object":{"sha":self.base}}
+            if path.startswith("/pulls/"): return pr
+            calls.append(path)
+            return {"workflow_runs":[self.run_row()]}
+        self.studio.wait_checks(self.number,self.branch,self.head,self.base,api,seconds=1,sleep=lambda _:None)
+        self.assertEqual(len(calls),3)
+        self.assertTrue(all(any(workflow in path for path in calls) for workflow in self.studio.WORKFLOWS))
+        def failed(path):
+            if "native-preview.yml" in path:return {"workflow_runs":[self.run_row(conclusion="failure")]}
+            return api(path)
+        with self.assertRaisesRegex(self.studio.PublicationError,"check failed"):
+            self.studio.wait_checks(self.number,self.branch,self.head,self.base,failed,seconds=1)
+        def advanced(path):
+            if path=="/git/ref/heads/main":return {"object":{"sha":"e"*40}}
+            return api(path)
+        with self.assertRaisesRegex(self.studio.PublicationError,"Main advanced"):
+            self.studio.wait_checks(self.number,self.branch,self.head,self.base,advanced,seconds=1)
+    def test_verified_index_removes_only_published_revision(self):
+        import hashlib, json, sqlite3
+        from unittest.mock import patch
+        connection=sqlite3.connect(":memory:");connection.row_factory=sqlite3.Row
+        connection.executescript((Path(__file__).parents[1]/"cloudflare/admin/schema.sql").read_text())
+        class DB:
+            def rows(self,query,*params):return [dict(r) for r in connection.execute(query,params)]
+            def change(self,query,*params):return connection.execute(query,params).rowcount
+        db=DB();target="d"*40
+        payload=json.dumps({"entries":[{"id":"published","revision":2},{"id":"later-edit","revision":2}]})
+        release=hashlib.sha256(payload.encode()).hexdigest()
+        connection.execute("INSERT INTO hatri_admin_release_packages VALUES(?,?,?,?)",(release,"a"*64,payload,1))
+        connection.execute("INSERT INTO hatri_admin_publications(id,label,state,message,merge_sha,created_at,updated_at) VALUES(?,?,'merged','deploying',?,1,1)",(release,"Photo",target))
+        for id,revision in [("published",2),("later-edit",3)]:connection.execute("INSERT INTO hatri_admin_drafts VALUES(?,?,?,1,'owner')",(id,revision,"{}"))
+        with patch.object(self.studio,"git",return_value=target),patch.object(self.studio.subprocess,"run",return_value=type("Result",(),{"returncode":0})()):
+            self.studio.complete_published(db,target)
+        self.assertEqual(db.rows("SELECT id,revision FROM hatri_admin_drafts"),[{"id":"later-edit","revision":3}])
+        self.assertEqual(db.rows("SELECT state FROM hatri_admin_publications"),[{"state":"published"}])
+        connection.close()
+
 if __name__=="__main__":
     unittest.main()
