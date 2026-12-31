@@ -1,3 +1,4 @@
+import {allowsCommunityText} from './community-blocks.mjs';
 import {isHatriCommunityOrigin} from './site-origins.mjs';
 // Private R2 video storage. Public reads are mediated by the D1 publication
 // record; no public bucket or signed write URLs are exposed.
@@ -17,11 +18,13 @@ function text(v,max,required=false){
 function fields(v){
   const title=text(v.title,80,true),recipeName=text(v.recipeName,140,true),caption=text(v.caption,240),credit=text(v.credit,40);
   if(/[\x00-\x1f\x7f<>]/.test(recipeName))throw Error('invalid_body');
-  return [title,recipeName,caption,credit];
+  const values=[title,recipeName,caption,credit];
+  if(!values.every(allowsCommunityText))throw Error('invalid_body');
+  return values;
 }
 function draft(v){
   const base=fields(v),subtitles=text(v.subtitles,24576);
-  if(!TYPES.has(v.contentType)||!Number.isSafeInteger(v.sizeBytes)||v.sizeBytes<1||v.sizeBytes>MAX||
+  if(!allowsCommunityText(subtitles)||!TYPES.has(v.contentType)||!Number.isSafeInteger(v.sizeBytes)||v.sizeBytes<1||v.sizeBytes>MAX||
      !['en','hi'].includes(v.subtitleLanguage)||new TextEncoder().encode(subtitles).length>24576||
      (subtitles&&!/^WEBVTT(?:[ \t][^\r\n]*)?\r?\n/.test(subtitles)))throw Error('invalid_body');
   return [...base,subtitles,v.subtitleLanguage,v.contentType,v.sizeBytes];

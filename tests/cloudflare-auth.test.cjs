@@ -670,6 +670,10 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    await post({}, {...create,uid:'other'},400);
    await post({},create);
    await post({},create); // idempotent retry
+   for(const body of [{...create,id:extra},{...create,id:extra,parent:root},{action:'edit',id:root}]){
+     assert.equal((await post({}, {...body,text:'Kill yourself!'},400)).error,'community_text_rejected');
+   }
+   assert.deepEqual((await read()).items.map(row=>row.text),['Delicious']);
    await post(second,create,409);
    await post(second,{action:'create',id:reply,parent:root,text:'Agreed'});
    const publicAuthor={...second,name:'Home Cook',picture:'https://lh3.googleusercontent.com/a/test-photo',email:'private@example.com'};
@@ -720,6 +724,11 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    assert.deepEqual(await post({}, {action:'edit',id:root,text:'Updated comment'}),{id:root});
    assert.equal((await read(second,'?recipe=Dal&id='+root)).items[0].text,'Updated comment');
    assert.equal((await read()).items.find(x=>x.id===root).replies,2);
+   const viewer={sub:'moderation-test'};
+   assert.equal((await read(viewer)).blocking,true);
+   assert.deepEqual(await post(viewer,{action:'block',id:root}),{blocked:true});
+   assert.equal((await read(viewer)).items.some(x=>x.id===root),false);
+   assert.equal((await read(second)).items.some(x=>x.id===root),true);
    await post({}, {action:'delete',id:root});
    assert.equal((await read(null,'?recipe=Dal&parent='+root)).items.length,0);
    assert.equal(sql('first','SELECT count(*) AS n FROM hatri_discussion_likes').n,0);
@@ -796,6 +805,7 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    };
    const draft={action:'start',title:'Dal',recipeName:'Dal',caption:'Lunch',credit:'Cook',subtitles:'',subtitleLanguage:'en',contentType:'video/mp4',sizeBytes:32};
    await mediaReq('POST',mediaUser,draft,'',503,env);
+   await mediaReq('POST',mediaUser,{...draft,caption:'chutiya'},'',400);
    await mediaReq('POST',guest,draft,'',403);
    await mediaReq('POST',mediaUser,{...draft,uid:'other'},'',400);
    const {id}=await (await mediaReq('POST',mediaUser,draft)).json();
@@ -965,4 +975,14 @@ test('instant native sharing requires explicit production policy and all safety 
     assert.equal(isHatriCommunityOrigin(origin,{...env,PRIVATE_PREFERENCES_PILOT:'1'}),false);
     assert.equal(isHatriCommunityOrigin(origin,{...env,HATRI_REHEARSAL_DEPLOYMENT:'test'}),false);
   }
+});
+
+test('community text rules keep cooking vocabulary intact and reject common disguised abuse',async()=>{
+ const {allowsCommunityText}=await import('../cloudflare/community-blocks.mjs');
+ for(const text of ['','🍛🔥','Shiitake and passion fruit','कढ़ी पकोड़ा','बहुत अच्छा!','1/4 tsp salt','Classy masala','Butter chicken','खाना अच्छा है']){
+  assert.equal(allowsCommunityText(text),true,text);
+ }
+ for(const text of ['ＦＵＣＫ','f.u.c.k!','chut1ya','बहन चोद','मादरचोद','You a$$hole!','kill\u200b yourself','bhenchod','\u200b']){
+  assert.equal(allowsCommunityText(text),false,text);
+ }
 });

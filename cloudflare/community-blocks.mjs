@@ -59,3 +59,21 @@ export function communityPublication(env,url){
   : (env.EXPLORE_INSTANT_PHOTOS===undefined?instantDefault:env.EXPLORE_INSTANT_PHOTOS==='1');
  return {rehearsal,review:communityReviewEnabled(env)&&!instant};
 }
+
+// Screen bounded public fields only. Keep the original text for publication.
+// Whole tokens avoid substring matches in food names such as "shiitake".
+const abusiveTerms=new Set([
+ 'fuck','fucker','fucking','motherfucker','asshole','bitch','bullshit','dickhead',
+ 'chutiya','chutiye','chutiyaa','madarchod','bhenchod','behenchod','bahanchod','bhosdike',
+ 'चूतिया','चुतिया','चूतिये','मादरचोद','बहनचोद','भोसड़ीके'
+]);
+const substitutions={'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s'};
+export function allowsCommunityText(value){
+ const clean=value.normalize('NFKC').toLowerCase().replace(/[\p{Cf}\uFE00-\uFE0F]/gu,'');
+ const words=clean.replace(/[013457@$]/g,c=>substitutions[c]).replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
+ if(!words)return value===''||clean.trim().length>0;
+ if(/(?:^| )(?:kill yourself|i will kill you|go die|मादर चोद|बहन चोद|behen chod|madar chod)(?: |$)/u.test(words))return false;
+ // Catch separated letters (f.u.c.k) without joining ordinary phrases.
+ const tokens=words.replace(/(?:^| )([a-z](?: [a-z]){2,})(?= |$)/g,(_,letters)=>' '+letters.replaceAll(' ',''));
+ return !tokens.split(' ').some(word=>abusiveTerms.has(word));
+}
