@@ -1,4 +1,4 @@
-import {allowsCommunityText,communityBlockingEnabled,COMMUNITY_BLOCK_SCHEMA,communityPublication,COMMUNITY_REVIEW_SCHEMA,APPLE_REVOCATION_SCHEMA,communityTermsAccepted,blockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
+import {allowsCommunityText,communityTextIssue,communityBlockingEnabled,COMMUNITY_BLOCK_SCHEMA,communityPublication,COMMUNITY_REVIEW_SCHEMA,APPLE_REVOCATION_SCHEMA,communityTermsAccepted,blockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
 import {appleRevocationConfigured,revokeNativeAppleCode,APPLE_REVOCATION_ERRORS} from './apple-revocation.mjs';
 import {isHatriOrigin,isHatriCommunityOrigin,communityPolicyConfigured,IOS_ORIGIN,ANDROID_ORIGIN,isNativeOrigin,iosOriginEnabled,iosCommunityEnabled,androidCommunityEnabled} from './site-origins.mjs';
 import {catalogueImageResponse} from './catalogue-images.mjs';
@@ -669,6 +669,17 @@ function discussionPublicIdentity(claims){
   }
   return {name,photo};
 }
+// Older clients could publish content that the current policy rejects. Mask it
+// without rewriting rows, losing thread controls or changing pagination.
+function publicDiscussionRow(row){
+  const item={...row,mine:!!row.mine,liked:!!row.liked,reported:!!row.reported};
+  if(!allowsCommunityText(item.text)){
+    item.text="Comment hidden";
+    item.filtered=true;
+  }
+  if(item.publicName&&!allowsCommunityText(item.publicName))item.publicName="Hatri cook";
+  return item;
+}
 async function discussionResponse(request,env,url,headers,lookup,accountCheck){
   const origin=request.headers.get("Origin");
   headers["Vary"]="Origin";
@@ -715,7 +726,7 @@ async function discussionResponse(request,env,url,headers,lookup,accountCheck){
       }
       const rows=result.results||[];
       const next=id===null&&rows.length>Number(size)&&Number(offset)+Number(size)<=1000?Number(offset)+Number(size):null;
-      return reply({items:rows.slice(0,Number(size)).map(r=>({...r,mine:!!r.mine,liked:!!r.liked,reported:!!r.reported})),next,...(blocking?{blocking:true}:{}),...(profileSharing?{profileSharing:true}:{})});
+      return reply({items:rows.slice(0,Number(size)).map(publicDiscussionRow),next,...(blocking?{blocking:true}:{}),...(profileSharing?{profileSharing:true}:{})});
     }
     if(url.search)return reply({error:"invalid_query"},400);
     let body;
@@ -725,8 +736,11 @@ async function discussionResponse(request,env,url,headers,lookup,accountCheck){
     const {action,id,recipe}=body;
     if(isNativeOrigin(origin)&&["create","edit"].includes(action)&&!communityTermsAccepted(request))return reply({error:"community_terms_required"},403);
     if(identity.provider==="anonymous")return reply({error:"registered_account_required"},403);
-    if((action==="create"||action==="edit")&&!discussionText(body.text))return reply({error:"invalid_body"},400);
-    if((action==="create"||action==="edit")&&!allowsCommunityText(body.text))return reply({error:"community_text_rejected"},400);
+    if(action==="create"||action==="edit"){
+      if(!discussionText(body.text))return reply({error:"invalid_body"},400);
+      const reason=communityTextIssue(body.text);
+      if(reason)return reply({error:"community_text_rejected",reason},400);
+    }
     if(action==="create"&&body.parent!==null&&!discussionId(body.parent))return reply({error:"invalid_body"},400);
     if(action==="like"&&typeof body.liked!=="boolean")return reply({error:"invalid_body"},400);
     if(action==="report"&&!["spam","harassment","inappropriate","other"].includes(body.reason))return reply({error:"invalid_body"},400);

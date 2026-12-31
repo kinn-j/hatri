@@ -15,7 +15,8 @@ const isolatedAdminInputs=new Set([
  'cloudflare/admin/schema.sql',
  'cloudflare/admin/wrangler.example.toml',
 ]);
-const backendInput=p=>!isolatedAdminInputs.has(p)&&((p.startsWith('cloudflare/')&&!isolatedImageInputs.has(p)&&p!=='cloudflare/production-release.json')||p.startsWith('functions/')||/^(firebase\.json|firestore\.(rules|indexes\.json)|storage\.rules|\.firebaserc)$/.test(p));
+// Shared with the account bundle. Policy-only edits must also publish the API.
+const backendInput=p=>p==='src/account/community-text.js'||!isolatedAdminInputs.has(p)&&((p.startsWith('cloudflare/')&&!isolatedImageInputs.has(p)&&p!=='cloudflare/production-release.json')||p.startsWith('functions/')||/^(firebase\.json|firestore\.(rules|indexes\.json)|storage\.rules|\.firebaserc)$/.test(p));
 function plan({imageChanges,publishedChanges,audited,manualBackend=false,direct=false,manifestAvailable=false,forceImages=false}){
  if(!manualBackend&&(!Array.isArray(publishedChanges)||publishedChanges.some(backendInput)))throw Error('Production API or database changes require verified manual deployment before publication.');
  return {reuse:audited&&Array.isArray(imageChanges)&&!imageChanges.some(imageInput)&&(!direct||manifestAvailable)&&!forceImages};

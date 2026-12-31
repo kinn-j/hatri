@@ -77,6 +77,9 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
   assert.deepEqual(await (await req('GET','/status')).json(),{ready:true,format:3});
   const [legacy]=(await (await req('GET')).json()).items;
   assert.equal(legacy.mapped,true);assert.equal(legacy.caption,'');assert.deepEqual(legacy.tags,[]);
+  sql('run','UPDATE hatri_explore_posts SET username=?,caption=? WHERE id=?',['Chutiya1','2025550147',oldId]);
+  const [masked]=(await (await req('GET')).json()).items;
+  assert.equal(masked.username,'Hatri cook');assert.equal(masked.caption,'');assert.equal(masked.recipeName,'Aloo Paratha');
   sql('run','DELETE FROM hatri_explore_posts WHERE id=?',[oldId]);
   await cleanupExplore(env,Date.now()+10800000);
   const details={dishName:'घर की थाली',mapped:false,caption:'रविवार का खाना\nMake it spicy',tags:['घर','weekend']};
@@ -95,10 +98,14 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
   await upload({...details,tags:Array(6).fill('a')},'custom',400);
   await upload(details,'custom',400,new Uint8Array(540*1024));
   await upload(details,'guest',403);
-  for(const fields of [{dishName:'चूतिया'},{caption:'f.u.c.k'},{tags:['behenchod']}]){
+  for(const fields of [{dishName:'चूतिया'},{caption:'f.u.c.k'},{tags:['behenchod']},
+    {dishName:'Chutiya1'},{caption:'202-555-0147'},{tags:['20255','50147']},{caption:'20255',tags:['50147']}]){
    await upload({...details,...fields},'custom',400);
   }
   await req('POST','','custom',{action:'profile',name:'asshole'},'application/json',400);
+  await req('POST','','custom',{action:'profile',name:'2025550147'},'application/json',400);
+  assert.equal(objects.size,0,'no blocked photo was stored');
+  assert.equal(sql('first','SELECT count(*) AS n FROM hatri_media_budget').n,0);
   const {id:customId}=await (await upload(details)).json();
   assert.equal((await (await upload(details,'custom',429)).json()).error,'media_cooldown');
   sql('run',"UPDATE hatri_media_budget SET used=100 WHERE scope='global'");
@@ -115,6 +122,7 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
   assert.equal(custom.caption,details.caption);assert.deepEqual(custom.tags,details.tags);
   await req('POST','','other',{action:'edit',id:customId,...details},'application/json',403);
   await req('POST','','custom',{action:'edit',id:customId,...details,caption:'go die'},'application/json',400);
+  await req('POST','','custom',{action:'edit',id:customId,...details,tags:['202','555','0147']},'application/json',400);
   assert.equal((await (await req('GET')).json()).items[0].caption,details.caption);
   const linked={...details,dishName:'Aloo Paratha',mapped:true,caption:'New caption'};
   await req('POST','','custom',{action:'edit',id:customId,...linked});

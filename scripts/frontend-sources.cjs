@@ -39,6 +39,7 @@ const groups = {
   "account": [
     "auth.js",
     "activity.js",
+    "community-text.js",
     "recipe-comments.js",
     "recipe-explore.js",
     "recipe-reels.js"

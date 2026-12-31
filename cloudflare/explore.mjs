@@ -1,4 +1,4 @@
-import {allowsCommunityText,communityBlockingEnabled,communityPublication,communityTermsAccepted,blockCommunityAuthor,listCommunityBlocks,unblockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
+import {allowsCommunityText,communityDetailsIssue,communityBlockingEnabled,communityPublication,communityTermsAccepted,blockCommunityAuthor,listCommunityBlocks,unblockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
 import {isHatriCommunityOrigin,isNativeOrigin} from './site-origins.mjs';
 // Public recipe photographs; immutable private R2 objects gated by D1.
 export const EXPLORE_PATH='/community/explore';
@@ -66,8 +66,17 @@ function validDetails(body){
  return validText(body.dishName,140)&&typeof body.mapped==='boolean'&&
   typeof body.caption==='string'&&body.caption.length<=500&&body.caption===body.caption.trim()&&
   !/[\x00-\x09\x0b-\x1f\x7f]/.test(body.caption)&&
-  Array.isArray(body.tags)&&body.tags.length<=5&&body.tags.every(tag=>validText(tag,30))&&
-  [body.dishName,body.caption,...body.tags].every(allowsCommunityText);
+  Array.isArray(body.tags)&&body.tags.length<=5&&body.tags.every(tag=>validText(tag,30));
+}
+function publicPhotoDetails(row){
+ const item={...row,mapped:!!row.mapped,tags:JSON.parse(row.tags),owner:!!row.owner,liked:!!row.liked,url:EXPLORE_PATH+'/'+row.id+'/photo'};
+ if(!allowsCommunityText(item.username))item.username='Hatri cook';
+ if(communityDetailsIssue({dishName:item.recipeName,caption:item.caption,tags:item.tags})){
+  if(!allowsCommunityText(item.recipeName)){item.recipeName='Hatri';item.mapped=false;}
+  item.caption='';
+  item.tags=[];
+ }
+ return item;
 }
 async function activeSnapshot(env){
  const pinned=env.EXPLORE_CATALOGUE_SNAPSHOT||env.CATALOGUE_PREVIEW_SNAPSHOT;
@@ -236,7 +245,7 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
    if(cursor){filter+=' AND (p.published_at,p.id)<(?,?)';args.push(Number(cursor[1]),cursor[2]);}
    const {results=[]}=await stmt('SELECT '+(canReview?'p.review_version AS rehearsalRevision,':'')+(review?'p.reviewed AS reviewed,':'')+'p.id,p.recipe_name AS recipeName,CASE WHEN c.name IS NULL THEN 0 ELSE p.recipe_mapped END AS mapped,p.caption,p.tags,'+(review?'p.username':'COALESCE(pr.display_name,p.username)')+' AS username,p.width,p.height,p.like_count AS likes,p.published_at AS publishedAt,(p.uid=?) AS owner,EXISTS(SELECT 1 FROM hatri_explore_likes l WHERE l.id=p.id AND l.uid=?) AS liked FROM hatri_explore_posts p LEFT JOIN hatri_explore_profiles pr ON pr.uid=p.uid LEFT JOIN catalog_v_recipes c ON p.recipe_mapped=1 AND c.snapshot=? AND c.name=p.recipe_name WHERE p.published_at IS NOT NULL'+filter+' ORDER BY p.published_at DESC,p.id DESC LIMIT 25',...args).all();
    const page=results.slice(0,24),last=page.at(-1);
-   return reply({...(canReview?{canReview:true}:{}),items:page.map(r=>({...r,mapped:!!r.mapped,tags:JSON.parse(r.tags),owner:!!r.owner,liked:!!r.liked,url:EXPLORE_PATH+'/'+r.id+'/photo'})),next:results.length>24?last.publishedAt+':'+last.id:null,...(uid&&communityBlockingEnabled(env)?{blocking:true}:{}),...(q.has('mine')?{profile:await readProfile()}:{})});
+   return reply({...(canReview?{canReview:true}:{}),items:page.map(publicPhotoDetails),next:results.length>24?last.publishedAt+':'+last.id:null,...(uid&&communityBlockingEnabled(env)?{blocking:true}:{}),...(q.has('mine')?{profile:await readProfile()}:{})});
   }
   if(!uid)return reply({error:'registered_account_required'},403);
   if(await stmt('SELECT 1 AS erased FROM hatri_kitchen_erasure WHERE uid=?',uid).first())return reply({error:'kitchen_erased'},410);
@@ -262,6 +271,8 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
     }catch{/* Reject malformed multipart bodies. */}
     if(!fields||!exact(fields.details,'caption,dishName,mapped,tags')||!validDetails(fields.details))return reply({error:'invalid_details'},400);
     details=fields.details;
+    const reason=communityDetailsIssue(details);
+    if(reason)return reply({error:'invalid_details',reason},400);
     if(details.mapped!==await recipeExists(details.dishName))return reply({error:'invalid_dish'},400);
     if(!(fields.photo instanceof Blob)||fields.photo.type!=='image/jpeg')return reply({error:'invalid_photo'},400);
     image=cleanJPEG(new Uint8Array(await fields.photo.arrayBuffer()));
@@ -349,6 +360,8 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
    const name=(await readProfile()).name;
    let result;
    if(exact(body,'action,caption,dishName,id,mapped,tags')&&validDetails(body)){
+    const reason=communityDetailsIssue(body);
+    if(reason)return reply({error:'invalid_details',reason},400);
     if(body.mapped!==await recipeExists(body.dishName))return reply({error:'invalid_dish'},400);
     result=await stmt('UPDATE hatri_explore_posts SET recipe_name=?,recipe_mapped=?,username=?,caption=?,tags=? WHERE id=? AND uid=?',body.dishName,Number(body.mapped),name,body.caption,JSON.stringify(body.tags),row.id,uid).run();
    }else if((exact(body,'action,id,recipeName')||exact(body,'action,id,recipeName,username'))&&await recipeExists(body.recipeName)){
