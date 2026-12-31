@@ -254,6 +254,8 @@ All native packages bundle the shared catalogue and community screens. The iOS s
 
 
 ### Explore photo sharing
+Before publishing new or edited community text, apply shared server-side English, Hindi and Hinglish abuse rules to comments, replies, Explore details, public names and reel text. Reject matching submissions or replace unsafe provider display names with a neutral name. Preserve legitimate text unchanged. This does not classify image or video content.
+
 The production deployment enables instant sharing. The Worker setting `EXPLORE_INSTANT_PHOTOS` overrides the build default (1 for instant sharing, 0 to restore the configured review policy). With instant sharing enabled, completed photos including existing pending uploads and edits are public immediately to guests and signed-in users across web, Android and iOS. Respect account blocks, reports, deletion and quotas. Use the same publication policy for signed-in comments, replies and edits. Existing comments and replies remain public. Reports are handled after publication. Keep rehearsal data separate.
 
 In the isolated iOS rehearsal, valid comments, replies, completed Explore photo uploads and edits appear immediately for all testers, including guests. Include existing pending photos. No reviewer UID or approval is required. Apply this rule only with the explicit instant photo setting, rehearsal deployment marker, bundle and exact Worker origin. Preserve authentication for posting, blocking, reporting, deletion and deployment isolation. Do not rewrite stored review decisions.

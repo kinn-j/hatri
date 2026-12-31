@@ -1,4 +1,4 @@
-import {communityBlockingEnabled,COMMUNITY_BLOCK_SCHEMA,communityPublication,COMMUNITY_REVIEW_SCHEMA,APPLE_REVOCATION_SCHEMA,communityTermsAccepted,blockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
+import {allowsCommunityText,communityBlockingEnabled,COMMUNITY_BLOCK_SCHEMA,communityPublication,COMMUNITY_REVIEW_SCHEMA,APPLE_REVOCATION_SCHEMA,communityTermsAccepted,blockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
 import {appleRevocationConfigured,revokeNativeAppleCode,APPLE_REVOCATION_ERRORS} from './apple-revocation.mjs';
 import {isHatriOrigin,isHatriCommunityOrigin,communityPolicyConfigured,IOS_ORIGIN,ANDROID_ORIGIN,isNativeOrigin,iosOriginEnabled,iosCommunityEnabled,androidCommunityEnabled} from './site-origins.mjs';
 import {catalogueImageResponse} from './catalogue-images.mjs';
@@ -662,7 +662,7 @@ const discussionId=v=>typeof v==="string"&&DISCUSSION_ID.test(v);
 const discussionText=v=>typeof v==="string"&&v.length>=1&&v.length<=1000&&v.trim()===v&&v.trim().length>0;
 function discussionPublicIdentity(claims){
   const raw=typeof claims?.name==='string'?claims.name.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,60):'';
-  const name=raw&&!/\S+@\S+/.test(raw)?raw:'Hatri cook';
+  const name=raw&&allowsCommunityText(raw)&&!/\S+@\S+/.test(raw)?raw:'Hatri cook';
   let photo=null;
   if(typeof claims?.picture==='string'&&claims.picture.length<=512){
     try{const u=new URL(claims.picture);if(u.protocol==='https:'&&/^lh\d+\.googleusercontent\.com$/.test(u.hostname)&&!u.username&&!u.password&&!u.port&&!u.search&&!u.hash)photo=u.href;}catch{}
@@ -726,6 +726,7 @@ async function discussionResponse(request,env,url,headers,lookup,accountCheck){
     if(isNativeOrigin(origin)&&["create","edit"].includes(action)&&!communityTermsAccepted(request))return reply({error:"community_terms_required"},403);
     if(identity.provider==="anonymous")return reply({error:"registered_account_required"},403);
     if((action==="create"||action==="edit")&&!discussionText(body.text))return reply({error:"invalid_body"},400);
+    if((action==="create"||action==="edit")&&!allowsCommunityText(body.text))return reply({error:"community_text_rejected"},400);
     if(action==="create"&&body.parent!==null&&!discussionId(body.parent))return reply({error:"invalid_body"},400);
     if(action==="like"&&typeof body.liked!=="boolean")return reply({error:"invalid_body"},400);
     if(action==="report"&&!["spam","harassment","inappropriate","other"].includes(body.reason))return reply({error:"invalid_body"},400);

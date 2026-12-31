@@ -95,6 +95,10 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
   await upload({...details,tags:Array(6).fill('a')},'custom',400);
   await upload(details,'custom',400,new Uint8Array(540*1024));
   await upload(details,'guest',403);
+  for(const fields of [{dishName:'चूतिया'},{caption:'f.u.c.k'},{tags:['behenchod']}]){
+   await upload({...details,...fields},'custom',400);
+  }
+  await req('POST','','custom',{action:'profile',name:'asshole'},'application/json',400);
   const {id:customId}=await (await upload(details)).json();
   assert.equal((await (await upload(details,'custom',429)).json()).error,'media_cooldown');
   sql('run',"UPDATE hatri_media_budget SET used=100 WHERE scope='global'");
@@ -110,6 +114,8 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
   assert.equal(custom.recipeName,details.dishName);assert.equal(custom.mapped,false);
   assert.equal(custom.caption,details.caption);assert.deepEqual(custom.tags,details.tags);
   await req('POST','','other',{action:'edit',id:customId,...details},'application/json',403);
+  await req('POST','','custom',{action:'edit',id:customId,...details,caption:'go die'},'application/json',400);
+  assert.equal((await (await req('GET')).json()).items[0].caption,details.caption);
   const linked={...details,dishName:'Aloo Paratha',mapped:true,caption:'New caption'};
   await req('POST','','custom',{action:'edit',id:customId,...linked});
   const [updated]=(await (await req('GET','?mine=1','custom')).json()).items;
@@ -296,6 +302,12 @@ test('Explore real D1 schema, auth, exact recipe, likes, report, deletion and cl
   assert.deepEqual(await(await req('POST','','other',{...like,liked:false})).json(),{likes:0,liked:false});
   await req('POST','','other',like);
   await req('POST','','other',{action:'report',id,reason:'spam'});
+  env.PRODUCTION_COMMUNITY_BLOCKING='1';
+  assert.equal((await (await req('GET','','other')).json()).blocking,true);
+  assert.deepEqual(await (await req('POST','','other',{action:'block',id})).json(),{blocked:true});
+  assert.equal((await (await req('GET','','other')).json()).items.some(item=>item.id===id),false);
+  assert.equal((await (await req('GET','','cook')).json()).items.some(item=>item.id===id),true);
+  delete env.PRODUCTION_COMMUNITY_BLOCKING;
   await req('POST','','other',{action:'delete',id},'application/json',403);
   sql('run','INSERT INTO hatri_kitchen_erasure VALUES(?,?)',['other',Date.now()]);
   assert.equal((await(await req('GET')).json()).items[0].likes,0);

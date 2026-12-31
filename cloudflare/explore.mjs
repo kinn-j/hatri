@@ -1,4 +1,4 @@
-import {communityBlockingEnabled,communityPublication,communityTermsAccepted,blockCommunityAuthor,listCommunityBlocks,unblockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
+import {allowsCommunityText,communityBlockingEnabled,communityPublication,communityTermsAccepted,blockCommunityAuthor,listCommunityBlocks,unblockCommunityAuthor,blockFilter,isCommunityBlocked} from './community-blocks.mjs';
 import {isHatriCommunityOrigin,isNativeOrigin} from './site-origins.mjs';
 // Public recipe photographs; immutable private R2 objects gated by D1.
 export const EXPLORE_PATH='/community/explore';
@@ -66,7 +66,8 @@ function validDetails(body){
  return validText(body.dishName,140)&&typeof body.mapped==='boolean'&&
   typeof body.caption==='string'&&body.caption.length<=500&&body.caption===body.caption.trim()&&
   !/[\x00-\x09\x0b-\x1f\x7f]/.test(body.caption)&&
-  Array.isArray(body.tags)&&body.tags.length<=5&&body.tags.every(tag=>validText(tag,30));
+  Array.isArray(body.tags)&&body.tags.length<=5&&body.tags.every(tag=>validText(tag,30))&&
+  [body.dishName,body.caption,...body.tags].every(allowsCommunityText);
 }
 async function activeSnapshot(env){
  const pinned=env.EXPLORE_CATALOGUE_SNAPSHOT||env.CATALOGUE_PREVIEW_SNAPSHOT;
@@ -189,11 +190,11 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
   };
   const googleName=()=>{
    const name=String(token?claimsFor(token)?.name||'':'').trim().slice(0,40).trim();
-   return validText(name,40)&&!/@[^\s]+\.[^\s]+/.test(name)?name:'Hatri cook';
+   return validText(name,40)&&allowsCommunityText(name)&&!/@[^\s]+\.[^\s]+/.test(name)?name:'Hatri cook';
   };
   const readProfile=async()=>{
    const row=await stmt('SELECT custom_name,display_name FROM hatri_explore_profiles WHERE uid=?',uid).first();
-   return {name:row?.display_name||googleName(),customName:row?.custom_name||''};
+   return {name:row?.display_name&&allowsCommunityText(row.display_name)?row.display_name:googleName(),customName:row?.custom_name||''};
   };
   if(request.method==='GET'&&q.has('review')){
    headers['Cache-Control']='private, no-store';
@@ -307,7 +308,7 @@ export async function exploreResponse(request,env,url,headers,{verifyToken,accou
    return reply({unblocked:await unblockCommunityAuthor(env,uid,body.handle)});
   }
   if(body?.action==='profile'){
-   if(!exact(body,'action,name')||typeof body.name!=='string'||(body.name!==''&&(!validText(body.name,40)||/@[^\s]+\.[^\s]+/.test(body.name))))return reply({error:'invalid_profile_name'},400);
+   if(!exact(body,'action,name')||typeof body.name!=='string'||(body.name!==''&&(!validText(body.name,40)||!allowsCommunityText(body.name)||/@[^\s]+\.[^\s]+/.test(body.name))))return reply({error:'invalid_profile_name'},400);
    const name=body.name||googleName();
    await stmt('INSERT INTO hatri_explore_profiles(uid,custom_name,display_name) VALUES(?,?,?) ON CONFLICT(uid) DO UPDATE SET custom_name=excluded.custom_name,display_name=excluded.display_name WHERE custom_name IS NOT excluded.custom_name OR display_name IS NOT excluded.display_name',uid,body.name,name).run();
    return reply({profile:{name,customName:body.name}});
