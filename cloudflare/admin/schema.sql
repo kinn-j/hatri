@@ -14,3 +14,19 @@ CREATE TABLE IF NOT EXISTS hatri_admin_release_packages (
  payload TEXT NOT NULL CHECK(json_valid(payload)),
  created_at INTEGER NOT NULL
 );
+
+-- One owner-triggered automatic publication at a time; separate from live data.
+CREATE TABLE IF NOT EXISTS hatri_admin_publications (
+ id TEXT PRIMARY KEY NOT NULL CHECK(length(id)=64),
+ slot INTEGER NOT NULL DEFAULT 1 CHECK(slot=1),
+ label TEXT NOT NULL,
+ state TEXT NOT NULL CHECK(state IN ('queued','preparing','checking','merged','published','failed')),
+ message TEXT NOT NULL,
+ run_id TEXT,
+ pr INTEGER,
+ merge_sha TEXT,
+ created_at INTEGER NOT NULL,
+ updated_at INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS hatri_admin_one_publication
+ ON hatri_admin_publications(slot) WHERE state IN ('queued','preparing','checking');

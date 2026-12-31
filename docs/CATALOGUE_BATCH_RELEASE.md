@@ -1,6 +1,6 @@
 # Hatri catalogue batch releases
 
-**Preferred:** [Admin Studio](HATRI_ADMIN.md#current-studio-workflow-preferred) accepts the same format-1 batch and photos, then uses the existing hosted workflow and publisher. No local AWS CLI or R2 key is required. Complete the external recipes and photos even if publication is blocked. The setup below is only for the direct local recovery route.
+**Preferred:** [Admin Studio](HATRI_ADMIN.md#current-studio-workflow-preferred) accepts the same format-1 batch and photos. Click Import & publish to start one automatic checked release; for existing recipe changes use Save & publish. No routine draft selection, release ID, GitHub PR or local AWS CLI is needed after the [one-time setup](HATRI_ADMIN.md#one-time-automatic-publishing-setup). The setup below is only for the direct local recovery route.
 
 ## One-time workstation setup
 

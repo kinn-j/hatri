@@ -95,8 +95,8 @@ function editorMetadata(original){
   amountIds:editorLines((m.amountIds||original.ingredientRows?.map(x=>x.ids)||[]).map(x=>x.join(', '))).map(x=>x.split(',').map(y=>y.trim()).filter(Boolean)),
  };
 }
-export function isPhotoReplacement(recipe,original,id){
- if(!original||!stageKey(id,recipe.image)||recipe.image===original.image||recipe.adminOperation!==undefined)return false;
+function sameEditorRecipe(recipe,original){
+ if(!original||recipe.adminOperation!==undefined)return false;
  // The existing editor adds releaseMeta and normalizes text inputs on save.
  // Match those exact projections, not simply the presence of a new image.
  const {image:oldImage,releaseMeta:oldMeta,...expected}=original;
@@ -104,6 +104,9 @@ export function isPhotoReplacement(recipe,original,id){
  for(const key of editableLists)expected[key]=editorLines(expected[key]);
  for(const key of ['name','nameHi'])expected[key]=String(expected[key]||'').trim();
  return sameJSON(expected,submitted)&&(releaseMeta===undefined||sameJSON(releaseMeta,oldMeta||editorMetadata(original)));
+}
+export function isPhotoReplacement(recipe,original,id){
+ return !!original&&stageKey(id,recipe.image)&&recipe.image!==original.image&&sameEditorRecipe(recipe,original);
 }
 const distinct=a=>new Set(a).size===a.length;
 const boundedInt=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
@@ -155,7 +158,9 @@ function page(url){
  const filters=Object.fromEntries(['category','region','diet','group','review'].map(k=>[k,url.searchParams.get(k)||'']));
  return q.length<=120&&(!after||idPattern.test(after))&&Object.values(filters).every(x=>x.length<=120)&&['','vegetarian','nonvegetarian'].includes(filters.diet)&&['','draft','no-draft'].includes(filters.review)?{q,after,...filters}:null;
 }
-export function createAdmin({verify=verifyFirebaseToken,check=checkRehearsalAccount}={}){
+const automaticReady=env=>env.HATRI_STUDIO_AUTOPUBLISH==='1'&&typeof env.HATRI_STUDIO_DISPATCH_TOKEN==='string'&&!!env.HATRI_STUDIO_DISPATCH_TOKEN;
+const publicationFields='id,label,state,message,pr,merge_sha,created_at,updated_at';
+export function createAdmin({verify=verifyFirebaseToken,check=checkRehearsalAccount,dispatch=fetch}={}){
  return {async fetch(request,env){
   const url=new URL(request.url),path=url.pathname;
   if(request.method==='GET'&&!url.search){
@@ -220,6 +225,33 @@ export function createAdmin({verify=verifyFirebaseToken,check=checkRehearsalAcco
     return result.meta?.changes===1?json({removed:true}):error('reported_content_not_found',404);
    }catch{return error('moderation_unavailable',503);}
   }
+  if(path==='/api/publications'&&request.method==='GET'&&!url.search){
+   if(!env.DB)return error('publication_unavailable',503);
+   try{
+    const result=await env.DB.prepare('SELECT '+publicationFields+' FROM hatri_admin_publications ORDER BY created_at DESC LIMIT 8').bind().all();
+    const merged=result.results.find(j=>j.state==='merged'&&/^[a-f0-9]{40}$/.test(j.merge_sha||''));
+    // While the owner is looking at a merged job, distinguish an exact-main
+    // failed deployment from a release still awaiting Pages/index refresh.
+    if(merged&&automaticReady(env)){
+     try{
+      const response=await dispatch('https://api.github.com/repos/kinn-j/hatri/actions/runs?head_sha='+merged.merge_sha+'&per_page=30',{redirect:'error',headers:{Authorization:'Bearer '+env.HATRI_STUDIO_DISPATCH_TOKEN,Accept:'application/vnd.github+json','User-Agent':'Hatri-Admin-Studio','X-GitHub-Api-Version':'2022-11-28'}});
+      if(response.ok){
+       const data=await response.json();
+       for(const name of ['Regression tests','Publish Hatri Pages']){
+        const run=(data.workflow_runs||[]).filter(r=>r.name===name&&r.head_sha===merged.merge_sha&&['push','workflow_run'].includes(r.event)).sort((a,b)=>b.run_number-a.run_number||b.run_attempt-a.run_attempt)[0];
+        if(run?.status==='completed'&&run.conclusion==='failure'){
+         const message='The recipe merge succeeded but '+name+' failed. The previous published version remains available; deployment must be retried.';
+         const changed=await env.DB.prepare("UPDATE hatri_admin_publications SET state='failed',message=?,updated_at=? WHERE id=? AND state='merged'").bind(message,Date.now(),merged.id).run();
+         if(changed.meta?.changes===1){merged.state='failed';merged.message=message;}
+         break;
+        }
+       }
+      }
+     }catch{/* Status endpoint is best-effort; never claim live based on an unavailable GitHub response. */}
+    }
+    return json({items:result.results,automatic:automaticReady(env)});
+   }catch{return error('publication_unavailable',503);}
+  }
   const db=env.DB,pin=env.ADMIN_CATALOGUE_SNAPSHOT;
   if(!db||!hex.test(pin||''))return error('catalogue_not_configured',503);
   let index;try{index=await publishedIndex(env);}catch{return error('published_catalogue_unavailable',503);}
@@ -235,7 +267,7 @@ export function createAdmin({verify=verifyFirebaseToken,check=checkRehearsalAcco
     const ready=await stmt("SELECT name FROM sqlite_master WHERE type='table' AND name='hatri_admin_release_packages'").first();
     const tags=index?{categories:[...new Set(index.recipes.flatMap(x=>x.recipe.categories))].sort(),regions:[...new Set(index.recipes.flatMap(x=>x.recipe.regions))].sort(),groups:[...new Set(index.recipes.flatMap(x=>x.recipe.adminMeta?.groups||[]))].sort()}:{};
     if(!index){const rows=resultRows(await stmt('SELECT kind,id FROM catalog_v_tags WHERE snapshot=? ORDER BY id',snapshot).all());tags.categories=rows.filter(r=>r.kind==='category').map(r=>r.id);tags.regions=rows.filter(r=>r.kind==='region').map(r=>r.id);tags.groups=[];}
-    return json({snapshot,...counts,...(index?{recipes:index.recipes.length,ingredients:index.ingredients.length}:{}),tags,source:index?'published':'pinned-d1',commit:index?.commit||null,images:!!env.ADMIN_MEDIA,publishing:false,releasePreparation:!!ready});
+    return json({snapshot,...counts,...(index?{recipes:index.recipes.length,ingredients:index.ingredients.length}:{}),tags,source:index?'published':'pinned-d1',commit:index?.commit||null,images:!!env.ADMIN_MEDIA,publishing:false,automaticPublication:automaticReady(env),releasePreparation:!!ready});
    }
    if(['/api/recipes','/api/ingredients','/api/drafts'].includes(path)&&request.method==='GET'){
     const p=page(url);if(!p)return error('invalid_query',400);
@@ -250,7 +282,9 @@ export function createAdmin({verify=verifyFirebaseToken,check=checkRehearsalAcco
    if(url.search)return error('invalid_query',400);
    // Publication requests freeze exact reviewed revisions for the existing privileged
    // GitHub workflow. No GitHub or production R2 credential is given to this Worker.
-   if(path==='/api/publish-requests'&&request.method==='POST'){
+   if((path==='/api/publish-requests'||path==='/api/publish-now')&&request.method==='POST'){
+    const auto=path==='/api/publish-now';
+    if(auto&&!automaticReady(env))return error('publication_setup_required',503);
     if(!index)return error('current_published_catalogue_required',503);
     let body;try{body=await bodyJson(request);}catch{return error('invalid_body',400);}
     if(!isObject(body)||Object.keys(body).sort().join(',')!=='drafts,snapshot'||body.snapshot!==snapshot||!Array.isArray(body.drafts)||!body.drafts.length||body.drafts.length>100||body.drafts.some(x=>!isObject(x)||Object.keys(x).sort().join(',')!=='id,revision'||!idPattern.test(x.id)||!boundedInt(x.revision,1,Number.MAX_SAFE_INTEGER))||!distinct(body.drafts.map(x=>x.id)))return error('invalid_release_selection',400);
@@ -267,6 +301,7 @@ export function createAdmin({verify=verifyFirebaseToken,check=checkRehearsalAcco
       let photo=null;
       if(operation!=='archive'){
        if(!validRecipe(recipe,row.id))throw Error('release_metadata_required');
+       if(auto&&operation==='edit'&&recipe.image===original.image&&sameEditorRecipe(recipe,original))throw Error('release_no_changes');
        if(operation==='edit'&&isPhotoReplacement(recipe,original,row.id)){
         operation='photo';
         // Freeze the original exactly; only the independently verified image may change.
@@ -285,6 +320,31 @@ export function createAdmin({verify=verifyFirebaseToken,check=checkRehearsalAcco
     if(new TextEncoder().encode(payload).length>1500*1024)return error('release_package_too_large',413);
     const id=await digest(new TextEncoder().encode(payload));
     await stmt('INSERT INTO hatri_admin_release_packages(id,snapshot,payload,created_at) VALUES(?,?,?,?) ON CONFLICT(id) DO NOTHING',id,snapshot,payload,Date.now()).run();
+    if(auto){
+     const now=Date.now(),label=entries.length===1?entries[0].recipe.name:entries.length+' recipes';
+     // A hosted job has a bounded 90-minute timeout. Reclaim only abandoned
+     // leases older than three hours; otherwise preserve the in-flight work.
+     await stmt("UPDATE hatri_admin_publications SET state='failed',message='Publication timed out. Save again to retry.',updated_at=? WHERE state IN ('queued','preparing','checking') AND updated_at<?",now,now-3*60*60*1000).run();
+     const lock=await stmt("INSERT INTO hatri_admin_publications(id,label,state,message,created_at,updated_at) VALUES(?,?,'queued','Queued for secure publication.',?,?) ON CONFLICT DO NOTHING",id,label,now,now).run();
+     if(lock.meta?.changes!==1){
+      const existing=await stmt('SELECT '+publicationFields+' FROM hatri_admin_publications WHERE id=?',id).first();
+      return existing?json({id,recipes:entries.length,...existing,published:existing.state==='published'},200):error('publication_in_progress',409);
+     }
+     try{
+      const sent=await dispatch('https://api.github.com/repos/kinn-j/hatri/actions/workflows/deploy-hatri-admin.yml/dispatches',{
+       method:'POST',redirect:'error',headers:{Authorization:'Bearer '+env.HATRI_STUDIO_DISPATCH_TOKEN,'Content-Type':'application/json',Accept:'application/vnd.github+json','User-Agent':'Hatri-Admin-Studio','X-GitHub-Api-Version':'2022-11-28'},
+       body:JSON.stringify({ref:'main',inputs:{action:'prepare_release',release_id:id,auto_publish:'true'}})
+      });
+      if(!sent.ok)throw Error('dispatch_failed');
+     }catch{
+      // Never expose GitHub's credential or raw error. If the dispatch
+      // reached GitHub and has already been claimed, don't overwrite it.
+      const failed=await stmt("UPDATE hatri_admin_publications SET state='failed',message='Could not start publication. Save again to retry.',updated_at=? WHERE id=? AND state='queued'",Date.now(),id).run();
+      if(failed.meta?.changes===1)return error('publication_dispatch_failed',502);
+     }
+     const job=await stmt('SELECT '+publicationFields+' FROM hatri_admin_publications WHERE id=?',id).first();
+     return json({...job,recipes:entries.length,published:false},202);
+    }
     return json({id,recipes:entries.length,state:'prepared',published:false,dispatch:'https://github.com/kinn-j/hatri/actions/workflows/deploy-hatri-admin.yml'},201);
    }
    if(path==='/api/release-packages'&&request.method==='POST'){
