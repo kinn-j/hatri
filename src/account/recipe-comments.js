@@ -1,5 +1,6 @@
 /* Public, bilingual recipe discussions. Keep user text as textContent. */
 import './auth.js';
+import {communityTextIssue} from './community-text.js';
 import {getApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
@@ -33,7 +34,7 @@ function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageV
       });
       const data=await response.json();
       if(!sameUser(user)&&!(user===null&&!auth.currentUser))throw fail('account-changed');
-      if(!response.ok)throw fail(data?.error||'discussion-unavailable');
+      if(!response.ok)throw Object.assign(fail(data?.error||'discussion-unavailable'),{reason:data?.reason});
       return data;
     }finally{clearTimeout(timer);}
   }
@@ -56,7 +57,7 @@ function createD1DiscussionAdapter(auth,{fetcher=(...args)=>fetch(...args),pageV
   const serverTimestamp=()=>null;
   function item(row,recipe,uid){
     const ref={kind:'message',recipe,id:row.id,parent:row.parentId,row,viewer:uid,path:recipe+'/'+row.id};
-    return {id:row.id,ref,data:()=>({uid:row.mine?uid:null,text:row.text,reviewed:row.reviewed,publicName:row.publicName,publicPhoto:row.publicPhoto,createdAt:{toDate:()=>new Date(row.createdAt)},editedAt:row.editedAt})};
+    return {id:row.id,ref,data:()=>({uid:row.mine?uid:null,text:row.text,filtered:row.filtered===true,reviewed:row.reviewed,publicName:row.publicName,publicPhoto:row.publicPhoto,createdAt:{toDate:()=>new Date(row.createdAt)},editedAt:row.editedAt})};
   }
   async function list(q,uid,refresh){
     const all=[],cap=Math.min(q.size,1100);let offset=0;
@@ -232,6 +233,9 @@ const STRINGS={
     replyError:'Replies could not load. Check your connection and try again.',
     replyPermission:'Replies are unavailable because Firestore denied access. The site owner must publish the current comment rules.',
     replyPostPermission:'Reply not posted. The site owner must check the published Firestore comment rules.',
+    phoneRejected:'Remove the phone number before posting.',
+    termsRequired:'Accept the community rules to post.',
+    filtered:'Comment hidden',
     textRejected:'Your comment contains inappropriate language. Please edit it and try again.',
     actionError:'Action failed. Check your connection or Firestore permissions.',
     remaining:'characters remaining',like:'Like',unlike:'Unlike'
@@ -254,6 +258,9 @@ const STRINGS={
     replyError:'जवाब नहीं खुले। इंटरनेट जाँचें और फिर कोशिश करें।',
     replyPermission:'Firestore ने जवाब देखने की अनुमति नहीं दी। साइट मालिक को नए टिप्पणी नियम प्रकाशित करने होंगे।',
     replyPostPermission:'जवाब पोस्ट नहीं हुआ। साइट मालिक को प्रकाशित Firestore टिप्पणी नियम जाँचने होंगे।',
+    phoneRejected:'पोस्ट करने से पहले फ़ोन नंबर हटा दें।',
+    termsRequired:'पोस्ट करने के लिए समुदाय के नियम स्वीकार करें।',
+    filtered:'टिप्पणी छिपा दी गई है',
     textRejected:'आपकी टिप्पणी में अनुचित भाषा है। कृपया इसे बदलकर फिर से पोस्ट करें।',
     actionError:'काम पूरा नहीं हुआ। इंटरनेट या Firestore अनुमति जाँचें।',
     remaining:'अक्षर बाकी',like:'लाइक करें',unlike:'लाइक हटाएँ'
@@ -357,8 +364,13 @@ function avatar(name,photo){
 }
 function replyLabel(count){return count===1?t('viewOne'):t('viewMany').replace('{n}',String(count));}
 function showNotice(state,key){state.notice.textContent=t(key);state.notice.dataset.messageKey=key;}
+function showTextIssue(state,reason){
+  showNotice(state,reason==='phone'?'phoneRejected':'textRejected');
+  state.notice.scrollIntoView({block:'nearest'});
+}
 function showWriteError(state,error,fallback='actionError'){
-  showNotice(state,error.code==='community_text_rejected'?'textRejected':fallback);
+  if(error.code==='community_text_rejected')return showTextIssue(state,error.reason);
+  showNotice(state,error.message==='community_terms_required'?'termsRequired':fallback);
 }
 function createComposer(state,reference,placeholder){
   const form=el('form','dish-comment-compose'),input=el('textarea'),counter=el('small','dish-comment-count');
@@ -398,6 +410,8 @@ function createComposer(state,reference,placeholder){
     event.preventDefault();
     const user=viewer,message=input.value.trim(),submittedTarget=target;
     if(!user||!message||form.dataset.busy)return;
+    const reason=communityTextIssue(message);
+    if(reason)return showTextIssue(state,reason);
     form.dataset.busy='true';refresh();
     try{
       const created=await addDoc(submittedTarget?.ref||reference,{uid:user.uid,name:'',photo:'',text:message,createdAt:serverTimestamp()});
@@ -467,7 +481,7 @@ function renderEntry(item,state,replyTo){
   const meta=el('div','dish-comment-meta'),name=el('strong','dish-comment-name',displayName);name.translate=!sharedName;
   const profileAvatar=avatar(sharedName||(owner?safeName(viewer?.displayName):''),sharedPhoto||(owner?viewer?.photoURL:''));
   const time=el('span','dish-comment-time',age(data.createdAt)+(data.editedAt?' · '+t('edited'):'')+(data.reviewed===0?' · '+t('pendingReview'):''));
-  const message=el('p','dish-comment-text'+(deleted?' dish-comment-deleted':''),deleted?t('deleted'):(data.text||''));
+  const message=el('p','dish-comment-text'+(deleted?' dish-comment-deleted':''),deleted?t('deleted'):data.filtered?t('filtered'):(data.text||''));
   message.translate=false;content.append(message);
   const actions=el('div','dish-comment-actions');
   if(!deleted){
@@ -475,7 +489,7 @@ function renderEntry(item,state,replyTo){
     const options=el('details','dish-comment-options'),summary=el('summary','','⋯'),menu=el('div','dish-comment-menu');summary.setAttribute('aria-label',t('options'));options.append(summary,menu);
     if(owner){
       const editButton=button(t('edit'),'dish-comment-edit-action',()=>{
-        options.open=false;state.edits.set(key,data.text||'');state.render();
+        options.open=false;state.edits.set(key,data.filtered?'':data.text||'');state.render();
         const edit=state.section.querySelector('[data-comment-edit="'+item.id+'"] textarea');
         if(edit)edit.focus();
       });
@@ -512,6 +526,8 @@ function renderEntry(item,state,replyTo){
     editor.onsubmit=async event=>{
       event.preventDefault();const text=textarea.value.trim();
       if(!text||save.disabled)return;
+      const reason=communityTextIssue(text);
+      if(reason)return showTextIssue(state,reason);
       save.disabled=true;
       try{
         await updateDoc(ref,{text,editedAt:serverTimestamp()});

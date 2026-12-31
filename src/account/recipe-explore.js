@@ -1,3 +1,4 @@
+import {communityDetailsIssue} from './community-text.js';
 import {getApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 
@@ -339,11 +340,16 @@ async function request(method,suffix='',body,contentType,preview=false){
  if(preview&&response.ok&&response.headers.get('Content-Type')!=='image/jpeg')throw Error('photo_unavailable');
  const result=preview&&response.ok?await response.blob():await response.json();
  if(current!==user||(registered&&auth.currentUser!==current))throw Error('account_changed');
- if(!response.ok)throw Error(result.error||'request_failed');
+ if(!response.ok)throw Object.assign(Error(result.error||'request_failed'),{reason:result.reason});
  return result;
 }
 const post=body=>request('POST','',JSON.stringify(body),'application/json');
+function textWarning(reason){
+ return reason==='phone'?t('Remove the phone number before posting.','पोस्ट करने से पहले फ़ोन नंबर हटा दें।'):
+  t('Remove inappropriate language from the dish name, caption or tags.','डिश के नाम, कैप्शन या टैग से अनुचित भाषा हटा दें।');
+}
 function explain(e){
+ if(e.message==='invalid_details'&&e.reason)return textWarning(e.reason);
  const messages={
   media_daily_budget:t('You’ve used today’s five uploads. Try again after midnight UTC.','आज के पाँच अपलोड पूरे हुए। रात 12 बजे UTC के बाद फिर कोशिश करें।'),
   media_cooldown:t('Wait 30 seconds between uploads, then tap Post again.','अपलोड के बीच 30 सेकंड रुकें, फिर पोस्ट करें।'),
@@ -414,6 +420,8 @@ form.addEventListener('submit',async e=>{
   tags.setCustomValidity(t('Use up to five tags of 30 characters each.','ज़्यादा से ज़्यादा पाँच टैग डालें, हर टैग 30 अक्षरों तक।'));tags.reportValidity();return;
  }
  const details={dishName:chosen.name,mapped:chosen.mapped,caption:caption.value.trim(),tags:tagList};
+ const reason=communityDetailsIssue(details);
+ if(reason){info.textContent=textWarning(reason);info.scrollIntoView({block:'nearest'});return;}
  const account=user,job=editing;
  busy=true;submit.disabled=close.disabled=back.disabled=true;fields.inert=true;setSubmitBusy(true,job);
  info.textContent=job?t('Saving…','सहेजा जा रहा है…'):t('Posting…','पोस्ट हो रही है…');

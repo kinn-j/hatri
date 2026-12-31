@@ -1,3 +1,6 @@
+import {allowsCommunityText} from '../src/account/community-text.js';
+export {allowsCommunityText,communityTextIssue,communityDetailsIssue} from '../src/account/community-text.js';
+
 export const communityBlockingEnabled=env=>env?.PRODUCTION_COMMUNITY_BLOCKING==='1';
 export const COMMUNITY_BLOCK_SCHEMA=['hatri_community_blocks','hatri_community_blocks_target','hatri_community_blocks_guard','hatri_community_blocks_erasure'];
 export async function blockCommunityAuthor(env,viewer,author){
@@ -35,7 +38,7 @@ async function ownBlocks(env,viewer){
  return Promise.all(results.map(async row=>({...row,handle:await blockHandle(viewer,row.blocked)})));
 }
 export async function listCommunityBlocks(env,viewer){
- return (await ownBlocks(env,viewer)).map(({handle,name,created_at})=>({handle,name,createdAt:created_at}));
+ return (await ownBlocks(env,viewer)).map(({handle,name,created_at})=>({handle,name:allowsCommunityText(name)?name:'Hatri cook',createdAt:created_at}));
 }
 export async function unblockCommunityAuthor(env,viewer,handle){
  if(typeof handle!=='string'||!(/^[0-9a-f]{64}$/).test(handle))throw Error('invalid_block');
@@ -58,22 +61,4 @@ export function communityPublication(env,url){
   ? rehearsal&&env.REHEARSAL_INSTANT_PHOTOS==='1'
   : (env.EXPLORE_INSTANT_PHOTOS===undefined?instantDefault:env.EXPLORE_INSTANT_PHOTOS==='1');
  return {rehearsal,review:communityReviewEnabled(env)&&!instant};
-}
-
-// Screen bounded public fields only. Keep the original text for publication.
-// Whole tokens avoid substring matches in food names such as "shiitake".
-const abusiveTerms=new Set([
- 'fuck','fucker','fucking','motherfucker','asshole','bitch','bullshit','dickhead',
- 'chutiya','chutiye','chutiyaa','madarchod','bhenchod','behenchod','bahanchod','bhosdike',
- 'चूतिया','चुतिया','चूतिये','मादरचोद','बहनचोद','भोसड़ीके'
-]);
-const substitutions={'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s'};
-export function allowsCommunityText(value){
- const clean=value.normalize('NFKC').toLowerCase().replace(/[\p{Cf}\uFE00-\uFE0F]/gu,'');
- const words=clean.replace(/[013457@$]/g,c=>substitutions[c]).replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
- if(!words)return value===''||clean.trim().length>0;
- if(/(?:^| )(?:kill yourself|i will kill you|go die|मादर चोद|बहन चोद|behen chod|madar chod)(?: |$)/u.test(words))return false;
- // Catch separated letters (f.u.c.k) without joining ordinary phrases.
- const tokens=words.replace(/(?:^| )([a-z](?: [a-z]){2,})(?= |$)/g,(_,letters)=>' '+letters.replaceAll(' ',''));
- return !tokens.split(' ').some(word=>abusiveTerms.has(word));
 }

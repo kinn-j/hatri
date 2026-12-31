@@ -11,7 +11,7 @@ const env={HATRI_IOS_REHEARSAL_ISOLATED:'1',HATRI_IOS_REHEARSAL_FIREBASE_CONFIG:
 function fixture(t){
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-ios-rehearsal-'));
  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
- for(const file of ['cloudflare/worker.mjs','cloudflare/apple-revocation.mjs','cloudflare/site-origins.mjs','src/account/auth.js','src/state/preferences.js','src/ui/catalogue-preview.js','src/account/recipe-reels.js','src/account/recipe-explore.js','src/account/recipe-comments.js','scripts/stage-site.cjs','index.html','capacitor.config.json','ios/App/App.xcodeproj/project.pbxproj']){
+ for(const file of ['cloudflare/worker.mjs','cloudflare/apple-revocation.mjs','cloudflare/site-origins.mjs','src/account/auth.js','src/account/community-text.js','src/state/preferences.js','src/ui/catalogue-preview.js','src/account/recipe-reels.js','src/account/recipe-explore.js','src/account/recipe-comments.js','scripts/stage-site.cjs','index.html','capacitor.config.json','ios/App/App.xcodeproj/project.pbxproj']){
   const dest=path.join(root,file);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(file,dest);
  }
  return root;

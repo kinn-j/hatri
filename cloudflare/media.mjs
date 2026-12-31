@@ -22,9 +22,14 @@ function fields(v){
   if(!values.every(allowsCommunityText))throw Error('invalid_body');
   return values;
 }
+// WebVTT timestamps contain many digits. Ignore only the timing syntax, keeping
+// cue content, identifiers and settings subject to the same public text rules.
+function allowsSubtitles(value){
+  return allowsCommunityText(value.replace(/^(?:\d{2,}:)?\d{2}:\d{2}\.\d{3}[ \t]+-->[ \t]+(?:\d{2,}:)?\d{2}:\d{2}\.\d{3}(?=\s|$)/gm,' '));
+}
 function draft(v){
   const base=fields(v),subtitles=text(v.subtitles,24576);
-  if(!allowsCommunityText(subtitles)||!TYPES.has(v.contentType)||!Number.isSafeInteger(v.sizeBytes)||v.sizeBytes<1||v.sizeBytes>MAX||
+  if(!allowsSubtitles(subtitles)||!TYPES.has(v.contentType)||!Number.isSafeInteger(v.sizeBytes)||v.sizeBytes<1||v.sizeBytes>MAX||
      !['en','hi'].includes(v.subtitleLanguage)||new TextEncoder().encode(subtitles).length>24576||
      (subtitles&&!/^WEBVTT(?:[ \t][^\r\n]*)?\r?\n/.test(subtitles)))throw Error('invalid_body');
   return [...base,subtitles,v.subtitleLanguage,v.contentType,v.sizeBytes];

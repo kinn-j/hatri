@@ -670,10 +670,25 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    await post({}, {...create,uid:'other'},400);
    await post({},create);
    await post({},create); // idempotent retry
+   const budget=()=>sql('all','SELECT scope,used FROM hatri_discussion_budget ORDER BY scope');
+   const before=budget();
    for(const body of [{...create,id:extra},{...create,id:extra,parent:root},{action:'edit',id:root}]){
-     assert.equal((await post({}, {...body,text:'Kill yourself!'},400)).error,'community_text_rejected');
+     for(const [text,reason] of [['Kill yourself!','language'],['Chutiya1','language'],['2025550147','phone'],['+91 00000-00000','phone']]){
+       assert.deepEqual(await post({}, {...body,text},400),{error:'community_text_rejected',reason});
+     }
    }
+   assert.deepEqual(budget(),before,'rejected messages consume no discussion write quota');
    assert.deepEqual((await read()).items.map(row=>row.text),['Delicious']);
+   // Pre-policy content stays editable and deletable. Neither list nor direct
+   // requests should expose the message or unsafe opt-in display name.
+   sql('run','UPDATE hatri_discussion_messages SET body=?,public_name=? WHERE id=?',['2025550147','Chutiya1',root]);
+   for(const row of [(await read()).items[0],(await read({},'?recipe=Dal&id='+root)).items[0]]){
+     assert.equal(row.filtered,true);assert.equal(row.id,root);
+     assert.equal(row.text,'Comment hidden');assert.equal(row.publicName,'Hatri cook');
+   }
+   assert.equal(sql('first','SELECT body FROM hatri_discussion_messages WHERE id=?',[root]).body,'2025550147');
+   sql('run','UPDATE hatri_discussion_messages SET public_name=NULL WHERE id=?',[root]);
+   await post({}, {action:'edit',id:root,text:'Delicious'});
    await post(second,create,409);
    await post(second,{action:'create',id:reply,parent:root,text:'Agreed'});
    const publicAuthor={...second,name:'Home Cook',picture:'https://lh3.googleusercontent.com/a/test-photo',email:'private@example.com'};
@@ -719,6 +734,10 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    assert.equal((await read()).items.find(x=>x.id===root).replies,1);
    const live={...create,id:extra,parent:root,text:'Live reply'};
    assert.deepEqual(await post(second,live),{id:extra});
+   for(const text of ['C.H.U.T.1.Y.A.123','202.555.0147']){
+     assert.equal((await post(second,{action:'edit',id:extra,text},400)).error,'community_text_rejected');
+   }
+   assert.equal((await read(null,'?recipe=Dal&parent='+root)).items.find(x=>x.id===extra).text,live.text);
    assert.deepEqual(await post(second,{action:'edit',id:extra,text:'Updated reply'}),{id:extra});
    assert.equal((await read(null,'?recipe=Dal&parent='+root)).items.find(x=>x.id===extra).text,'Updated reply');
    assert.deepEqual(await post({}, {action:'edit',id:root,text:'Updated comment'}),{id:root});
@@ -806,9 +825,12 @@ test('D1 discussion endpoint exercises real SQLite permissions, paging, cascade 
    const draft={action:'start',title:'Dal',recipeName:'Dal',caption:'Lunch',credit:'Cook',subtitles:'',subtitleLanguage:'en',contentType:'video/mp4',sizeBytes:32};
    await mediaReq('POST',mediaUser,draft,'',503,env);
    await mediaReq('POST',mediaUser,{...draft,caption:'chutiya'},'',400);
+   const timecode='WEBVTT\n\n00:00:00.000 --> 00:00:03.000\n';
+   await mediaReq('POST',mediaUser,{...draft,subtitles:timecode+'202 555 0147'},'',400);
+   await mediaReq('POST',mediaUser,{...draft,credit:'2025550147'},'',400);
    await mediaReq('POST',guest,draft,'',403);
    await mediaReq('POST',mediaUser,{...draft,uid:'other'},'',400);
-   const {id}=await (await mediaReq('POST',mediaUser,draft)).json();
+   const {id}=await (await mediaReq('POST',mediaUser,{...draft,subtitles:timecode+'Add 1/2 tsp salt'})).json();
    await mediaReq('POST',mediaUser,draft,'',429);
    await mediaReq('GET',null,null,'/'+id+'/media',404);
    await mediaReq('POST',reporter,{action:'publish',id},'',403);
@@ -984,5 +1006,40 @@ test('community text rules keep cooking vocabulary intact and reject common disg
  }
  for(const text of ['ＦＵＣＫ','f.u.c.k!','chut1ya','बहन चोद','मादरचोद','You a$$hole!','kill\u200b yourself','bhenchod','\u200b']){
   assert.equal(allowsCommunityText(text),false,text);
+ }
+});
+
+test('shared text rules reject disguised profanity and threats with numeric padding',async()=>{
+ const {communityTextIssue}=await import('../src/account/community-text.js');
+ for(const term of ['Chutiya','FUCK','bitch','bhenchod','मादरचोद','चूतिया','kill yourself']){
+  for(const text of [term+'1','123'+term,term+'१२३','foo #'+term+'2026!',Array.from(term).join('.'),Array.from(term).join('\u200b')]){
+   assert.equal(communityTextIssue(text),'language',text);
+  }
+ }
+ for(const text of ['chut1ya1','chuuutiiiyaaaa','ＣＨＵＴＩＹＡ１２','chu ti ya','chu-t!y@',
+   'cһutіуа','chútīyá','f u..ck','Ｆｕ\u2060ＣＫ','fu🍛ck','f**k','fu*k','f*ck','b!tch!',
+   'ch**iya','🖕','s.h.i.t','mother f u c k e r','sh1t','a$$hole!','bhench0d7','भोसड़ी के','चू.ति.या',
+   'go..die1','I will k1ll you','ब ह न चो द','jaan se maar dunga','\u200e\u200b\ufe0f']){
+  assert.equal(communityTextIssue(text),'language',text);
+ }
+});
+
+test('phone detection counts Unicode and spoken digits across separators, without pooling recipe quantities',async()=>{
+ const {communityTextIssue}=await import('../src/account/community-text.js');
+ const phone='2025550147'; // Fictional 555-01xx subscriber.
+ for(const separator of ['',' ','.','_','-','\n','\u200d','\u202e','🍲','/',' • ']){
+  assert.equal(communityTextIssue('Call '+[...phone].join(separator)+' please'),'phone',separator);
+ }
+ for(const text of ['+91 00000 00000','(202) 555-0147','555 0147','call2025550147now','２Ｏ２５５５０１４７',
+   '२०२ ५५५ ०१४७','٢٠٢٥٥٥٠١٤٧','2️⃣0️⃣2️⃣5️⃣5️⃣5️⃣0️⃣1️⃣4️⃣7️⃣','2O2-555-OI47','two zero two triple five oh one four seven',
+   'twozerotwo fivefivefive zeroonefourseven','दो शून्य दो पाँच पाँच पाँच शून्य एक चार सात','do zero do paanch paanch paanch zero ek chaar saat','202 five 55 0147']){
+  assert.equal(communityTextIssue(text),'phone',text);
+ }
+ for(const text of ['Nice dish','घर का खाना 🥘','Chutney, chutneys, shiitake, passion fruit & Assam tea',
+   'I used 250 g paneer, 1/2 tsp salt, 1.5 tsp chilli, 2 tomatoes & 100 ml water.',
+   'Bake at 180–200°C (350–400°F) for 20–25 min. 10/10!','2 tbsp oil. Cook 3–5 min per side.',
+   '१/२ कप पानी और २ चम्मच घी। १८० डिग्री पर २० मिनट पकाएँ।','Add one or two chillies and 5 curry leaves.',
+   'Cut into 1 cm rounds, rest 5 min.','Butter chicken','Classy masala','Aloo Bukhara','Kuttu ki puri','1:2:3','🍛🔥']){
+  assert.equal(communityTextIssue(text),null,text);
  }
 });
