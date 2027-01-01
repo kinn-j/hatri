@@ -3243,11 +3243,11 @@ if(typeof REGIONAL_VEGETARIAN_RECIPES!=="undefined")REGIONAL_VEGETARIAN_RECIPES.
 });
 // Preserve legacy shared air-fryer photo aliases unless a Studio override needs
 // an independent identity. A managed base recipe must not change its variant.
-function bundledPhotoPath(key){
-  var managed=typeof HATRI_ADMIN_RECIPE_IMAGES==='undefined'?null:HATRI_ADMIN_RECIPE_IMAGES.get(key);
+function bundledPhotoPath(slug){
+  var managed=typeof HATRI_ADMIN_RECIPE_IMAGES==='undefined'?null:HATRI_ADMIN_RECIPE_IMAGES.get(slug);
   if(managed)return managed;
-  var shared=key.replace(/^air-fryer-/,"");
-  var mapped=(typeof SWEET_PHOTOS!=="undefined"&&SWEET_PHOTOS[shared])||(typeof EGGLESS_EUROPEAN_PHOTOS!=="undefined"&&EGGLESS_EUROPEAN_PHOTOS[shared])||photoAliases[shared]||shared+".webp";
+  slug=slug.replace(/^air-fryer-/,"");
+  var mapped=(typeof SWEET_PHOTOS!=="undefined"&&SWEET_PHOTOS[slug])||(typeof EGGLESS_EUROPEAN_PHOTOS!=="undefined"&&EGGLESS_EUROPEAN_PHOTOS[slug])||photoAliases[slug]||slug+".webp";
   return mapped.indexOf("eggless-european/")===0?mapped:"images/"+mapped;
 }
 function slug(n){return n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
