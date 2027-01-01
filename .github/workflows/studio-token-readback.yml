@@ -89,6 +89,69 @@ jobs:
               remaining-=identities
               subprocess.run(["git","switch","main"],check=True)
               if not remaining: break
+          # A saved draft from before auto-publishing may have no frozen package.
+          # Freeze it through the actual Worker in an in-memory database with
+          # copied index/photo data. Never insert a row in the live database.
+          if remaining:
+              import hashlib, urllib.request, urllib.parse
+              def read_object(key):
+                  req=urllib.request.Request(db.base+"/r2/buckets/hatri-admin-drafts/objects/"+urllib.parse.quote(key,safe="/"),headers={"Authorization":"Bearer "+db.token})
+                  with urllib.request.urlopen(req,timeout=60) as response:
+                      return response.read()
+              index=read_object("published-catalogue/current.json")
+              meta=json.loads(index)
+              for draft_id in list(remaining):
+                  row=db.rows("SELECT id,revision,payload FROM hatri_admin_drafts WHERE id=?",draft_id)[0]
+                  saved=json.loads(row["payload"])
+                  photo=read_object(saved["image"])
+                  sha=hashlib.sha256(photo).hexdigest()
+                  assert saved["image"]=="admin-drafts/"+draft_id+"/"+sha+".webp"
+                  with tempfile.TemporaryDirectory() as d:
+                      local=Path(d)
+                      (local/"index.json").write_bytes(index)
+                      (local/"draft.json").write_text(json.dumps(row))
+                      (local/"photo.webp").write_bytes(photo)
+                      code=r"""
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {DatabaseSync} from 'node:sqlite';
+          import {createAdmin} from './cloudflare/admin/worker.mjs';
+          const dir=process.argv[1],index=fs.readFileSync(dir+'/index.json'),row=JSON.parse(fs.readFileSync(dir+'/draft.json'));
+          const data=JSON.parse(index),photo=fs.readFileSync(dir+'/photo.webp'),saved=JSON.parse(row.payload);
+          const sql=new DatabaseSync(':memory:');
+          sql.exec(fs.readFileSync('cloudflare/admin/schema.sql','utf8'));
+          sql.prepare('INSERT INTO hatri_admin_drafts(id,revision,payload,updated_at) VALUES(?,?,?,?)').run(row.id,row.revision,row.payload,Date.now());
+          const DB={prepare(query){const p=sql.prepare(query);return {bind(...args){return {async first(){return p.get(...args)||null;},async all(){return {results:p.all(...args)};},async run(){return {meta:{changes:Number(p.run(...args).changes)}};}};}};}};
+          const objects=new Map([['published-catalogue/current.json',{size:index.length,body:index,etag:'dry-run'}],[saved.image,{size:photo.length,body:photo,customMetadata:{sha256:createHash('sha256').update(photo).digest('hex')}}]]);
+          const ADMIN_MEDIA={async get(k){return objects.get(k)||null},async head(k){return objects.get(k)||null}};
+          const env={DB,ADMIN_MEDIA,HATRI_ADMIN_ENABLED:'1',HATRI_ADMIN_UID:'dry-run',FIREBASE_WEB_API_KEY:'test',ADMIN_CATALOGUE_SNAPSHOT:data.snapshot};
+          const worker=createAdmin({verify:async()=>({uid:'dry-run',provider:'google.com'}),check:async()=>true,dispatch:async()=>{throw Error('Remote dispatch forbidden in dry-run')}});
+          const origin='https://dry-run.invalid',token='x.'+Buffer.from(JSON.stringify({auth_time:123})).toString('base64url')+'.y';
+          const response=await worker.fetch(new Request(origin+'/api/publish-requests',{method:'POST',headers:{Origin:origin,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({snapshot:data.snapshot,drafts:[{id:row.id,revision:row.revision}]})}),env);
+          const result=await response.json();
+          if(response.status!==201)throw Error('Saved draft freeze rejected: '+result.error);
+          const frozen=sql.prepare('SELECT payload FROM hatri_admin_release_packages WHERE id=?').get(result.id);
+          fs.writeFileSync(dir+'/frozen.json',frozen.payload);
+          sql.close();
+          """
+                      subprocess.run(["node","--input-type=module","-e",code,str(local)],check=True)
+                      package_text=(local/"frozen.json").read_bytes()
+                      package=json.loads(package_text)
+                      release_id=hashlib.sha256(package_text).hexdigest()
+                      assert package["entries"][0]["operation"]=="photo","Latest saved edit was not photo-only"
+                      def local_package(id,output):
+                          assert id==release_id
+                          output.mkdir()
+                          (output/"package.json").write_bytes(package_text)
+                          (output/(sha+".webp")).write_bytes(photo)
+                          intake.check_webp(output/(sha+".webp"),saved["image"])
+                          return package
+                      publisher.read_admin_package=local_package
+                      publisher.prepare_admin_release(release_id,local/"release")
+                      print("Saved draft frozen and validated via actual Worker and publisher in isolation.")
+                      subprocess.run(["git","switch","main"],check=True)
+                  remaining.remove(draft_id)
+                  count+=1
           print("Current saved photo edits tested:",count,"of",len(drafts))
-          if remaining: raise SystemExit("Some latest draft revisions do not have a matching frozen photo package.")
+          assert not remaining
           PY
