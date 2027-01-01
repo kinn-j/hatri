@@ -13165,6 +13165,11 @@ const HATRI_ADMIN_RECIPE_CHANGES = [
   {
     "name": "Instant Dosa Batter",
     "operation": "archive"
+  },
+  {
+    "name": "Air Fryer Baingan Fry",
+    "operation": "photo",
+    "image": "images/air-fryer-baingan-fry-84fa3ea93f5a84b4.webp"
   }
 ];
 const HATRI_ADMIN_RECIPE_IMAGES = new Map(HATRI_ADMIN_RECIPE_CHANGES.filter(x=>['edit','photo'].includes(x.operation)&&x.image).map(x=>[x.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),x.image]));
