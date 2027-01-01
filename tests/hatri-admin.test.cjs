@@ -388,3 +388,29 @@ test('prepublication review is owner-only, private, and rejects stale approval',
   assert.deepEqual((await (await s.send(worker,route,{},override)).json()).items,[]);
  }finally{s.sql.close();}
 });
+
+test('Studio photo overrides isolate air-fryer variants and preserve the legacy fallback and meal identity',()=>{
+ const vm=require('node:vm'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const start=html.indexOf('function bundledPhotoPath('),end=html.indexOf('(async function(){',start);
+ assert.ok(start>0&&end>start);
+ const managed=new Map();
+ const ctx={HATRI_ADMIN_RECIPE_IMAGES:managed,photoAliases:{'baingan-fry':'legacy-baingan.webp'},mealAliases:{}};
+ vm.createContext(ctx);vm.runInContext(html.slice(start,end),ctx);
+ const mealStart=html.indexOf('function mealDishKey('),mealEnd=html.indexOf('function mealTheme(',mealStart);
+ vm.runInContext(html.slice(mealStart,mealEnd),ctx);
+ const photo=n=>ctx.bundledPhotoPath(ctx.pslug(n));
+ assert.equal(photo('Baingan Fry'),'images/legacy-baingan.webp');
+ assert.equal(photo('Air Fryer Baingan Fry'),'images/legacy-baingan.webp');
+ managed.set('air-fryer-baingan-fry','images/air-fryer-new.webp');
+ assert.equal(photo('Air Fryer Baingan Fry'),'images/air-fryer-new.webp');
+ assert.equal(photo('Baingan Fry'),'images/legacy-baingan.webp');
+ assert.equal(ctx.mealDishKey('Air Fryer Baingan Fry'),ctx.mealDishKey('Baingan Fry'));
+ managed.delete('air-fryer-baingan-fry');
+ managed.set('baingan-fry','images/base-new.webp');
+ assert.equal(photo('Baingan Fry'),'images/base-new.webp');
+ assert.equal(photo('Air Fryer Baingan Fry'),'images/legacy-baingan.webp');
+ managed.set('air-fryer-baingan-fry','images/air-fryer-new.webp');
+ assert.equal(photo('Air Fryer Baingan Fry'),'images/air-fryer-new.webp');
+ assert.equal(photo('Baingan Fry'),'images/base-new.webp');
+ assert.equal(photo('Air Fryer Idli Fry'),'images/idli-fry.webp');
+});
