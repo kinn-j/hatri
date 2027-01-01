@@ -1,0 +1,42 @@
+name: Hatri Studio read-only credential diagnostic
+on:
+  push:
+    branches:
+      - diagnostics/studio-token-readback-20270101
+
+permissions: {}
+
+jobs:
+  readback:
+    if: github.ref == 'refs/heads/diagnostics/studio-token-readback-20270101'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Validate scoped tokens without exposing them
+        shell: bash
+        env:
+          DISPATCH_TOKEN: ${{ secrets.HATRI_STUDIO_DISPATCH_TOKEN }}
+          PUBLISH_TOKEN: ${{ secrets.HATRI_STUDIO_PUBLISH_TOKEN }}
+        run: |
+          set -uo pipefail
+          set +x
+          check() {
+            local label="$1" token="$2" code url
+            if [[ -z "$token" ]]; then
+              echo "$label: secret is empty"
+              return 1
+            fi
+            if [[ "$token" != github_pat_* || "$token" =~ [[:space:]] ]]; then
+              echo "$label: saved value does not match the expected fine-grained token format"
+              return 1
+            fi
+            for url in 'https://api.github.com/user' 'https://api.github.com/repos/kinn-j/hatri/actions/workflows/deploy-hatri-admin.yml'; do
+              code=$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' -H "Authorization: Bearer $token" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' "$url") || return 1
+              echo "$label: GET ${url#https://api.github.com} status $code"
+              [[ "$code" == 200 ]] || return 1
+            done
+          }
+          failed=0
+          check dispatch "$DISPATCH_TOKEN" || failed=1
+          check publisher "$PUBLISH_TOKEN" || failed=1
+          exit "$failed"
