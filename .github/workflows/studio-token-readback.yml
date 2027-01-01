@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: main
+          ref: 0a15ab45d0ac1db6859b3cdc7aaec72e1b7ec7d6
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -32,6 +32,8 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_ADMIN_CLOUDFLARE_TOKEN || secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
         run: |
           set -euo pipefail
+          git switch -C main
+          git update-ref refs/remotes/origin/main HEAD
           git config user.name "Hatri Studio dry-run"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           "$RUNNER_TEMP/studio-venv/bin/python" - <<'PY'
@@ -61,6 +63,9 @@ jobs:
           intake.read_original=prohibit_existing
           os.environ["HATRI_R2_ENDPOINT"]="local-dry-run"
           def no_remote_write(*args,**kwargs):
+              if args[:2]==("git","fetch"):
+                  print("Dry-run: local simulated post-merge main is pinned to the tested PR commit.")
+                  return ""
               if args[:2]==("git","push"):
                   print("Dry-run: remote push prevented; local content commit validated.")
                   return ""
