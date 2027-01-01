@@ -159,6 +159,10 @@ function page(url){
  return q.length<=120&&(!after||idPattern.test(after))&&Object.values(filters).every(x=>x.length<=120)&&['','vegetarian','nonvegetarian'].includes(filters.diet)&&['','draft','no-draft'].includes(filters.review)?{q,after,...filters}:null;
 }
 const automaticReady=env=>env.HATRI_STUDIO_AUTOPUBLISH==='1'&&typeof env.HATRI_STUDIO_DISPATCH_TOKEN==='string'&&!!env.HATRI_STUDIO_DISPATCH_TOKEN;
+// On the deployed Workers compatibility date, redirect:'error' throws before
+// sending the request. Manual redirects never follow a Location or forward the
+// credential; the existing response.ok checks reject every non-2xx response.
+const githubRedirect='manual';
 const publicationFields='id,label,state,message,pr,merge_sha,created_at,updated_at';
 export function createAdmin({verify=verifyFirebaseToken,check=checkRehearsalAccount,dispatch=fetch}={}){
  return {async fetch(request,env){
@@ -234,7 +238,7 @@ export function createAdmin({verify=verifyFirebaseToken,check=checkRehearsalAcco
     // failed deployment from a release still awaiting Pages/index refresh.
     if(merged&&automaticReady(env)){
      try{
-      const response=await dispatch('https://api.github.com/repos/kinn-j/hatri/actions/runs?head_sha='+merged.merge_sha+'&per_page=30',{redirect:'error',headers:{Authorization:'Bearer '+env.HATRI_STUDIO_DISPATCH_TOKEN,Accept:'application/vnd.github+json','User-Agent':'Hatri-Admin-Studio','X-GitHub-Api-Version':'2022-11-28'}});
+      const response=await dispatch('https://api.github.com/repos/kinn-j/hatri/actions/runs?head_sha='+merged.merge_sha+'&per_page=30',{redirect:githubRedirect,headers:{Authorization:'Bearer '+env.HATRI_STUDIO_DISPATCH_TOKEN,Accept:'application/vnd.github+json','User-Agent':'Hatri-Admin-Studio','X-GitHub-Api-Version':'2022-11-28'}});
       if(response.ok){
        const data=await response.json();
        for(const name of ['Regression tests','Publish Hatri Pages']){
@@ -332,7 +336,7 @@ export function createAdmin({verify=verifyFirebaseToken,check=checkRehearsalAcco
      }
      try{
       const sent=await dispatch('https://api.github.com/repos/kinn-j/hatri/actions/workflows/deploy-hatri-admin.yml/dispatches',{
-       method:'POST',redirect:'error',headers:{Authorization:'Bearer '+env.HATRI_STUDIO_DISPATCH_TOKEN,'Content-Type':'application/json',Accept:'application/vnd.github+json','User-Agent':'Hatri-Admin-Studio','X-GitHub-Api-Version':'2022-11-28'},
+       method:'POST',redirect:githubRedirect,headers:{Authorization:'Bearer '+env.HATRI_STUDIO_DISPATCH_TOKEN,'Content-Type':'application/json',Accept:'application/vnd.github+json','User-Agent':'Hatri-Admin-Studio','X-GitHub-Api-Version':'2022-11-28'},
        body:JSON.stringify({ref:'main',inputs:{action:'prepare_release',release_id:id,auto_publish:'true'}})
       });
       if(!sent.ok)throw Error('dispatch_failed');
