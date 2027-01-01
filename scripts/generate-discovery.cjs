@@ -14,8 +14,9 @@ function image(r,archive){const p=r.image;if(typeof p!=='string'||!/^(?:images|e
  const row=archive.get(p);return row&&/^[a-f0-9]{64}$/.test(row.sha256)?imageOrigin+'/'+p+'?v=38&rev='+row.sha256+'-v1':null;}
 function jsonLd(x){return JSON.stringify(x).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');}
 function href(s){return '/recipes/'+s+'/';}
-function generateDiscovery(output,data,inventory,{indexLimit=50}={}){
+function generateDiscovery(output,data,inventory,{indexLimit=50,pairLimit=120}={}){
  if(!Array.isArray(data?.recipes)||!Array.isArray(data?.ingredients)||!Array.isArray(inventory?.images))throw Error('Missing verified catalogue or image inventory');
+ if(!Number.isSafeInteger(pairLimit)||pairLimit<0||pairLimit>120)throw Error('Invalid ingredient pair index budget');
  const archive=new Map(inventory.images.map(r=>[r.path,r])), byId=new Map(data.ingredients.map(i=>[i.id,i])), seen=new Set(), urls=[];
  const rows=data.recipes.map(r=>{const s=slug(r.name);if(!validId(s)||seen.has(s))throw Error('Duplicate or invalid recipe route: '+r.name);seen.add(s);return {...r,slug:s,photo:image(r,archive),minutes:mins(r)}});
  const qualified=rows.filter(r=>r.photo&&nonempty(r.amounts)&&nonempty(r.steps));
@@ -28,8 +29,9 @@ function generateDiscovery(output,data,inventory,{indexLimit=50}={}){
   fs.writeFileSync(path.join(dir,'index.html'),'<!doctype html><html lang="'+lang+'"><head>'+head+'</head><body><header><a href="/"><img src="/icons/hatri-wordmark.png" width="100" alt="Hatri"></a><a href="/discover/">'+(lang==='hi'?'खोजें':'Discover')+'</a></header><main><h1>'+esc(title)+'</h1><p>'+esc(desc)+'</p>'+body+'</main><footer><a href="/privacy.html#website-analytics">'+(lang==='hi'?'गोपनीयता':'Privacy and analytics')+'</a></footer><script defer src="/analytics.js"'+(lang==='hi'?' data-message="हटरी में सुधार के लिए वैकल्पिक Google Analytics की अनुमति दें?" data-allow="एनालिटिक्स की अनुमति दें" data-decline="एनालिटिक्स अस्वीकार करें" data-privacy="गोपनीयता नीति" data-preferences="एनालिटिक्स की प्राथमिकताएँ"':'')+'></script></body></html>');
   if(index)urls.push(url);
  }
- function cards(list){return '<ul class="grid">'+list.slice(0,18).map(r=>'<li><a href="'+href(r.slug)+'"><img loading="lazy" width="320" height="240" src="'+esc(r.photo)+'" alt="'+esc(r.name)+'"><span>'+esc(r.name)+'</span></a></li>').join('')+'</ul>';}
- function matching(ids){return qualified.filter(r=>r.diet==='vegetarian'&&ids.every(id=>r.required.includes(id))).sort((a,b)=>a.required.length-b.required.length||a.name.localeCompare(b.name,'en'));}
+ function additional(r,ids){return [...new Set(r.required)].filter(id=>!ids.includes(id)&&!['salt','water'].includes(id));}
+ function cards(list,ids){return '<ul class="grid">'+list.slice(0,18).map(r=>'<li><a href="'+href(r.slug)+'"><img loading="lazy" width="320" height="240" src="'+esc(r.photo)+'" alt="'+esc(r.name)+'"><span>'+esc(r.name)+'</span></a>'+(ids?'<p class="tags">'+(additional(r,ids).length?'Also needs: '+additional(r,ids).map(id=>esc(byId.get(id)?.name||id)).join(', '):'No other required ingredients except default salt and water, if used.')+'</p>':'')+'</li>').join('')+'</ul>';}
+ function matching(ids){return qualified.filter(r=>r.diet==='vegetarian'&&ids.every(id=>r.required.includes(id))).sort((a,b)=>additional(a,ids).length-additional(b,ids).length||a.name.localeCompare(b.name,'en'));}
  for(const r of qualified){
   const en=href(r.slug), hi='/hi/recipes/'+r.slug+'/', bilingual=typeof r.nameHi==='string'&&r.nameHi&&nonempty(r.amountsHi)&&r.amountsHi.length===r.amounts.length&&nonempty(r.stepsHi)&&r.stepsHi.length===r.steps.length;
   const alternate=bilingual?{en,hi}:null;
@@ -48,13 +50,37 @@ function generateDiscovery(output,data,inventory,{indexLimit=50}={}){
   }
  }
  const links=[];
- for(const ids of [...ingredients.map(i=>[i]),...combos]){
-  if(!ids.every(id=>byId.has(id)))continue;
-  const list=matching(ids);if(list.length<3)continue;
-  const route='/ingredients/'+ids.join('-')+'/',names=ids.map(id=>byId.get(id).name).join(' and '),title='What to cook with '+names;
+ // Expand only the reviewed everyday ingredients, not every possible tuple of
+ // spices, optional ingredients or arbitrary search queries. Preserve the old
+ // URLs, and give new pairs a stable unambiguous separator and canonical order.
+ const approved=ingredients.filter(id=>byId.has(id)), pairKey=ids=>[...ids].sort().join('--');
+ const legacyPairs=new Set(combos.filter(ids=>ids.length===2).map(pairKey));
+ const candidates=[];
+ for(let i=0;i<approved.length;i++)for(let j=i+1;j<approved.length;j++){
+  const ids=[approved[i],approved[j]].sort(), key=pairKey(ids);
+  if(legacyPairs.has(key))continue;
+  const list=matching(ids);
+  if(list.length>=3)candidates.push({ids,key,list});
+ }
+ candidates.sort((a,b)=>b.list.length-a.list.length||a.key.localeCompare(b.key,'en'));
+ const pairs=[], fingerprints=new Set();
+ for(const candidate of candidates){
+  if(pairs.length>=pairLimit)break;
+  const fingerprint=candidate.list.map(r=>r.slug).sort().join('|');
+  if(fingerprints.has(fingerprint))continue;
+  fingerprints.add(fingerprint);pairs.push(candidate);
+ }
+ const selections=[...approved.map(id=>({ids:[id],key:id})),...combos.map(ids=>({ids,key:ids.join('-')})),...pairs]
+  .filter(({ids})=>ids.every(id=>byId.has(id))).map(entry=>({...entry,list:entry.list||matching(entry.ids)})).filter(entry=>entry.list.length>=3);
+ for(const {ids,key,list} of selections){
+  const route='/ingredients/'+key+'/',names=ids.map(id=>byId.get(id).name).join(' and '),title='What to cook with '+names;
   links.push({route,title});
   const query=ids.map(id=>'ingredient='+encodeURIComponent(id)).join('&');
-  make(route,title,'Indian vegetarian recipe ideas using '+names+'. Other ingredients may be needed; Hatri checks what you have before recommending ready-to-cook dishes.','<p><a class="cta" href="/?'+esc(query)+'">Select these ingredients in Hatri</a></p>'+cards(list),{kind:'ingredient'});
+  const hindi=ids.map(id=>byId.get(id).nameHi);
+  const hindiPrompt=hindi.every(name=>typeof name==='string'&&/\p{Script=Devanagari}/u.test(name))?'<p lang="hi">'+esc(hindi.join(' और '))+' से क्या बनाएं? हटरी में अपनी सामग्री चुनें।</p>':'';
+  const related=selections.filter(entry=>entry.key!==key&&entry.ids.length>=2&&entry.ids.some(id=>ids.includes(id))).slice(0,8);
+  const relatedLinks=related.length?'<h2>More ingredient combinations</h2><ul>'+related.map(entry=>'<li><a href="/ingredients/'+entry.key+'/">What to cook with '+esc(entry.ids.map(id=>byId.get(id).name).join(' and '))+'</a></li>').join('')+'</ul>':'';
+  make(route,title,list.length+' Indian vegetarian recipe ideas using '+names+'. Other ingredients may be needed; Hatri checks what you have before recommending ready-to-cook dishes.',hindiPrompt+'<p><a class="cta" href="/?'+esc(query)+'">Select these ingredients in Hatri</a></p><h2>Matching recipes</h2><p>Showing '+Math.min(18,list.length)+' of '+list.length+' matching recipes. Open Hatri to check all dishes against your kitchen. The additional ingredients shown below exclude default salt and water.</p>'+cards(list,ids)+relatedLinks,{kind:'ingredient'});
  }
  const ideas=[
   ['quick','Quick Indian recipes','Recipes with an estimated preparation and cooking time of 20 minutes or less.',r=>r.minutes!==null&&r.minutes<=20,'quick'],
@@ -82,7 +108,7 @@ function generateDiscovery(output,data,inventory,{indexLimit=50}={}){
  if(!current.includes('</urlset>')||new Set(urls).size!==urls.length)throw Error('Invalid discovery sitemap');
  fs.writeFileSync(sitemapFile,current.replace('</urlset>',urls.map(url=>'<url><loc>'+esc(url)+'</loc></url>').join('')+'</urlset>'));
  if(!qualified.length||!chosen.size)throw Error('No qualified discovery recipes');
- return {recipes:qualified.length,eligible:rich.length,indexedRecipes:chosen.size,discoveryPages:links.length,indexedUrls:urls.length};
+ return {recipes:qualified.length,eligible:rich.length,indexedRecipes:chosen.size,discoveryPages:links.length,indexedIngredientPairs:pairs.length,indexedUrls:urls.length};
 }
 function generateAssociations(output,{android='',ios=''}={}){
  const dir=path.join(output,'.well-known');

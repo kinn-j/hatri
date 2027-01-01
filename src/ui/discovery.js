@@ -12,7 +12,15 @@
     const match=url.pathname.match(/^\/(?:hi\/)?recipes\/([a-z0-9-]{1,110})\/$/);
     if(match)return {recipe:match[1]};
     const ingredient=url.pathname.match(/^\/ingredients\/([a-z0-9-]{1,110})\/$/);
-    if(ingredient)return {ingredients:Object.hasOwn(combos,ingredient[1])?combos[ingredient[1]].slice():[ingredient[1]]};
+    if(ingredient){
+      const key=ingredient[1];
+      if(Object.hasOwn(combos,key))return {ingredients:combos[key].slice()};
+      if(key.includes('--')){
+        const values=key.split('--');
+        return values.length===2&&values[0]!==values[1]&&values.every(value=>id(value)&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value))?{ingredients:values}:null;
+      }
+      return {ingredients:[key]};
+    }
     const idea=url.pathname.match(/^\/ideas\/([a-z0-9-]+)\/$/);
     if(idea){const preset=['lunch','dinner'].includes(idea[1])?'whole-meal':idea[1];return presets.has(preset)?{preset}:null;}
     if(url.pathname!=='/'&&url.pathname!=='/index.html')return null;
