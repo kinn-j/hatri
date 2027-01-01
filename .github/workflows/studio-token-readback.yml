@@ -24,9 +24,10 @@ jobs:
           const opts = {redirect:'error',headers:{'User-Agent':'Hatri-Admin-Studio'}};
           const detached = (dispatch=fetch) => dispatch(url,opts);
           const explicit = () => globalThis.fetch(url,opts);
+          const compatible = () => globalThis.fetch(url,{...opts,redirect:'manual'});
           export default {async fetch(){
             const results={};
-            for(const [label,fn] of [['detached',detached],['explicitGlobal',explicit]]) {
+            for(const [label,fn] of [['detached',detached],['explicitGlobal',explicit],['manualRedirect',compatible]]) {
               try {const response=await fn();results[label]={status:response.status};await response.body?.cancel();}
               catch(e){results[label]={error:e.name,message:e.message.slice(0,200)};}
             }
@@ -39,6 +40,7 @@ jobs:
           for n in $(seq 1 120); do
             if curl --silent --fail --max-time 5 http://127.0.0.1:8787/ > /tmp/hatri-probe-result.json; then
               cat /tmp/hatri-probe-result.json
+              node -e 'const r=require("/tmp/hatri-probe-result.json"); if(r.manualRedirect?.status!==200) process.exit(1)'
               exit 0
             fi
             if ! kill -0 "$pid" 2>/dev/null; then break; fi
