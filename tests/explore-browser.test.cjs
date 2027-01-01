@@ -442,7 +442,8 @@ test('phone reporting stays inside safe areas and rejected discussion drafts rem
      const body=req.postDataJSON();writes.push(body);
      if(body.text==='Nice dish')return route.fulfill({headers,json:{id:body.id}});
      if(body.text==='server phone')return route.fulfill({headers,status:400,json:{error:'community_text_rejected',reason:'phone'}});
-     if(body.text==='offline')return route.fulfill({headers,status:503,json:{error:'discussion_unavailable'}});
+     if(body.text==='offline')return route.abort('failed');
+     if(body.text==='service unavailable')return route.fulfill({headers,status:503,json:{error:'discussion_unavailable'}});
      return route.fulfill({headers,status:400,json:{error:'community_text_rejected'}});
     }
     const item={id,parentId:null,text:'Dal',createdAt:100,editedAt:null,mine:true,liked:false,reported:false,likes:0,replies:0};
@@ -469,13 +470,20 @@ test('phone reporting stays inside safe areas and rejected discussion drafts rem
    if(height===852)assert.equal(reports.length,0);
   }
   assert.deepEqual(reports,[{action:'report',id,reason:'other'}]);
+  // The short viewport above is only for the report-picker geometry check.
+  await page.setViewportSize({width:393,height:852});
   await page.goto('https://hatri.app/discussion');
   const notice=page.locator('.dish-comment-notice');
   async function submit(form,text,expected){
    const input=page.locator(form+' textarea');
    await input.fill(text);
+   await notice.evaluate(node=>{window.hatriNoticeUpdated=false;const observer=new MutationObserver(()=>{window.hatriNoticeUpdated=true;observer.disconnect();});observer.observe(node,{childList:true,characterData:true,subtree:true});});
    await page.locator(form+' button[type=submit]').click();
-   await notice.filter({hasText:expected}).waitFor();
+   // A previous submission can leave the same notice visible. Wait for the
+   // current submission to finish, including the adapter's 10s abort deadline.
+   await page.waitForFunction(()=>window.hatriNoticeUpdated===true,undefined,{timeout:15000});
+   await notice.filter({hasText:expected}).waitFor({timeout:15000});
+   await page.waitForFunction(selector=>{const form=document.querySelector(selector);return form&&!form.dataset.busy&&!form.querySelector('button[type=submit]').disabled;},form,{timeout:15000});
    assert.equal(await input.inputValue(),text);
    assert.ok(await input.isEditable());
   }
@@ -499,7 +507,10 @@ test('phone reporting stays inside safe areas and rejected discussion drafts rem
   assert.equal(writes.length,1);assert.equal(writes[0].text,'Nice dish');
   await submit('.dish-comment-compose','server phone','phone number');
   await submit('.dish-comment-compose','test draft','inappropriate language');
+  await submit('.dish-comment-compose','service unavailable','Check your connection');
+  assert.equal(writes.at(-1).text,'service unavailable');
   await submit('.dish-comment-compose','offline','Check your connection');
+  assert.equal(writes.at(-1).text,'offline');
   await page.locator('.dish-comment-reply-action').first().click();
   const beforeReply=await terms();
   await submit('.dish-comment-compose','+91 00000 00000','phone number');
