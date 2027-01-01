@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 0a15ab45d0ac1db6859b3cdc7aaec72e1b7ec7d6
+          ref: 3568e65bb56479f6a3853ab643d135cf111e41db
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -120,7 +120,7 @@ jobs:
           const data=JSON.parse(index),photo=fs.readFileSync(dir+'/photo.webp'),saved=JSON.parse(row.payload);
           const sql=new DatabaseSync(':memory:');
           sql.exec(fs.readFileSync('cloudflare/admin/schema.sql','utf8'));
-          sql.prepare('INSERT INTO hatri_admin_drafts(id,revision,payload,updated_at) VALUES(?,?,?,?)').run(row.id,row.revision,row.payload,Date.now());
+          sql.prepare('INSERT INTO hatri_admin_drafts(id,revision,payload,updated_at,updated_by) VALUES(?,?,?,?,?)').run(row.id,row.revision,row.payload,Date.now(),'dry-run');
           const DB={prepare(query){const p=sql.prepare(query);return {bind(...args){return {async first(){return p.get(...args)||null;},async all(){return {results:p.all(...args)};},async run(){return {meta:{changes:Number(p.run(...args).changes)}};}};}};}};
           const objects=new Map([['published-catalogue/current.json',{size:index.length,body:index,etag:'dry-run'}],[saved.image,{size:photo.length,body:photo,customMetadata:{sha256:createHash('sha256').update(photo).digest('hex')}}]]);
           const ADMIN_MEDIA={async get(k){return objects.get(k)||null},async head(k){return objects.get(k)||null}};
