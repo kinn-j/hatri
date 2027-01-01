@@ -214,8 +214,8 @@ test('published photo-only draft freezes only the image without cooking-review e
 
 test('one-click publication is owner-only, queues the exact revision once, and reports real state without writing live data',async()=>{
  const s=setup();try{
- let calls=0,fail=false,seen;
- const worker=await admin({dispatch:async(url,options)=>{calls++;seen=JSON.parse(options.body);assert.equal(url,'https://api.github.com/repos/kinn-j/hatri/actions/workflows/deploy-hatri-admin.yml/dispatches');assert.equal(options.headers.Authorization,'Bearer fake-dispatch-token');assert.equal(options.redirect,'error');return new Response(null,{status:fail?503:204});}});
+ let calls=0,replyStatus=204,seen;
+ const worker=await admin({dispatch:async(url,options)=>{calls++;seen=JSON.parse(options.body);assert.equal(url,'https://api.github.com/repos/kinn-j/hatri/actions/workflows/deploy-hatri-admin.yml/dispatches');assert.equal(options.headers.Authorization,'Bearer fake-dispatch-token');assert.equal(options.redirect,'manual');return new Response(null,{status:replyStatus,headers:replyStatus===302?{Location:'https://untrusted.example/redirect'}:{}});}});
  const rid=createHash('sha256').update(recipe.name).digest('hex');
  const meta={groups:['Dal'],course:'Main',region:'North Indian',aliases:[],source:'',review:'',prep:5,cook:20,soak:0,serves:2,occasions:['Daily'],amountIds:[['dal']]};
  const original={...recipe,adminMeta:meta,ingredientRows:[{line:'1 cup dal',ids:['dal'],componentRecipes:[]}]};
@@ -244,11 +244,36 @@ test('one-click publication is owner-only, queues the exact revision once, and r
  assert.equal((await s.put(worker,rid,2,draft)).status,200);
  assert.equal((await (await post(3)).json()).error,'publication_in_progress');assert.equal(calls,1);
  s.sql.prepare("UPDATE hatri_admin_publications SET state='failed' WHERE id=?").run(job.id);
- fail=true;
+ replyStatus=503;
  assert.equal((await (await post(3)).json()).error,'publication_dispatch_failed');assert.equal(calls,2);
  const failed=await (await s.send(worker,'/api/publications',{},env)).json();
  assert.equal(failed.items[0].state,'failed');
  assert.equal((await (await s.send(worker,'/api/drafts/'+rid)).json()).revision,3);
+ // Redirected dispatches must fail closed without following the Location.
+ assert.equal((await s.put(worker,rid,3,draft)).status,200);
+ replyStatus=302;
+ const redirected=await post(4);
+ assert.equal(redirected.status,502);assert.equal((await redirected.json()).error,'publication_dispatch_failed');assert.equal(calls,3);
+ assert.equal((await (await s.send(worker,'/api/drafts/'+rid)).json()).revision,4);
+ }finally{s.sql.close();}
+});
+
+test('publication status lookup uses compatible manual redirects and never trusts redirected responses',async()=>{
+ const s=setup();try{
+ const pubId='d'.repeat(64),mergeSha='e'.repeat(40);
+ s.sql.prepare("INSERT INTO hatri_admin_publications(id,label,state,message,merge_sha,created_at,updated_at) VALUES(?,?,'merged',?,?,?,?)").run(pubId,'Test dal','Waiting for deployment',mergeSha,1,1);
+ let calls=0,replyStatus=302;
+ const worker=await admin({dispatch:async(url,options)=>{
+  calls++;assert.equal(url,'https://api.github.com/repos/kinn-j/hatri/actions/runs?head_sha='+mergeSha+'&per_page=30');
+  assert.equal(options.redirect,'manual');assert.equal(options.headers.Authorization,'Bearer fake-dispatch-token');
+  return replyStatus===302?new Response(null,{status:302,headers:{Location:'https://untrusted.example/redirect'}}):Response.json({workflow_runs:[{name:'Publish Hatri Pages',head_sha:mergeSha,event:'push',run_number:1,run_attempt:1,status:'completed',conclusion:'failure'}]});
+ }});
+ const env={HATRI_STUDIO_AUTOPUBLISH:'1',HATRI_STUDIO_DISPATCH_TOKEN:'fake-dispatch-token'};
+ const first=await (await s.send(worker,'/api/publications',{},env)).json();
+ assert.equal(first.items[0].state,'merged');assert.equal(first.items[0].message,'Waiting for deployment');assert.equal(calls,1);
+ replyStatus=200;
+ const next=await (await s.send(worker,'/api/publications',{},env)).json();
+ assert.equal(next.items[0].state,'failed');assert.match(next.items[0].message,/Publish Hatri Pages failed/);assert.equal(calls,2);
  }finally{s.sql.close();}
 });
 
@@ -362,4 +387,30 @@ test('prepublication review is owner-only, private, and rejects stale approval',
   assert.equal((await s.send(worker,route+'/photo/'+id+'?revision=3',{method:'DELETE'},override)).status,200);
   assert.deepEqual((await (await s.send(worker,route,{},override)).json()).items,[]);
  }finally{s.sql.close();}
+});
+
+test('Studio photo overrides isolate air-fryer variants and preserve the legacy fallback and meal identity',()=>{
+ const vm=require('node:vm'),html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+ const start=html.indexOf('function bundledPhotoPath('),end=html.indexOf('(async function(){',start);
+ assert.ok(start>0&&end>start);
+ const managed=new Map();
+ const ctx={HATRI_ADMIN_RECIPE_IMAGES:managed,photoAliases:{'baingan-fry':'legacy-baingan.webp'},mealAliases:{}};
+ vm.createContext(ctx);vm.runInContext(html.slice(start,end),ctx);
+ const mealStart=html.indexOf('function mealDishKey('),mealEnd=html.indexOf('function mealTheme(',mealStart);
+ vm.runInContext(html.slice(mealStart,mealEnd),ctx);
+ const photo=n=>ctx.bundledPhotoPath(ctx.pslug(n));
+ assert.equal(photo('Baingan Fry'),'images/legacy-baingan.webp');
+ assert.equal(photo('Air Fryer Baingan Fry'),'images/legacy-baingan.webp');
+ managed.set('air-fryer-baingan-fry','images/air-fryer-new.webp');
+ assert.equal(photo('Air Fryer Baingan Fry'),'images/air-fryer-new.webp');
+ assert.equal(photo('Baingan Fry'),'images/legacy-baingan.webp');
+ assert.equal(ctx.mealDishKey('Air Fryer Baingan Fry'),ctx.mealDishKey('Baingan Fry'));
+ managed.delete('air-fryer-baingan-fry');
+ managed.set('baingan-fry','images/base-new.webp');
+ assert.equal(photo('Baingan Fry'),'images/base-new.webp');
+ assert.equal(photo('Air Fryer Baingan Fry'),'images/legacy-baingan.webp');
+ managed.set('air-fryer-baingan-fry','images/air-fryer-new.webp');
+ assert.equal(photo('Air Fryer Baingan Fry'),'images/air-fryer-new.webp');
+ assert.equal(photo('Baingan Fry'),'images/base-new.webp');
+ assert.equal(photo('Air Fryer Idli Fry'),'images/idli-fry.webp');
 });

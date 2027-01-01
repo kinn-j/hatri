@@ -3241,9 +3241,21 @@ if(typeof REGIONAL_VEGETARIAN_RECIPES!=="undefined")REGIONAL_VEGETARIAN_RECIPES.
   var key=slug(recipe.name);
   if(recipe.photo&&recipe.photo!==key+".webp"&&!photoAliases[key])photoAliases[key]=recipe.photo;
 });
-function bundledPhotoPath(slug){var managed=typeof HATRI_ADMIN_RECIPE_IMAGES==='undefined'?null:HATRI_ADMIN_RECIPE_IMAGES.get(slug);if(managed)return managed;var mapped=(typeof SWEET_PHOTOS!=="undefined"&&SWEET_PHOTOS[slug])||(typeof EGGLESS_EUROPEAN_PHOTOS!=="undefined"&&EGGLESS_EUROPEAN_PHOTOS[slug])||photoAliases[slug]||slug+".webp";return mapped.indexOf("eggless-european/")===0?mapped:"images/"+mapped}
+// Preserve legacy shared air-fryer photo aliases unless a Studio override needs
+// an independent identity. A managed base recipe must not change its variant.
+function bundledPhotoPath(slug){
+  var managed=typeof HATRI_ADMIN_RECIPE_IMAGES==='undefined'?null:HATRI_ADMIN_RECIPE_IMAGES.get(slug);
+  if(managed)return managed;
+  slug=slug.replace(/^air-fryer-/,"");
+  var mapped=(typeof SWEET_PHOTOS!=="undefined"&&SWEET_PHOTOS[slug])||(typeof EGGLESS_EUROPEAN_PHOTOS!=="undefined"&&EGGLESS_EUROPEAN_PHOTOS[slug])||photoAliases[slug]||slug+".webp";
+  return mapped.indexOf("eggless-european/")===0?mapped:"images/"+mapped;
+}
 function slug(n){return n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
-function pslug(n){return slug(n).replace(/^air-fryer-/,"")}
+function pslug(n){
+  var sharedOnly=arguments[1],key=slug(n),shared=key.replace(/^air-fryer-/,"");
+  if(!sharedOnly&&key!==shared&&typeof HATRI_ADMIN_RECIPE_IMAGES!=="undefined"&&(HATRI_ADMIN_RECIPE_IMAGES.has(key)||HATRI_ADMIN_RECIPE_IMAGES.has(shared)))return key;
+  return shared;
+}
 (async function(){
   if(!window.claude||!claude.use)return;
   try{
@@ -4121,7 +4133,8 @@ var mealAliases={"mirchi-ka-salan":"mirch-ka-salan","til-gud-chikki":"til-chikki
   "atte-ka-halwa":"atta-halwa","matar-ka-paratha":"matar-paratha",
   "mini-gulab-jamun":"gulab-jamun","plain-paratha":"paratha"};
 function mealDishKey(name){
-  var key=pslug(name);
+  // Photo overrides must not change whole-meal deduplication.
+  var key=pslug(name,true);
   return mealAliases[key]||key;
 }
 function mealTheme(dish){
