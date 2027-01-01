@@ -1,54 +1,48 @@
-name: Hatri Studio read-only credential diagnostic
+name: Hatri Studio Worker runtime diagnostic
 on:
   push:
     branches:
       - diagnostics/studio-token-readback-20270101
-
 permissions: {}
-
 jobs:
-  readback:
+  runtime-probe:
     if: github.ref == 'refs/heads/diagnostics/studio-token-readback-20270101'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Validate scoped tokens without exposing them
+      - name: Check Cloudflare fetch invocation in isolated local runtime
         shell: bash
-        env:
-          DISPATCH_TOKEN: ${{ secrets.HATRI_STUDIO_DISPATCH_TOKEN }}
-          PUBLISH_TOKEN: ${{ secrets.HATRI_STUDIO_PUBLISH_TOKEN }}
-        run: |
-          set -uo pipefail
-          set +x
-          check() {
-            local label="$1" token="$2" code url
-            if [[ -z "$token" ]]; then
-              echo "$label: secret is empty"
-              return 1
-            fi
-            if [[ "$token" != github_pat_* || "$token" =~ [[:space:]] ]]; then
-              echo "$label: saved value does not match the expected fine-grained token format"
-              return 1
-            fi
-            for url in 'https://api.github.com/user' 'https://api.github.com/repos/kinn-j/hatri/actions/workflows/deploy-hatri-admin.yml'; do
-              code=$(curl --silent --show-error --max-time 20 --output /dev/null --write-out '%{http_code}' -H "Authorization: Bearer $token" -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' "$url") || return 1
-              echo "$label: GET ${url#https://api.github.com} status $code"
-              [[ "$code" == 200 ]] || return 1
-            done
-          }
-          failed=0
-          check dispatch "$DISPATCH_TOKEN" || failed=1
-          check publisher "$PUBLISH_TOKEN" || failed=1
-          exit "$failed"
-
-      - name: Test actual dispatch with a non-production branch
-        shell: bash
-        env:
-          DISPATCH_TOKEN: ${{ secrets.HATRI_STUDIO_DISPATCH_TOKEN }}
         run: |
           set -euo pipefail
-          set +x
-          payload='{"ref":"diagnostics/studio-token-readback-20270101","inputs":{"action":"prepare_release","release_id":"0000000000000000000000000000000000000000000000000000000000000000","auto_publish":"true"}}'
-          code=$(curl --silent --show-error --max-time 30 --output /dev/null --write-out '%{http_code}' -X POST -H "Authorization: Bearer $DISPATCH_TOKEN" -H 'Content-Type: application/json' -H 'Accept: application/vnd.github+json' -H 'X-GitHub-Api-Version: 2022-11-28' --data "$payload" 'https://api.github.com/repos/kinn-j/hatri/actions/workflows/deploy-hatri-admin.yml/dispatches')
-          echo "Isolated workflow dispatch HTTP status: $code"
-          [[ "$code" == 204 || "$code" == 200 || "$code" == 201 || "$code" == 202 ]]
+          cat > wrangler.toml <<'EOF'
+          name = "hatri-studio-local-diagnostic"
+          main = "worker.mjs"
+          compatibility_date = "2026-12-10"
+          EOF
+          cat > worker.mjs <<'EOF'
+          const url = 'https://api.github.com/zen';
+          const opts = {redirect:'error',headers:{'User-Agent':'Hatri-Admin-Studio'}};
+          const detached = (dispatch=fetch) => dispatch(url,opts);
+          const explicit = () => globalThis.fetch(url,opts);
+          export default {async fetch(){
+            const results={};
+            for(const [label,fn] of [['detached',detached],['explicitGlobal',explicit]]) {
+              try {const response=await fn();results[label]={status:response.status};await response.body?.cancel();}
+              catch(e){results[label]={error:e.name,message:e.message.slice(0,200)};}
+            }
+            return Response.json(results);
+          }};
+          EOF
+          npx --yes wrangler@4 dev --local --ip 127.0.0.1 --port 8787 > /tmp/hatri-probe.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for n in $(seq 1 120); do
+            if curl --silent --fail --max-time 5 http://127.0.0.1:8787/ > /tmp/hatri-probe-result.json; then
+              cat /tmp/hatri-probe-result.json
+              exit 0
+            fi
+            if ! kill -0 "$pid" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          tail -30 /tmp/hatri-probe.log
+          exit 1
