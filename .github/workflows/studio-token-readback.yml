@@ -1,50 +1,92 @@
-name: Hatri Studio Worker runtime diagnostic
+name: Hatri Studio read-only release readiness
 on:
   push:
     branches:
       - diagnostics/studio-token-readback-20270101
-permissions: {}
+permissions:
+  contents: read
 jobs:
-  runtime-probe:
+  audit:
     if: github.ref == 'refs/heads/diagnostics/studio-token-readback-20270101'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
-      - name: Check Cloudflare fetch invocation in isolated local runtime
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Inspect main protection, private storage and pending release readiness (read only)
+        env:
+          GH_TOKEN: ${{ secrets.HATRI_STUDIO_PUBLISH_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: a6f5643d2eb8927aef9e25596b8b587d
+          CLOUDFLARE_API_TOKEN: ${{ secrets.HATRI_ADMIN_CLOUDFLARE_TOKEN || secrets.HATRI_STAGING_CLOUDFLARE_TOKEN }}
+          HATRI_R2_ENDPOINT: ${{ secrets.HATRI_R2_ENDPOINT }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.HATRI_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.HATRI_R2_SECRET_ACCESS_KEY }}
+          AWS_EC2_METADATA_DISABLED: 'true'
         shell: bash
         run: |
           set -euo pipefail
-          cat > wrangler.toml <<'EOF'
-          name = "hatri-studio-local-diagnostic"
-          main = "worker.mjs"
-          compatibility_date = "2026-12-10"
-          EOF
-          cat > worker.mjs <<'EOF'
-          const url = 'https://api.github.com/zen';
-          const opts = {redirect:'error',headers:{'User-Agent':'Hatri-Admin-Studio'}};
-          const detached = (dispatch=fetch) => dispatch(url,opts);
-          const explicit = () => globalThis.fetch(url,opts);
-          const compatible = () => globalThis.fetch(url,{...opts,redirect:'manual'});
-          export default {async fetch(){
-            const results={};
-            for(const [label,fn] of [['detached',detached],['explicitGlobal',explicit],['manualRedirect',compatible]]) {
-              try {const response=await fn();results[label]={status:response.status};await response.body?.cancel();}
-              catch(e){results[label]={error:e.name,message:e.message.slice(0,200)};}
-            }
-            return Response.json(results);
-          }};
-          EOF
-          npx --yes wrangler@4 dev --local --ip 127.0.0.1 --port 8787 > /tmp/hatri-probe.log 2>&1 &
-          pid=$!
-          trap 'kill "$pid" 2>/dev/null || true' EXIT
-          for n in $(seq 1 120); do
-            if curl --silent --fail --max-time 5 http://127.0.0.1:8787/ > /tmp/hatri-probe-result.json; then
-              cat /tmp/hatri-probe-result.json
-              node -e 'const r=require("/tmp/hatri-probe-result.json"); if(r.manualRedirect?.status!==200) process.exit(1)'
-              exit 0
-            fi
-            if ! kill -0 "$pid" 2>/dev/null; then break; fi
-            sleep 1
-          done
-          tail -30 /tmp/hatri-probe.log
-          exit 1
+          python3 - <<'PY'
+          import importlib.util, json, os, urllib.request, urllib.error, hashlib
+          spec=importlib.util.spec_from_file_location("studio","scripts/studio-autopublish.py")
+          m=importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(m)
+          print("Strict protected main:", m.strict_checks())
+          repo=m.github("")
+          print("Merge commits enabled:", repo.get("allow_merge_commit"))
+          try:
+              rules=m.github("/rules/branches/main")
+              print("Active main rule types:", [r.get("type") for r in rules])
+              for rule in rules:
+                  if rule.get("type") in ("required_status_checks","pull_request"):
+                      print("Rule:", rule["type"], json.dumps(rule.get("parameters",{})))
+          except urllib.error.HTTPError as e: print("Rules endpoint:", e.code)
+          try:
+              classic=m.github("/branches/main/protection")
+              print("Classic required checks:", json.dumps(classic.get("required_status_checks")))
+              print("Classic review requirements:", json.dumps(classic.get("required_pull_request_reviews")))
+          except urllib.error.HTTPError as e: print("Classic protection endpoint:", e.code)
+          for workflow in m.WORKFLOWS:
+              detail=m.github("/actions/workflows/"+workflow)
+              print("Workflow:",workflow,detail.get("state"))
+          db=m.StudioDB()
+          print("Private D1 read: OK")
+          print("Saved drafts:",db.rows("SELECT COUNT(*) AS count FROM hatri_admin_drafts"))
+          print("Publication states:",db.rows("SELECT state,COUNT(*) AS count FROM hatri_admin_publications GROUP BY state"))
+          print("R2 catalogue credential fields present:",all(os.environ.get(k) for k in ("HATRI_R2_ENDPOINT","AWS_ACCESS_KEY_ID","AWS_SECRET_ACCESS_KEY")))
+          url=db.base+"/r2/buckets/hatri-admin-drafts/objects/published-catalogue/current.json"
+          req=urllib.request.Request(url,headers={"Authorization":"Bearer "+db.token})
+          with urllib.request.build_opener(m.NoRedirect).open(req,timeout=60) as response:
+              idx=json.load(response)
+          print("Private R2 index readable:",idx.get("format")==1 and bool(idx.get("recipes")))
+          print("Published index commit:",idx.get("commit"))
+          print("Frozen package count:",db.rows("SELECT COUNT(*) AS count FROM hatri_admin_release_packages"))
+          # Check only frozen package metadata and photograph hashes, never log content or object keys.
+          packages=db.rows("SELECT id,payload FROM hatri_admin_release_packages ORDER BY rowid DESC LIMIT 4")
+          count=0
+          for row in packages:
+              assert hashlib.sha256(row["payload"].encode()).hexdigest()==row["id"]
+              package=json.loads(row["payload"])
+              for item in package["entries"]:
+                  photo=item.get("photo")
+                  if photo:
+                      url=db.base+"/r2/buckets/hatri-admin-drafts/objects/"+urllib.parse.quote(photo["key"],safe="/")
+                      req=urllib.request.Request(url,headers={"Authorization":"Bearer "+db.token})
+                      with urllib.request.build_opener(m.NoRedirect).open(req,timeout=60) as response:
+                          content=response.read(photo["bytes"]+1)
+                      assert len(content)==photo["bytes"] and hashlib.sha256(content).hexdigest()==photo["sha256"]
+                      count+=1
+          print("Recent frozen photographs verified:", count)
+          PY
+      - name: Check live catalogue R2 credentials without changing objects
+        env:
+          HATRI_R2_ENDPOINT: ${{ secrets.HATRI_R2_ENDPOINT }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.HATRI_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.HATRI_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_EC2_METADATA_DISABLED: 'true'
+        run: |
+          set -euo pipefail
+          aws s3api list-objects-v2 --bucket hatri-catalogue --endpoint-url "$HATRI_R2_ENDPOINT" --max-keys 1 --query KeyCount --output text >/dev/null
+          echo "Catalogue R2 credentials: read succeeded"
