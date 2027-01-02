@@ -88,12 +88,12 @@ test('GA domains extend web CSP only, leaving existing authentication origin and
 });
 
 test('discovery analytics are opt-in and aggregate recipe and ingredient locations',()=>{
- for(const [pathname,discoveryKind] of [['/recipes/private-recipe/','recipe'],['/hi/recipes/private-recipe/','recipe'],['/ingredients/private-ingredient/','ingredient'],['/ideas/private-idea/','idea'],['/discover/','idea']]){
+ for(const [pathname,discoveryKind] of [['/recipes/private-recipe/','recipe'],['/hi/recipes/private-recipe/','recipe'],['/ingredients/private-ingredient/','ingredient'],['/ingredients/private-ingredient--other-ingredient/','ingredient'],['/ideas/private-idea/','idea'],['/discover/','idea']]){
   const a=boot({pathname,discoveryKind});
   assert.equal(a.scripts.length,0);a.allow();assert.equal(a.scripts.length,1);
   const records=a.records();
   assert.equal(records.find(r=>r[1]==='page_view')[2].page_location,'https://hatri.app/discover/');
-  assert.doesNotMatch(JSON.stringify(records),/private-recipe|private-ingredient|private-idea|secret@example/);
+  assert.doesNotMatch(JSON.stringify(records),/private-recipe|private-ingredient|other-ingredient|private-idea|secret@example/);
  }
  assert.equal(boot({pathname:'/recipes/secret/',stored:'yes'}).scripts.length,0);
 });

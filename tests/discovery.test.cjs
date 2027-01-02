@@ -6,10 +6,45 @@ test('public discovery URLs admit only bounded, branded routes and exact presets
  assert.deepEqual(parse('https://hatri.app/?ingredient=potato&ingredient=onion&ingredient=potato'),{ingredients:['potato','onion']});
  assert.deepEqual(parse('https://hatri.app/hi/recipes/aloo-jeera/'),{recipe:'aloo-jeera'});
  assert.deepEqual(parse('https://hatri.app/ingredients/potato-onion-tomato/'),{ingredients:['potato','onion','tomato']});
+ assert.deepEqual(parse('https://hatri.app/ingredients/onion--potato/'),{ingredients:['onion','potato']});
+ assert.deepEqual(parse('https://hatri.app/ingredients/rice-peas/'),{ingredients:['rice','peas']});
+ for(const key of ['potato--potato','potato---onion','--potato','potato--onion--tomato'])assert.equal(parse('https://hatri.app/ingredients/'+key+'/'),null,key);
  assert.deepEqual(parse('https://hatri.app/ideas/quick/'),{preset:'quick'});
  assert.equal(recipeUrl('Aloo Jeera'),'https://hatri.app/recipes/aloo-jeera/');
  assert.deepEqual(parse(ingredientUrl(['potato','onion'])),{ingredients:['potato','onion']});
  for(const url of ['https://evil.test/?recipe=aloo','https://hatri.app.evil.test/?recipe=aloo','http://hatri.app/?recipe=aloo','https://hatri.app/?recipe=aloo&ingredient=potato','https://hatri.app/?ingredient=__proto__','https://hatri.app/?discover=invalid','https://hatri.app/profile/?recipe=aloo','https://hatri.app/?recipe=a&recipe=b'])assert.equal(parse(url),null,url);
+});
+test('ingredient search publishes real, bounded, nonduplicated pairs with exact matching recipes and pantry links',()=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-pairs-'));
+ try{
+  generateSeo(dir);
+  const make=(name,required,diet='vegetarian')=>({name,nameHi:'परीक्षण '+name,diet,categories:['Main'],regions:['North Indian'],required,image:'images/'+name.toLowerCase().replaceAll(' ','-')+'.webp',amounts:['Ingredient one','Ingredient two'],steps:['Prepare all ingredients carefully, heat the pan, and cook the vegetables until everything is thoroughly cooked.','Serve the finished dish with your meal.'],legacyRow:[name,null,5,10,[],[],null,null,[]],hostel:[]});
+  const rows=[make('Aloo Jeera',['onion','potato','salt','water']),make('Potato Curry',['onion','potato','tomato']),make('Potato Stir Fry',['onion','potato','pepper']),make('Potato Tomato Soup',['potato','tomato','salt']),make('Potato Tomato Tadka',['potato','tomato','pepper']),make('Chicken Potato',['onion','potato'],'nonvegetarian'),make('Tomato Paneer',['tomato','paneer']),{...make('Optional Potato',['onion','pepper']),pantry:['onion','pepper','potato?']}];
+  const ingredients=[['potato','Potato','आलू'],['onion','Onion','प्याज़'],['tomato','Tomato','टमाटर'],['paneer','Paneer','पनीर'],['pepper','Pepper','काली मिर्च'],['salt','Salt','नमक'],['water','Water','पानी']].map(([id,name,nameHi])=>({id,name,nameHi}));
+  const archive={images:rows.map(r=>({path:r.image,sha256:'a'.repeat(64)}))};
+  const data={recipes:rows,ingredients};
+  const stats=generateDiscovery(dir,data,archive,{pairLimit:2});
+  assert.equal(stats.indexedIngredientPairs,2);
+  const route='/ingredients/onion--potato/';
+  const html=fs.readFileSync(path.join(dir,route,'index.html'),'utf8');
+  assert.match(html,/<h1>What to cook with Onion and Potato<\/h1>/);
+  assert.match(html,/3 Indian vegetarian recipe ideas/);
+  assert.match(html,/प्याज़ और आलू से क्या बनाएं\?/);
+  assert.match(html,/href="\/\?ingredient=onion&amp;ingredient=potato"/);
+  assert.match(html,/Also needs: Tomato/);assert.match(html,/Also needs: Pepper/);
+  assert.match(html,/No other required ingredients except default salt and water/);
+  assert.doesNotMatch(html,/Chicken Potato|Optional Potato|Also needs: Salt|Also needs: Water/);
+  assert.match(html,/href="\/recipes\/potato-curry\/"/);
+  const sitemap=fs.readFileSync(path.join(dir,'sitemap.xml'),'utf8');
+  assert.ok(sitemap.includes('https://hatri.app'+route));
+  assert.ok(!sitemap.includes('/ingredients/potato--onion/'));
+  assert.ok(!sitemap.includes('/ingredients/paneer--tomato/'));
+  assert.ok(!sitemap.includes('/ingredients/onion--tomato/'));
+  assert.ok(fs.readFileSync(path.join(dir,'discover','index.html'),'utf8').includes('href="'+route+'"'));
+  assert.ok(fs.readFileSync(path.join(dir,'ingredients','potato','index.html'),'utf8').includes('href="'+route+'"'));
+  const limited=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-pairs-limit-'));
+  try{generateSeo(limited);assert.equal(generateDiscovery(limited,data,archive,{pairLimit:1}).indexedIngredientPairs,1);assert.throws(()=>generateDiscovery(limited,data,archive,{pairLimit:121}),/budget/);}finally{fs.rmSync(limited,{recursive:true,force:true});}
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 test('verified catalogue produces public recipe pages with matched metadata, index budget and valid links',()=>{
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'hatri-discovery-'));
