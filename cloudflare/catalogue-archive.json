@@ -11001,6 +11001,12 @@
       "bytes": 102584,
       "sha256": "bc983138cb4a2387e271c8408ccd1a02865cdebcc8465d5f59757764a154d7d2",
       "key": "catalogue/sha256/bc983138cb4a2387e271c8408ccd1a02865cdebcc8465d5f59757764a154d7d2.webp"
+    },
+    {
+      "path": "images/air-fryer-baingan-fry-84fa3ea93f5a84b4.webp",
+      "bytes": 65698,
+      "sha256": "84fa3ea93f5a84b4167d230a9374fff1ab69faa927d252965fd578d891b5c7e8",
+      "key": "catalogue/sha256/84fa3ea93f5a84b4167d230a9374fff1ab69faa927d252965fd578d891b5c7e8.webp"
     }
   ],
   "fixture_artifact": {
